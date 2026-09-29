@@ -1,9 +1,8 @@
-import { useId, type InputHTMLAttributes, type Ref } from 'react';
+import { useId, type InputHTMLAttributes } from 'react';
 import { focusRingClasses } from '../../utils/styles';
 
 export interface ToggleProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
   label?: string;
-  ref?: Ref<HTMLInputElement>;
 }
 
 export default function Toggle({
@@ -11,7 +10,6 @@ export default function Toggle({
   label,
   disabled,
   id,
-  ref,
   checked,
   defaultChecked,
   ...props
@@ -22,9 +20,8 @@ export default function Toggle({
   return (
     <label
       htmlFor={toggleId}
-      className={`inline-flex items-center cursor-pointer ${
-        disabled ? 'opacity-50 cursor-not-allowed' : ''
-      } ${className}`}
+      className={`inline-flex items-center cursor-pointer ${disabled ? 'opacity-50 cursor-not-allowed' : ''
+        } ${className}`}
     >
       <div className="relative">
         <input
@@ -36,7 +33,6 @@ export default function Toggle({
           disabled={disabled}
           checked={checked}
           defaultChecked={defaultChecked}
-          ref={ref}
           {...props}
         />
         {/* Track */}

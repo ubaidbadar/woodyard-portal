@@ -1,8 +1,8 @@
-import { useState, useCallback, type Ref } from 'react';
+import { useState, useCallback } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import Input, { type InputProps } from './Input';
 
-export default function PasswordInput({ ref, ...props }: InputProps & { ref?: Ref<HTMLInputElement> }) {
+export default function PasswordInput(props: InputProps) {
   const [showPassword, setShowPassword] = useState(false);
 
   const togglePasswordVisibility = useCallback(() => {
@@ -11,7 +11,6 @@ export default function PasswordInput({ ref, ...props }: InputProps & { ref?: Re
 
   return (
     <Input
-      ref={ref}
       {...props}
       type={showPassword ? 'text' : 'password'}
       rightElement={

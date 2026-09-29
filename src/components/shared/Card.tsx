@@ -1,4 +1,4 @@
-import type { ReactNode, HTMLAttributes, Ref } from 'react';
+import type { ReactNode, HTMLAttributes } from 'react';
 
 const paddings = {
   none: 'p-0',
@@ -13,7 +13,6 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   className?: string;
   padding?: keyof typeof paddings;
   interactive?: boolean;
-  ref?: Ref<HTMLDivElement>;
 }
 
 export default function Card({
@@ -21,7 +20,6 @@ export default function Card({
   className = '',
   padding = 'md',
   interactive = false,
-  ref,
   ...props
 }: CardProps) {
   const interactiveClasses = interactive
@@ -30,7 +28,6 @@ export default function Card({
 
   return (
     <div
-      ref={ref}
       className={`bg-card rounded-2xl shadow-tonora ${paddings[padding]} ${interactiveClasses} ${className}`}
       {...props}
     >

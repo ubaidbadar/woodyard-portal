@@ -1,9 +1,8 @@
-import { useId, type InputHTMLAttributes, type Ref } from 'react';
+import { useId, type InputHTMLAttributes } from 'react';
 
 export interface RadioProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
   label?: string;
   error?: string;
-  ref?: Ref<HTMLInputElement>;
 }
 
 export default function Radio({
@@ -11,7 +10,6 @@ export default function Radio({
   label,
   error,
   id,
-  ref,
   ...props
 }: RadioProps) {
   const generatedId = useId();
@@ -24,7 +22,6 @@ export default function Radio({
         <input
           id={radioId}
           type="radio"
-          ref={ref}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : undefined}
           className="peer h-5 w-5 appearance-none rounded-full border border-border bg-card checked:border-gold focus:outline-none focus:ring-2 focus:ring-gold focus:ring-offset-2 focus:ring-offset-card transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"

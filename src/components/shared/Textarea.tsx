@@ -1,4 +1,4 @@
-import { useId, type TextareaHTMLAttributes, type Ref } from 'react';
+import { useId, type TextareaHTMLAttributes } from 'react';
 import { formInputBaseClasses, formInputErrorClasses } from '../../utils/styles';
 import Label from './Label';
 
@@ -6,7 +6,6 @@ export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
   label?: string;
   error?: string;
   required?: boolean;
-  ref?: Ref<HTMLTextAreaElement>;
 }
 
 export default function Textarea({
@@ -16,7 +15,6 @@ export default function Textarea({
   required,
   id,
   name,
-  ref,
   ...props
 }: TextareaProps) {
   const generatedId = useId();
@@ -36,7 +34,6 @@ export default function Textarea({
       <textarea
         id={textareaId}
         name={name}
-        ref={ref}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}
         className={`${baseClasses} ${errorClasses} ${className}`}

@@ -1,4 +1,4 @@
-import { type ReactNode, type ElementType, type ComponentProps, type Ref } from 'react';
+import { type ReactNode, type ElementType, type ComponentProps } from 'react';
 import { useFormStatus } from 'react-dom';
 import type { LucideIcon } from 'lucide-react';
 
@@ -36,7 +36,6 @@ type ButtonBaseProps<T extends ElementType> = {
   className?: string;
   iconPosition?: 'left' | 'right';
   loading?: boolean;
-  ref?: Ref<any>;
 };
 
 export type ButtonProps<T extends ElementType = 'button'> = ButtonBaseProps<T> &
@@ -52,7 +51,6 @@ export default function Button<T extends ElementType = 'button'>({
   iconPosition = 'left',
   disabled,
   loading = false,
-  ref,
   ...props
 }: ButtonProps<T>) {
   const formStatus = useFormStatus();
@@ -64,7 +62,6 @@ export default function Button<T extends ElementType = 'button'>({
 
   return (
     <Component
-      ref={ref}
       className={`${baseClasses} ${variants[variant]} ${sizes[size]} ${className}`}
       disabled={isDisabled}
       aria-busy={isPending ? 'true' : undefined}

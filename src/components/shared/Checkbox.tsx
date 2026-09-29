@@ -1,10 +1,9 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Check } from 'lucide-react';
 
 export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
   label?: ReactNode;
   error?: string;
-  ref?: Ref<HTMLInputElement>;
 }
 
 export default function Checkbox({
@@ -12,7 +11,6 @@ export default function Checkbox({
   label,
   error,
   id,
-  ref,
   ...props
 }: CheckboxProps) {
   const generatedId = useId();
@@ -25,7 +23,6 @@ export default function Checkbox({
         <input
           id={checkboxId}
           type="checkbox"
-          ref={ref}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : undefined}
           className="peer h-5 w-5 appearance-none rounded border border-border bg-card checked:border-gold checked:bg-gold focus:outline-none focus:ring-2 focus:ring-gold focus:ring-offset-2 focus:ring-offset-card transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"

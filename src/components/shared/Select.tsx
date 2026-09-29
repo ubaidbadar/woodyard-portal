@@ -1,4 +1,4 @@
-import { useId, type SelectHTMLAttributes, type Ref } from 'react';
+import { useId, type SelectHTMLAttributes } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { formInputBaseClasses, formInputErrorClasses } from '../../utils/styles';
 import Label from './Label';
@@ -14,7 +14,6 @@ export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   error?: string;
   placeholder?: string;
   required?: boolean;
-  ref?: Ref<HTMLSelectElement>;
 }
 
 export default function Select({
@@ -26,7 +25,6 @@ export default function Select({
   required,
   id,
   name,
-  ref,
   ...props
 }: SelectProps) {
   const generatedId = useId();
@@ -47,7 +45,6 @@ export default function Select({
         <select
           id={selectId}
           name={name}
-          ref={ref}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : undefined}
           className={`${baseClasses} ${errorClasses} ${className}`}

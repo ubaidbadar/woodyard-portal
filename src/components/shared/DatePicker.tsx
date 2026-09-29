@@ -22,19 +22,46 @@ export default function DatePicker({
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const [coords, setCoords] = useState({ top: 0, left: 0 });
+  const [coords, setCoords] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
 
   const selectedDate = selected ? new Date(selected) : undefined;
   const isValidDate = selectedDate instanceof Date && !isNaN(selectedDate.getTime());
 
   const updatePosition = useCallback(() => {
-    if (triggerRef.current) {
-      const rect = triggerRef.current.getBoundingClientRect();
-      setCoords({
-        left: rect.left,
-        top: rect.top - 8,
-      });
+    if (!triggerRef.current) return;
+
+    const triggerRect = triggerRef.current.getBoundingClientRect();
+
+    // If trigger button has scrolled completely off screen, dismiss the popover
+    if (triggerRect.bottom < 0 || triggerRect.top > window.innerHeight) {
+      setIsOpen(false);
+      return;
     }
+
+    const dropdownEl = dropdownRef.current;
+    const dropdownHeight = dropdownEl?.offsetHeight ?? 340;
+    const dropdownWidth = dropdownEl?.offsetWidth ?? 280;
+
+    const spaceBelow = window.innerHeight - triggerRect.bottom;
+    const spaceAbove = triggerRect.top;
+
+    let top = 0;
+    // Prefer below if sufficient space or more room than above
+    if (spaceBelow >= dropdownHeight || spaceBelow >= spaceAbove) {
+      top = triggerRect.bottom + 8;
+    } else {
+      top = triggerRect.top - dropdownHeight - 8;
+    }
+
+    let left = triggerRect.left;
+    if (left + dropdownWidth > window.innerWidth - 16) {
+      left = Math.max(16, window.innerWidth - dropdownWidth - 16);
+    }
+    if (left < 16) {
+      left = 16;
+    }
+
+    setCoords({ top, left });
   }, []);
 
   useLayoutEffect(() => {
@@ -42,7 +69,6 @@ export default function DatePicker({
     updatePosition();
   }, [isOpen, updatePosition]);
 
-  // Click outside and scroll listeners attached ONLY when open
   useEffect(() => {
     if (!isOpen) return;
 
@@ -58,18 +84,28 @@ export default function DatePicker({
       }
     };
 
-    const handleScroll = () => {
-      setIsOpen(false);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+
+    // Smoothly update position on scroll and resize so the calendar stays anchored
+    const handleScrollOrResize = () => {
+      updatePosition();
     };
 
     document.addEventListener('mousedown', handleClickOutside);
-    window.addEventListener('scroll', handleScroll, true);
-    window.addEventListener('resize', updatePosition);
+    document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('scroll', handleScrollOrResize, true);
+    window.addEventListener('resize', handleScrollOrResize);
 
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
-      window.removeEventListener('scroll', handleScroll, true);
-      window.removeEventListener('resize', updatePosition);
+      document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('scroll', handleScrollOrResize, true);
+      window.removeEventListener('resize', handleScrollOrResize);
     };
   }, [isOpen, updatePosition]);
 
@@ -103,11 +139,10 @@ export default function DatePicker({
         createPortal(
           <div
             ref={dropdownRef}
-            className="fixed z-[100] animate-in fade-in zoom-in-95 duration-200"
+            className="fixed z-[100] animate-in fade-in zoom-in-95 duration-150"
             style={{
               left: coords.left,
               top: coords.top,
-              transform: 'translateY(-100%)',
             }}
           >
             <Calendar selected={isValidDate ? selectedDate : undefined} onSelect={handleSelect} />

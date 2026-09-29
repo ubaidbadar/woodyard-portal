@@ -1,12 +1,11 @@
-import { type HTMLAttributes, type Ref } from 'react';
+import { type HTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
 
 export interface PortalProps extends HTMLAttributes<HTMLDivElement> {
   onClose?: () => void;
-  ref?: Ref<HTMLDivElement>;
 }
 
-export default function Portal({ onClose, className = '', ref, ...props }: PortalProps) {
+export default function Portal({ onClose, className = '', ...props }: PortalProps) {
   if (typeof document === 'undefined') {
     return null;
   }
@@ -19,7 +18,6 @@ export default function Portal({ onClose, className = '', ref, ...props }: Porta
 
   return createPortal(
     <div
-      ref={ref}
       onClick={onClose ? handleClick : undefined}
       className={`fixed inset-0 z-50 flex bg-ink/30 backdrop-blur-sm transition-opacity ${className}`}
       {...props}

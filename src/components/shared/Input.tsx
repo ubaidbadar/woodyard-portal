@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { formInputBaseClasses, formInputErrorClasses } from '../../utils/styles';
 import Label from './Label';
@@ -9,7 +9,6 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: string;
   label?: string;
   required?: boolean;
-  ref?: Ref<HTMLInputElement>;
 }
 
 export default function Input({
@@ -21,7 +20,6 @@ export default function Input({
   required,
   id,
   name,
-  ref,
   ...props
 }: InputProps) {
   const generatedId = useId();
@@ -49,7 +47,6 @@ export default function Input({
         <input
           id={inputId}
           name={name}
-          ref={ref}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : undefined}
           className={`${baseClasses} ${errorClasses} ${iconPaddingLeft} ${iconPaddingRight} ${className}`}

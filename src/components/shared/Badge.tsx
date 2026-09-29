@@ -1,4 +1,4 @@
-import { type HTMLAttributes, type Ref } from 'react';
+import { type HTMLAttributes } from 'react';
 
 const baseClasses = 'inline-flex items-center px-2.5 py-0.5 text-xs font-medium';
 
@@ -14,7 +14,6 @@ const variants = {
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: keyof typeof variants;
   pill?: boolean;
-  ref?: Ref<HTMLSpanElement>;
 }
 
 export default function Badge({
@@ -22,14 +21,12 @@ export default function Badge({
   variant = 'primary',
   pill = false,
   className = '',
-  ref,
   ...props
 }: BadgeProps) {
   const shapeClasses = pill ? 'rounded-full' : 'rounded';
 
   return (
     <span
-      ref={ref}
       className={`${baseClasses} ${shapeClasses} ${variants[variant]} ${className}`}
       {...props}
     >
