@@ -26,12 +26,12 @@ export interface FormComponentProps {
     isEdit?: boolean
 }
 
-// @ts-ignore
-export interface PropsType extends Omit<React.DetailedHTMLProps<React.FormHTMLAttributes<HTMLFormElement>, HTMLFormElement>, 'onSubmit'> {
-    component: (props: FormComponentProps) => React.ReactNode,
-    onSubmit?: (data: SubmitProps) => void | Promise<void>,
-    defualtValues?: FieldValues,
-    schema?: any,
+export interface PropsType extends Omit<React.FormHTMLAttributes<HTMLFormElement>, 'onSubmit'> {
+    component: (props: FormComponentProps) => React.ReactNode;
+    onSubmit?: (data: SubmitProps) => void | Promise<void>;
+    defaultValues?: FieldValues;
+    defualtValues?: FieldValues;
+    schema?: any;
 }
 
 export interface StateType {

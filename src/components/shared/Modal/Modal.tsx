@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { X } from 'lucide-react';
 import Card from '../Card';
 import IconButton from '../IconButton';
@@ -10,7 +11,11 @@ export default function ModalPanel({
   title,
   children,
   footer,
+  className = '',
 }: ModalProps) {
+  const generatedId = useId();
+  const titleId = title ? `modal-title-${generatedId}` : undefined;
+
   if (!isOpen) return null;
 
   return (
@@ -19,15 +24,15 @@ export default function ModalPanel({
       className="items-center justify-center p-4 sm:p-6"
     >
       <Card
-        className="relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col shadow-lg"
+        className={`relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col shadow-lg ${className}`}
         padding="none"
         role="dialog"
         aria-modal="true"
-        aria-labelledby={title ? 'modal-title' : undefined}
+        aria-labelledby={titleId}
       >
         <div className="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
           {title && (
-            <h2 id="modal-title" className="m-0 font-serif text-xl text-ink">
+            <h2 id={titleId} className="m-0 font-serif text-xl text-ink">
               {title}
             </h2>
           )}

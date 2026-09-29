@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode, Ref } from 'react';
+import { useId, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { formInputBaseClasses, formInputErrorClasses } from '../../utils/styles';
 import Label from './Label';
@@ -12,27 +12,46 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   ref?: Ref<HTMLInputElement>;
 }
 
-export default function Input({ className = '', icon: Icon, rightElement, error, label, required, ref, ...props }: InputProps) {
+export default function Input({
+  className = '',
+  icon: Icon,
+  rightElement,
+  error,
+  label,
+  required,
+  id,
+  name,
+  ref,
+  ...props
+}: InputProps) {
+  const generatedId = useId();
+  const inputId = id || name || generatedId;
+  const errorId = `${inputId}-error`;
+
   const baseClasses = `${formInputBaseClasses} py-2.5`;
   const errorClasses = error ? formInputErrorClasses : '';
   const iconPaddingLeft = Icon ? 'pl-10' : '';
   const iconPaddingRight = rightElement ? 'pr-10' : '';
 
   return (
-    <label className="block relative w-full">
+    <div className="block relative w-full">
       {label && (
-        <Label htmlFor={props.id || props.name} required={required}>
+        <Label htmlFor={inputId} required={required}>
           {label}
         </Label>
       )}
       <span className="relative block w-full">
         {Icon && (
           <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted">
-            <Icon size={18} />
+            <Icon size={18} aria-hidden="true" />
           </span>
         )}
         <input
+          id={inputId}
+          name={name}
           ref={ref}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? errorId : undefined}
           className={`${baseClasses} ${errorClasses} ${iconPaddingLeft} ${iconPaddingRight} ${className}`}
           {...props}
         />
@@ -42,7 +61,11 @@ export default function Input({ className = '', icon: Icon, rightElement, error,
           </div>
         )}
       </span>
-      {error && <p className="mt-1.5 text-sm text-red-600">{error}</p>}
-    </label>
+      {error && (
+        <p id={errorId} className="mt-1.5 text-sm text-red-600" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }

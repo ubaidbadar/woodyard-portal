@@ -45,7 +45,10 @@ export default function withOverlayController<
       component,
       initiallyOpen = false,
       onOpenChange,
+      ...restProps
     } = props;
+
+    const children = (props as { children?: OverlayContent }).children;
     const [isOpen, setIsOpen] = useState(initiallyOpen);
 
     const open = useCallback(() => {
@@ -59,33 +62,31 @@ export default function withOverlayController<
     }, [onOpenChange]);
 
     const toggle = useCallback(() => {
-      if (isOpen) close();
-      else open();
-    }, [close, isOpen, open]);
+      setIsOpen((prev) => {
+        const next = !prev;
+        onOpenChange?.(next);
+        return next;
+      });
+    }, [onOpenChange]);
 
     const controls = useMemo<OverlayControls>(
       () => ({ isOpen, open, close, toggle }),
       [close, isOpen, open, toggle],
     );
 
-    const panelProps: Record<string, unknown> = {
-      ...props,
+    const resolvedChildren =
+      typeof children === 'function' ? children(controls) : children;
+
+    const panelProps = {
+      ...restProps,
       isOpen,
       onClose: close,
-    };
-    const content = panelProps.children as OverlayContent | undefined;
-
-    delete panelProps.component;
-    delete panelProps.initiallyOpen;
-    delete panelProps.onOpenChange;
-
-    if (typeof content === 'function') {
-      panelProps.children = content(controls);
-    }
+      children: resolvedChildren,
+    } as unknown as PanelProps;
 
     const resolvedPanelProps = mapPanelProps
-      ? mapPanelProps(panelProps as unknown as PanelProps, controls)
-      : panelProps as unknown as PanelProps;
+      ? mapPanelProps(panelProps, controls)
+      : panelProps;
 
     return (
       <>

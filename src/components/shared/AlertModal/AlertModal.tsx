@@ -1,4 +1,4 @@
-import ModalContent from '../Modal/Modal';
+import ModalPanel from '../Modal/Modal';
 import Button from '../Button';
 import type { AlertModalProps } from './type';
 
@@ -14,7 +14,7 @@ export default function AlertModalPanel({
   isConfirming = false,
 }: AlertModalProps) {
   return (
-    <ModalContent
+    <ModalPanel
       isOpen={isOpen}
       onClose={onClose}
       title={title}
@@ -23,13 +23,18 @@ export default function AlertModalPanel({
           <Button variant="ghost" onClick={onClose} disabled={isConfirming}>
             {cancelText}
           </Button>
-          <Button variant={confirmVariant} onClick={onConfirm} disabled={isConfirming}>
+          <Button
+            variant={confirmVariant}
+            onClick={onConfirm}
+            disabled={isConfirming}
+            loading={isConfirming}
+          >
             {isConfirming ? 'Confirming...' : confirmText}
           </Button>
         </>
       }
     >
       <div className="text-sm text-text">{description}</div>
-    </ModalContent>
+    </ModalPanel>
   );
 }

@@ -1,86 +1,119 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import Calendar from './Calendar';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import { format } from 'date-fns';
 
-interface DatePickerProps {
+export interface DatePickerProps {
   selected?: string; // ISO string
   onChange?: (date: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  className?: string;
 }
 
-export default function DatePicker({ selected, onChange }: DatePickerProps) {
+export default function DatePicker({
+  selected,
+  onChange,
+  placeholder = 'Pick a date',
+  disabled = false,
+  className = '',
+}: DatePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const [coords, setCoords] = useState({ top: 0, left: 0, width: 0 });
+  const [coords, setCoords] = useState({ top: 0, left: 0 });
 
   const selectedDate = selected ? new Date(selected) : undefined;
+  const isValidDate = selectedDate instanceof Date && !isNaN(selectedDate.getTime());
 
-  useEffect(() => {
-    if (isOpen && triggerRef.current) {
+  const updatePosition = useCallback(() => {
+    if (triggerRef.current) {
       const rect = triggerRef.current.getBoundingClientRect();
       setCoords({
         left: rect.left,
         top: rect.top - 8,
-        width: rect.width
       });
     }
-  }, [isOpen]);
+  }, []);
 
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    updatePosition();
+  }, [isOpen, updatePosition]);
+
+  // Click outside and scroll listeners attached ONLY when open
   useEffect(() => {
+    if (!isOpen) return;
+
     const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
       if (
-        dropdownRef.current && !dropdownRef.current.contains(e.target as Node) &&
-        triggerRef.current && !triggerRef.current.contains(e.target as Node)
+        dropdownRef.current &&
+        !dropdownRef.current.contains(target) &&
+        triggerRef.current &&
+        !triggerRef.current.contains(target)
       ) {
         setIsOpen(false);
       }
     };
+
+    const handleScroll = () => {
+      setIsOpen(false);
+    };
+
     document.addEventListener('mousedown', handleClickOutside);
-    // Add scroll listener to close or update position on scroll
-    const handleScroll = () => setIsOpen(false);
     window.addEventListener('scroll', handleScroll, true);
+    window.addEventListener('resize', updatePosition);
 
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
       window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', updatePosition);
     };
-  }, []);
+  }, [isOpen, updatePosition]);
 
-  const handleSelect = (date: Date) => {
-    onChange?.(date.toISOString());
-    setIsOpen(false);
-  };
+  const handleSelect = useCallback(
+    (date: Date) => {
+      onChange?.(date.toISOString());
+      setIsOpen(false);
+    },
+    [onChange],
+  );
 
   return (
-    <div className="w-full">
+    <div className={`w-full ${className}`}>
       <button
         ref={triggerRef}
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between px-3 py-2.5 bg-cream border border-border rounded-lg text-sm text-ink hover:border-gold/50 focus:outline-none focus:ring-2 focus:ring-gold transition-all"
+        disabled={disabled}
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen((prev) => !prev)}
+        className="w-full flex items-center justify-between px-3 py-2.5 bg-cream border border-border rounded-lg text-sm text-ink hover:border-gold/50 focus:outline-none focus:ring-2 focus:ring-gold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        <span className={selectedDate ? 'font-medium' : 'text-muted'}>
-          {selectedDate ? format(selectedDate, "PPP") : "Pick a date"}
+        <span className={isValidDate ? 'font-medium' : 'text-muted'}>
+          {isValidDate ? format(selectedDate, 'PPP') : placeholder}
         </span>
-        <CalendarIcon size={16} className="text-muted" />
+        <CalendarIcon size={16} className="text-muted" aria-hidden="true" />
       </button>
 
-      {isOpen && createPortal(
-        <div
-          ref={dropdownRef}
-          className="fixed z-[100] animate-in fade-in zoom-in-95 duration-200"
-          style={{
-            left: coords.left,
-            top: coords.top,
-            transform: 'translateY(-100%)' // Render above the button
-          }}
-        >
-          <Calendar selected={selectedDate} onSelect={handleSelect} />
-        </div>,
-        document.body
-      )}
+      {isOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={dropdownRef}
+            className="fixed z-[100] animate-in fade-in zoom-in-95 duration-200"
+            style={{
+              left: coords.left,
+              top: coords.top,
+              transform: 'translateY(-100%)',
+            }}
+          >
+            <Calendar selected={isValidDate ? selectedDate : undefined} onSelect={handleSelect} />
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

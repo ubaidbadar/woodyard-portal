@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-
+import { AuthProvider } from './context/auth';
+import ErrorBoundary from './components/shared/ErrorBoundary';
+import { ToastContainer } from './components/shared/toast';
 
 import './index.css';
 
@@ -11,5 +13,10 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-  </StrictMode>
+    <ErrorBoundary>
+      <AuthProvider>
+        <ToastContainer />
+      </AuthProvider>
+    </ErrorBoundary>
+  </StrictMode>,
 );

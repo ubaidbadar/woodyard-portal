@@ -74,7 +74,7 @@ function ExpandableTextContent({
           aria-expanded={isExpanded === true}
           onClick={(event) => {
             event.stopPropagation();
-            setIsExpanded(expanded => expanded === false);
+            setIsExpanded((prev) => !prev);
           }}
           className={`text-sm font-semibold text-muted transition-colors cursor-pointer hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 ${isExpanded
               ? 'ml-auto mt-1 block'

@@ -10,6 +10,7 @@ export interface ModalProps {
   title?: string;
   children: ReactNode;
   footer?: ReactNode;
+  className?: string;
 }
 
 export type ModalPanelProps = ModalProps;

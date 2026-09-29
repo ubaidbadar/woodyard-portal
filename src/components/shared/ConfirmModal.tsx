@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ModalPanel } from './Modal';
-import Button from './Button';
+import Button, { type ButtonProps } from './Button';
 
 export interface ConfirmModalProps {
   isOpen: boolean;
@@ -9,8 +9,10 @@ export interface ConfirmModalProps {
   title: string;
   description: ReactNode;
   confirmText?: string;
+  confirmVariant?: ButtonProps['variant'];
   cancelText?: string;
   isConfirming?: boolean;
+  confirmingText?: string;
 }
 
 export default function ConfirmModal({
@@ -20,8 +22,10 @@ export default function ConfirmModal({
   title,
   description,
   confirmText = 'Confirm',
+  confirmVariant = 'primary',
   cancelText = 'Cancel',
   isConfirming = false,
+  confirmingText = 'Processing...',
 }: ConfirmModalProps) {
   return (
     <ModalPanel
@@ -33,8 +37,13 @@ export default function ConfirmModal({
           <Button variant="ghost" onClick={onClose} disabled={isConfirming}>
             {cancelText}
           </Button>
-          <Button variant="primary" onClick={onConfirm} disabled={isConfirming}>
-            {isConfirming ? 'Processing...' : confirmText}
+          <Button
+            variant={confirmVariant}
+            onClick={onConfirm}
+            disabled={isConfirming}
+            loading={isConfirming}
+          >
+            {isConfirming ? confirmingText : confirmText}
           </Button>
         </>
       }

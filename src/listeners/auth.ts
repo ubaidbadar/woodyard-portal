@@ -1,35 +1,68 @@
-import { useEffect } from "react";
-import { useAuth } from "../context/auth";
-import api from "../config/api";
-import { useNavigate } from "react-router-dom";
-import { toast } from "../components/shared/toast";
+import { useEffect, startTransition } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useAuth } from '../context/auth';
+import api from '../config/api';
+import { toast } from '../components/shared/toast';
 
-export default function Listener() {
-    const auth = useAuth();
-    const navigate = useNavigate();
-    useEffect(() => {
-        if (auth.isAuthenticated) {
-            const searchParams = new URLSearchParams(window.location.search);
-            if (searchParams.get('linked')) {
-                api.get('/auth/me').then(res => {
-                    auth.setAuth({ providers: res.data.data.user.providers })
-                    const url = new URL(window.location.href);
-                    url.searchParams.delete('linked');
-                    setTimeout(() => {
-                        navigate(url.pathname, { replace: true });
-                    }, 100);
-                })
-            }
+export default function AuthListener() {
+  const { isAuthenticated, setAuth } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-            const linkError = searchParams.get('link_error');
-            if (linkError) {
-                toast.error(linkError);
-                const url = new URL(window.location.href);
-                url.searchParams.delete('link_error');
-                url.searchParams.delete('platform');
-                navigate(url.pathname + url.search, { replace: true });
-            }
-        }
-    }, [])
-    return null;
+  const linked = searchParams.get('linked');
+  const linkError = searchParams.get('link_error');
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    if (linkError) {
+      toast.error(linkError);
+      startTransition(() => {
+        setSearchParams(
+          (prev) => {
+            const next = new URLSearchParams(prev);
+            next.delete('link_error');
+            next.delete('platform');
+            return next;
+          },
+          { replace: true },
+        );
+      });
+    }
+
+    if (linked) {
+      const abortController = new AbortController();
+
+      api
+        .get('/auth/me', { signal: abortController.signal })
+        .then((res) => {
+          const providers = res.data?.data?.user?.providers;
+          if (providers) {
+            setAuth({ providers });
+          }
+
+          startTransition(() => {
+            setSearchParams(
+              (prev) => {
+                const next = new URLSearchParams(prev);
+                next.delete('linked');
+                return next;
+              },
+              { replace: true },
+            );
+          });
+        })
+        .catch((err) => {
+          if (!abortController.signal.aborted) {
+            // Only handle non-aborted errors
+            console.error('Failed to sync auth after account linking:', err);
+          }
+        });
+
+      return () => {
+        abortController.abort();
+      };
+    }
+  }, [isAuthenticated, linked, linkError, setAuth, setSearchParams]);
+
+  return null;
 }

@@ -1,41 +1,79 @@
-import { useState, useEffect, ReactNode, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo, type ReactNode } from 'react';
 import { AuthContext } from './AuthContext';
-import { AUTH_STATE, User } from './types';
+import { AUTH_STATE, type AuthContextType, type User } from './types';
 
 const KEY = 'base_auth';
 
-const loadAuthState = () => {
+interface StoredAuth {
+  token?: string | null;
+  user?: Partial<User>;
+}
+
+const loadAuthState = (): StoredAuth | null => {
   try {
-    const { token, user } = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    return token ? { token, user, isAuthenticated: true } : {};
+    const raw = typeof window !== 'undefined' ? localStorage.getItem(KEY) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed?.token ? parsed : null;
   } catch {
-    localStorage.removeItem(KEY);
-    return {};
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(KEY);
+    }
+    return null;
   }
 };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState({ ...AUTH_STATE, ...loadAuthState() });
-  useEffect(() => {
-    const handleUnauthorized = () => logout();
-    window.addEventListener('auth-unauthorized', handleUnauthorized);
-    return () => window.removeEventListener('auth-unauthorized', handleUnauthorized);
-  }, []);
+  const [authState, setAuthState] = useState<{ user: User; token: string | null }>(() => {
+    const stored = loadAuthState();
+    if (!stored?.token) {
+      return { user: AUTH_STATE.user, token: null };
+    }
+    return {
+      user: { ...AUTH_STATE.user, ...stored.user },
+      token: stored.token,
+    };
+  });
 
   const logout = useCallback(() => {
-    localStorage.removeItem(KEY);
-    setState(AUTH_STATE);
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(KEY);
+    }
+    setAuthState({ user: AUTH_STATE.user, token: null });
   }, []);
 
-  const setAuth = (user: Partial<User>, token?: string) => {
-    setState(s => {
-      const authData = { user: { ...s.user, ...user }, token: token ?? s.token };
-      localStorage.setItem(KEY, JSON.stringify(authData));
-      return { ...s, ...authData, isAuthenticated: !!authData.token };
+  const setAuth = useCallback((user: Partial<User>, token?: string) => {
+    setAuthState((current) => {
+      const nextToken = token !== undefined ? token : current.token;
+      const nextUser = { ...current.user, ...user };
+      const persisted = { user: nextUser, token: nextToken };
+
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(KEY, JSON.stringify(persisted));
+      }
+
+      return persisted;
     });
-  };
+  }, []);
 
-  const value = { ...state, setAuth, logout };
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      logout();
+    };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+    window.addEventListener('auth-unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('auth-unauthorized', handleUnauthorized);
+  }, [logout]);
+
+  const value = useMemo<AuthContextType>(() => {
+    return {
+      user: authState.user,
+      token: authState.token,
+      isAuthenticated: Boolean(authState.token),
+      setAuth,
+      logout,
+    };
+  }, [authState.user, authState.token, setAuth, logout]);
+
+  return <AuthContext value={value}>{children}</AuthContext>;
 }

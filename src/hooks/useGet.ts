@@ -1,47 +1,88 @@
-import { useState, useEffect, useCallback } from "react";
-import getAxiosMessage from "../utils/getAxiosMessage";
-import { AxiosRequestConfig } from "axios";
-import { toast } from "../components/shared/toast";
-import api from "../config/api";
+import { useState, useEffect, useCallback, useRef } from 'react';
+import axios, { type AxiosRequestConfig } from 'axios';
+import getAxiosMessage from '../utils/getAxiosMessage';
+import { toast } from '../components/shared/toast';
+import api from '../config/api';
 
-type UseGetOptions = AxiosRequestConfig & {
-    skip?: boolean;
+export type UseGetOptions = AxiosRequestConfig & {
+  skip?: boolean;
 };
 
-type GetState<T> = {
-    loading: boolean;
-    data?: T;
-    error?: string;
+export type GetState<T> = {
+  loading: boolean;
+  data?: T;
+  error?: string;
 };
 
 export default function useGet<T = unknown>(url: string, { skip, ...config }: UseGetOptions = {}) {
-    const [state, setState] = useState<GetState<T>>({ loading: !skip });
-    const configKey = JSON.stringify(config);
+  const [state, setState] = useState<GetState<T>>(() => ({
+    loading: !skip,
+    data: undefined,
+    error: undefined,
+  }));
 
-    const refetch = useCallback(async () => {
-        setState(s => ({ ...s, loading: true }));
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const configRef = useRef(config);
+  configRef.current = config;
 
-        try {
-            const res = await api({ method: "GET", url, ...config });
-            setState({ loading: false, data: res.data });
-        } catch (err) {
-            const error = getAxiosMessage(err);
-            toast.error(error);
-            setState({ loading: false, error });
+  const fetchData = useCallback(
+    async (signal?: AbortSignal) => {
+      setState((prev) => ({ ...prev, loading: true, error: undefined }));
+
+      try {
+        const res = await api({
+          method: 'GET',
+          url,
+          signal,
+          ...configRef.current,
+        });
+
+        if (!signal?.aborted) {
+          setState({ loading: false, data: res.data, error: undefined });
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [url, configKey]);
+      } catch (err) {
+        if (axios.isCancel(err) || signal?.aborted) {
+          return;
+        }
 
-    useEffect(() => {
-        if (!skip) refetch();
-    }, [refetch, skip]);
+        const error = getAxiosMessage(err);
+        toast.error(error);
+        setState((prev) => ({ ...prev, loading: false, error }));
+      }
+    },
+    [url],
+  );
 
-    const updateData = useCallback((updater: (currentData: T | undefined) => T | undefined) => {
-        setState(currentState => ({
-            ...currentState,
-            data: updater(currentState.data),
-        }));
-    }, []);
+  const refetch = useCallback(async () => {
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    await fetchData(controller.signal);
+  }, [fetchData]);
 
-    return { ...state, refetch, updateData };
+  useEffect(() => {
+    if (skip) {
+      setState((prev) => ({ ...prev, loading: false }));
+      return;
+    }
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    fetchData(controller.signal);
+
+    return () => {
+      controller.abort();
+    };
+  }, [fetchData, skip]);
+
+  const updateData = useCallback((updater: (currentData: T | undefined) => T | undefined) => {
+    setState((current) => ({
+      ...current,
+      data: updater(current.data),
+    }));
+  }, []);
+
+  return { ...state, refetch, updateData };
 }
+

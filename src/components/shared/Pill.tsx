@@ -1,22 +1,39 @@
 import type { ReactNode } from 'react';
 
-interface PillProps {
+const baseClasses =
+  'text-xs px-3 py-1.5 rounded-full transition-colors inline-flex items-center justify-center font-medium';
+const activeClasses = 'bg-ink text-card';
+const inactiveClasses = 'bg-card text-text shadow-tonora';
+
+export interface PillProps {
   children: ReactNode;
   isActive?: boolean;
   className?: string;
   onClick?: () => void;
 }
 
-export default function Pill({ children, isActive = false, className = '', onClick }: PillProps) {
-  const baseClasses = 'text-xs px-3 py-1.5 rounded-full transition-colors cursor-pointer';
-  const activeClasses = 'bg-ink text-card';
-  const inactiveClasses = 'bg-card text-text shadow-tonora';
+export default function Pill({
+  children,
+  isActive = false,
+  className = '',
+  onClick,
+}: PillProps) {
+  const stateClasses = isActive ? activeClasses : inactiveClasses;
+  const interactiveClasses = onClick ? 'cursor-pointer hover:opacity-90' : '';
+  const classes = `${baseClasses} ${stateClasses} ${interactiveClasses} ${className}`;
 
-  const classes = `${baseClasses} ${isActive ? activeClasses : inactiveClasses} ${className}`;
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        className={classes}
+        onClick={onClick}
+        aria-pressed={isActive}
+      >
+        {children}
+      </button>
+    );
+  }
 
-  return (
-    <div className={classes} onClick={onClick}>
-      {children}
-    </div>
-  );
+  return <span className={classes}>{children}</span>;
 }

@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useEffectEvent } from 'react';
 
 const openOverlayIds: symbol[] = [];
 let scrollLockCount = 0;
 let previousBodyOverflow = '';
 
 function lockBodyScroll() {
+  if (typeof document === 'undefined') return;
+
   if (scrollLockCount === 0) {
     previousBodyOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -14,6 +16,8 @@ function lockBodyScroll() {
 }
 
 function unlockBodyScroll() {
+  if (typeof document === 'undefined') return;
+
   scrollLockCount = Math.max(0, scrollLockCount - 1);
 
   if (scrollLockCount === 0) {
@@ -24,25 +28,32 @@ function unlockBodyScroll() {
 
 function removeOverlay(overlayId: symbol) {
   const overlayIndex = openOverlayIds.lastIndexOf(overlayId);
-  if (overlayIndex !== -1) openOverlayIds.splice(overlayIndex, 1);
+  if (overlayIndex !== -1) {
+    openOverlayIds.splice(overlayIndex, 1);
+  }
 }
 
 export function useOverlay(isOpen: boolean, onClose: () => void) {
-  const [mounted, setMounted] = useState(false);
-  const overlayIdRef = useRef(Symbol('overlay'));
-  const onCloseRef = useRef(onClose);
+  // Synchronously mounted in client environment, avoiding artificial double-render lag
+  const [mounted, setMounted] = useState(() => typeof window !== 'undefined');
+  const overlayIdRef = useRef<symbol | null>(null);
 
-  onCloseRef.current = onClose;
+  if (!overlayIdRef.current) {
+    overlayIdRef.current = Symbol('overlay');
+  }
+
+  const handleClose = useEffectEvent(() => {
+    onClose();
+  });
 
   useEffect(() => {
     setMounted(true);
-    return () => setMounted(false);
   }, []);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || typeof document === 'undefined') return;
 
-    const overlayId = overlayIdRef.current;
+    const overlayId = overlayIdRef.current!;
     openOverlayIds.push(overlayId);
     lockBodyScroll();
 
@@ -50,7 +61,7 @@ export function useOverlay(isOpen: boolean, onClose: () => void) {
       const topmostOverlayId = openOverlayIds.at(-1);
 
       if (event.key === 'Escape' && topmostOverlayId === overlayId) {
-        onCloseRef.current();
+        handleClose();
       }
     };
 
