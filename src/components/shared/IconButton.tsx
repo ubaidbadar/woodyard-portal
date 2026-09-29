@@ -1,0 +1,58 @@
+import type { ElementType, ComponentProps } from 'react';
+import type { LucideIcon } from 'lucide-react';
+
+type IconButtonBaseProps<T extends ElementType> = {
+  as?: T;
+  icon: LucideIcon;
+  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
+  size?: 'sm' | 'md' | 'lg';
+  'aria-label': string; // Required for accessibility when there's no text
+  className?: string;
+};
+
+export type IconButtonProps<T extends ElementType = 'button'> = IconButtonBaseProps<T> &
+  Omit<ComponentProps<T>, keyof IconButtonBaseProps<T>>;
+
+export default function IconButton<T extends ElementType = 'button'>({
+  as,
+  icon: Icon,
+  variant = 'ghost',
+  size = 'md',
+  className = '',
+  disabled,
+  ...props
+}: IconButtonProps<T>) {
+
+  const Component = as || 'button';
+  const baseClasses = 'cursor-pointer inline-flex items-center justify-center rounded-full transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gold focus:ring-offset-2 focus:ring-offset-card disabled:opacity-50 disabled:cursor-not-allowed shrink-0';
+
+  const variants = {
+    primary: 'bg-ink text-card hover:bg-text',
+    secondary: 'bg-gold text-card hover:bg-gold/80 hover:text-ink',
+    outline: 'bg-transparent border border-border text-ink hover:bg-border hover:text-card',
+    ghost: 'bg-transparent text-muted hover:bg-border hover:text-ink',
+    danger: 'bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700',
+  };
+
+  const sizes = {
+    sm: 'p-1.5',
+    md: 'p-2',
+    lg: 'p-3',
+  };
+
+  const iconSizes = {
+    sm: 16,
+    md: 20,
+    lg: 24,
+  };
+
+  return (
+    <Component
+      className={`${baseClasses} ${variants[variant]} ${sizes[size]} ${className}`}
+      disabled={disabled}
+      {...props as any}
+    >
+      <Icon size={iconSizes[size]} />
+    </Component>
+  );
+}

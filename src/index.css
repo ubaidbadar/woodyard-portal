@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+@theme {
+  --color-sky: #DCEEFA;
+  --color-cream: #F4F1E6;
+  --color-card: #FBF9F3;
+  --color-ink: #22201B;
+  --color-text: #4A4740;
+  --color-muted: #6B675E;
+  --color-faint: #A8A290;
+  --color-border: #EFEBDE;
+  --color-gold: #D9A441;
+
+  --font-serif: "Playfair Display", serif;
+  --font-sans: "Inter", sans-serif;
+
+  --shadow-tonora: 0 8px 20px rgba(40, 35, 20, 0.07);
+  --shadow-lg: 0 12px 24px rgba(40, 35, 20, 0.14);
+}
+
+/* Custom utility for the hero gradient, since it's a one-off, not a themed color */
+@utility bg-hero {
+  background: linear-gradient(180deg, #DCEEFA 0%, #EDF2E6 55%, #F4F1E6 100%);
+}
+
+@utility hide-scrollbar {
+  scrollbar-width: none;
+  /* Firefox */
+  -ms-overflow-style: none;
+
+  /* IE and Edge */
+  &::-webkit-scrollbar {
+    display: none;
+    /* Chrome, Safari and Opera */
+  }
+}
