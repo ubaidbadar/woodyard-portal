@@ -1,88 +1,57 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
-import axios, { type AxiosRequestConfig } from 'axios';
-import getAxiosMessage from '../utils/getAxiosMessage';
-import { toast } from '../components/shared/toast';
+import { useEffect, useEffectEvent, useState } from 'react';
+import type { AxiosRequestConfig } from 'axios';
+import getAxiosMessage from '../utils/get_axios_message';
+import { toast } from '../ui/toast';
 import api from '../config/api';
 
 export type UseGetOptions = AxiosRequestConfig & {
+  /** Skips the automatic request; an explicit `refetch()` still runs it. */
   skip?: boolean;
 };
 
-export type GetState<T> = {
-  loading: boolean;
+interface Result<T> {
+  /** Which request produced this result, so loading can be derived instead of stored. */
+  key?: string;
   data?: T;
   error?: string;
-};
-
-export default function useGet<T = unknown>(url: string, { skip, ...config }: UseGetOptions = {}) {
-  const [state, setState] = useState<GetState<T>>(() => ({
-    loading: !skip,
-    data: undefined,
-    error: undefined,
-  }));
-
-  const abortControllerRef = useRef<AbortController | null>(null);
-  const configRef = useRef(config);
-  configRef.current = config;
-
-  const fetchData = useCallback(
-    async (signal?: AbortSignal) => {
-      setState((prev) => ({ ...prev, loading: true, error: undefined }));
-
-      try {
-        const res = await api({
-          method: 'GET',
-          url,
-          signal,
-          ...configRef.current,
-        });
-
-        if (!signal?.aborted) {
-          setState({ loading: false, data: res.data, error: undefined });
-        }
-      } catch (err) {
-        if (axios.isCancel(err) || signal?.aborted) {
-          return;
-        }
-
-        const error = getAxiosMessage(err);
-        toast.error(error);
-        setState((prev) => ({ ...prev, loading: false, error }));
-      }
-    },
-    [url],
-  );
-
-  const refetch = useCallback(async () => {
-    abortControllerRef.current?.abort();
-    const controller = new AbortController();
-    abortControllerRef.current = controller;
-    await fetchData(controller.signal);
-  }, [fetchData]);
-
-  useEffect(() => {
-    if (skip) {
-      setState((prev) => ({ ...prev, loading: false }));
-      return;
-    }
-
-    const controller = new AbortController();
-    abortControllerRef.current = controller;
-
-    fetchData(controller.signal);
-
-    return () => {
-      controller.abort();
-    };
-  }, [fetchData, skip]);
-
-  const updateData = useCallback((updater: (currentData: T | undefined) => T | undefined) => {
-    setState((current) => ({
-      ...current,
-      data: updater(current.data),
-    }));
-  }, []);
-
-  return { ...state, refetch, updateData };
 }
 
+export default function useGet<T = unknown>(url: string, { skip = false, ...config }: UseGetOptions = {}) {
+  const [requestCount, setRequestCount] = useState(0);
+  const [result, setResult] = useState<Result<T>>({});
+  const readConfig = useEffectEvent(() => config);
+
+  const enabled = !skip || requestCount > 0;
+  const requestKey = `${requestCount}:${url}`;
+  const loading = enabled && result.key !== requestKey;
+
+  useEffect(() => {
+    if (!enabled) return;
+    const controller = new AbortController();
+
+    api<T>({ method: 'GET', url, signal: controller.signal, ...readConfig() })
+      .then((res) => setResult({ key: requestKey, data: res.data }))
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        const error = getAxiosMessage(err);
+        toast.error(error);
+        setResult((prev) => ({ key: requestKey, data: prev.data, error }));
+      });
+
+    return () => controller.abort();
+  }, [enabled, url, requestKey]);
+
+  const refetch = () => setRequestCount((count) => count + 1);
+
+  const updateData = (updater: (currentData: T | undefined) => T | undefined) => {
+    setResult((prev) => ({ ...prev, data: updater(prev.data) }));
+  };
+
+  return {
+    loading,
+    data: result.data,
+    error: loading ? undefined : result.error,
+    refetch,
+    updateData,
+  };
+}

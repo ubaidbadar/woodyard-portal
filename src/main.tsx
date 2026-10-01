@@ -1,11 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import { AuthProvider } from './context/auth';
-import ErrorBoundary from './components/shared/ErrorBoundary';
-import { ToastContainer } from './components/shared/toast';
-import AuthListener from './listeners/auth';
-import App from './App';
+import { AuthListener } from './auth';
+import ErrorBoundary from './ui/error_boundary';
+import { ToastContainer } from './ui/toast';
+import App from './app';
 
 import '@fontsource/inter';
 import '@fontsource/playfair-display';
@@ -20,11 +19,9 @@ createRoot(rootElement).render(
   <StrictMode>
     <ErrorBoundary>
       <BrowserRouter>
-        <AuthProvider>
-          <AuthListener />
-          <ToastContainer />
-          <App />
-        </AuthProvider>
+        <AuthListener />
+        <ToastContainer />
+        <App />
       </BrowserRouter>
     </ErrorBoundary>
   </StrictMode>,

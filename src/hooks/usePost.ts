@@ -1,135 +1,84 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
-import { type AxiosRequestConfig, type AxiosResponse } from 'axios';
-import getAxiosMessage from '../utils/getAxiosMessage';
-import { toast } from '../components/shared/toast';
+import { useRef, useState } from 'react';
+import type { AxiosRequestConfig } from 'axios';
+import getAxiosMessage from '../utils/get_axios_message';
+import { toast } from '../ui/toast';
 import api from '../config/api';
 
-export type UsePostOptions = AxiosRequestConfig & {
-  onSuccess?: (res: AxiosResponse) => void;
+export type UsePostOptions<TResponse = unknown> = AxiosRequestConfig & {
+  onSuccess?: (data: TResponse) => void;
   onError?: (message: string) => void;
+  /** Returns to the idle state this many ms after success. */
   resetDelay?: number;
+  /** Suppresses the error toast. */
   silent?: boolean;
+  /** When false, the request leaves `loading`/`data`/`error` untouched. */
   trackState?: boolean;
 };
 
-export type PostState = {
+export type PostState<TResponse = unknown> = {
   loading: boolean;
-  isPending: boolean;
-  data?: AxiosResponse;
+  data?: TResponse;
   error?: string;
   body?: Record<string, unknown>;
 };
 
-export type Submit = (options?: UsePostOptions) => Promise<void>;
+export type Submit<TResponse = unknown> = (options?: UsePostOptions<TResponse>) => Promise<void>;
 
-export type UsePostReturn = PostState & {
-  submit: Submit;
+export type UsePostReturn<TResponse = unknown> = PostState<TResponse> & {
+  submit: Submit<TResponse>;
   reset: () => void;
 };
 
-export default function usePost(url?: string): UsePostReturn {
-  const [state, setState] = useState<PostState>({
-    loading: false,
-    isPending: false,
-  });
+const IDLE = { loading: false } as const;
 
-  const resetTimeoutRef = useRef<number | undefined>(undefined);
-  const isMountedRef = useRef(true);
+export default function usePost<TResponse = unknown>(url?: string): UsePostReturn<TResponse> {
+  const [state, setState] = useState<PostState<TResponse>>(IDLE);
+  // Refs (not state) so a double click in the same tick is still rejected.
+  const inFlightRef = useRef(false);
+  const resetTimerRef = useRef<number | undefined>(undefined);
 
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-      if (resetTimeoutRef.current !== undefined) {
-        clearTimeout(resetTimeoutRef.current);
-      }
-    };
-  }, []);
+  const reset = () => {
+    window.clearTimeout(resetTimerRef.current);
+    setState(IDLE);
+  };
 
-  const reset = useCallback(() => {
-    if (resetTimeoutRef.current !== undefined) {
-      clearTimeout(resetTimeoutRef.current);
-      resetTimeoutRef.current = undefined;
+  const submit: Submit<TResponse> = async ({
+    onSuccess,
+    onError,
+    resetDelay = 0,
+    silent = false,
+    trackState = true,
+    ...config
+  } = {}) => {
+    if (trackState && inFlightRef.current) return;
+
+    window.clearTimeout(resetTimerRef.current);
+    const body = config.data as Record<string, unknown> | undefined;
+
+    if (trackState) {
+      inFlightRef.current = true;
+      setState({ loading: true, body });
     }
-    setState({ loading: false, isPending: false });
-  }, []);
 
-  const submit: Submit = useCallback(
-    async (options: UsePostOptions = {}) => {
-      const {
-        onSuccess,
-        onError,
-        resetDelay = 0,
-        silent = false,
-        trackState = true,
-        ...config
-      } = options;
-
-      if (trackState && state.loading) return;
-
-      if (resetTimeoutRef.current !== undefined) {
-        clearTimeout(resetTimeoutRef.current);
-        resetTimeoutRef.current = undefined;
-      }
-
-      const requestBody = config.data as Record<string, unknown> | undefined;
+    try {
+      const res = await api<TResponse>({ method: 'POST', url: config.url || url, ...config });
+      onSuccess?.(res.data);
 
       if (trackState) {
-        setState({
-          loading: true,
-          isPending: true,
-          body: requestBody,
-          error: undefined,
-        });
-      }
-
-      try {
-        const res = await api({
-          method: 'POST',
-          url: config.url || url,
-          ...config,
-        });
-
-        if (isMountedRef.current) {
-          onSuccess?.(res.data);
-          if (trackState) {
-            setState({
-              loading: false,
-              isPending: false,
-              data: res.data,
-              body: requestBody,
-              error: undefined,
-            });
-
-            if (resetDelay > 0) {
-              resetTimeoutRef.current = window.setTimeout(() => {
-                if (isMountedRef.current) {
-                  setState({ loading: false, isPending: false });
-                }
-              }, resetDelay);
-            }
-          }
-        }
-      } catch (err) {
-        const error = getAxiosMessage(err);
-        if (!silent) {
-          toast.error(error);
-        }
-        onError?.(error);
-
-        if (isMountedRef.current && trackState) {
-          setState({
-            loading: false,
-            isPending: false,
-            body: requestBody,
-            error,
-          });
+        setState({ loading: false, data: res.data, body });
+        if (resetDelay > 0) {
+          resetTimerRef.current = window.setTimeout(() => setState(IDLE), resetDelay);
         }
       }
-    },
-    [state.loading, url],
-  );
+    } catch (err) {
+      const error = getAxiosMessage(err);
+      if (!silent) toast.error(error);
+      onError?.(error);
+      if (trackState) setState({ loading: false, body, error });
+    } finally {
+      if (trackState) inFlightRef.current = false;
+    }
+  };
 
   return { ...state, submit, reset };
 }
-

@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 
 export type Breakpoints = {
   sm: number;
@@ -25,7 +25,7 @@ const defaultBreakpoints: Breakpoints = {
 type ViewportSubscriber = () => void;
 
 const subscribers = new Set<ViewportSubscriber>();
-let viewportWidth = typeof window === 'undefined' ? 0 : window.innerWidth;
+let viewportWidth = window.innerWidth;
 let animationFrame: number | undefined;
 
 const emitViewportChange = () => {
@@ -83,11 +83,11 @@ export default function useBreakpoints(
   const lg = overrides.lg ?? defaultBreakpoints.lg;
   const xl = overrides.xl ?? defaultBreakpoints.xl;
 
-  return useMemo(() => ({
+  return {
     width,
     sm: width >= sm,
     md: width >= md,
     lg: width >= lg,
     xl: width >= xl,
-  }), [width, sm, md, lg, xl]);
+  };
 }

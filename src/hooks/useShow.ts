@@ -1,0 +1,47 @@
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useOverlay } from "./useOverlay";
+
+/** How long the "close" state lasts, so exit animations can play before unmounting. */
+const EXIT_DURATION = 300;
+
+export type ShowState = "active" | "close" | "";
+
+export type ShowTools = {
+    state: ShowState;
+    open: () => void;
+    close: () => void;
+}
+
+export default function useShow(initialState?: ShowState): ShowTools {
+    const [state, setState] = useState<ShowState>(initialState || "");
+    const exitTimerRef = useRef<number | undefined>(undefined);
+    const isActive = state === "active";
+
+    const open = () => {
+        // Reopening during the exit window must cancel the pending unmount.
+        window.clearTimeout(exitTimerRef.current);
+        setState("active");
+    };
+
+    const close = () => {
+        window.clearTimeout(exitTimerRef.current);
+        setState("close");
+        exitTimerRef.current = window.setTimeout(() => setState(""), EXIT_DURATION);
+    };
+
+    // The browser's back button closes an open overlay.
+    const closeOnBack = useEffectEvent(close);
+    useEffect(() => {
+        if (!isActive) return;
+
+        const handlePopState = () => closeOnBack();
+        window.addEventListener("popstate", handlePopState);
+        return () => window.removeEventListener("popstate", handlePopState);
+    }, [isActive]);
+
+    useEffect(() => () => window.clearTimeout(exitTimerRef.current), []);
+
+    useOverlay(isActive, close);
+
+    return { state, open, close };
+}
