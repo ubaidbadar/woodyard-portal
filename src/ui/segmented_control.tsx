@@ -23,7 +23,7 @@ export default function SegmentedControl({
 
   return (
     <div role="tablist" className={`p-1 bg-border/40 rounded-full inline-flex ${className}`}>
-      <div className="relative flex w-full">
+      <div className="relative grid w-full grid-flow-col auto-cols-fr">
         {/* Sliding background */}
         <div
           aria-hidden="true"
@@ -43,7 +43,7 @@ export default function SegmentedControl({
               role="tab"
               aria-selected={isActive}
               onClick={() => setSelected(option)}
-              className={`relative z-10 flex-1 px-4 py-1.5 text-sm font-medium transition-colors rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-gold cursor-pointer ${
+              className={`relative z-10 px-4 py-1.5 text-sm font-medium transition-colors rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-gold cursor-pointer ${
                 isActive ? 'text-ink' : 'text-muted hover:text-ink'
               }`}
             >

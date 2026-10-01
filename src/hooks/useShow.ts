@@ -18,7 +18,6 @@ export default function useShow(initialState?: ShowState): ShowTools {
     const isActive = state === "active";
 
     const open = () => {
-        // Reopening during the exit window must cancel the pending unmount.
         window.clearTimeout(exitTimerRef.current);
         setState("active");
     };
@@ -29,7 +28,7 @@ export default function useShow(initialState?: ShowState): ShowTools {
         exitTimerRef.current = window.setTimeout(() => setState(""), EXIT_DURATION);
     };
 
-    // The browser's back button closes an open overlay.
+    
     const closeOnBack = useEffectEvent(close);
     useEffect(() => {
         if (!isActive) return;
