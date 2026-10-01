@@ -38,20 +38,20 @@ export const toast = {
 
 const toastStyles: Record<ToastType, { container: string; icon: ReactNode }> = {
   success: {
-    container: 'border-l-4 border-l-gold bg-[#F4F1E6]',
-    icon: <CheckCircle2 className="text-gold shrink-0" size={20} />,
+    container: 'border-l-4 border-l-accent bg-canvas',
+    icon: <CheckCircle2 className="text-accent shrink-0" size={20} />,
   },
   error: {
-    container: 'border-l-4 border-l-red-500 bg-red-50',
-    icon: <AlertCircle className="text-red-500 shrink-0" size={20} />,
+    container: 'border-l-4 border-l-danger-500 bg-danger-50',
+    icon: <AlertCircle className="text-danger-500 shrink-0" size={20} />,
   },
   warning: {
-    container: 'border-l-4 border-l-amber-500 bg-amber-50',
-    icon: <AlertTriangle className="text-amber-500 shrink-0" size={20} />,
+    container: 'border-l-4 border-l-warning-500 bg-warning-50',
+    icon: <AlertTriangle className="text-warning-500 shrink-0" size={20} />,
   },
   info: {
-    container: 'border-l-4 border-l-blue-500 bg-blue-50',
-    icon: <Info className="text-blue-500 shrink-0" size={20} />,
+    container: 'border-l-4 border-l-info-500 bg-info-50',
+    icon: <Info className="text-info-500 shrink-0" size={20} />,
   },
 };
 
@@ -61,7 +61,7 @@ function Toast({ id, type, message }: ToastMessage) {
   return (
     <div
       role="status"
-      className={`border border-border shadow-lg rounded-xl p-4 flex items-center gap-3 min-w-[300px] pointer-events-auto transform transition-all duration-300 animate-in slide-in-from-right-8 ${style.container}`}
+      className={`border border-border shadow-lg rounded-control p-4 flex items-center gap-3 min-w-[300px] pointer-events-auto transform transition-all duration-300 animate-in slide-in-from-right-8 ${style.container}`}
     >
       {style.icon}
       <span className="text-sm font-medium text-ink flex-1">{message}</span>

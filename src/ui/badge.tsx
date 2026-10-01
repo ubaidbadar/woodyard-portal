@@ -3,11 +3,11 @@ import { type HTMLAttributes } from 'react';
 const baseClasses = 'inline-flex items-center px-2.5 py-0.5 text-xs font-medium';
 
 const variants = {
-  primary: 'bg-ink text-cream',
-  secondary: 'bg-gold/10 text-gold border border-gold/20',
-  success: 'bg-green-100 text-green-800 border border-green-200',
-  warning: 'bg-amber-100 text-amber-800 border border-amber-200',
-  error: 'bg-red-100 text-red-800 border border-red-200',
+  primary: 'bg-ink text-canvas',
+  secondary: 'bg-accent/10 text-accent border border-accent/20',
+  success: 'bg-success-100 text-success-800 border border-success-200',
+  warning: 'bg-warning-100 text-warning-800 border border-warning-200',
+  error: 'bg-danger-100 text-danger-800 border border-danger-200',
   neutral: 'bg-border text-ink',
 };
 
@@ -23,7 +23,7 @@ export default function Badge({
   className = '',
   ...props
 }: BadgeProps) {
-  const shapeClasses = pill ? 'rounded-full' : 'rounded';
+  const shapeClasses = pill ? 'rounded-pill' : 'rounded-chip';
 
   return (
     <span

@@ -1,26 +1,69 @@
 @import "tailwindcss";
 
 @theme {
-  --color-sky: #DCEEFA;
-  --color-cream: #F4F1E6;
-  --color-card: #FBF9F3;
-  --color-ink: #22201B;
-  --color-text: #4A4740;
-  --color-muted: #6B675E;
-  --color-faint: #A8A290;
-  --color-border: #EFEBDE;
-  --color-gold: #D9A441;
+  /* Design tokens: this block is the whole look of the design system.
+     Components only use these roles (bg-surface, text-ink, rounded-card, …), never raw colors,
+     so re-theming a project means editing this file. */
 
-  --font-serif: "Playfair Display", serif;
-  --font-sans: "Inter", sans-serif;
+  /* Neutrals */
+  --color-canvas: #F4F1E6;   /* page background, soft tints */
+  --color-surface: #FBF9F3;  /* cards, inputs, dialogs; also text on dark fills */
+  --color-ink: #22201B;      /* strongest text and primary fills */
+  --color-body: #4A4740;     /* regular text */
+  --color-muted: #6B675E;    /* secondary text and icons */
+  --color-subtle: #A8A290;   /* placeholders and hints */
+  --color-border: #EFEBDE;   /* borders, dividers, resting fills */
 
-  --shadow-tonora: 0 8px 20px rgba(40, 35, 20, 0.07);
+  /* Brand accent */
+  --color-accent: #D9A441;
+  --color-accent-alt: var(--color-yellow-600);  /* gradient partner of accent */
+  --color-on-accent: #FFFFFF;                   /* content placed on accent fills */
+  --color-hero-start: #DCEEFA;
+  --color-hero-mid: #EDF2E6;
+
+  /* Status palettes: alias the shades components use; point them anywhere to re-theme */
+  --color-danger-50: var(--color-red-50);
+  --color-danger-100: var(--color-red-100);
+  --color-danger-200: var(--color-red-200);
+  --color-danger-300: var(--color-red-300);
+  --color-danger-500: var(--color-red-500);
+  --color-danger-600: var(--color-red-600);
+  --color-danger-700: var(--color-red-700);
+  --color-danger-800: var(--color-red-800);
+  --color-success-50: var(--color-green-50);
+  --color-success-100: var(--color-green-100);
+  --color-success-200: var(--color-green-200);
+  --color-success-800: var(--color-green-800);
+  --color-warning-50: var(--color-amber-50);
+  --color-warning-100: var(--color-amber-100);
+  --color-warning-200: var(--color-amber-200);
+  --color-warning-500: var(--color-amber-500);
+  --color-warning-800: var(--color-amber-800);
+  --color-info-50: var(--color-blue-50);
+  --color-info-500: var(--color-blue-500);
+
+  /* Radius: shape of each kind of surface */
+  --radius-pill: 9999px;     /* buttons, pills, badges, progress */
+  --radius-card: 1rem;       /* cards, dialogs */
+  --radius-panel: 1.5rem;    /* large panels, bottom sheet, hero */
+  --radius-control: 0.75rem; /* inputs, menus, toasts */
+  --radius-small: 0.5rem;    /* tooltips, compact controls */
+  --radius-chip: 0.25rem;    /* checkboxes, square badges */
+
+  /* Elevation */
+  --shadow-card: 0 8px 20px rgba(40, 35, 20, 0.07);
   --shadow-lg: 0 12px 24px rgba(40, 35, 20, 0.14);
+  --shadow-sheet: 0 -8px 30px rgb(0 0 0 / 0.12);
+
+  /* Typography */
+  --font-display: "Playfair Display", serif;  /* headings */
+  --font-body: "Inter", sans-serif;           /* everything else */
+  --default-font-family: var(--font-body);
 }
 
 /* Custom utility for the hero gradient, since it's a one-off, not a themed color */
 @utility bg-hero {
-  background: linear-gradient(180deg, #DCEEFA 0%, #EDF2E6 55%, #F4F1E6 100%);
+  background: linear-gradient(180deg, var(--color-hero-start) 0%, var(--color-hero-mid) 55%, var(--color-canvas) 100%);
 }
 
 @utility hide-scrollbar {

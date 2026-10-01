@@ -66,7 +66,7 @@ export default function Tooltip({ content, children, position = 'top', delay = 2
           <div
             ref={floatingRef}
             style={floatingStyle}
-            className={`z-[100] px-2.5 py-1.5 text-xs font-medium text-cream bg-ink rounded-lg shadow-sm whitespace-nowrap ${
+            className={`z-[100] px-2.5 py-1.5 text-xs font-medium text-canvas bg-ink rounded-small shadow-sm whitespace-nowrap ${
               isPositioned ? 'animate-in fade-in zoom-in-95 duration-150' : ''
             } pointer-events-none`}
             role="tooltip"

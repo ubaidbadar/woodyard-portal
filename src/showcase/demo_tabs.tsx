@@ -25,9 +25,9 @@ export default function DemoTabs() {
 
 function OverviewTab() {
   return (
-    <div className="space-y-2 text-sm text-text">
+    <div className="space-y-2 text-sm text-body">
       <p>
-        Welcome to the Tonora system overview. All components are optimized for minimal re-renders and maximum
+        Welcome to the system overview. All components are optimized for minimal re-renders and maximum
         bundle efficiency.
       </p>
       <div className="flex gap-2 pt-2">
@@ -45,12 +45,12 @@ interface AnalyticsTabProps {
 
 function AnalyticsTab({ buffer, onIncrement }: AnalyticsTabProps) {
   return (
-    <div className="space-y-3 text-sm text-text">
+    <div className="space-y-3 text-sm text-body">
       <p>Real-time telemetry and listener engagement metrics:</p>
       <ProgressBar value={buffer} ariaLabel="Streaming buffer percentage" />
       <div className="flex justify-between text-xs text-muted">
         <span>Buffer: {buffer}%</span>
-        <button type="button" className="font-medium text-gold hover:underline cursor-pointer" onClick={onIncrement}>
+        <button type="button" className="font-medium text-accent hover:underline cursor-pointer" onClick={onIncrement}>
           Increment Buffer
         </button>
       </div>
@@ -62,7 +62,7 @@ function SecurityTab() {
   const { isAuthenticated, token } = useAuth();
 
   return (
-    <div className="space-y-2 text-sm text-text">
+    <div className="space-y-2 text-sm text-body">
       <p>
         Authentication State: <strong>{isAuthenticated ? 'Logged In' : 'Guest Mode'}</strong>
       </p>

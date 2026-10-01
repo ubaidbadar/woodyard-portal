@@ -14,7 +14,7 @@ export default function BottomSheet({ state, close, children }: BottomSheetProps
       close={close}
       from="bottom"
       containerClassName="flex-col justify-end"
-      panelClassName="flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-3xl bg-card shadow-[0_-8px_30px_rgb(0,0,0,0.12)]"
+      panelClassName="flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-panel bg-surface shadow-sheet"
     >
       <div className="mx-auto mt-3 mb-1 h-1.5 w-12 shrink-0 rounded-full bg-border" />
       <div className="overflow-y-auto px-6 pt-4 pb-8">{typeof children === 'function' ? children(close) : children}</div>

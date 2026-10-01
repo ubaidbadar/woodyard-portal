@@ -114,7 +114,7 @@ export default function DropdownMenu({ trigger, items, align = 'right', classNam
         {trigger || (
           <button
             type="button"
-            className="p-2 rounded-full hover:bg-border focus:ring-2 focus:ring-gold focus:outline-none transition-colors text-text cursor-pointer"
+            className="p-2 rounded-pill hover:bg-border focus:ring-2 focus:ring-accent focus:outline-none transition-colors text-body cursor-pointer"
             aria-haspopup="true"
             aria-expanded={isOpen}
           >
@@ -128,7 +128,7 @@ export default function DropdownMenu({ trigger, items, align = 'right', classNam
           <div
             ref={floatingRef}
             style={floatingStyle}
-            className="z-50 w-48 rounded-xl bg-card shadow-lg ring-1 ring-border focus:outline-none"
+            className="z-50 w-48 rounded-control bg-surface shadow-lg ring-1 ring-border focus:outline-none"
           >
             <div className="py-1" role="menu" aria-orientation="vertical">
               {items.map((item, index) => (
@@ -162,8 +162,8 @@ interface MenuItemProps {
 function MenuItem({ ref, item, isActive, onSelect, onHover }: MenuItemProps) {
   const { label, icon: Icon, danger, className = '', onClick, ...buttonProps } = item;
   const toneClasses = danger
-    ? 'text-red-600 hover:bg-red-50 focus:bg-red-50'
-    : 'text-text hover:bg-border hover:text-ink focus:bg-border focus:text-ink';
+    ? 'text-danger-600 hover:bg-danger-50 focus:bg-danger-50'
+    : 'text-body hover:bg-border hover:text-ink focus:bg-border focus:text-ink';
 
   return (
     <button

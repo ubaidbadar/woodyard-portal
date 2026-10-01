@@ -10,7 +10,7 @@ interface InfoCardProps {
 export default function InfoCard({ title, children, className = '' }: InfoCardProps) {
   return (
     <Card className={className}>
-      <p className="font-serif text-sm text-ink mb-3">{title}</p>
+      <p className="font-display text-sm text-ink mb-3">{title}</p>
       {children}
     </Card>
   );

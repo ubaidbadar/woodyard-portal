@@ -39,7 +39,7 @@ function AccountFields() {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         icon={Mail}
-        placeholder="elena@tonora.audio"
+        placeholder="elena@example.com"
         error={emailError}
       />
       <PasswordInput label="Security Password" defaultValue="supersecret123" icon={Lock} required />
@@ -61,7 +61,7 @@ function PreferenceFields() {
       <div className="space-y-3 pt-2">
         <Label>Preferences & Options</Label>
         <div className="flex flex-col gap-2.5">
-          <Checkbox label="I accept the Tonora Terms of Service and Privacy Protocol" defaultChecked />
+          <Checkbox label="I accept the Terms of Service and Privacy Policy" defaultChecked />
 
           <div className="flex items-center gap-4 pt-1">
             {TIERS.map(({ value, label }) => (

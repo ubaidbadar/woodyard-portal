@@ -24,7 +24,7 @@ export default function StatusSection() {
     <Section title="Badges, Tags & Status">
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <Card className="space-y-4">
-          <h3 className="font-serif text-lg font-semibold text-ink">Badge Palette</h3>
+          <h3 className="font-display text-lg font-semibold text-ink">Badge Palette</h3>
           <div className="flex flex-wrap gap-2">
             {BADGES.map(({ variant, label }) => (
               <Badge key={label} variant={variant}>
@@ -47,15 +47,15 @@ export default function StatusSection() {
         </Card>
 
         <Card className="space-y-3">
-          <h3 className="font-serif text-lg font-semibold text-ink">Onboarding Checklist</h3>
+          <h3 className="font-display text-lg font-semibold text-ink">Onboarding Checklist</h3>
           {CHECKLIST.map((item, index) => (
             <ChecklistItem key={item.label} {...item} isLast={index === CHECKLIST.length - 1} />
           ))}
         </Card>
 
         <InfoCard title="Audio Fidelity Insight">
-          <p className="text-sm text-text leading-relaxed">
-            Tonora reproduces high-dynamic-range soundscapes. Every stem is calibrated to guarantee zero compression
+          <p className="text-sm text-body leading-relaxed">
+            The engine reproduces high-dynamic-range soundscapes. Every stem is calibrated to guarantee zero compression
             artifacts across audiophile output devices.
           </p>
         </InfoCard>

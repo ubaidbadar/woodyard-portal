@@ -1,5 +1,4 @@
 import type { BaseSyntheticEvent, FormHTMLAttributes, ReactNode } from 'react';
-import type { AxiosError } from 'axios';
 import type { zodResolver } from '@hookform/resolvers/zod';
 import type {
   Control,
@@ -13,7 +12,7 @@ import type {
 export interface SubmitProps {
   data: FieldValues;
   onSuccess: (message: string) => void;
-  onError: (err: AxiosError | string) => void;
+  onError: (error: unknown) => void;
   onReset: () => void;
   setError: (name: string, error: string) => void;
   onProgress: (message: string) => void;

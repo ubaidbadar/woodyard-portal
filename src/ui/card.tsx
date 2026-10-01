@@ -28,7 +28,7 @@ export default function Card({
 
   return (
     <div
-      className={`bg-card rounded-2xl shadow-tonora ${paddings[padding]} ${interactiveClasses} ${className}`}
+      className={`bg-surface rounded-card shadow-card ${paddings[padding]} ${interactiveClasses} ${className}`}
       {...props}
     >
       {children}

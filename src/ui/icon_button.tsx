@@ -3,14 +3,14 @@ import { useButtonState } from './useButtonState';
 import type { LucideIcon } from 'lucide-react';
 
 const baseClasses =
-  'cursor-pointer inline-flex items-center justify-center rounded-full transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gold focus:ring-offset-2 focus:ring-offset-card disabled:opacity-50 disabled:cursor-not-allowed shrink-0';
+  'cursor-pointer inline-flex items-center justify-center rounded-pill transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-surface disabled:opacity-50 disabled:cursor-not-allowed shrink-0';
 
 const variants = {
-  primary: 'bg-ink text-card hover:bg-text',
-  secondary: 'bg-gold text-card hover:bg-gold/80 hover:text-ink',
-  outline: 'bg-transparent border border-border text-ink hover:bg-border hover:text-card',
+  primary: 'bg-ink text-surface hover:bg-body',
+  secondary: 'bg-accent text-surface hover:bg-accent/80 hover:text-ink',
+  outline: 'bg-transparent border border-border text-ink hover:bg-border hover:text-surface',
   ghost: 'bg-transparent text-muted hover:bg-border hover:text-ink',
-  danger: 'bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700',
+  danger: 'bg-danger-50 text-danger-600 hover:bg-danger-100 hover:text-danger-700',
 };
 
 const sizes = {

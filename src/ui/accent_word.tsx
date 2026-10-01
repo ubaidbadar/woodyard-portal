@@ -6,7 +6,7 @@ interface AccentWordProps {
 
 export default function AccentWord({ children }: AccentWordProps) {
   return (
-    <em className="font-serif italic text-gold font-medium">
+    <em className="font-display italic text-accent font-medium">
       {children}
     </em>
   );

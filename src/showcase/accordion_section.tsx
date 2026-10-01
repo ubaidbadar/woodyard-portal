@@ -4,7 +4,7 @@ import Section from './section';
 const FAQ = [
   {
     id: 'faq-1',
-    title: 'What sets Tonora audio spatialization apart?',
+    title: 'What sets this audio spatialization apart?',
     content:
       'Our engine models HRTF response curves in real time, delivering authentic room depth without phase cancellation.',
   },
@@ -33,7 +33,7 @@ export default function AccordionSection() {
         </div>
 
         <Card className="space-y-4">
-          <h3 className="font-serif text-lg font-semibold text-ink">Avatar Displays</h3>
+          <h3 className="font-display text-lg font-semibold text-ink">Avatar Displays</h3>
           <div className="flex flex-wrap items-center gap-4">
             <Avatar size="sm" initials="ER" />
             <Avatar size="md" initials="TN" />

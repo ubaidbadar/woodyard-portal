@@ -27,7 +27,7 @@ export function FieldError({ id, children, className = 'mt-1.5 text-sm' }: Field
   if (!children) return null;
 
   return (
-    <p id={id} className={`${className} text-red-600`} role="alert">
+    <p id={id} className={`${className} text-danger-600`} role="alert">
       {children}
     </p>
   );
@@ -89,7 +89,7 @@ export function ChoiceField({
       </span>
       {label && (
         <span className="flex flex-col">
-          <span className="text-sm font-medium text-text leading-5 select-none">{label}</span>
+          <span className="text-sm font-medium text-body leading-5 select-none">{label}</span>
           <FieldError id={errorId} className="mt-1 text-xs">
             {error}
           </FieldError>

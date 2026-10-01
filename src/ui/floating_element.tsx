@@ -29,7 +29,7 @@ export default function FloatingElement({
       <motion.div
         animate={{ y: [0, -15, 0] }}
         transition={{ duration, repeat: Infinity, ease: "easeInOut" }}
-        className="bg-white/60 backdrop-blur-md shadow-xl shadow-gold/10 border border-white/50 rounded-2xl p-4 flex items-center justify-center text-gold"
+        className="bg-surface/60 backdrop-blur-md shadow-xl shadow-accent/10 border border-surface/50 rounded-card p-4 flex items-center justify-center text-accent"
       >
         {children}
       </motion.div>

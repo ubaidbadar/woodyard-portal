@@ -19,9 +19,9 @@ export default function MasteringDrawer({ component }: DemoOverlayProps) {
         </Button>
       )}
     >
-      <div className="space-y-4 text-sm text-text">
+      <div className="space-y-4 text-sm text-body">
         <p>Inspect real-time loudness (LUFS), true peak levels, and stereo correlation.</p>
-        <div className="rounded-xl border border-border bg-card p-3 space-y-2">
+        <div className="rounded-control border border-border bg-surface p-3 space-y-2">
           {METRICS.map(({ label, value }) => (
             <div key={label} className="flex justify-between text-xs">
               <span className="text-muted">{label}</span>

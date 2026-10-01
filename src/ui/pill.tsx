@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 
 const baseClasses =
-  'text-xs px-3 py-1.5 rounded-full transition-colors inline-flex items-center justify-center font-medium';
-const activeClasses = 'bg-ink text-card';
-const inactiveClasses = 'bg-card text-text shadow-tonora';
+  'text-xs px-3 py-1.5 rounded-pill transition-colors inline-flex items-center justify-center font-medium';
+const activeClasses = 'bg-ink text-surface';
+const inactiveClasses = 'bg-surface text-body shadow-card';
 
 export interface PillProps {
   children: ReactNode;

@@ -15,7 +15,7 @@ const ACCOUNT_ACTIONS: DropdownMenuItem[] = [
     label: 'Simulate User Login',
     icon: Sparkles,
     onClick: () => {
-      setAuth({ id: 'usr_123', name: 'Elena Rossi', email: 'elena@tonora.audio' }, 'mock_jwt_token_react19');
+      setAuth({ id: 'usr_123', name: 'Elena Rossi', email: 'elena@example.com' }, 'mock_jwt_token_react19');
       toast.success('Logged in as Elena Rossi');
     },
   },
@@ -32,11 +32,11 @@ const ACCOUNT_ACTIONS: DropdownMenuItem[] = [
 
 export default function ShowcaseHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-card/80 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-border bg-surface/80 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
         <div className="flex items-center gap-3">
-          <span className="font-serif text-2xl font-bold tracking-tight text-ink">
-            Tonora <AccentWord>Design System</AccentWord>
+          <span className="font-display text-2xl font-bold tracking-tight text-ink">
+            Base <AccentWord>Design System</AccentWord>
           </span>
           <Badge variant="secondary" pill>
             React 19.x Ready
@@ -59,7 +59,7 @@ function BreakpointIndicator() {
 
   return (
     <Tooltip content="Current active viewport breakpoints" position="bottom">
-      <span className="rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-mono text-muted">
+      <span className="rounded-small border border-border bg-surface px-2.5 py-1 text-xs font-mono text-muted">
         {breakpoints.width}px [{active.join(' ')}]
       </span>
     </Tooltip>

@@ -40,7 +40,7 @@ export default function Select({
           {...props}
         >
           {placeholder && (
-            <option value="" disabled className="text-faint">
+            <option value="" disabled className="text-subtle">
               {placeholder}
             </option>
           )}

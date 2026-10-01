@@ -11,7 +11,7 @@ import ErrorBoundarySection from './showcase/error_boundary_section';
 
 export default function App() {
   return (
-    <div className="min-h-screen bg-cream font-sans text-ink selection:bg-gold/20">
+    <div className="min-h-screen bg-canvas font-body text-ink selection:bg-accent/20">
       <ShowcaseHeader />
 
       <main className="mx-auto max-w-7xl space-y-12 px-4 py-8 sm:px-6">
@@ -26,8 +26,8 @@ export default function App() {
         <ErrorBoundarySection />
       </main>
 
-      <footer className="mt-20 border-t border-border bg-card py-8 text-center text-xs text-muted">
-        <p>Tonora Audio Frontend Design System &bull; Built with React 19 & Tailwind CSS</p>
+      <footer className="mt-20 border-t border-border bg-surface py-8 text-center text-xs text-muted">
+        <p>Frontend Design System &bull; Built with React 19 & Tailwind CSS</p>
       </footer>
     </div>
   );

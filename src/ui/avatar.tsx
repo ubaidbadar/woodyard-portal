@@ -36,7 +36,7 @@ export default function Avatar({
 
   return (
     <div
-      className={`relative inline-flex items-center justify-center overflow-hidden rounded-full bg-gold/10 border border-gold/20 shrink-0 ${sizeClasses[size]} ${className}`}
+      className={`relative inline-flex items-center justify-center overflow-hidden rounded-full bg-accent/10 border border-accent/20 shrink-0 ${sizeClasses[size]} ${className}`}
     >
       {showImage ? (
         <img
@@ -46,7 +46,7 @@ export default function Avatar({
           className="w-full h-full object-cover"
         />
       ) : (
-        <span className="font-medium text-gold uppercase">
+        <span className="font-medium text-accent uppercase">
           {initials ? initials.substring(0, 2) : <User size={iconSizes[size]} />}
         </span>
       )}

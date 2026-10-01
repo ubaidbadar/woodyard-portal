@@ -22,10 +22,10 @@ export default function ProgressBar({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={normalizedValue}
-      className={`h-2 overflow-hidden rounded-full bg-border/60 ${className}`}
+      className={`h-2 overflow-hidden rounded-pill bg-border/60 ${className}`}
     >
       <motion.div
-        className={`h-full rounded-full bg-linear-to-r from-gold to-yellow-500 ${indicatorClassName}`}
+        className={`h-full rounded-pill bg-linear-to-r from-accent to-accent-alt ${indicatorClassName}`}
         animate={{ width: `${normalizedValue}%` }}
         transition={{ duration: 0.5, ease: 'easeOut' }}
       />

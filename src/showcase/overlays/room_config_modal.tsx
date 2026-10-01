@@ -23,7 +23,7 @@ export default function RoomConfigModal({ component }: DemoOverlayProps) {
         </>
       )}
     >
-      <div className="space-y-3 text-sm text-text">
+      <div className="space-y-3 text-sm text-body">
         <p>Configure simulated room dimensions, reflection damping, and convolution reverb targets.</p>
         <Input label="Room Reverberation Time (RT60)" defaultValue="1.4s" />
         <Toggle label="Enable early reflection clustering" defaultChecked />

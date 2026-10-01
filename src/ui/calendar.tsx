@@ -35,7 +35,7 @@ export default function Calendar({ selected, onSelect, className = '' }: Calenda
     <div
       role="region"
       aria-label="Calendar"
-      className={`p-4 bg-card border border-border rounded-xl shadow-lg w-fit font-sans ${className}`}
+      className={`p-4 bg-surface border border-border rounded-control shadow-lg w-fit font-body ${className}`}
     >
       <div className="flex items-center justify-between mb-4 px-1">
         <h2 className="font-semibold text-ink tracking-tight">{format(month, 'MMMM yyyy')}</h2>
@@ -104,7 +104,7 @@ function CalendarDay({ day, isCurrentMonth, isSelected, isPast, onSelect }: Cale
 
 function dayStateClasses(isCurrentMonth: boolean, isSelected: boolean, isPast: boolean) {
   if (!isCurrentMonth) return 'text-muted/30';
-  if (isSelected) return 'bg-gold text-white font-semibold shadow-md ring-2 ring-gold/30 ring-offset-1 ring-offset-card';
+  if (isSelected) return 'bg-accent text-on-accent font-semibold shadow-md ring-2 ring-accent/30 ring-offset-1 ring-offset-surface';
   if (isPast) return 'text-muted/30 cursor-not-allowed line-through decoration-muted/20';
-  return 'text-ink hover:bg-gold/10 hover:text-gold font-medium cursor-pointer';
+  return 'text-ink hover:bg-accent/10 hover:text-accent font-medium cursor-pointer';
 }

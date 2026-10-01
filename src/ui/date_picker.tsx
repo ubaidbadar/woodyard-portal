@@ -66,7 +66,7 @@ export default function DatePicker({
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="w-full flex items-center justify-between px-3 py-2.5 bg-cream border border-border rounded-lg text-sm text-ink hover:border-gold/50 focus:outline-none focus:ring-2 focus:ring-gold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full flex items-center justify-between px-3 py-2.5 bg-canvas border border-border rounded-small text-sm text-ink hover:border-accent/50 focus:outline-none focus:ring-2 focus:ring-accent transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <span className={validDate ? 'font-medium' : 'text-muted'}>
           {validDate ? format(validDate, 'PPP') : placeholder}

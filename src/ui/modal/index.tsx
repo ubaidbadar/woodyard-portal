@@ -27,7 +27,7 @@ export default function Modal({ state, close, title, children, footer, className
       >
         <DialogHeader title={title} closeLabel="Close modal" close={close} />
         <div className="overflow-y-auto px-6 py-5">{children}</div>
-        {footer && <DialogFooter className="rounded-b-2xl">{renderFooter(footer, close)}</DialogFooter>}
+        {footer && <DialogFooter className="rounded-b-card">{renderFooter(footer, close)}</DialogFooter>}
       </Card>
     </div>,
     document.body,

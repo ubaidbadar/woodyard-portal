@@ -10,7 +10,7 @@ const TOOLTIP_DEMOS = [
 ] as const;
 
 const ABOUT_TEXT =
-  'Tonora was crafted for creators who refuse to compromise on sonic clarity. Behind every note lies meticulous algorithmic modeling, proprietary psychoacoustic filtering, and studio-grade mastering workflows designed from the ground up.';
+  'This platform was crafted for creators who refuse to compromise on sonic clarity. Behind every note lies meticulous algorithmic modeling, proprietary psychoacoustic filtering, and studio-grade mastering workflows designed from the ground up.';
 
 export default function DateSection() {
   return (

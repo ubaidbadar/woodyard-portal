@@ -33,7 +33,7 @@ export default function Accordion({
 
   return (
     <div
-      className={`w-full border border-border rounded-xl bg-card divide-y divide-border overflow-hidden ${className}`}
+      className={`w-full border border-border rounded-control bg-surface divide-y divide-border overflow-hidden ${className}`}
     >
       {items.map((item) => (
         <AccordionItem key={item.id} {...item} isOpen={openIds.has(item.id)} onToggle={() => toggle(item.id)} />
@@ -57,7 +57,7 @@ function AccordionItem({ id, title, content, isOpen, onToggle }: AccordionItemVi
         type="button"
         id={headerId}
         onClick={onToggle}
-        className="flex w-full items-center justify-between px-5 py-4 text-left focus:outline-none focus:bg-cream/30 hover:bg-cream/30 transition-colors cursor-pointer"
+        className="flex w-full items-center justify-between px-5 py-4 text-left focus:outline-none focus:bg-canvas/30 hover:bg-canvas/30 transition-colors cursor-pointer"
         aria-expanded={isOpen}
         aria-controls={panelId}
       >
@@ -76,7 +76,7 @@ function AccordionItem({ id, title, content, isOpen, onToggle }: AccordionItemVi
           isOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
         }`}
       >
-        <div className="px-5 pb-4 pt-1 text-text text-sm">{content}</div>
+        <div className="px-5 pb-4 pt-1 text-body text-sm">{content}</div>
       </div>
     </div>
   );

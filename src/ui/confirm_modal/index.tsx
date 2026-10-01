@@ -51,7 +51,7 @@ export default function ConfirmPanel({
         </>
       )}
     >
-      <div className="text-sm text-text">{description}</div>
+      <div className="text-sm text-body">{description}</div>
     </Modal>
   );
 }

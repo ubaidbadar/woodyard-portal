@@ -28,10 +28,10 @@ export default function Drawer({ state, close, title, children, footer, width = 
       onExitComplete={onExitComplete}
       from="right"
       containerClassName="justify-end"
-      panelClassName={`z-10 flex h-full w-full ${widthClasses[width]} flex-col bg-card shadow-lg`}
+      panelClassName={`z-10 flex h-full w-full ${widthClasses[width]} flex-col bg-surface shadow-lg`}
     >
       <DialogHeader title={title} closeLabel="Close drawer" close={close} />
-      <div className="p-6 overflow-y-auto flex-1 flex flex-col bg-cream/30">{children}</div>
+      <div className="p-6 overflow-y-auto flex-1 flex flex-col bg-canvas/30">{children}</div>
       {footer && <DialogFooter>{renderFooter(footer, close)}</DialogFooter>}
     </SlideOverlay>
   );
