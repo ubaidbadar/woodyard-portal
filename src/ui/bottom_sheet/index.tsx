@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { OverlayProps } from '../../hoc/withOverlay';
-import SlideOverlay from '../slide_overlay';
+import OverlayPanel from '../overlay_panel';
 
 export interface BottomSheetProps extends OverlayProps {
   /** Content, or a function of `close` for content that dismisses the sheet. */
@@ -9,16 +9,15 @@ export interface BottomSheetProps extends OverlayProps {
 
 export default function BottomSheet({ state, close, children }: BottomSheetProps) {
   return (
-    <SlideOverlay
+    <OverlayPanel
       state={state}
       close={close}
       from="bottom"
-      containerClassName="flex-col justify-end"
-      panelClassName="flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-panel bg-surface shadow-sheet"
+      aria-modal="true"
+      // The grab handle is decoration only, so it is the panel's ::before rather than an element.
+      className="flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-panel bg-surface shadow-sheet before:mx-auto before:mt-3 before:mb-1 before:h-1.5 before:w-12 before:shrink-0 before:rounded-full before:bg-border"
     >
-      <div className="mx-auto mt-3 mb-1 h-1.5 w-12 shrink-0 rounded-full bg-border" />
       <div className="overflow-y-auto px-6 pt-4 pb-8">{typeof children === 'function' ? children(close) : children}</div>
-    </SlideOverlay>
+    </OverlayPanel>
   );
 }
-

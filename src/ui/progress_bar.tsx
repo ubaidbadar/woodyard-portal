@@ -1,5 +1,3 @@
-import { motion } from 'framer-motion';
-
 export interface ProgressBarProps {
   value: number;
   ariaLabel: string;
@@ -24,10 +22,9 @@ export default function ProgressBar({
       aria-valuenow={normalizedValue}
       className={`h-2 overflow-hidden rounded-pill bg-border/60 ${className}`}
     >
-      <motion.div
-        className={`h-full rounded-pill bg-linear-to-r from-accent to-accent-alt ${indicatorClassName}`}
-        animate={{ width: `${normalizedValue}%` }}
-        transition={{ duration: 0.5, ease: 'easeOut' }}
+      <div
+        className={`h-full rounded-pill bg-linear-to-r from-accent to-accent-alt transition-[width] duration-500 ease-out motion-reduce:transition-none ${indicatorClassName}`}
+        style={{ width: `${normalizedValue}%` }}
       />
     </div>
   );

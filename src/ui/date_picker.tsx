@@ -58,7 +58,7 @@ export default function DatePicker({
   };
 
   return (
-    <div className={`w-full ${className}`}>
+    <>
       <button
         ref={anchorRef}
         type="button"
@@ -66,7 +66,7 @@ export default function DatePicker({
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="w-full flex items-center justify-between px-3 py-2.5 bg-canvas border border-border rounded-small text-sm text-ink hover:border-accent/50 focus:outline-none focus:ring-2 focus:ring-accent transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        className={`w-full flex items-center justify-between px-3 py-2.5 bg-canvas border border-border rounded-small text-sm text-ink hover:border-accent/50 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
       >
         <span className={validDate ? 'font-medium' : 'text-muted'}>
           {validDate ? format(validDate, 'PPP') : placeholder}
@@ -76,11 +76,11 @@ export default function DatePicker({
 
       {isOpen &&
         createPortal(
-          <div ref={floatingRef} className="z-[100] animate-in fade-in zoom-in-95 duration-150" style={floatingStyle}>
+          <div ref={floatingRef} className="z-100 animate-pop-in motion-reduce:animate-none" style={floatingStyle}>
             <Calendar selected={validDate} onSelect={handleSelect} />
           </div>,
           document.body,
         )}
-    </div>
+    </>
   );
 }

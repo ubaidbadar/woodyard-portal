@@ -58,8 +58,7 @@ export function useAnchoredPosition<
     };
   }, [isOpen]);
 
-  const isPositioned = isOpen && position !== null;
-  const floatingStyle: CSSProperties = isPositioned ? { ...PLACED, ...position } : UNPLACED;
+  const floatingStyle: CSSProperties = isOpen && position ? { ...PLACED, ...position } : UNPLACED;
 
-  return { anchorRef, floatingRef, floatingStyle, isPositioned };
+  return { anchorRef, floatingRef, floatingStyle };
 }

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { renderFooter, type OverlayFooter, type OverlayProps } from '../../hoc/withOverlay';
-import SlideOverlay from '../slide_overlay';
+import OverlayPanel from '../overlay_panel';
 import { DialogFooter, DialogHeader } from '../dialog_parts';
 
 const widthClasses = {
@@ -17,23 +17,20 @@ export interface DrawerProps extends OverlayProps {
   children: ReactNode;
   footer?: OverlayFooter;
   width?: DrawerWidth;
-  onExitComplete?: () => void;
 }
 
-export default function Drawer({ state, close, title, children, footer, width = 'md', onExitComplete }: DrawerProps) {
+export default function Drawer({ state, close, title, children, footer, width = 'md' }: DrawerProps) {
   return (
-    <SlideOverlay
+    <OverlayPanel
       state={state}
       close={close}
-      onExitComplete={onExitComplete}
       from="right"
-      containerClassName="justify-end"
-      panelClassName={`z-10 flex h-full w-full ${widthClasses[width]} flex-col bg-surface shadow-lg`}
+      aria-modal="true"
+      className={`flex h-dvh w-full ${widthClasses[width]} flex-col bg-surface shadow-lg`}
     >
       <DialogHeader title={title} closeLabel="Close drawer" close={close} />
       <div className="p-6 overflow-y-auto flex-1 flex flex-col bg-canvas/30">{children}</div>
       {footer && <DialogFooter>{renderFooter(footer, close)}</DialogFooter>}
-    </SlideOverlay>
+    </OverlayPanel>
   );
 }
-

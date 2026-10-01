@@ -59,7 +59,7 @@ function ExpandableTextContent({
             event.stopPropagation();
             setIsExpanded((prev) => !prev);
           }}
-          className={`text-sm font-semibold text-muted transition-colors cursor-pointer hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
+          className={`rounded-small text-sm font-semibold text-muted transition-colors cursor-pointer hover:text-ink ${
             isExpanded ? 'ml-auto mt-1 block' : `absolute bottom-0 right-0 pl-2 ${collapsedButtonBackgroundClassName}`
           } ${buttonClassName}`}
         >

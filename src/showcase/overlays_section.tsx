@@ -18,7 +18,7 @@ const LAUNCHERS: { Overlay: ComponentType<DemoOverlayProps>; label: string; vari
 
 export default function OverlaysSection() {
   return (
-    <Section title="Overlays & Dialogs" aside="Framer Motion Exit Animations">
+    <Section title="Overlays & Dialogs" aside="CSS Enter & Exit Animations">
       <Card className="flex flex-wrap items-center gap-3">
         {LAUNCHERS.map(({ Overlay, label, variant }) => (
           <Overlay

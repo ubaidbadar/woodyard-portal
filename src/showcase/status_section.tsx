@@ -48,9 +48,11 @@ export default function StatusSection() {
 
         <Card className="space-y-3">
           <h3 className="font-display text-lg font-semibold text-ink">Onboarding Checklist</h3>
-          {CHECKLIST.map((item, index) => (
-            <ChecklistItem key={item.label} {...item} isLast={index === CHECKLIST.length - 1} />
-          ))}
+          <ul className="divide-y divide-border">
+            {CHECKLIST.map((item) => (
+              <ChecklistItem key={item.label} {...item} />
+            ))}
+          </ul>
         </Card>
 
         <InfoCard title="Audio Fidelity Insight">

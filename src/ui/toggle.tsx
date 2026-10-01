@@ -1,42 +1,25 @@
 import { useId, type InputHTMLAttributes } from 'react';
-import { focusRingClasses } from '../utils/styles';
 
 export interface ToggleProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
   label?: string;
 }
 
-export default function Toggle({
-  className = '',
-  label,
-  disabled,
-  id,
-  ...props
-}: ToggleProps) {
+export default function Toggle({ className = '', label, id, ...props }: ToggleProps) {
   const generatedId = useId();
   const toggleId = id || generatedId;
 
   return (
     <label
       htmlFor={toggleId}
-      className={`inline-flex items-center cursor-pointer ${disabled ? 'opacity-50 cursor-not-allowed' : ''
-        } ${className}`}
+      className={`inline-flex items-center gap-3 cursor-pointer has-disabled:opacity-50 has-disabled:cursor-not-allowed ${className}`}
     >
-      <div className="relative">
-        <input
-          id={toggleId}
-          type="checkbox"
-          role="switch"
-          className="sr-only peer"
-          disabled={disabled}
-          {...props}
-        />
-        {/* Track */}
-        <div
-          aria-hidden="true"
-          className={`w-11 h-6 bg-border peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-on-accent after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-on-accent after:border-muted after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-accent ${focusRingClasses}`}
-        />
-      </div>
-      {label && <span className="ml-3 text-sm font-medium text-ink select-none">{label}</span>}
+      <input id={toggleId} type="checkbox" role="switch" className="peer sr-only" {...props} />
+      {/* Track; the knob is its ::after. The input is visually hidden, so the track shows its focus. */}
+      <span
+        aria-hidden="true"
+        className="relative h-6 w-11 shrink-0 rounded-full bg-border transition-colors peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:border after:border-muted after:bg-on-accent after:transition after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-on-accent"
+      />
+      {label && <span className="text-sm font-medium text-ink select-none">{label}</span>}
     </label>
   );
 }

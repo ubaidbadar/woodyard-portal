@@ -58,5 +58,11 @@ Floating elements are `position: fixed`; `useAnchoredPosition` already sets `tra
 2. Show it in the matching `src/showcase/*_section.tsx` (or add a section), so the demo page stays the live catalog. Keep demos' state inside the section that uses it.
 3. Run `yarn typecheck && yarn lint && yarn build`.
 
+## Native HTML/CSS first
+- Keyboard focus is global: `:focus-visible` in `index.css` draws an accent outline on every control. Don't add `focus:ring`/`focus:outline-none` to buttons; adjust only the offset where it would be clipped (`-outline-offset-2` inside `overflow` containers). Text inputs keep their own border+ring style (`formInputBaseClasses`).
+- Prefer the platform's state over React state for presentation: `<details name>` (Accordion), native radios (SegmentedControl), `has-checked:`/`has-disabled:`/`peer-checked:`, `aria-*:` variants, and `error:` (custom variant = `aria-invalid` or `:user-invalid`).
+- Animations are CSS: `starting:` (`@starting-style`) for enter, `animate-pop-in` for popovers, the `ease-emphasized` token for slides, and always `motion-reduce:` to turn them off. There is no animation library and no tailwindcss-animate (`animate-in`/`fade-in` classes do nothing).
+- Purely decorative shapes (a sheet's grab handle, a switch knob, a radio dot) can be a pseudo-element or a clipped background instead of an element; anything that carries meaning stays in the DOM.
+
 ## Accessibility baseline
 Icon-only buttons need `aria-label`; inputs need a visible label tied by `htmlFor`/`id`; errors use `role="alert"` and `aria-describedby`; anything clickable is a real `<button>`/`<a>`; decorative icons get `aria-hidden`.

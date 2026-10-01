@@ -12,13 +12,12 @@ export default function PasswordInput(props: InputProps) {
       rightElement={
         <button
           type="button"
-          tabIndex={-1}
-          className="text-muted hover:text-ink transition-colors focus:outline-none cursor-pointer"
+          className="rounded-small text-muted hover:text-ink transition-colors cursor-pointer"
           onClick={() => setShowPassword((prev) => !prev)}
           aria-label={showPassword ? 'Hide password' : 'Show password'}
           aria-pressed={showPassword}
         >
-          {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+          {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
         </button>
       }
     />

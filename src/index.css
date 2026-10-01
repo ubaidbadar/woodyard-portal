@@ -59,6 +59,50 @@
   --font-display: "Playfair Display", serif;  /* headings */
   --font-body: "Inter", sans-serif;           /* everything else */
   --default-font-family: var(--font-body);
+
+  /* Motion */
+  --ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);  /* panels and indicators that slide */
+  --animate-pop-in: pop-in 150ms ease-out both;        /* popovers, tooltips, menus */
+}
+
+/* Outside @theme so they are always emitted: FloatingElement references them from an inline style. */
+@keyframes pop-in {
+  from { opacity: 0; scale: 0.95; }
+}
+@keyframes float {
+  50% { translate: 0 -15px; }
+}
+
+/* `error:` styles a control that is invalid by prop (aria-invalid) or by native constraint after user input. */
+@custom-variant error (&:is([aria-invalid="true"], :user-invalid));
+
+@layer base {
+  /* One keyboard focus style for every interactive element; components only opt out or adjust the offset. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Native <details> (ui/accordion.tsx): the panel animates its height where interpolate-size is supported
+     and simply opens elsewhere. */
+  .disclosure {
+    interpolate-size: allow-keywords;
+
+    &::details-content {
+      block-size: 0;
+      overflow: clip;
+    }
+    &[open]::details-content {
+      block-size: auto;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      &::details-content {
+        transition: block-size 300ms var(--ease-emphasized), content-visibility 300ms allow-discrete;
+      }
+    }
+  }
 }
 
 /* Custom utility for the hero gradient, since it's a one-off, not a themed color */
@@ -68,12 +112,9 @@
 
 @utility hide-scrollbar {
   scrollbar-width: none;
-  /* Firefox */
-  -ms-overflow-style: none;
 
-  /* IE and Edge */
+  /* Safari before 18.2 ignores scrollbar-width */
   &::-webkit-scrollbar {
     display: none;
-    /* Chrome, Safari and Opera */
   }
 }

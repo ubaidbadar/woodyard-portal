@@ -2,34 +2,31 @@ import { Check } from 'lucide-react';
 
 export type ChecklistStatus = 'done' | 'active' | 'pending';
 
+// One indicator element per state; the active dot is the background clipped to the content box.
+const indicators = {
+  done: 'bg-accent text-surface',
+  active: 'border-2 border-accent bg-accent bg-clip-content p-1.25',
+  pending: 'border-[1.5px] border-border',
+};
+
+const statusLabels = { done: 'Completed', active: 'In progress', pending: 'Not started' };
+
 interface ChecklistItemProps {
   label: string;
   status: ChecklistStatus;
-  isLast?: boolean;
 }
 
-export default function ChecklistItem({ label, status, isLast = false }: ChecklistItemProps) {
+/** A row of a checklist; render inside a `<ul>` (separators come from the list, e.g. `divide-y divide-border`). */
+export default function ChecklistItem({ label, status }: ChecklistItemProps) {
   return (
-    <div className={`flex items-center gap-3 py-2.5 ${!isLast ? 'border-b border-border' : ''}`}>
-      {status === 'done' && (
-        <div className="w-[22px] h-[22px] rounded-full bg-accent flex items-center justify-center flex-shrink-0">
-          <Check size={13} className="text-surface" />
-        </div>
-      )}
-
-      {status === 'active' && (
-        <div className="w-[22px] h-[22px] rounded-full border-2 border-accent flex items-center justify-center flex-shrink-0">
-          <div className="w-2 h-2 rounded-full bg-accent" />
-        </div>
-      )}
-
-      {status === 'pending' && (
-        <div className="w-[22px] h-[22px] rounded-full border-[1.5px] border-border flex-shrink-0" />
-      )}
-
+    <li className="flex items-center gap-3 py-2.5">
+      <span className={`grid size-5.5 shrink-0 place-items-center rounded-full ${indicators[status]}`}>
+        {status === 'done' && <Check size={13} aria-hidden="true" />}
+      </span>
       <span className={`text-sm ${status === 'pending' ? 'text-subtle' : 'text-ink'}`}>
         {label}
+        <span className="sr-only"> ({statusLabels[status]})</span>
       </span>
-    </div>
+    </li>
   );
 }

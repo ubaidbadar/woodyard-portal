@@ -14,7 +14,7 @@ import {
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import IconButton from './icon_button';
 
-const WEEKS_SHOWN = 6;
+const DAYS_SHOWN = 42; // six full weeks
 const WEEKDAYS = Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(new Date()), i));
 
 export interface CalendarProps {
@@ -27,9 +27,7 @@ export default function Calendar({ selected, onSelect, className = '' }: Calenda
   const [month, setMonth] = useState(() => startOfMonth(selected || new Date()));
   const today = startOfDay(new Date());
   const gridStart = startOfWeek(month);
-  const weeks = Array.from({ length: WEEKS_SHOWN }, (_, week) =>
-    Array.from({ length: 7 }, (_, day) => addDays(gridStart, week * 7 + day)),
-  );
+  const days = Array.from({ length: DAYS_SHOWN }, (_, i) => addDays(gridStart, i));
 
   return (
     <div
@@ -44,27 +42,27 @@ export default function Calendar({ selected, onSelect, className = '' }: Calenda
           <MonthButton icon={ChevronRight} label="Next month" onClick={() => setMonth(addMonths(month, 1))} />
         </div>
       </div>
-      <div className="grid grid-cols-7 gap-1 mb-2">
+      {/* Weekday headings and all days share one grid, so rows need no wrapper elements. */}
+      <div className="grid grid-cols-7 gap-1">
         {WEEKDAYS.map((weekday) => (
-          <div key={weekday.getDay()} className="text-center font-medium text-xs text-muted pb-2">
+          <abbr
+            key={weekday.getDay()}
+            title={format(weekday, 'EEEE')}
+            className="pb-3 text-center text-xs font-medium text-muted no-underline"
+          >
             {format(weekday, 'EEEEE')}
-          </div>
+          </abbr>
         ))}
-      </div>
-      <div className="space-y-1">
-        {weeks.map((days) => (
-          <div key={days[0].toISOString()} className="grid grid-cols-7 gap-1">
-            {days.map((day) => (
-              <CalendarDay
-                key={day.toISOString()}
-                day={day}
-                isCurrentMonth={isSameMonth(day, month)}
-                isSelected={selected ? isSameDay(day, selected) : false}
-                isPast={isBefore(day, today)}
-                onSelect={onSelect}
-              />
-            ))}
-          </div>
+        {days.map((day) => (
+          <CalendarDay
+            key={day.toISOString()}
+            day={day}
+            isCurrentMonth={isSameMonth(day, month)}
+            isSelected={selected ? isSameDay(day, selected) : false}
+            isToday={isSameDay(day, today)}
+            isPast={isBefore(day, today)}
+            onSelect={onSelect}
+          />
         ))}
       </div>
     </div>
@@ -78,26 +76,30 @@ interface MonthButtonProps {
 }
 
 function MonthButton({ icon, label, onClick }: MonthButtonProps) {
-  return <IconButton icon={icon} onClick={onClick} variant="ghost" className="h-8 w-8 !p-0" aria-label={label} />;
+  return <IconButton icon={icon} onClick={onClick} variant="ghost" className="size-8 p-0!" aria-label={label} />;
 }
 
 interface CalendarDayProps {
   day: Date;
   isCurrentMonth: boolean;
   isSelected: boolean;
+  isToday: boolean;
   isPast: boolean;
   onSelect?: (date: Date) => void;
 }
 
-function CalendarDay({ day, isCurrentMonth, isSelected, isPast, onSelect }: CalendarDayProps) {
+function CalendarDay({ day, isCurrentMonth, isSelected, isToday, isPast, onSelect }: CalendarDayProps) {
   return (
     <button
       type="button"
       disabled={isPast}
       onClick={() => onSelect?.(day)}
-      className={`h-9 w-9 rounded-full flex items-center justify-center text-sm transition-colors ${dayStateClasses(isCurrentMonth, isSelected, isPast)}`}
+      aria-label={format(day, 'PPPP')}
+      aria-pressed={isSelected}
+      aria-current={isToday ? 'date' : undefined}
+      className={`size-9 rounded-full text-sm transition-colors ${dayStateClasses(isCurrentMonth, isSelected, isPast)}`}
     >
-      <span>{format(day, 'd')}</span>
+      {format(day, 'd')}
     </button>
   );
 }

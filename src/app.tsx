@@ -11,10 +11,10 @@ import ErrorBoundarySection from './showcase/error_boundary_section';
 
 export default function App() {
   return (
-    <div className="min-h-screen bg-canvas font-body text-ink selection:bg-accent/20">
+    <div className="min-h-dvh bg-canvas font-body text-ink selection:bg-accent/20">
       <ShowcaseHeader />
 
-      <main className="mx-auto max-w-7xl space-y-12 px-4 py-8 sm:px-6">
+      <main className="mx-auto flex max-w-7xl flex-col gap-12 px-4 py-8 sm:px-6">
         <HeroSection />
         <ButtonsSection />
         <FormControlsSection />

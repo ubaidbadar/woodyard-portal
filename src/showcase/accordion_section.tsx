@@ -28,9 +28,7 @@ export default function AccordionSection() {
   return (
     <Section title="Accordion & Avatars">
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div>
-          <Accordion allowMultiple defaultOpenIds={DEFAULT_OPEN} items={FAQ} />
-        </div>
+        <Accordion allowMultiple defaultOpenIds={DEFAULT_OPEN} items={FAQ} className="self-start" />
 
         <Card className="space-y-4">
           <h3 className="font-display text-lg font-semibold text-ink">Avatar Displays</h3>

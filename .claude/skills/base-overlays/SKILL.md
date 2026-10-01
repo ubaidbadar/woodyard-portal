@@ -35,25 +35,26 @@ src/ui/<name>/index.tsx      the PANEL: presentational, receives { state, open, 
 src/ui/<name>/modal.tsx      export default withOverlay(Panel)
 src/ui/index.ts              exports the wrapper as the component and the panel's types
 ```
-`state` is `'close'` for 300 ms after closing so exit animations can play. `Modal` fades on `'close'`; `Drawer` and
-`BottomSheet` pass `state === 'active'` to framer-motion's `AnimatePresence` (via `ui/slide_overlay.tsx`).
+`state` is `'close'` for 300 ms after closing so exit animations can play. `Modal`, `Drawer` and `BottomSheet` all render
+`ui/overlay_panel.tsx` (`from="center" | "right" | "bottom"`): its container is the backdrop, and it animates in CSS only:
+the enter transition starts from `@starting-style`, the exit plays while `state === 'close'`. Reduced motion skips both.
 
 ## Adding a new overlay
-1. `src/ui/side_note/index.tsx` – the panel. Props extend `OverlayProps` (= `ShowTools`). Portal to `document.body`.
+1. `src/ui/side_note/index.tsx` – the panel. Props extend `OverlayProps` (= `ShowTools`). Build it on `OverlayPanel`,
+   which already portals, draws the backdrop, closes on backdrop click and animates.
    ```tsx
    import type { ReactNode } from 'react';
-   import { createPortal } from 'react-dom';
    import type { OverlayProps } from '../../hoc/withOverlay';
+   import OverlayPanel from '../overlay_panel';
 
    export interface SideNoteProps extends OverlayProps { title: string; children: ReactNode }
 
    export default function SideNote({ state, close, title, children }: SideNoteProps) {
-     return createPortal(
-       <div onClick={(e) => e.target === e.currentTarget && close()}
-            className={`fixed inset-0 z-50 … ${state === 'close' ? 'pointer-events-none opacity-0' : ''}`}>
-         …
-       </div>,
-       document.body,
+     return (
+       <OverlayPanel state={state} close={close} from="right" className="h-dvh w-full max-w-sm bg-surface p-6">
+         <h2>{title}</h2>
+         {children}
+       </OverlayPanel>
      );
    }
    ```
@@ -65,11 +66,11 @@ src/ui/index.ts              exports the wrapper as the component and the panel'
    export default withOverlay(SideNote);
    ```
 3. Barrel: `export { default as SideNote } from './side_note/modal';` and `export type { SideNoteProps } from './side_note';`
-4. Prefer **composing** over copying: build on `Modal` (like `confirm_modal`) or `SlideOverlay` (like `drawer`, `bottom_sheet`) and reuse `DialogHeader`/`DialogFooter` from `ui/dialog_parts.tsx` and `renderFooter` from the HOC.
+4. Prefer **composing** over copying: build on `Modal` (like `confirm_modal`) or `OverlayPanel` (like `drawer`, `bottom_sheet`) and reuse `DialogHeader`/`DialogFooter` from `ui/dialog_parts.tsx` and `renderFooter` from the HOC.
 5. Add a demo in `src/showcase/overlays/` (it takes a `component` trigger prop, type in `overlays/types.ts`) and a launcher in `overlays_section.tsx`.
 
 ## Gotchas
-- **Never spread `{...tools}` (or `open`) onto a DOM element**: React warns about a function-valued attribute. Destructure `state`/`close` and pass only those down (this bit `SlideOverlay` once).
+- **Never spread `{...tools}` (or `open`) onto a DOM element**: React warns about a function-valued attribute. Destructure `state`/`close` and pass only those down (this bit the old `SlideOverlay` once).
 - The panel is unmounted when `state === ''`, so any local state inside the panel resets on every open. That is the intended behaviour; keep persistent state in the caller.
 - Opening one overlay from inside another is fine: `useOverlay` keeps a stack, and Escape closes only the topmost.
 - A11y gap, deliberate: dialogs currently have no `aria-labelledby`/`aria-modal` (removed by the owner). Ask before adding them back.

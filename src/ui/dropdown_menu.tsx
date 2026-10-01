@@ -10,6 +10,7 @@ import {
 import { createPortal } from 'react-dom';
 import { MoreVertical } from 'lucide-react';
 import { useAnchoredPosition, type Placement } from '../hooks/useAnchoredPosition';
+import IconButton from './icon_button';
 import { useDismiss } from '../hooks/useDismiss';
 
 const GAP = 8;
@@ -112,14 +113,7 @@ export default function DropdownMenu({ trigger, items, align = 'right', classNam
     <div className={`inline-block text-left ${className}`} ref={anchorRef} onKeyDown={handleKeyDown}>
       <div onClick={() => (isOpen ? close() : open())} className="cursor-pointer inline-block">
         {trigger || (
-          <button
-            type="button"
-            className="p-2 rounded-pill hover:bg-border focus:ring-2 focus:ring-accent focus:outline-none transition-colors text-body cursor-pointer"
-            aria-haspopup="true"
-            aria-expanded={isOpen}
-          >
-            <MoreVertical size={18} aria-hidden="true" />
-          </button>
+          <IconButton icon={MoreVertical} aria-label="More options" aria-haspopup="menu" aria-expanded={isOpen} />
         )}
       </div>
 
@@ -128,22 +122,22 @@ export default function DropdownMenu({ trigger, items, align = 'right', classNam
           <div
             ref={floatingRef}
             style={floatingStyle}
-            className="z-50 w-48 rounded-control bg-surface shadow-lg ring-1 ring-border focus:outline-none"
+            role="menu"
+            aria-orientation="vertical"
+            className="z-50 w-48 py-1 rounded-control bg-surface shadow-lg ring-1 ring-border animate-pop-in motion-reduce:animate-none"
           >
-            <div className="py-1" role="menu" aria-orientation="vertical">
-              {items.map((item, index) => (
-                <MenuItem
-                  key={`${item.label}-${index}`}
-                  ref={(el) => {
-                    itemRefs.current[index] = el;
-                  }}
-                  item={item}
-                  isActive={index === activeIndex}
-                  onSelect={() => select(item)}
-                  onHover={() => focusItem(index)}
-                />
-              ))}
-            </div>
+            {items.map((item, index) => (
+              <MenuItem
+                key={`${item.label}-${index}`}
+                ref={(el) => {
+                  itemRefs.current[index] = el;
+                }}
+                item={item}
+                isActive={index === activeIndex}
+                onSelect={() => select(item)}
+                onHover={() => focusItem(index)}
+              />
+            ))}
           </div>,
           document.body,
         )}
@@ -161,9 +155,8 @@ interface MenuItemProps {
 
 function MenuItem({ ref, item, isActive, onSelect, onHover }: MenuItemProps) {
   const { label, icon: Icon, danger, className = '', onClick, ...buttonProps } = item;
-  const toneClasses = danger
-    ? 'text-danger-600 hover:bg-danger-50 focus:bg-danger-50'
-    : 'text-body hover:bg-border hover:text-ink focus:bg-border focus:text-ink';
+  // The active item is always the focused one (hover moves focus too), so focus alone drives the highlight.
+  const toneClasses = danger ? 'text-danger-600 focus:bg-danger-50' : 'text-body focus:bg-border focus:text-ink';
 
   return (
     <button
@@ -173,7 +166,7 @@ function MenuItem({ ref, item, isActive, onSelect, onHover }: MenuItemProps) {
       onMouseEnter={onHover}
       // Opening from the keyboard activates the first item; focus it as it mounts.
       autoFocus={isActive}
-      className={`flex w-full items-center gap-2 px-4 py-2 text-sm text-left transition-colors focus:outline-none cursor-pointer ${isActive ? 'bg-border' : ''} ${toneClasses} ${className}`}
+      className={`flex w-full items-center gap-2 px-4 py-2 text-sm text-left transition-colors outline-hidden cursor-pointer ${toneClasses} ${className}`}
       role="menuitem"
       tabIndex={isActive ? 0 : -1}
       {...buttonProps}

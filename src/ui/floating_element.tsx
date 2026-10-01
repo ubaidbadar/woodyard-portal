@@ -1,5 +1,4 @@
-import { motion } from 'framer-motion';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 interface FloatingElementProps {
   children: ReactNode;
@@ -10,29 +9,30 @@ interface FloatingElementProps {
   className?: string;
 }
 
+/**
+ * Decorative badge that pops in, then bobs. One element runs both CSS animations: they animate
+ * different properties (scale/opacity vs translate), so they compose without a wrapper.
+ */
 export default function FloatingElement({
   children,
   delay = 0,
   duration = 4,
   x,
   y,
-  className = ''
+  className = '',
 }: FloatingElementProps) {
+  const style: CSSProperties = {
+    left: x,
+    top: y,
+    animation: `pop-in 0.8s var(--ease-emphasized) ${delay}s both, float ${duration}s ease-in-out ${delay}s infinite`,
+  };
+
   return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ delay, duration: 0.8, type: "spring" }}
-      className={`absolute hidden md:flex ${className}`}
-      style={{ left: x, top: y }}
+    <div
+      style={style}
+      className={`absolute hidden md:flex items-center justify-center rounded-card border border-surface/50 bg-surface/60 p-4 text-accent shadow-xl shadow-accent/10 backdrop-blur-md motion-reduce:animate-none! ${className}`}
     >
-      <motion.div
-        animate={{ y: [0, -15, 0] }}
-        transition={{ duration, repeat: Infinity, ease: "easeInOut" }}
-        className="bg-surface/60 backdrop-blur-md shadow-xl shadow-accent/10 border border-surface/50 rounded-card p-4 flex items-center justify-center text-accent"
-      >
-        {children}
-      </motion.div>
-    </motion.div>
+      {children}
+    </div>
   );
 }

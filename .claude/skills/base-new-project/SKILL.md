@@ -33,7 +33,7 @@ Components only use those tokens (lint enforces it), so re-theming never means t
 - `src/auth/types.ts` (`User`, `SocialAccount`, `brandTones`, `contentPillars`, `brandColors`) is the *original app's* user model: reshape it to the new API's user.
 
 ## 4. Dependencies
-Everything in `ui/` is used by the library, so keep them: `framer-motion` (Drawer, BottomSheet, ProgressBar, FloatingElement),
+Everything in `ui/` is used by the library, so keep them (animations are plain CSS, no animation library):
 `date-fns` (Calendar, DatePicker), `lucide-react` (icons). `react-hook-form` and `@hookform/resolvers` are needed only by
 `ui/form` (`zod` is what you write its schemas with, and the resolver requires it); `axios` by `config/api.ts`; `react-router-dom` by `main.tsx`.
 Drop a dependency only after deleting the code that imports it (e.g. `grep -rn "react-hook-form" src`), then re-run typecheck/build.

@@ -58,7 +58,7 @@ export default function Tabs({ tabs, activeTabId, defaultTabId, onChange, classN
               id={tabId(tab.id)}
               tabIndex={isActive ? 0 : -1}
               onClick={() => setSelectedId(tab.id)}
-              className={`px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors border-b-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 rounded-t-small ${
+              className={`px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors border-b-2 -outline-offset-2 rounded-t-small ${
                 isActive
                   ? 'border-accent text-ink bg-accent/5 cursor-default'
                   : 'border-transparent text-muted hover:text-ink hover:border-border hover:bg-border/50 cursor-pointer'
@@ -71,7 +71,7 @@ export default function Tabs({ tabs, activeTabId, defaultTabId, onChange, classN
       </div>
 
       <div
-        className="py-4 focus:outline-none"
+        className="py-4 rounded-small"
         role="tabpanel"
         tabIndex={0}
         id={panelId(activeTab.id)}

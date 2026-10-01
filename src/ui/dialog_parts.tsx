@@ -10,13 +10,13 @@ interface DialogHeaderProps {
 
 export function DialogHeader({ title, closeLabel, close }: DialogHeaderProps) {
   return (
-    <div className="flex shrink-0 items-center justify-between border-b border-border bg-surface px-6 py-4">
+    <div className="flex shrink-0 items-center gap-4 border-b border-border bg-surface px-6 py-4">
       {title && (
         <h2 className="m-0 font-display text-xl text-ink">
           {title}
         </h2>
       )}
-      <IconButton icon={X} onClick={close} aria-label={closeLabel} className="-mr-2" />
+      <IconButton icon={X} onClick={close} aria-label={closeLabel} className="-me-2 ms-auto" />
     </div>
   );
 }

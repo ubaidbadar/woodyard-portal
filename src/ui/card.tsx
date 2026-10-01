@@ -23,7 +23,7 @@ export default function Card({
   ...props
 }: CardProps) {
   const interactiveClasses = interactive
-    ? 'hover:shadow-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer'
+    ? 'hover:shadow-lg hover:-translate-y-1 transition duration-300 cursor-pointer'
     : '';
 
   return (

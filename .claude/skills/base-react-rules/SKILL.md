@@ -37,7 +37,7 @@ Every effect cleans up after itself (remove the listener, clear the timer, abort
 - Keys are stable ids, never array indexes for data that can reorder or change.
 - Don't add `typeof window`/`typeof document` SSR guards: this is a client-only SPA.
 - Components: one responsibility. Split when a piece has its own props or state, not just to shorten a file.
-- Duplicated JSX or logic in two components is a missing component or hook: extract it (see `ui/field.tsx`, `ui/slide_overlay.tsx`, `hooks/useAnchoredPosition.ts` as examples of this).
+- Duplicated JSX or logic in two components is a missing component or hook: extract it (see `ui/field.tsx`, `ui/overlay_panel.tsx`, `hooks/useAnchoredPosition.ts` as examples of this).
 
 ## React 19 APIs: when they actually apply
 | API | Use when | Not here when |

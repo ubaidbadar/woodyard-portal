@@ -2,7 +2,7 @@ import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
 import Label from './label';
 
 /** Stable id + aria wiring shared by every form control. */
-export function useFieldControl(id: string | undefined, error: string | undefined) {
+export function useFieldControl(id: string | undefined, error: string | undefined, required?: boolean) {
   const generatedId = useId();
   const controlId = id || generatedId;
   const errorId = `${controlId}-error`;
@@ -12,6 +12,7 @@ export function useFieldControl(id: string | undefined, error: string | undefine
     controlProps: {
       id: controlId,
       'aria-invalid': Boolean(error),
+      'aria-required': required || undefined,
       'aria-describedby': error ? errorId : undefined,
     },
   };
@@ -45,7 +46,7 @@ interface FieldShellProps {
 /** Label above, error below: the layout of text-like controls (Input, Select, Textarea). */
 export function FieldShell({ controlId, errorId, label, required, error, children }: FieldShellProps) {
   return (
-    <div className="relative w-full">
+    <div className="w-full">
       {label && (
         <Label htmlFor={controlId} required={required}>
           {label}
@@ -65,7 +66,8 @@ export interface ChoiceFieldProps extends Omit<InputHTMLAttributes<HTMLInputElem
 interface ChoiceFieldBaseProps extends ChoiceFieldProps {
   type: 'checkbox' | 'radio';
   inputClassName: string;
-  indicator: ReactNode;
+  /** Drawn over the native control, e.g. a check icon. */
+  indicator?: ReactNode;
 }
 
 /** Control left, label right: the layout shared by Checkbox and Radio. */

@@ -1,5 +1,5 @@
 import type { TextareaHTMLAttributes } from 'react';
-import { formInputBaseClasses, formInputErrorClasses } from '../utils/styles';
+import { formInputBaseClasses } from '../utils/styles';
 import { FieldShell, useFieldControl } from './field';
 
 export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
@@ -17,15 +17,14 @@ export default function Textarea({
   name,
   ...props
 }: TextareaProps) {
-  const { errorId, controlProps } = useFieldControl(id || name, error);
-  const errorClasses = error ? formInputErrorClasses : '';
+  const { errorId, controlProps } = useFieldControl(id || name, error, required);
 
   return (
     <FieldShell controlId={controlProps.id} errorId={errorId} label={label} required={required} error={error}>
       <textarea
         {...controlProps}
         name={name}
-        className={`${formInputBaseClasses} py-3 resize-y min-h-[100px] ${errorClasses} ${className}`}
+        className={`${formInputBaseClasses} py-3 resize-y min-h-25 ${className}`}
         {...props}
       />
     </FieldShell>

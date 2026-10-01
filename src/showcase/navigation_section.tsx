@@ -26,7 +26,7 @@ export default function NavigationSection() {
 
 function PeriodControl() {
   const [period, setPeriod] = useState('Weekly');
-  return <SegmentedControl options={PERIODS} value={period} onChange={setPeriod} />;
+  return <SegmentedControl options={PERIODS} value={period} onChange={setPeriod} aria-label="Reporting period" />;
 }
 
 function GenrePills() {

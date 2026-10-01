@@ -32,24 +32,15 @@ export default function Avatar({
 }: AvatarProps) {
   // Remembering which src failed resets the fallback automatically when src changes.
   const [failedSrc, setFailedSrc] = useState<string>();
-  const showImage = src && failedSrc !== src;
+  const shapeClasses = `inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-accent/20 bg-accent/10 ${sizeClasses[size]} ${className}`;
+
+  if (src && failedSrc !== src) {
+    return <img src={src} alt={alt} onError={() => setFailedSrc(src)} className={`object-cover ${shapeClasses}`} />;
+  }
 
   return (
-    <div
-      className={`relative inline-flex items-center justify-center overflow-hidden rounded-full bg-accent/10 border border-accent/20 shrink-0 ${sizeClasses[size]} ${className}`}
-    >
-      {showImage ? (
-        <img
-          src={src}
-          alt={alt}
-          onError={() => setFailedSrc(src)}
-          className="w-full h-full object-cover"
-        />
-      ) : (
-        <span className="font-medium text-accent uppercase">
-          {initials ? initials.substring(0, 2) : <User size={iconSizes[size]} />}
-        </span>
-      )}
-    </div>
+    <span role="img" aria-label={alt} className={`font-medium text-accent uppercase ${shapeClasses}`}>
+      {initials ? initials.substring(0, 2) : <User size={iconSizes[size]} aria-hidden="true" />}
+    </span>
   );
 }

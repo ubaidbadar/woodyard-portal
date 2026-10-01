@@ -1,6 +1,6 @@
 import type { SelectHTMLAttributes } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { formInputBaseClasses, formInputErrorClasses } from '../utils/styles';
+import { formInputBaseClasses } from '../utils/styles';
 import { FieldShell, useFieldControl } from './field';
 
 export interface SelectOption {
@@ -27,16 +27,15 @@ export default function Select({
   name,
   ...props
 }: SelectProps) {
-  const { errorId, controlProps } = useFieldControl(id || name, error);
-  const errorClasses = error ? formInputErrorClasses : '';
+  const { errorId, controlProps } = useFieldControl(id || name, error, required);
 
   return (
     <FieldShell controlId={controlProps.id} errorId={errorId} label={label} required={required} error={error}>
-      <div className="relative w-full">
+      <div className="relative">
         <select
           {...controlProps}
           name={name}
-          className={`${formInputBaseClasses} py-2.5 pr-10 appearance-none cursor-pointer ${errorClasses} ${className}`}
+          className={`${formInputBaseClasses} py-2.5 pr-10 appearance-none cursor-pointer ${className}`}
           {...props}
         >
           {placeholder && (
@@ -50,9 +49,11 @@ export default function Select({
             </option>
           ))}
         </select>
-        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-muted">
-          <ChevronDown size={18} aria-hidden="true" />
-        </div>
+        <ChevronDown
+          size={18}
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted"
+        />
       </div>
     </FieldShell>
   );

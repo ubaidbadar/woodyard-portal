@@ -35,7 +35,7 @@ function placeTooltip(position: TooltipPosition): Placement {
 export default function Tooltip({ content, children, position = 'top', delay = 200, className = '' }: TooltipProps) {
   const [isVisible, setIsVisible] = useState(false);
   const showTimerRef = useRef<number | undefined>(undefined);
-  const { anchorRef, floatingRef, floatingStyle, isPositioned } = useAnchoredPosition<HTMLDivElement>(
+  const { anchorRef, floatingRef, floatingStyle } = useAnchoredPosition<HTMLDivElement>(
     isVisible,
     placeTooltip(position),
   );
@@ -66,9 +66,7 @@ export default function Tooltip({ content, children, position = 'top', delay = 2
           <div
             ref={floatingRef}
             style={floatingStyle}
-            className={`z-[100] px-2.5 py-1.5 text-xs font-medium text-canvas bg-ink rounded-small shadow-sm whitespace-nowrap ${
-              isPositioned ? 'animate-in fade-in zoom-in-95 duration-150' : ''
-            } pointer-events-none`}
+            className="z-100 px-2.5 py-1.5 text-xs font-medium text-canvas bg-ink rounded-small shadow-sm whitespace-nowrap pointer-events-none animate-pop-in motion-reduce:animate-none"
             role="tooltip"
           >
             {content}

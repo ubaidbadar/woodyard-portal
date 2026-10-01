@@ -1,6 +1,6 @@
 import type { InputHTMLAttributes, ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { formInputBaseClasses, formInputErrorClasses } from '../utils/styles';
+import { formInputBaseClasses } from '../utils/styles';
 import { FieldShell, useFieldControl } from './field';
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -22,29 +22,25 @@ export default function Input({
   name,
   ...props
 }: InputProps) {
-  const { errorId, controlProps } = useFieldControl(id || name, error);
-
-  const errorClasses = error ? formInputErrorClasses : '';
-  const iconPaddingLeft = Icon ? 'pl-10' : '';
-  const iconPaddingRight = rightElement ? 'pr-10' : '';
+  const { errorId, controlProps } = useFieldControl(id || name, error, required);
 
   return (
     <FieldShell controlId={controlProps.id} errorId={errorId} label={label} required={required} error={error}>
-      <span className="relative block w-full">
+      <span className="relative block">
         {Icon && (
-          <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted">
-            <Icon size={18} aria-hidden="true" />
-          </span>
+          <Icon
+            size={18}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"
+          />
         )}
         <input
           {...controlProps}
           name={name}
-          className={`${formInputBaseClasses} py-2.5 ${errorClasses} ${iconPaddingLeft} ${iconPaddingRight} ${className}`}
+          className={`${formInputBaseClasses} py-2.5 ${Icon ? 'pl-10' : ''} ${rightElement ? 'pr-10' : ''} ${className}`}
           {...props}
         />
-        {rightElement && (
-          <div className="absolute inset-y-0 right-0 flex items-center pr-3">{rightElement}</div>
-        )}
+        {rightElement && <span className="absolute inset-y-0 right-3 flex items-center">{rightElement}</span>}
       </span>
     </FieldShell>
   );

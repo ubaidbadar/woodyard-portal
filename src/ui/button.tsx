@@ -3,7 +3,7 @@ import { useButtonState } from './useButtonState';
 import type { LucideIcon } from 'lucide-react';
 
 const baseClasses =
-  'cursor-pointer rounded-pill inline-flex items-center justify-center gap-2 font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-surface disabled:opacity-50 disabled:cursor-not-allowed';
+  'cursor-pointer rounded-pill inline-flex items-center justify-center gap-2 font-medium transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed';
 
 const variants = {
   primary: 'bg-ink text-surface hover:bg-body',
