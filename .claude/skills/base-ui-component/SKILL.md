@@ -38,6 +38,7 @@ Components use roles, so a project can be re-themed by editing that one block.
 | Radius | `rounded-pill` (buttons, badges, progress), `-card`, `-panel` (sheet, hero), `-control` (inputs, menus, toasts), `-small`, `-chip`. Use plain `rounded-full` only for true circles (avatar, switch, dots) |
 | Shadow | `shadow-card`, `shadow-lg`, `shadow-sheet` |
 | Font | `font-display` (headings), `font-body` (default) |
+| Type scale | `h1`–`h6` are styled by default in `index.css` (fluid `clamp()` rem sizes, display font, ink). Write bare `<h2>`; use `.h1`–`.h6` to borrow another level's look (`<h2 className="h4">`). Buttons default to `text-button`. Utilities: `text-h1`…`text-h6`, `text-button` |
 Need something new (a color, a radius)? Add a **token** to `@theme` and use it; don't inline a value. If a token is missing for a one-off, that is usually a sign to reuse a nearby one.
 
 ## 3. Reuse the building blocks that already exist

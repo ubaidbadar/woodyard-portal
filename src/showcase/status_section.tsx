@@ -24,7 +24,7 @@ export default function StatusSection() {
     <Section title="Badges, Tags & Status">
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <Card className="space-y-4">
-          <h3 className="font-display text-lg font-semibold text-ink">Badge Palette</h3>
+          <h3>Badge Palette</h3>
           <div className="flex flex-wrap gap-2">
             {BADGES.map(({ variant, label }) => (
               <Badge key={label} variant={variant}>
@@ -37,7 +37,7 @@ export default function StatusSection() {
           </div>
 
           <div className="pt-2">
-            <h4 className="mb-2 text-xs font-semibold uppercase text-muted">Tags</h4>
+            <h4 className="h6 mb-2 uppercase text-muted">Tags</h4>
             <div className="flex flex-wrap gap-2">
               {TAGS.map((tag) => (
                 <Tag key={tag}>{tag}</Tag>
@@ -47,7 +47,7 @@ export default function StatusSection() {
         </Card>
 
         <Card className="space-y-3">
-          <h3 className="font-display text-lg font-semibold text-ink">Onboarding Checklist</h3>
+          <h3>Onboarding Checklist</h3>
           <ul className="divide-y divide-border">
             {CHECKLIST.map((item) => (
               <ChecklistItem key={item.label} {...item} />

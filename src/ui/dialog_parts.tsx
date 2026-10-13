@@ -12,7 +12,7 @@ export function DialogHeader({ title, closeLabel, close }: DialogHeaderProps) {
   return (
     <div className="flex shrink-0 items-center gap-4 border-b border-border bg-surface px-6 py-4">
       {title && (
-        <h2 className="m-0 font-display text-xl text-ink">
+        <h2 className="h3">
           {title}
         </h2>
       )}

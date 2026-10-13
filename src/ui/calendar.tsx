@@ -59,7 +59,7 @@ export default function Calendar({
       className={`p-4 bg-surface border border-border rounded-control shadow-lg w-fit font-body ${className}`}
     >
       <div className="flex items-center justify-between mb-4 px-1">
-        <h2 className="font-semibold text-ink tracking-tight">{format(month, 'MMMM yyyy')}</h2>
+        <h2 className="h5 font-body tracking-tight">{format(month, 'MMMM yyyy')}</h2>
         <div className="flex gap-1">
           <MonthButton icon={ChevronLeft} label="Previous month" onClick={() => setMonth(subMonths(month, 1))} />
           <MonthButton icon={ChevronRight} label="Next month" onClick={() => setMonth(addMonths(month, 1))} />

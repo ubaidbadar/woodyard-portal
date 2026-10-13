@@ -8,7 +8,7 @@ export default function PlaybackSheet({ component }: DemoOverlayProps) {
     <BottomSheet component={component}>
       {(close) => (
           <div className="space-y-4">
-          <h3 className="font-display text-xl font-bold text-ink">Playback Options</h3>
+          <h3>Playback Options</h3>
           <p className="text-sm text-body">Choose your desired sample rate and spatial output format:</p>
           <div className="flex flex-col gap-2">
             {PLAYBACK_OPTIONS.map((option) => (

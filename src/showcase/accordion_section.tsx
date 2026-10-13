@@ -31,7 +31,7 @@ export default function AccordionSection() {
         <Accordion allowMultiple defaultOpenIds={DEFAULT_OPEN} items={FAQ} className="self-start" />
 
         <Card className="space-y-4">
-          <h3 className="font-display text-lg font-semibold text-ink">Avatar Displays</h3>
+          <h3>Avatar Displays</h3>
           <div className="flex flex-wrap items-center gap-4">
             <Avatar size="sm" initials="ER" />
             <Avatar size="md" initials="TN" />

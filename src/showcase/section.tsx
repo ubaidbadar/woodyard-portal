@@ -12,7 +12,7 @@ export default function Section({ title, aside, children }: SectionProps) {
   return (
     <section className="space-y-4">
       <header className="flex items-center justify-between border-b border-border pb-2">
-        <h2 className="font-display text-2xl font-bold text-ink">{title}</h2>
+        <h2>{title}</h2>
         {typeof aside === 'string' ? <span className="text-xs text-muted">{aside}</span> : aside}
       </header>
       {children}

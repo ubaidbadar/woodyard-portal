@@ -48,7 +48,7 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
           role="alert"
           className="flex min-h-50 flex-col items-center justify-center rounded-card border border-danger-200 bg-danger-50/50 p-6 text-center"
         >
-          <h2 className="mb-2 font-display text-lg font-semibold text-ink">Something went wrong</h2>
+          <h2 className="h3 mb-2">Something went wrong</h2>
           <p className="mb-4 max-w-md text-sm text-muted">
             {error.message || 'An unexpected rendering error occurred.'}
           </p>

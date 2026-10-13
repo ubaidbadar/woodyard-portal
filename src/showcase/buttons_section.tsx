@@ -67,7 +67,7 @@ export default function ButtonsSection() {
 function DemoRow({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="space-y-2">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">{title}</h3>
+      <h3 className="h6 uppercase tracking-wider text-muted">{title}</h3>
       <div className="flex flex-wrap items-center gap-3">{children}</div>
     </div>
   );

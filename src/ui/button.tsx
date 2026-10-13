@@ -17,7 +17,7 @@ const variants = {
 
 const sizes = {
   sm: 'h-7 px-3 text-xs',
-  md: 'h-10 px-5 text-sm',
+  md: 'h-10 px-5 text-button',
   lg: 'h-12 px-6 text-base',
 };
 

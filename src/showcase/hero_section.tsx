@@ -8,7 +8,7 @@ export default function HeroSection() {
     <section className="relative overflow-hidden rounded-panel border border-border bg-hero p-6 sm:p-10 shadow-card">
       <div className="max-w-2xl space-y-4">
         <Tag>Component & Pattern Showcase</Tag>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-5xl">
+        <h1>
           Modern, Clean & Responsive <AccentWord>Components</AccentWord>
         </h1>
         <p className="text-base text-body sm:text-lg">

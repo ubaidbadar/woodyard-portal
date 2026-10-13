@@ -35,7 +35,7 @@ export default function ShowcaseHeader() {
     <header className="sticky top-0 z-40 border-b border-border bg-surface/80 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
         <div className="flex items-center gap-3">
-          <span className="font-display text-2xl font-bold tracking-tight text-ink">
+          <span className="h2 tracking-tight">
             Base <AccentWord>Design System</AccentWord>
           </span>
           <Badge variant="secondary" pill>
