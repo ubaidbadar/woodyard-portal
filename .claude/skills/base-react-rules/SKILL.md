@@ -51,5 +51,5 @@ Every effect cleans up after itself (remove the listener, clear the timer, abort
 Don't add one just because it's new. Extend `useGet`/`usePost`/`Form` first (see `base-data-forms-auth`).
 
 ## Before you say it's done
-`yarn typecheck && yarn lint && yarn build`, then use the feature in the browser (`yarn dev`) for anything interactive.
+`yarn verify` (typecheck, lint, test, build), then use the feature in the browser (`yarn dev`) for anything interactive.
 Type checks do not catch behaviour bugs such as an overlay not closing or a popover positioned wrong.

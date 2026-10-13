@@ -4,13 +4,13 @@ Core React 19 + TypeScript + Vite + Tailwind v4 project that other projects are 
 small and readable: everything here is reused, so a shortcut here is paid for in every project.
 
 ## Commands (yarn)
-- `yarn dev` (port 3000) · `yarn typecheck` · `yarn lint` · `yarn build`
-- A change is done only when `yarn typecheck && yarn lint && yarn build` all pass. Lint includes the React Compiler
+- `yarn dev` (port 3000) · `yarn typecheck` · `yarn lint` · `yarn test` · `yarn build` · `yarn verify` (all four checks)
+- A change is done only when `yarn verify` passes. Tests are Vitest + Testing Library, next to the code (`*.test.tsx`); a behaviour change in `ui/`, `hooks/`, `auth/` or `config/` comes with a test. Lint includes the React Compiler
   rules, so a lint error usually means the compiler is skipping that component.
 
 ## Layout (`src/`)
 - `ui/` design-system components (what other projects import). `ui/index.ts` is the barrel.
-- `hooks/` reusable hooks · `hoc/` higher-order components (`withOverlay`) · `utils/` plain helpers (`store.ts`, `styles.ts`).
+- `hooks/` reusable hooks · `hoc/` higher-order components (`withOverlay`) · `utils/` plain helpers (`store.ts`, `styles.ts`, `focus.ts`).
 - `auth/` session store, `useAuth`, OAuth-return listener · `config/api.ts` axios client.
 - `showcase/` the demo page rendered by `app.tsx`. It is documentation for `ui/`, not product code: delete or replace it in real projects.
 

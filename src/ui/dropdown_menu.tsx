@@ -68,6 +68,7 @@ export default function DropdownMenu({ trigger, items, align = 'right', classNam
   };
 
   const select = (item: DropdownMenuItem) => {
+    if (item.disabled) return;
     item.onClick();
     close();
   };

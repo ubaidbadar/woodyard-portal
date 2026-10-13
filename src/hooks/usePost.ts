@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AxiosRequestConfig } from 'axios';
 import getAxiosMessage from '../utils/get_axios_message';
 import { toast } from '../ui/toast';
@@ -36,6 +36,8 @@ export default function usePost<TResponse = unknown>(url?: string): UsePostRetur
   // Refs (not state) so a double click in the same tick is still rejected.
   const inFlightRef = useRef(false);
   const resetTimerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(resetTimerRef.current), []);
 
   const reset = () => {
     window.clearTimeout(resetTimerRef.current);

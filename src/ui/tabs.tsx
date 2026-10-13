@@ -30,10 +30,10 @@ export default function Tabs({ tabs, activeTabId, defaultTabId, onChange, classN
 
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const step = ARROW_STEPS[e.key];
-    if (!step) return;
+    const nextTab = step ? tabs[(activeIndex + step + tabs.length) % tabs.length] : undefined;
+    if (!nextTab) return;
 
     e.preventDefault();
-    const nextTab = tabs[(activeIndex + step + tabs.length) % tabs.length];
     setSelectedId(nextTab.id);
     document.getElementById(tabId(nextTab.id))?.focus();
   };

@@ -1,6 +1,10 @@
 /// <reference types="vite/client" />
 
-declare module '*.svg' {
-  const src: string;
-  export default src;
+interface ImportMetaEnv {
+  /** Base URL of the backend API, including the /api/v1 prefix. Public: it is inlined into the bundle. */
+  readonly VITE_API_URL?: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
 }

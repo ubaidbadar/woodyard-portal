@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import { format } from 'date-fns';
 import Calendar from './calendar';
 import { useAnchoredPosition, type Placement } from '../hooks/useAnchoredPosition';
 import { useDismiss } from '../hooks/useDismiss';
+import { getTabWrapTarget } from '../utils/focus';
 
 const GAP = 8;
 const VIEWPORT_MARGIN = 16;
@@ -14,6 +15,8 @@ export interface DatePickerProps {
   onChange?: (date: string) => void;
   placeholder?: string;
   disabled?: boolean;
+  /** See `Calendar`: past days cannot be picked unless this is false. */
+  disablePast?: boolean;
   className?: string;
 }
 
@@ -22,6 +25,7 @@ export default function DatePicker({
   onChange,
   placeholder = 'Pick a date',
   disabled = false,
+  disablePast = true,
   className = '',
 }: DatePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -55,6 +59,15 @@ export default function DatePicker({
   const handleSelect = (date: Date) => {
     onChange?.(date.toISOString());
     setIsOpen(false);
+    anchorRef.current?.focus();
+  };
+
+  // The popover is portaled to the end of <body>, so tabbing out of it returns to the trigger.
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!getTabWrapTarget(event)) return;
+    event.preventDefault();
+    setIsOpen(false);
+    anchorRef.current?.focus();
   };
 
   return (
@@ -76,8 +89,13 @@ export default function DatePicker({
 
       {isOpen &&
         createPortal(
-          <div ref={floatingRef} className="z-100 animate-pop-in motion-reduce:animate-none" style={floatingStyle}>
-            <Calendar selected={validDate} onSelect={handleSelect} />
+          <div
+            ref={floatingRef}
+            onKeyDown={handleKeyDown}
+            className="z-100 animate-pop-in motion-reduce:animate-none"
+            style={floatingStyle}
+          >
+            <Calendar selected={validDate} onSelect={handleSelect} disablePast={disablePast} autoFocus />
           </div>,
           document.body,
         )}

@@ -21,7 +21,7 @@ const { data, loading, error, refetch, updateData } = useGet<Post[]>('/posts', {
 - Fetches on mount and when `url` changes; aborts the previous request; shows an error toast automatically.
 - `loading` is **derived** (not stored); `skip: true` defers the first request until `refetch()`.
 - `refetch()` returns nothing (not a promise). `updateData(prev => next)` edits the cached data locally (optimistic edits).
-- Options other than `skip` are passed to axios (`params`, headers…). They are read when the request starts, so changing them alone does not refetch.
+- Options other than `skip` are passed to axios (`params`, headers…). A change to `params` refetches (they are part of the request key); other options are read when the request starts, so changing them alone does not refetch.
 
 ## Writing data: `usePost<TResponse>(url?)`
 ```tsx
@@ -51,16 +51,17 @@ await submit({ data: { email, password }, onSuccess: (res) => setAuth(res.user, 
 />
 ```
 `onSubmit` receives `{ data, onProgress, onSuccess, onError, onReset, setError }`. `component` receives `register, errors, setValue, watch, control, loading, message, error, onSubmit`. A named submit button
-(`<button name="intent" value="draft">`) writes its value into the form data.
+(`<button name="intent" value="draft">`) writes its value into the form data; with a `schema`, declare that field in it (`intent: z.string().optional()`) or zod strips it.
+`loading` stays on until `onSubmit` calls `onSuccess`, `onError`, `onReset` or `setError` (or throws), so every path must end in one of them.
 For a **small, new** form with no client-side schema, a React 19 `<form action>` + `useActionState` is also fine (see `base-react-rules`), and `Button` already shows pending inside it. Pick one per form; don't mix.
 
 ## Auth session: `src/auth`
-- `sessionStore` (`auth/session.ts`) is the single source of truth, persisted to `localStorage`. Both React and the axios interceptors read it, so there is **no** Context/Provider.
+- `sessionStore` (`auth/session.ts`) is the single source of truth, persisted to `localStorage` and kept in sync across tabs (`storage` event). Both React and the axios interceptors read it, so there is **no** Context/Provider.
 - In components: `const { user, token, isAuthenticated, setAuth, logout } = useAuth()`. Outside React (interceptors, utils): import `getToken`, `setAuth`, `logout` from `auth`.
 - `setAuth(partialUser, token?)` merges the user and keeps the old token if none is given.
 - `AuthListener` (mounted in `main.tsx`) handles the `?linked=` / `?link_error=` params after social-account linking and refreshes `/auth/me`. Delete it in projects without that flow.
 - `auth/types.ts` (`User`, `SocialAccount`, `brandTones`…) is the domain model of the original app: replace it per project.
-- Route protection isn't built in yet (`react-router-dom` is installed and `BrowserRouter` wraps the app). When adding it, make a small `RequireAuth` that reads `useAuth().isAuthenticated`.
+- Route protection isn't built in yet (`react-router` v7 is installed and `BrowserRouter` wraps the app; import from `react-router`, not the `react-router-dom` shim). When adding it, make a small `RequireAuth` that reads `useAuth().isAuthenticated`.
 
 ## Notifications: `toast`
 `toast.success|error|warning|info(message)` from `ui`. Callable from anywhere (hooks, interceptors); `<ToastContainer />` is mounted once in `main.tsx`. Hooks already toast their own errors, so don't toast the same error again in a component.

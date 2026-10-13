@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   format,
   addMonths,
@@ -20,17 +20,40 @@ const WEEKDAYS = Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(new Dat
 export interface CalendarProps {
   selected?: Date;
   onSelect?: (date: Date) => void;
+  /** Past days cannot be picked (scheduling). Set to false for dates such as a birthday. */
+  disablePast?: boolean;
+  /** Moves focus into the calendar on mount (selected day, else today, else the first control), for popovers. */
+  autoFocus?: boolean;
   className?: string;
 }
 
-export default function Calendar({ selected, onSelect, className = '' }: CalendarProps) {
+export default function Calendar({
+  selected,
+  onSelect,
+  disablePast = true,
+  autoFocus = false,
+  className = '',
+}: CalendarProps) {
   const [month, setMonth] = useState(() => startOfMonth(selected || new Date()));
   const today = startOfDay(new Date());
   const gridStart = startOfWeek(month);
   const days = Array.from({ length: DAYS_SHOWN }, (_, i) => addDays(gridStart, i));
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!autoFocus || !root) return;
+    // The selected day can be disabled (a past date), so fall back to something that can take focus.
+    const target =
+      root.querySelector<HTMLElement>('button[aria-pressed="true"]:enabled') ??
+      root.querySelector<HTMLElement>('button[aria-current="date"]:enabled') ??
+      root.querySelector<HTMLElement>('button:enabled');
+    target?.focus();
+  }, [autoFocus]);
 
   return (
     <div
+      ref={rootRef}
       role="region"
       aria-label="Calendar"
       className={`p-4 bg-surface border border-border rounded-control shadow-lg w-fit font-body ${className}`}
@@ -60,7 +83,7 @@ export default function Calendar({ selected, onSelect, className = '' }: Calenda
             isCurrentMonth={isSameMonth(day, month)}
             isSelected={selected ? isSameDay(day, selected) : false}
             isToday={isSameDay(day, today)}
-            isPast={isBefore(day, today)}
+            isPast={disablePast && isBefore(day, today)}
             onSelect={onSelect}
           />
         ))}

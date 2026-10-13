@@ -17,7 +17,7 @@ export default function Textarea({
   name,
   ...props
 }: TextareaProps) {
-  const { errorId, controlProps } = useFieldControl(id || name, error, required);
+  const { errorId, controlProps } = useFieldControl(id, error, required);
 
   return (
     <FieldShell controlId={controlProps.id} errorId={errorId} label={label} required={required} error={error}>

@@ -56,8 +56,9 @@
   --shadow-sheet: 0 -8px 30px rgb(0 0 0 / 0.12);
 
   /* Typography */
-  --font-display: "Playfair Display", serif;  /* headings */
-  --font-body: "Inter", sans-serif;           /* everything else */
+  /* System fonts: no font files are shipped. To use a web font, load it and put its family first here. */
+  --font-display: ui-serif, Georgia, Cambria, "Times New Roman", serif;  /* headings */
+  --font-body: ui-sans-serif, system-ui, sans-serif;                      /* everything else */
   --default-font-family: var(--font-body);
 
   /* Motion */

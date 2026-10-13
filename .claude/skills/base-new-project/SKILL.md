@@ -7,7 +7,7 @@ description: Step-by-step checklist for starting a new project from this base re
 
 The base is a design system (`src/ui`) plus plumbing (hooks, auth, API client, overlays). A new project keeps all of
 that and replaces the demo and the original app's branding. Work through this in order, then run
-`yarn install && yarn typecheck && yarn lint && yarn build`.
+`yarn install && yarn verify`.
 
 ## 1. Copy
 - Clone/copy into a new folder, remove `.git`, `git init`, and (optional but recommended) add the base as a remote so
@@ -24,7 +24,7 @@ The base itself is brand-neutral (`base-frontend`, `Base`, `base_auth`, `example
 | `src/auth/session.ts` | `STORAGE_KEY = 'base_auth'` → `'<project>_auth'` (the only place; the API client reads the store) |
 | `src/showcase/*` | demo copy mentions audio/"Base Design System"; replace or delete with the showcase |
 | `src/index.css` `@theme` | **the one place to restyle the whole UI**: neutrals, `accent`, status shades, radii, shadows, fonts |
-| fonts | swap the `@fontsource/*` packages imported in `main.tsx` together with `--font-display` / `--font-body` |
+| fonts | the base ships no font files: `--font-display` / `--font-body` in `@theme` are system stacks. For a web font, add its package (e.g. `@fontsource-variable/*`), import it in `main.tsx` and put the family first in the token |
 Components only use those tokens (lint enforces it), so re-theming never means touching `src/ui`. Add a token to `@theme` before inventing a color or radius.
 
 ## 3. Replace the demo with the real app
@@ -35,7 +35,7 @@ Components only use those tokens (lint enforces it), so re-theming never means t
 ## 4. Dependencies
 Everything in `ui/` is used by the library, so keep them (animations are plain CSS, no animation library):
 `date-fns` (Calendar, DatePicker), `lucide-react` (icons). `react-hook-form` and `@hookform/resolvers` are needed only by
-`ui/form` (`zod` is what you write its schemas with, and the resolver requires it); `axios` by `config/api.ts`; `react-router-dom` by `main.tsx`.
+`ui/form` (`zod` is what you write its schemas with, and the resolver requires it); `axios` by `config/api.ts`; `react-router` by `main.tsx` and `AuthListener`.
 Drop a dependency only after deleting the code that imports it (e.g. `grep -rn "react-hook-form" src`), then re-run typecheck/build.
 
 ## 5. Keep the base easy to merge
@@ -44,5 +44,5 @@ Drop a dependency only after deleting the code that imports it (e.g. `grep -rn "
 - Use the same file naming (`snake_case`; camelCase for hooks/HOC) so the projects stay interchangeable.
 
 ## 6. Verify
-`yarn install` → `yarn typecheck` → `yarn lint` → `yarn build` → `yarn dev` and click through the app. Confirm the compiler
+`yarn install` → `yarn verify` (typecheck, lint, test, build) → `yarn dev` and click through the app. Deleting `src/showcase` also means deleting the showcase test in `src/app.test.tsx`. Confirm the compiler
 is active: `grep -o memo_cache_sentinel dist/assets/*.js | wc -l` is well above 1.

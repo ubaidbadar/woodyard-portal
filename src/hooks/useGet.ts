@@ -22,7 +22,8 @@ export default function useGet<T = unknown>(url: string, { skip = false, ...conf
   const readConfig = useEffectEvent(() => config);
 
   const enabled = !skip || requestCount > 0;
-  const requestKey = `${requestCount}:${url}`;
+  // `params` are part of what is being requested, so changing them refetches (e.g. pagination).
+  const requestKey = `${requestCount}:${url}:${JSON.stringify(config.params ?? null)}`;
   const loading = enabled && result.key !== requestKey;
 
   useEffect(() => {
@@ -30,7 +31,9 @@ export default function useGet<T = unknown>(url: string, { skip = false, ...conf
     const controller = new AbortController();
 
     api<T>({ method: 'GET', url, signal: controller.signal, ...readConfig() })
-      .then((res) => setResult({ key: requestKey, data: res.data }))
+      .then((res) => {
+        if (!controller.signal.aborted) setResult({ key: requestKey, data: res.data });
+      })
       .catch((err) => {
         if (controller.signal.aborted) return;
         const error = getAxiosMessage(err);

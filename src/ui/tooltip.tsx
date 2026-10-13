@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useAnchoredPosition, type Placement } from '../hooks/useAnchoredPosition';
+import { useDismiss } from '../hooks/useDismiss';
 
 const GAP = 8;
 
@@ -49,6 +50,8 @@ export default function Tooltip({ content, children, position = 'top', delay = 2
     window.clearTimeout(showTimerRef.current);
     setIsVisible(false);
   };
+
+  useDismiss(isVisible, [anchorRef], hide);
 
   return (
     <div

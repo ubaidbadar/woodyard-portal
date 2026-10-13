@@ -13,6 +13,7 @@ export interface ToastMessage {
 const TOAST_DURATION = 4000;
 const toastStore = createStore<ToastMessage[]>([]);
 const timers = new Map<string, number>();
+let lastId = 0;
 
 function dismiss(id: string) {
   window.clearTimeout(timers.get(id));
@@ -23,7 +24,8 @@ function dismiss(id: string) {
 }
 
 function show(message: string, type: ToastType) {
-  const id = crypto.randomUUID();
+  // A counter, not crypto.randomUUID(): that only exists in secure contexts, and the dev server is also opened over LAN http.
+  const id = `toast-${++lastId}`;
   toastStore.set((toasts) => [...toasts, { id, type, message }]);
   timers.set(id, window.setTimeout(() => dismiss(id), TOAST_DURATION));
 }
@@ -60,14 +62,14 @@ function Toast({ id, type, message }: ToastMessage) {
 
   return (
     <div
-      className={`border border-border shadow-lg rounded-control p-4 flex items-center gap-3 min-w-75 pointer-events-auto transition duration-300 starting:opacity-0 starting:translate-x-8 motion-reduce:transition-none ${style.container}`}
+      className={`border border-border shadow-lg rounded-control p-4 flex items-center gap-3 min-w-[min(18.75rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] pointer-events-auto transition duration-300 starting:opacity-0 starting:translate-x-8 motion-reduce:transition-none ${style.container}`}
     >
       {style.icon}
       <span className="text-sm font-medium text-ink flex-1">{message}</span>
       <button
         type="button"
         onClick={() => dismiss(id)}
-        className="rounded-small text-muted hover:text-ink transition-colors cursor-pointer"
+        className="-m-1 rounded-small p-1 text-muted hover:text-ink transition-colors cursor-pointer"
         aria-label="Close"
       >
         <X size={16} aria-hidden="true" />

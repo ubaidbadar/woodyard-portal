@@ -47,7 +47,7 @@ Need something new (a color, a radius)? Add a **token** to `@theme` and use it; 
 | Checkbox/radio style control | `ChoiceField` from `ui/field.tsx` |
 | Button that shows pending inside a `<form action>` | `useButtonState` (`Button`, `IconButton`) |
 | Value that is controlled **or** internal | `useControllableState` (`tabs.tsx`, `segmented_control.tsx`) |
-| Floating element next to an anchor (popover, menu, tooltip) | `useAnchoredPosition` + `useDismiss`, portaled with `createPortal(…, document.body)` (see `dropdown_menu.tsx`) |
+| Floating element next to an anchor (popover, menu, tooltip) | `useAnchoredPosition` + `useDismiss`, portaled with `createPortal(…, document.body)` (see `dropdown_menu.tsx`). A portaled popover sits at the end of `<body>`, so move focus into it and hand Tab back to the trigger (`getTabWrapTarget` in `utils/focus.ts`, see `date_picker.tsx`) |
 | Modal, drawer, sheet, confirm | the `base-overlays` skill, not custom state |
 | Toast | `toast.success/error/info/warning` from `ui/toast.tsx` |
 
@@ -56,7 +56,7 @@ Floating elements are `position: fixed`; `useAnchoredPosition` already sets `tra
 ## 4. Wire it in
 1. Export from `src/ui/index.ts` (keep alphabetical): `export { default as Chip, type ChipProps } from './chip';`
 2. Show it in the matching `src/showcase/*_section.tsx` (or add a section), so the demo page stays the live catalog. Keep demos' state inside the section that uses it.
-3. Run `yarn typecheck && yarn lint && yarn build`.
+3. Add or extend a test in `src/ui/*.test.tsx` for any behaviour (keyboard, focus, state), then run `yarn verify`.
 
 ## Native HTML/CSS first
 - Keyboard focus is global: `:focus-visible` in `index.css` draws an accent outline on every control. Don't add `focus:ring`/`focus:outline-none` to buttons; adjust only the offset where it would be clipped (`-outline-offset-2` inside `overflow` containers). Text inputs keep their own border+ring style (`formInputBaseClasses`).

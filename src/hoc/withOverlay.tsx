@@ -22,7 +22,7 @@ export type OverlayControllerProps<Props extends ShowTools> = Omit<Props, keyof 
  * renders the trigger, and mounts the panel only while it is open or closing.
  */
 export default function withOverlay<Props extends ShowTools>(Panel: ComponentType<Props>) {
-  return ({ component, ...panelProps }: OverlayControllerProps<Props>) => {
+  function Overlay({ component, ...panelProps }: OverlayControllerProps<Props>) {
     const tools = useShow();
 
     return (
@@ -31,5 +31,8 @@ export default function withOverlay<Props extends ShowTools>(Panel: ComponentTyp
         {tools.state && <Panel {...(panelProps as unknown as Props)} {...tools} />}
       </>
     );
-  };
+  }
+
+  Overlay.displayName = `withOverlay(${Panel.displayName || Panel.name || 'Panel'})`;
+  return Overlay;
 }

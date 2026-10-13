@@ -16,9 +16,12 @@ export default function useShow(initialState?: ShowState): ShowTools {
     const [state, setState] = useState<ShowState>(initialState || "");
     const exitTimerRef = useRef<number | undefined>(undefined);
     const isActive = state === "active";
+    // What had focus when the overlay was opened; closing hands focus back to it.
+    const openerRef = useRef<Element | null>(null);
 
     const open = () => {
         window.clearTimeout(exitTimerRef.current);
+        if (!isActive) openerRef.current = document.activeElement;
         setState("active");
     };
 
@@ -26,6 +29,8 @@ export default function useShow(initialState?: ShowState): ShowTools {
         window.clearTimeout(exitTimerRef.current);
         setState("close");
         exitTimerRef.current = window.setTimeout(() => setState(""), EXIT_DURATION);
+        if (openerRef.current instanceof HTMLElement) openerRef.current.focus();
+        openerRef.current = null;
     };
 
     

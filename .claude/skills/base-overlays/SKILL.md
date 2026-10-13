@@ -23,7 +23,7 @@ import { Modal, Button } from '../ui';
 - `component(tools)` gets `{ state, open, close }`. Any element can be the trigger (an `IconButton`, a menu item…).
 - `footer` (Modal, Drawer) and `children` (BottomSheet only) may be a function of `close`, for content that dismisses the overlay: `{(close) => <Button onClick={() => { close(); doThing(); }} />}`.
 - `ConfirmModal` / `AlertModal` take `onConfirm`; they call it and then close. `AlertModal` is the destructive preset (Delete, danger).
-- Escape, backdrop click (Modal), browser Back and body scroll-lock are handled for you. Don't add listeners.
+- Escape, backdrop click (Modal), browser Back, body scroll-lock and focus (moved into the panel on open, kept inside with Tab, returned to the opener on close) are handled for you. Don't add listeners.
 - The same overlay used from two places is simply two instances; that's fine, there is no shared state to coordinate.
 
 ## How it is built
@@ -73,4 +73,4 @@ the enter transition starts from `@starting-style`, the exit plays while `state 
 - **Never spread `{...tools}` (or `open`) onto a DOM element**: React warns about a function-valued attribute. Destructure `state`/`close` and pass only those down (this bit the old `SlideOverlay` once).
 - The panel is unmounted when `state === ''`, so any local state inside the panel resets on every open. That is the intended behaviour; keep persistent state in the caller.
 - Opening one overlay from inside another is fine: `useOverlay` keeps a stack, and Escape closes only the topmost.
-- A11y gap, deliberate: dialogs currently have no `aria-labelledby`/`aria-modal` (removed by the owner). Ask before adding them back.
+- A11y gap, deliberate: dialogs currently have no `aria-labelledby`, and `Modal` no `aria-modal` (removed by the owner). Ask before adding them back. Focus handling lives in `OverlayPanel` and is covered by `ui/overlays.test.tsx`.

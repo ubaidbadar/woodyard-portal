@@ -22,7 +22,7 @@ export default function Input({
   name,
   ...props
 }: InputProps) {
-  const { errorId, controlProps } = useFieldControl(id || name, error, required);
+  const { errorId, controlProps } = useFieldControl(id, error, required);
 
   return (
     <FieldShell controlId={controlProps.id} errorId={errorId} label={label} required={required} error={error}>

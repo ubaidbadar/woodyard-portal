@@ -12,7 +12,7 @@ export default function PasswordInput(props: InputProps) {
       rightElement={
         <button
           type="button"
-          className="rounded-small text-muted hover:text-ink transition-colors cursor-pointer"
+          className="-m-1 rounded-small p-1 text-muted hover:text-ink transition-colors cursor-pointer"
           onClick={() => setShowPassword((prev) => !prev)}
           aria-label={showPassword ? 'Hide password' : 'Show password'}
           aria-pressed={showPassword}

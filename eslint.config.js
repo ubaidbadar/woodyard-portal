@@ -1,3 +1,4 @@
+import { defineConfig, globalIgnores } from 'eslint/config';
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
@@ -12,8 +13,8 @@ const RAW_PALETTE = String.raw`\b(?:bg|text|border(?:-[lrtbxy])?|ring(?:-offset)
 const RAW_BW_OR_HEX = String.raw`\b(?:bg|text|border|ring|from|to|via|shadow|divide|fill|stroke)-(?:white|black)\b|-\[#`;
 const RAW_RADIUS = String.raw`\brounded(?:-[trbl]{1,2})?-(?:sm|md|lg|xl|2xl|3xl)\b`;
 
-export default tseslint.config(
-  { ignores: ['dist'] },
+export default defineConfig(
+  globalIgnores(['dist']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [js.configs.recommended, tseslint.configs.recommended, reactHooks.configs.flat.recommended],
