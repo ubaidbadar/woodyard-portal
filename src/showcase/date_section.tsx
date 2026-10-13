@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Calendar, Card, DatePicker, ExpandableText, Tooltip, toast } from '../ui';
+import { Calendar, Card, DatePicker, ExpandableText, Tooltip, toast } from '../ui';
 import Section, { DemoGroup } from './section';
 
 const TOOLTIP_DEMOS = [
@@ -34,9 +34,9 @@ export default function DateSection() {
             <div className="flex flex-wrap gap-4">
               {TOOLTIP_DEMOS.map(({ position, label }) => (
                 <Tooltip key={position} content={`Tooltip positioned on ${position}`} position={position}>
-                  <Button variant="outline" size="sm">
+                  <button type="button" className="btn btn-outline text-xs">
                     {label}
-                  </Button>
+                  </button>
                 </Tooltip>
               ))}
             </div>

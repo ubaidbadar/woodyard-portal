@@ -151,4 +151,24 @@ describe('ConfirmModal', () => {
     await dialogGone();
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
+
+  it('shows the confirm button as busy and blocks both buttons while confirming', async () => {
+    const user = userEvent.setup();
+    render(
+      <ConfirmModal
+        title="Publish?"
+        description="This goes live."
+        isConfirming
+        onConfirm={() => {}}
+        component={({ open }) => <button onClick={open}>Open</button>}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    const confirm = screen.getByRole('button', { name: 'Processing...' });
+    expect(confirm).toBeDisabled();
+    expect(confirm).toHaveAttribute('aria-busy', 'true');
+    expect(confirm).toHaveClass('btn', 'btn-primary');
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+  });
 });

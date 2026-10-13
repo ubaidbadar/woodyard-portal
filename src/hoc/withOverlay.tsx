@@ -4,10 +4,10 @@ import useShow, { type ShowTools } from '../hooks/useShow';
 /** Props every overlay panel receives from `withOverlay`. */
 export type OverlayProps = ShowTools;
 
-/** Renders the element that opens the overlay: `component={({ open }) => <Button onClick={open} />}`. */
+/** Renders the element that opens the overlay: `component={({ open }) => <button className="btn btn-primary" onClick={open} />}`. */
 export type OverlayTrigger = (tools: ShowTools) => ReactNode;
 
-/** Footer content, or a function of `close` (e.g. `footer={(close) => <Button onClick={close} />}`). */
+/** Footer content, or a function of `close` (e.g. `footer={(close) => <button className="btn btn-ghost" onClick={close} />}`). */
 export type OverlayFooter = ReactNode | ((close: () => void) => ReactNode);
 
 export const renderFooter = (footer: OverlayFooter, close: () => void) =>

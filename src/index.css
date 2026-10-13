@@ -61,22 +61,26 @@
   --font-body: ui-sans-serif, system-ui, sans-serif;                      /* everything else */
   --default-font-family: var(--font-body);
 
-  /* Type scale: fluid sizes (rem, clamped) used by h1–h6 / .h1–.h6 and buttons in the base layer below.
-     Also available as utilities: text-h1 … text-h6, text-button. */
-  --text-h1: clamp(1.875rem, 1.25rem + 3vw, 3rem);
+  /* Type scale (rem). h1–h3 grow with the viewport, everything smaller stays fixed.
+     Used by h1–h6 / .h1–.h6 below; also utilities: text-h1 … text-h6, text-button.
+     Components size everything else in em, so changing their font-size scales the whole component. */
+  --text-h1: clamp(1.875rem, 1.5rem + 2vw, 3rem);
   --text-h1--line-height: 1.1;
   --text-h2: clamp(1.5rem, 1.25rem + 1.25vw, 2rem);
   --text-h2--line-height: 1.2;
   --text-h3: clamp(1.125rem, 1rem + 0.6vw, 1.375rem);
   --text-h3--line-height: 1.3;
-  --text-h4: clamp(1rem, 0.95rem + 0.3vw, 1.125rem);
+  --text-h4: 1.125rem;
   --text-h4--line-height: 1.4;
-  --text-h5: clamp(0.9375rem, 0.9rem + 0.2vw, 1rem);
+  --text-h5: 1rem;
   --text-h5--line-height: 1.4;
-  --text-h6: clamp(0.75rem, 0.7rem + 0.2vw, 0.875rem);
+  --text-h6: 0.75rem;
   --text-h6--line-height: 1.4;
-  --text-button: clamp(0.875rem, 0.85rem + 0.1vw, 0.9375rem);
+  --text-button: 0.875rem;
   --text-button--line-height: 1.25;
+
+  /* States */
+  --opacity-disabled: 0.5;  /* every disabled control: opacity-(--opacity-disabled) */
 
   /* Motion */
   --ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);  /* panels and indicators that slide */
@@ -86,6 +90,9 @@
 /* Outside @theme so they are always emitted: FloatingElement references them from an inline style. */
 @keyframes pop-in {
   from { opacity: 0; scale: 0.95; }
+}
+@keyframes spin {
+  to { rotate: 360deg; }
 }
 @keyframes float {
   50% { translate: 0 -15px; }
@@ -116,16 +123,107 @@
   h6, .h6 { font-size: var(--text-h6); line-height: var(--text-h6--line-height); }
 
   button {
-    font-size: var(--text-button);
-    line-height: var(--text-button--line-height);
     cursor: pointer;
   }
   button:disabled {
     cursor: not-allowed;
   }
+
+  /* Lucide icons follow the text around them; size one differently with a utility (size-[0.875em]). */
+  .lucide {
+    width: 1.15em;
+    height: 1.15em;
+    flex-shrink: 0;
+  }
 }
 
 @layer components {
+  /* Buttons: `btn` + one variant (btn-primary, btn-secondary, btn-outline, btn-ghost, btn-danger, btn-premium, btn-text);
+     add `btn-icon` for a square icon-only button. Everything is in em, so a font-size utility resizes it
+     (`btn btn-primary text-lg`). Disabled = :disabled or aria-disabled (links); hover never applies then. */
+  .btn {
+    @apply inline-flex items-center justify-center gap-[0.5em] rounded-pill font-medium whitespace-nowrap transition duration-200;
+    font-size: var(--text-button);
+    line-height: var(--text-button--line-height);
+    min-height: 2.875em;
+    padding-inline: 1.375em;
+    cursor: pointer;
+
+    &:is(:disabled, [aria-disabled="true"]) {
+      opacity: var(--opacity-disabled);
+      cursor: not-allowed;
+    }
+    /* Links can't be :disabled; aria-disabled also stops the click (keyboard: add tabIndex={-1}). */
+    &[aria-disabled="true"]:not(button) {
+      pointer-events: none;
+    }
+
+    /* Loading: <button className="btn …" disabled={loading} aria-busy={loading}>. Stays full strength,
+       swaps its icon for a spinner (or adds one). */
+    &[aria-busy="true"] {
+      opacity: 1;
+      cursor: progress;
+
+      & .lucide {
+        display: none;
+      }
+      &::before {
+        content: "";
+        width: 1em;
+        height: 1em;
+        flex-shrink: 0;
+        border: 0.15em solid currentColor;
+        border-right-color: transparent;
+        border-radius: 9999px;
+        animation: spin 0.75s linear infinite;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        &::before { animation-duration: 2s; }
+      }
+    }
+  }
+  .btn-icon {
+    width: 2.875em;
+    padding-inline: 0;
+
+    & .lucide {
+      width: 1.4em;
+      height: 1.4em;
+    }
+  }
+
+  .btn-primary {
+    @apply bg-ink text-surface;
+    &:is(:hover):not(:disabled, [aria-disabled="true"]) { @apply bg-body; }
+  }
+  .btn-secondary {
+    @apply bg-accent text-surface;
+    &:is(:hover):not(:disabled, [aria-disabled="true"]) { @apply bg-accent/80 text-ink; }
+  }
+  .btn-outline {
+    @apply border border-ink bg-transparent text-ink;
+    &:is(:hover):not(:disabled, [aria-disabled="true"]) { @apply bg-ink text-surface; }
+  }
+  .btn-ghost {
+    @apply bg-transparent text-body;
+    &:is(:hover):not(:disabled, [aria-disabled="true"]) { @apply bg-border text-ink; }
+  }
+  .btn-danger {
+    @apply bg-danger-50 text-danger-600;
+    &:is(:hover):not(:disabled, [aria-disabled="true"]) { @apply bg-danger-100 text-danger-700; }
+  }
+  .btn-premium {
+    @apply bg-linear-to-r from-accent to-accent-alt text-on-accent shadow-xl shadow-accent/20;
+    &:is(:hover):not(:disabled, [aria-disabled="true"]) { @apply -translate-y-0.5 shadow-2xl; }
+  }
+  /* Looks like a link: no fill, no box. */
+  .btn-text {
+    @apply bg-transparent text-body underline-offset-4;
+    min-height: auto;
+    padding-inline: 0;
+    &:is(:hover):not(:disabled, [aria-disabled="true"]) { @apply text-ink underline; }
+  }
+
   /* Native <details> (ui/accordion.tsx): the panel animates its height where interpolate-size is supported
      and simply opens elsewhere. */
   .disclosure {

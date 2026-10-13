@@ -33,15 +33,15 @@ export default function AccordionSection() {
         <Card className="space-y-4">
           <h3>Avatar Displays</h3>
           <div className="flex flex-wrap items-center gap-4">
-            <Avatar size="sm" initials="ER" />
-            <Avatar size="md" initials="TN" />
-            <Avatar size="lg" initials="AU" />
+            <Avatar className="text-sm" initials="ER" />
+            <Avatar initials="TN" />
+            <Avatar className="text-xl" initials="AU" />
             <Avatar
-              size="xl"
+              className="text-2xl"
               src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80"
               alt="Elena"
             />
-            <Avatar size="md" alt="Fallback User" />
+            <Avatar alt="Fallback User" />
           </div>
           <p className="text-xs text-muted">
             Graceful fallback to initials or icon on image load failure, with automatic error reset when prop changes.

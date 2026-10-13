@@ -1,5 +1,5 @@
 import { Sparkles } from 'lucide-react';
-import { AccentWord, Button, FloatingElement, Tag, toast } from '../ui';
+import { AccentWord, FloatingElement, Tag, toast } from '../ui';
 import MasteringDrawer from './overlays/mastering_drawer';
 import RoomConfigModal from './overlays/room_config_modal';
 
@@ -16,25 +16,22 @@ export default function HeroSection() {
           state synchronization effects, form action status integration, and strict accessibility.
         </p>
         <div className="flex flex-wrap items-center gap-3 pt-2">
-          <Button
-            variant="primary"
-            onClick={() => toast.success('Welcome to the design system!')}
-            icon={Sparkles}
-          >
+          <button type="button" className="btn btn-primary" onClick={() => toast.success('Welcome to the design system!')}>
+            <Sparkles aria-hidden="true" />
             Trigger Toast
-          </Button>
+          </button>
           <RoomConfigModal
             component={({ open }) => (
-              <Button variant="outline" onClick={open}>
+              <button type="button" className="btn btn-outline" onClick={open}>
                 Open Demo Modal
-              </Button>
+              </button>
             )}
           />
           <MasteringDrawer
             component={({ open }) => (
-              <Button variant="premium" onClick={open}>
+              <button type="button" className="btn btn-premium" onClick={open}>
                 Open Drawer
-              </Button>
+              </button>
             )}
           />
         </div>
@@ -42,7 +39,7 @@ export default function HeroSection() {
 
       <FloatingElement x="80%" y="15%" duration={5}>
         <div className="flex items-center gap-2">
-          <Sparkles size={18} className="text-accent" />
+          <Sparkles className="text-accent" aria-hidden="true" />
           <span className="text-xs font-semibold text-ink">React 19 Compiler</span>
         </div>
       </FloatingElement>

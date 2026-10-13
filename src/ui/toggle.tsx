@@ -11,7 +11,7 @@ export default function Toggle({ className = '', label, id, ...props }: TogglePr
   return (
     <label
       htmlFor={toggleId}
-      className={`inline-flex items-center gap-3 cursor-pointer has-disabled:opacity-50 has-disabled:cursor-not-allowed ${className}`}
+      className={`inline-flex items-center gap-3 cursor-pointer has-disabled:opacity-(--opacity-disabled) has-disabled:cursor-not-allowed ${className}`}
     >
       <input id={toggleId} type="checkbox" role="switch" className="peer sr-only" {...props} />
       {/* Track; the knob is its ::after. The input is visually hidden, so the track shows its focus. */}

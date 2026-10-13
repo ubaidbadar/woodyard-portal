@@ -44,7 +44,7 @@ await submit({ data: { email, password }, onSuccess: (res) => setAuth(res.user, 
   component={({ register, errors, loading, error }) => (
     <>
       <Input label="Email" {...register('email')} error={errors.email?.message as string} />
-      <Button type="submit" loading={loading}>Sign in</Button>
+      <button type="submit" className="btn btn-primary" disabled={loading} aria-busy={loading}>Sign in</button>
       {error && <p role="alert">{error}</p>}
     </>
   )}
@@ -53,7 +53,7 @@ await submit({ data: { email, password }, onSuccess: (res) => setAuth(res.user, 
 `onSubmit` receives `{ data, onProgress, onSuccess, onError, onReset, setError }`. `component` receives `register, errors, setValue, watch, control, loading, message, error, onSubmit`. A named submit button
 (`<button name="intent" value="draft">`) writes its value into the form data; with a `schema`, declare that field in it (`intent: z.string().optional()`) or zod strips it.
 `loading` stays on until `onSubmit` calls `onSuccess`, `onError`, `onReset` or `setError` (or throws), so every path must end in one of them.
-For a **small, new** form with no client-side schema, a React 19 `<form action>` + `useActionState` is also fine (see `base-react-rules`), and `Button` already shows pending inside it. Pick one per form; don't mix.
+For a **small, new** form with no client-side schema, a React 19 `<form action>` + `useActionState` is also fine (see `base-react-rules`). Show pending on its submit with `useFormStatus` in a small submit component (`disabled={pending} aria-busy={pending}`). Pick one per form; don't mix.
 
 ## Auth session: `src/auth`
 - `sessionStore` (`auth/session.ts`) is the single source of truth, persisted to `localStorage` and kept in sync across tabs (`storage` event). Both React and the axios interceptors read it, so there is **no** Context/Provider.

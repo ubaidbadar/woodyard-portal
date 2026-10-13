@@ -1,4 +1,4 @@
-import { Button, Drawer, ProgressBar } from '../../ui';
+import { Drawer, ProgressBar } from '../../ui';
 import type { DemoOverlayProps } from './types';
 
 const METRICS = [
@@ -14,9 +14,9 @@ export default function MasteringDrawer({ component }: DemoOverlayProps) {
       title="Mastering Inspector"
       width="md"
       footer={(close) => (
-        <Button variant="primary" onClick={close}>
+        <button type="button" className="btn btn-primary" onClick={close}>
           Close Inspector
-        </Button>
+        </button>
       )}
     >
       <div className="space-y-4 text-sm text-body">

@@ -10,7 +10,6 @@ import {
 import { createPortal } from 'react-dom';
 import { MoreVertical } from 'lucide-react';
 import { useAnchoredPosition, type Placement } from '../hooks/useAnchoredPosition';
-import IconButton from './icon_button';
 import { useDismiss } from '../hooks/useDismiss';
 
 const GAP = 8;
@@ -114,7 +113,15 @@ export default function DropdownMenu({ trigger, items, align = 'right', classNam
     <div className={`inline-block text-left ${className}`} ref={anchorRef} onKeyDown={handleKeyDown}>
       <div onClick={() => (isOpen ? close() : open())} className="cursor-pointer inline-block">
         {trigger || (
-          <IconButton icon={MoreVertical} aria-label="More options" aria-haspopup="menu" aria-expanded={isOpen} />
+          <button
+            type="button"
+            className="btn btn-ghost btn-icon"
+            aria-label="More options"
+            aria-haspopup="menu"
+            aria-expanded={isOpen}
+          >
+            <MoreVertical aria-hidden="true" />
+          </button>
         )}
       </div>
 
@@ -167,12 +174,12 @@ function MenuItem({ ref, item, isActive, onSelect, onHover }: MenuItemProps) {
       onMouseEnter={onHover}
       // Opening from the keyboard activates the first item; focus it as it mounts.
       autoFocus={isActive}
-      className={`flex w-full items-center gap-2 px-4 py-2 text-sm text-left transition-colors outline-hidden cursor-pointer ${toneClasses} ${className}`}
+      className={`flex w-full items-center gap-2 px-4 py-2 text-sm text-left transition-colors outline-hidden cursor-pointer disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) ${toneClasses} ${className}`}
       role="menuitem"
       tabIndex={isActive ? 0 : -1}
       {...buttonProps}
     >
-      {Icon && <Icon size={16} aria-hidden="true" />}
+      {Icon && <Icon aria-hidden="true" />}
       {label}
     </button>
   );

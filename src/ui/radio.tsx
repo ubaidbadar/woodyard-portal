@@ -9,7 +9,7 @@ export default function Radio(props: RadioProps) {
   return (
     <ChoiceField
       type="radio"
-      inputClassName="size-5 appearance-none rounded-full border border-border bg-surface bg-clip-content p-1 checked:border-accent checked:bg-accent transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+      inputClassName="size-5 appearance-none rounded-full border border-border bg-surface bg-clip-content p-1 checked:border-accent checked:bg-accent transition cursor-pointer disabled:opacity-(--opacity-disabled) disabled:cursor-not-allowed"
       {...props}
     />
   );

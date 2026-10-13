@@ -3,7 +3,6 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import {
   Avatar,
-  Button,
   Calendar,
   DatePicker,
   DropdownMenu,
@@ -17,24 +16,6 @@ import {
 } from '.';
 
 afterEach(() => vi.useRealTimers());
-
-describe('Button', () => {
-  it('is disabled and busy while loading', () => {
-    render(<Button loading>Save</Button>);
-    const button = screen.getByRole('button', { name: 'Save' });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAttribute('aria-busy', 'true');
-  });
-
-  it('renders as another element through `as`', () => {
-    render(
-      <Button as="a" href="/docs">
-        Docs
-      </Button>,
-    );
-    expect(screen.getByRole('link', { name: 'Docs' })).toHaveAttribute('href', '/docs');
-  });
-});
 
 describe('Input', () => {
   it('ties the label and the error message to the control', () => {

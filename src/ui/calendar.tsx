@@ -12,7 +12,6 @@ import {
   startOfDay,
 } from 'date-fns';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import IconButton from './icon_button';
 
 const DAYS_SHOWN = 42; // six full weeks
 const WEEKDAYS = Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(new Date()), i));
@@ -98,8 +97,12 @@ interface MonthButtonProps {
   onClick: () => void;
 }
 
-function MonthButton({ icon, label, onClick }: MonthButtonProps) {
-  return <IconButton icon={icon} onClick={onClick} variant="ghost" className="size-8 p-0!" aria-label={label} />;
+function MonthButton({ icon: Icon, label, onClick }: MonthButtonProps) {
+  return (
+    <button type="button" className="btn btn-ghost btn-icon text-xs" onClick={onClick} aria-label={label}>
+      <Icon aria-hidden="true" />
+    </button>
+  );
 }
 
 interface CalendarDayProps {

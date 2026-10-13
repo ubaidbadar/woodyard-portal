@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import type { OverlayControllerProps, OverlayProps } from '../../hoc/withOverlay';
-import Button, { type ButtonProps } from '../button';
 import Modal from '../modal';
 
 export interface ConfirmPanelProps extends OverlayProps {
@@ -9,7 +8,8 @@ export interface ConfirmPanelProps extends OverlayProps {
   title: string;
   description: ReactNode;
   confirmText?: string;
-  confirmVariant?: ButtonProps['variant'];
+  /** Variant class of the confirm button: `btn-${confirmVariant}`. */
+  confirmVariant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'premium';
   cancelText?: string;
   isConfirming?: boolean;
   confirmingText?: string;
@@ -35,19 +35,21 @@ export default function ConfirmPanel({
       title={title}
       footer={(close) => (
         <>
-          <Button variant="ghost" onClick={close} disabled={isConfirming}>
+          <button type="button" className="btn btn-ghost" onClick={close} disabled={isConfirming}>
             {cancelText}
-          </Button>
-          <Button
-            variant={confirmVariant}
+          </button>
+          <button
+            type="button"
+            className={`btn btn-${confirmVariant}`}
             onClick={() => {
               onConfirm();
               close();
             }}
-            loading={isConfirming}
+            disabled={isConfirming}
+            aria-busy={isConfirming}
           >
             {isConfirming ? confirmingText : confirmText}
-          </Button>
+          </button>
         </>
       )}
     >

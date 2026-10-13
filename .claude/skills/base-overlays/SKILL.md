@@ -10,18 +10,18 @@ trigger, and the HOC owns the open/close state. Do not reintroduce `useState(isO
 
 ## Using one
 ```tsx
-import { Modal, Button } from '../ui';
+import { Modal } from '../ui';
 
 <Modal
   title="Settings"
-  component={({ open }) => <Button onClick={open}>Open</Button>}   // the trigger
-  footer={(close) => <Button onClick={close}>Done</Button>}        // node, or function of close
+  component={({ open }) => <button className="btn btn-primary" onClick={open}>Open</button>}   // the trigger
+  footer={(close) => <button className="btn btn-ghost" onClick={close}>Done</button>}        // node, or function of close
 >
   …content…
 </Modal>
 ```
-- `component(tools)` gets `{ state, open, close }`. Any element can be the trigger (an `IconButton`, a menu item…).
-- `footer` (Modal, Drawer) and `children` (BottomSheet only) may be a function of `close`, for content that dismisses the overlay: `{(close) => <Button onClick={() => { close(); doThing(); }} />}`.
+- `component(tools)` gets `{ state, open, close }`. Any element can be the trigger (a `btn btn-icon`, a link, a menu item…).
+- `footer` (Modal, Drawer) and `children` (BottomSheet only) may be a function of `close`, for content that dismisses the overlay: `{(close) => <button className="btn btn-primary" onClick={() => { close(); doThing(); }} />}`.
 - `ConfirmModal` / `AlertModal` take `onConfirm`; they call it and then close. `AlertModal` is the destructive preset (Delete, danger).
 - Escape, backdrop click (Modal), browser Back, body scroll-lock and focus (moved into the panel on open, kept inside with Tab, returned to the opener on close) are handled for you. Don't add listeners.
 - The same overlay used from two places is simply two instances; that's fine, there is no shared state to coordinate.

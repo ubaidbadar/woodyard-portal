@@ -17,7 +17,7 @@ export default function PasswordInput(props: InputProps) {
           aria-label={showPassword ? 'Hide password' : 'Show password'}
           aria-pressed={showPassword}
         >
-          {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+          {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
         </button>
       }
     />

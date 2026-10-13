@@ -79,12 +79,12 @@ export default function DatePicker({
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`w-full flex items-center justify-between px-3 py-2.5 bg-canvas border border-border rounded-small text-sm text-ink hover:border-accent/50 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
+        className={`w-full flex items-center justify-between px-3 py-2.5 bg-canvas border border-border rounded-small text-sm text-ink hover:border-accent/50 transition cursor-pointer disabled:opacity-(--opacity-disabled) disabled:cursor-not-allowed ${className}`}
       >
         <span className={validDate ? 'font-medium' : 'text-muted'}>
           {validDate ? format(validDate, 'PPP') : placeholder}
         </span>
-        <CalendarIcon size={16} className="text-muted" aria-hidden="true" />
+        <CalendarIcon className="text-muted" aria-hidden="true" />
       </button>
 
       {isOpen &&

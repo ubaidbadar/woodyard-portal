@@ -43,7 +43,7 @@ Every effect cleans up after itself (remove the listener, clear the timer, abort
 | API | Use when | Not here when |
 |---|---|---|
 | `useActionState` + `<form action>` | a new form with a submit that has pending/error state | the form already uses `ui/Form` (react-hook-form) |
-| `useFormStatus` | a button/field inside a `<form action>` needs pending (already in `Button`/`IconButton`) | outside a form |
+| `useFormStatus` | a button/field inside a `<form action>` needs pending (pair it with `disabled` + `aria-busy` on a `btn`) | outside a form |
 | `useOptimistic` | a list/toggle should update before the server confirms | there's no mutation yet |
 | `use(promise)` + `<Suspense>` | the data is fetched by a *parent* and passed as a promise | plain `useGet` is enough |
 | `startTransition` / `useTransition` | a state update triggers expensive rendering you want interruptible | trivial updates |

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AlertCircle } from 'lucide-react';
-import { Badge, Button, Card, ErrorBoundary } from '../ui';
+import { Badge, Card, ErrorBoundary } from '../ui';
 import Section from './section';
 
 export default function ErrorBoundarySection() {
@@ -15,9 +15,13 @@ export default function ErrorBoundarySection() {
         </p>
 
         <div className="flex gap-3">
-          <Button variant={shouldCrash ? 'secondary' : 'danger'} onClick={() => setShouldCrash((prev) => !prev)}>
+          <button
+            type="button"
+            className={`btn ${shouldCrash ? 'btn-secondary' : 'btn-danger'}`}
+            onClick={() => setShouldCrash((prev) => !prev)}
+          >
             {shouldCrash ? 'Reset Simulated Crash' : 'Simulate Runtime Exception'}
-          </Button>
+          </button>
         </div>
 
         {/* Keyed so that toggling the crash off also gives the boundary a fresh start. */}
@@ -48,7 +52,7 @@ function CrashFallback({ error, reset }: { error: Error; reset: () => void }) {
   return (
     <div className="rounded-control border border-danger-200 bg-danger-50 p-4 text-sm text-danger-800">
       <div className="flex items-center gap-2 font-semibold">
-        <AlertCircle size={16} /> Caught by ErrorBoundary
+        <AlertCircle aria-hidden="true" /> Caught by ErrorBoundary
       </div>
       <p className="mt-1 text-xs text-danger-700">{error.message}</p>
       <button

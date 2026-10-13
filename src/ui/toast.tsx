@@ -41,19 +41,19 @@ export const toast = {
 const toastStyles: Record<ToastType, { container: string; icon: ReactNode }> = {
   success: {
     container: 'border-l-4 border-l-accent bg-canvas',
-    icon: <CheckCircle2 className="text-accent shrink-0" size={20} aria-hidden="true" />,
+    icon: <CheckCircle2 className="text-accent shrink-0" aria-hidden="true" />,
   },
   error: {
     container: 'border-l-4 border-l-danger-500 bg-danger-50',
-    icon: <AlertCircle className="text-danger-500 shrink-0" size={20} aria-hidden="true" />,
+    icon: <AlertCircle className="text-danger-500 shrink-0" aria-hidden="true" />,
   },
   warning: {
     container: 'border-l-4 border-l-warning-500 bg-warning-50',
-    icon: <AlertTriangle className="text-warning-500 shrink-0" size={20} aria-hidden="true" />,
+    icon: <AlertTriangle className="text-warning-500 shrink-0" aria-hidden="true" />,
   },
   info: {
     container: 'border-l-4 border-l-info-500 bg-info-50',
-    icon: <Info className="text-info-500 shrink-0" size={20} aria-hidden="true" />,
+    icon: <Info className="text-info-500 shrink-0" aria-hidden="true" />,
   },
 };
 
@@ -72,7 +72,7 @@ function Toast({ id, type, message }: ToastMessage) {
         className="-m-1 rounded-small p-1 text-muted hover:text-ink transition-colors cursor-pointer"
         aria-label="Close"
       >
-        <X size={16} aria-hidden="true" />
+        <X className="size-[1em]" aria-hidden="true" />
       </button>
     </div>
   );

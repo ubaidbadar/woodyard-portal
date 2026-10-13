@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { Button, Card, type ButtonProps } from '../ui';
+import { Card } from '../ui';
 import Section from './section';
 import BroadcastConfirm from './overlays/broadcast_confirm';
 import DeleteStemAlert from './overlays/delete_stem_alert';
@@ -8,7 +8,7 @@ import PlaybackSheet from './overlays/playback_sheet';
 import RoomConfigModal from './overlays/room_config_modal';
 import type { DemoOverlayProps } from './overlays/types';
 
-const LAUNCHERS: { Overlay: ComponentType<DemoOverlayProps>; label: string; variant: ButtonProps['variant'] }[] = [
+const LAUNCHERS: { Overlay: ComponentType<DemoOverlayProps>; label: string; variant: string }[] = [
   { Overlay: RoomConfigModal, label: 'Launch Standard Modal', variant: 'primary' },
   { Overlay: BroadcastConfirm, label: 'Launch Confirm Modal', variant: 'secondary' },
   { Overlay: DeleteStemAlert, label: 'Launch Alert Dialog', variant: 'danger' },
@@ -24,9 +24,9 @@ export default function OverlaysSection() {
           <Overlay
             key={label}
             component={({ open }) => (
-              <Button variant={variant} onClick={open}>
+              <button type="button" className={`btn btn-${variant}`} onClick={open}>
                 {label}
-              </Button>
+              </button>
             )}
           />
         ))}

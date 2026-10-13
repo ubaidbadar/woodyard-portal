@@ -21,7 +21,7 @@ export default function ChecklistItem({ label, status }: ChecklistItemProps) {
   return (
     <li className="flex items-center gap-3 py-2.5">
       <span className={`grid size-5.5 shrink-0 place-items-center rounded-full ${indicators[status]}`}>
-        {status === 'done' && <Check size={13} aria-hidden="true" />}
+        {status === 'done' && <Check className="size-[0.8em]" aria-hidden="true" />}
       </span>
       <span className={`text-sm ${status === 'pending' ? 'text-subtle' : 'text-ink'}`}>
         {label}

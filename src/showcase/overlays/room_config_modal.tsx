@@ -1,4 +1,4 @@
-import { Button, Input, Modal, Toggle, toast } from '../../ui';
+import { Input, Modal, Toggle, toast } from '../../ui';
 import type { DemoOverlayProps } from './types';
 
 export default function RoomConfigModal({ component }: DemoOverlayProps) {
@@ -8,18 +8,19 @@ export default function RoomConfigModal({ component }: DemoOverlayProps) {
       title="Spatial Room Configuration"
       footer={(close) => (
         <>
-          <Button variant="ghost" onClick={close}>
+          <button type="button" className="btn btn-ghost" onClick={close}>
             Cancel
-          </Button>
-          <Button
-            variant="primary"
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
             onClick={() => {
               close();
               toast.success('Configuration saved successfully');
             }}
           >
             Save Parameters
-          </Button>
+          </button>
         </>
       )}
     >

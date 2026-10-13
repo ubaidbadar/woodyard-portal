@@ -1,6 +1,5 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 import { X } from 'lucide-react';
-import IconButton from './icon_button';
 
 interface DialogHeaderProps {
   title?: string;
@@ -12,11 +11,11 @@ export function DialogHeader({ title, closeLabel, close }: DialogHeaderProps) {
   return (
     <div className="flex shrink-0 items-center gap-4 border-b border-border bg-surface px-6 py-4">
       {title && (
-        <h2 className="h3">
-          {title}
-        </h2>
+        <h2 className="h3">{title}</h2>
       )}
-      <IconButton icon={X} onClick={close} aria-label={closeLabel} className="-me-2 ms-auto" />
+      <button type="button" className="btn btn-ghost btn-icon -me-2 ms-auto" onClick={close} aria-label={closeLabel}>
+        <X aria-hidden="true" />
+      </button>
     </div>
   );
 }

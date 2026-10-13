@@ -6,7 +6,6 @@ export { default as Avatar, type AvatarProps } from './avatar';
 export { default as Badge, type BadgeProps } from './badge';
 export { default as BottomSheet } from './bottom_sheet/modal';
 export type { BottomSheetProps } from './bottom_sheet';
-export { default as Button, type ButtonProps } from './button';
 export { default as Calendar, type CalendarProps } from './calendar';
 export { default as Card, type CardProps } from './card';
 export { default as Checkbox, type CheckboxProps } from './checkbox';
@@ -22,7 +21,6 @@ export { default as ErrorBoundary, type ErrorBoundaryProps } from './error_bound
 export { default as ExpandableText, type ExpandableTextProps } from './expandable_text';
 export { default as FloatingElement } from './floating_element';
 export { default as Form, type FormProps, type FormComponentProps, type SubmitProps } from './form';
-export { default as IconButton, type IconButtonProps } from './icon_button';
 export { default as InfoCard } from './info_card';
 export { default as Input, type InputProps } from './input';
 export { default as Label, type LabelProps } from './label';

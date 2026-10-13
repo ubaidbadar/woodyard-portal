@@ -1,5 +1,4 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import Button from './button';
 
 export interface ErrorBoundaryProps {
   children: ReactNode;
@@ -52,9 +51,9 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
           <p className="mb-4 max-w-md text-sm text-muted">
             {error.message || 'An unexpected rendering error occurred.'}
           </p>
-          <Button type="button" onClick={this.reset}>
+          <button type="button" className="btn btn-primary" onClick={this.reset}>
             Try again
-          </Button>
+          </button>
         </div>
       );
     }

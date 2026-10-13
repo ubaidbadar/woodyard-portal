@@ -41,7 +41,6 @@ export default function Accordion({
             {title}
             <ChevronDown
               className="shrink-0 text-muted transition-transform duration-200 group-open:rotate-180"
-              size={20}
               aria-hidden="true"
             />
           </summary>
