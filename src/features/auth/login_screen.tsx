@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { useState } from 'react';
-import { Warehouse } from 'lucide-react';
 import { Card, Form, Input, PasswordInput } from '../../ui';
 import { login, loginGoogle, resetPassword } from '../../auth';
 import { firebaseMessage } from '../../auth/firebase_error';
@@ -16,7 +15,7 @@ export default function LoginScreen() {
     <main className="grid min-h-dvh place-items-center bg-canvas p-4">
       <div className="w-full max-w-md space-y-5">
         <div className="flex items-center justify-center gap-2 text-lg font-bold text-ink">
-          <span className="grid size-10 place-items-center rounded-control bg-accent text-on-accent"><Warehouse aria-hidden="true" /></span> WoodYard
+          <img src="/woodyard-logo.png" alt="" className="size-10" /> WoodYard
         </div>
         <Card padding="lg" className="space-y-5">
           <div>

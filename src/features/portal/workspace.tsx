@@ -26,7 +26,7 @@ export default function Workspace({ business, uid, onBack }: { business: Busines
   const details = useFirebaseDocument<Business>(allowed ? base : null);
   return <div className="min-h-dvh bg-canvas">
     <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3 sm:px-6">
-      <div className="min-w-0"><p className="font-bold">WoodYard</p><p className="truncate text-sm text-muted">{business.name}</p></div>
+      <div className="flex min-w-0 items-center gap-2"><img src="/woodyard-logo.png" alt="" className="size-9 shrink-0" /><div className="min-w-0"><p className="font-bold">WoodYard</p><p className="truncate text-sm text-muted">{business.name}</p></div></div>
       <button className="btn btn-ghost" onClick={onBack}><ArrowLeft aria-hidden="true" /> Switch business</button>
     </header>
     <QueryState query={membership}>{member => !member || !allowed ? <main className="mx-auto max-w-xl p-6"><Card className="space-y-3"><h1 className="h3">Access restricted</h1><p>This version of the web portal is currently available to business owners. Staff can continue to use the mobile app.</p><button className="btn btn-outline" onClick={onBack}>Choose another business</button></Card></main> :

@@ -8,7 +8,7 @@ export default function BusinessPicker({ businesses, onOpen, name }: {
 }) {
   return (
     <main className="mx-auto max-w-xl space-y-6 p-5 py-12">
-      <div className="flex items-center justify-between"><span className="flex items-center gap-2 text-lg font-bold"><Warehouse aria-hidden="true" /> WoodYard</span>
+      <div className="flex items-center justify-between"><span className="flex items-center gap-2 text-lg font-bold"><img src="/woodyard-logo.png" alt="" className="size-8" /> WoodYard</span>
         <button className="btn btn-ghost" onClick={() => void logout().catch(() => toast.error("Could not log out. Try again."))}><LogOut aria-hidden="true" /> Log out</button></div>
       <div><h1 className="h2">Choose your business</h1><p className="mt-2 text-muted">{name ? `Welcome, ${name}.` : 'Welcome.'} Open your business to see its records.</p></div>
       {businesses.length === 0 ? <Card><p>No businesses yet. Create your first business in the WoodYard mobile app, then open it here.</p></Card>
