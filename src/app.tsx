@@ -1,34 +1,15 @@
-import ShowcaseHeader from './showcase/showcase_header';
-import HeroSection from './showcase/hero_section';
-import ButtonsSection from './showcase/buttons_section';
-import FormControlsSection from './showcase/form_controls_section';
-import NavigationSection from './showcase/navigation_section';
-import StatusSection from './showcase/status_section';
-import DateSection from './showcase/date_section';
-import AccordionSection from './showcase/accordion_section';
-import OverlaysSection from './showcase/overlays_section';
-import ErrorBoundarySection from './showcase/error_boundary_section';
+import { useAuth } from './auth';
+import { firebaseConfigured } from './config/firebase';
+import LoginScreen from './features/auth/login_screen';
+import { lazy, Suspense } from 'react';
+const Portal = lazy(() => import('./features/portal/portal'));
+import { Card } from './ui';
 
 export default function App() {
-  return (
-    <div className="min-h-dvh bg-canvas font-body text-ink selection:bg-accent/20">
-      <ShowcaseHeader />
-
-      <main className="mx-auto flex max-w-7xl flex-col gap-12 px-4 py-8 sm:px-6">
-        <HeroSection />
-        <ButtonsSection />
-        <FormControlsSection />
-        <NavigationSection />
-        <StatusSection />
-        <DateSection />
-        <AccordionSection />
-        <OverlaysSection />
-        <ErrorBoundarySection />
-      </main>
-
-      <footer className="mt-20 border-t border-border bg-surface py-8 text-center text-xs text-muted">
-        <p>Frontend Design System &bull; Built with React 19 & Tailwind CSS</p>
-      </footer>
-    </div>
-  );
+  const { user, loading } = useAuth();
+  if (!firebaseConfigured) return <main className="grid min-h-dvh place-items-center bg-canvas p-4">
+    <Card className="max-w-md space-y-3"><h1 className="h2">WoodYard</h1><p role="status">The portal is not connected to Firebase yet. Set the Firebase web app configuration to continue.</p></Card>
+  </main>;
+  if (loading) return <main className="grid min-h-dvh place-items-center"><p role="status">Loading WoodYard…</p></main>;
+  return user ? <Suspense fallback={<main className="grid min-h-dvh place-items-center"><p role="status">Loading business…</p></main>}><Portal key={user.uid} user={user} /></Suspense> : <LoginScreen />;
 }

@@ -1,70 +1,47 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const KEY = 'base_auth';
+const mocks = vi.hoisted(() => ({
+  auth: { currentUser: null as null | { uid: string; reload: () => Promise<void>; getIdToken: () => Promise<string> } },
+  observer: undefined as ((user: null) => void) | undefined, signOut: vi.fn(), signIn: vi.fn(), doc: vi.fn(), getDoc: vi.fn(),
+}));
+vi.mock('../config/firebase', () => ({
+  firebaseAuth: mocks.auth,
+  requireFirebase: () => ({ auth: mocks.auth, db: {} }),
+}));
+vi.mock('firebase/auth', () => ({
+  GoogleAuthProvider: vi.fn(), onIdTokenChanged: (_auth: unknown, callback: (user: null) => void) => { mocks.observer = callback; }, signInWithEmailAndPassword: mocks.signIn,
+  signInWithPopup: vi.fn(), signOut: mocks.signOut, sendPasswordResetEmail: vi.fn(),
+}));
+vi.mock('firebase/firestore', () => ({ doc: mocks.doc, getDoc: mocks.getDoc, serverTimestamp: vi.fn(), setDoc: vi.fn() }));
 
-// The store reads localStorage when the module is first evaluated, so each test loads a fresh copy.
-async function loadSessionModule() {
-  vi.resetModules();
-  return import('./session');
-}
+import { getToken, login, sessionStore, validateSession } from './session';
 
-describe('auth session', () => {
-  beforeEach(() => localStorage.clear());
-
-  it('starts signed out when nothing is stored', async () => {
-    const { sessionStore, getToken } = await loadSessionModule();
-    expect(getToken()).toBeNull();
-    expect(sessionStore.get().user.id).toBe('');
+describe('Firebase session', () => {
+  beforeEach(() => { mocks.auth.currentUser = null; mocks.signOut.mockClear(); mocks.signIn.mockReset(); });
+  it('waits for the Firebase observer rather than a saved application token', () => {
+    expect(sessionStore.get().loading).toBe(true);
+    expect(mocks.observer).toBeTypeOf("function");
+    mocks.observer?.(null);
+    expect(sessionStore.get()).toEqual({ user: null, loading: false });
   });
-
-  it('restores a stored session and fills missing user fields', async () => {
-    localStorage.setItem(KEY, JSON.stringify({ token: 'abc', user: { id: '1', name: 'Elena' } }));
-    const { sessionStore } = await loadSessionModule();
-    expect(sessionStore.get().token).toBe('abc');
-    expect(sessionStore.get().user).toMatchObject({ id: '1', name: 'Elena', providers: [] });
+  it('obtains a fresh token from Firebase', async () => {
+    expect(await getToken()).toBeNull();
+    mocks.auth.currentUser = { uid: 'u', reload: vi.fn(), getIdToken: async () => 'current' };
+    expect(await getToken()).toBe('current');
   });
-
-  it('discards corrupt storage and ignores a non-string token', async () => {
-    localStorage.setItem(KEY, '{not json');
-    expect((await loadSessionModule()).getToken()).toBeNull();
-    expect(localStorage.getItem(KEY)).toBeNull();
-
-    localStorage.setItem(KEY, JSON.stringify({ token: { evil: true } }));
-    expect((await loadSessionModule()).getToken()).toBeNull();
+  it('uses the same phone alias as Android, including migrated emails', async () => {
+    mocks.signIn.mockRejectedValueOnce({ code: 'auth/invalid-credential' }).mockResolvedValueOnce({});
+    mocks.getDoc.mockResolvedValue({ data: () => ({ authEmail: 'user@example.com' }) });
+    await login('0300 1234567', 'secret');
+    expect(mocks.signIn).toHaveBeenNthCalledWith(1, mocks.auth, '923001234567@phone.woodyard.app', 'secret');
+    expect(mocks.signIn).toHaveBeenNthCalledWith(2, mocks.auth, 'user@example.com', 'secret');
   });
-
-  it('setAuth merges the user, keeps the token when none is given, and persists', async () => {
-    const { setAuth, sessionStore } = await loadSessionModule();
-    setAuth({ id: '1', name: 'Elena' }, 'tok');
-    setAuth({ email: 'elena@example.com' });
-
-    expect(sessionStore.get()).toMatchObject({ token: 'tok', user: { id: '1', name: 'Elena', email: 'elena@example.com' } });
-    expect(JSON.parse(localStorage.getItem(KEY)!).token).toBe('tok');
-  });
-
-  it('logout clears the store and storage', async () => {
-    const { setAuth, logout, getToken } = await loadSessionModule();
-    setAuth({ id: '1' }, 'tok');
-    logout();
-    expect(getToken()).toBeNull();
-    expect(localStorage.getItem(KEY)).toBeNull();
-  });
-
-  it('still signs in when storage is unavailable', async () => {
-    const { setAuth, getToken } = await loadSessionModule();
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new DOMException('QuotaExceededError');
-    });
-    expect(() => setAuth({ id: '1' }, 'tok')).not.toThrow();
-    expect(getToken()).toBe('tok');
-  });
-
-  it('follows a sign-out made in another tab', async () => {
-    const { setAuth, getToken } = await loadSessionModule();
-    setAuth({ id: '1' }, 'tok');
-
-    localStorage.removeItem(KEY);
-    window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
-    expect(getToken()).toBeNull();
+  it('signs out a revoked account but preserves an offline session', async () => {
+    mocks.auth.currentUser = { uid: 'u', reload: vi.fn().mockRejectedValue({ code: 'auth/network-request-failed' }), getIdToken: vi.fn() };
+    await validateSession();
+    expect(mocks.signOut).not.toHaveBeenCalled();
+    mocks.auth.currentUser.reload = vi.fn().mockRejectedValue({ code: 'auth/user-disabled' });
+    await validateSession();
+    expect(mocks.signOut).toHaveBeenCalledOnce();
   });
 });
