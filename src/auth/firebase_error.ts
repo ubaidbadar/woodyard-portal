@@ -1,0 +1,24 @@
+export function firebaseErrorCode(error: unknown) {
+  return typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : '';
+}
+
+export function isRevokedAccount(error: unknown) {
+  return ['auth/user-disabled', 'auth/user-not-found', 'auth/user-token-expired', 'auth/invalid-user-token']
+    .includes(firebaseErrorCode(error));
+}
+
+export function firebaseMessage(error: unknown) {
+  switch (firebaseErrorCode(error)) {
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found': return 'Incorrect phone, email or password.';
+    case 'auth/user-disabled': return 'This account is disabled.';
+    case 'auth/network-request-failed':
+    case 'unavailable': return 'Check your internet connection and try again.';
+    case 'auth/too-many-requests': return 'Too many attempts. Try again later.';
+    case 'auth/popup-closed-by-user': return 'Google sign-in was cancelled.';
+    case 'auth/popup-blocked': return 'Allow pop-ups to sign in with Google.';
+    case 'permission-denied': return 'You do not have access to these records.';
+    default: return error instanceof Error && !firebaseErrorCode(error) ? error.message : 'Something went wrong. Try again.';
+  }
+}

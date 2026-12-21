@@ -1,7 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import api from './api';
-import { getToken, logout, setAuth } from '../auth/session';
+const auth = vi.hoisted(() => ({ token: null as string | null }));
+vi.mock('../auth/session', () => ({
+  getToken: async () => auth.token,
+  logout: async () => { auth.token = null; },
+}));
 
 const respond = (config: InternalAxiosRequestConfig, status: number): AxiosResponse => ({
   data: {},
@@ -12,7 +16,7 @@ const respond = (config: InternalAxiosRequestConfig, status: number): AxiosRespo
 });
 
 describe('api client', () => {
-  afterEach(() => logout());
+  afterEach(() => { auth.token = null; });
 
   it('sends the bearer token only when signed in', async () => {
     const seen: (string | undefined)[] = [];
@@ -22,29 +26,29 @@ describe('api client', () => {
     };
 
     await api.get('/ping');
-    setAuth({ id: '1' }, 'tok');
+    auth.token = 'tok';
     await api.get('/ping');
 
     expect(seen).toEqual([undefined, 'Bearer tok']);
   });
 
   it('signs out on 401 and still rejects', async () => {
-    setAuth({ id: '1' }, 'tok');
+    auth.token = 'tok';
     api.defaults.adapter = async (config) => {
       throw new AxiosError('Unauthorized', 'ERR_BAD_REQUEST', config, null, respond(config, 401));
     };
 
     await expect(api.get('/me')).rejects.toThrow('Unauthorized');
-    expect(getToken()).toBeNull();
+    expect(auth.token).toBeNull();
   });
 
   it('keeps the session on other errors', async () => {
-    setAuth({ id: '1' }, 'tok');
+    auth.token = 'tok';
     api.defaults.adapter = async (config) => {
       throw new AxiosError('Server error', 'ERR_BAD_RESPONSE', config, null, respond(config, 500));
     };
 
     await expect(api.get('/me')).rejects.toThrow('Server error');
-    expect(getToken()).toBe('tok');
+    expect(auth.token).toBe('tok');
   });
 });

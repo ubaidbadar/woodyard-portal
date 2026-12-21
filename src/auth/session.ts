@@ -1,49 +1,69 @@
+import { GoogleAuthProvider, onIdTokenChanged, signInWithEmailAndPassword, signInWithPopup,
+  signOut, sendPasswordResetEmail, type User } from 'firebase/auth';
+import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { firebaseAuth, requireFirebase } from '../config/firebase';
 import { createStore } from '../utils/store';
-import { EMPTY_USER, type Session, type User } from './types';
+import { parseLogin } from './login_id';
+import { firebaseErrorCode, isRevokedAccount } from './firebase_error';
 
-const STORAGE_KEY = 'base_auth';
-const SIGNED_OUT: Session = { user: EMPTY_USER, token: null };
-
-function loadSession(): Session {
-  try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
-    if (typeof stored?.token === 'string' && stored.token) {
-      return { user: { ...EMPTY_USER, ...stored.user }, token: stored.token };
-    }
-  } catch {
-    persist(null);
-  }
-  return SIGNED_OUT;
-}
-
-// Storage can be unavailable or full (private mode, quota); the session then lasts for this tab only.
-function persist(session: Session | null) {
-  try {
-    if (session) localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-    else localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // Nothing to recover: the in-memory store below stays the source of truth.
-  }
-}
-
-/** Single source of truth for the session, shared by React (`useAuth`) and the API client. */
-export const sessionStore = createStore(loadSession());
-
-// Signing in or out in one tab applies to every other open tab.
-window.addEventListener('storage', (event) => {
-  if (event.key === STORAGE_KEY || event.key === null) sessionStore.set(loadSession());
+export const sessionStore = createStore<{ user: User | null; loading: boolean }>({
+  user: null, loading: Boolean(firebaseAuth),
 });
 
-export const getToken = () => sessionStore.get().token;
-
-export function setAuth(user: Partial<User>, token?: string) {
-  const current = sessionStore.get();
-  const next = { user: { ...current.user, ...user }, token: token ?? current.token };
-  persist(next);
-  sessionStore.set(next);
+// Firebase is the single session source. It persists and refreshes tokens, including cross-tab changes.
+if (firebaseAuth) {
+  onIdTokenChanged(firebaseAuth, (user) => sessionStore.set({ user, loading: false }),
+    () => sessionStore.set({ user: null, loading: false }));
 }
 
-export function logout() {
-  persist(null);
-  sessionStore.set(SIGNED_OUT);
+export async function validateSession() {
+  const current = firebaseAuth?.currentUser;
+  if (!current) return;
+  try {
+    await current.reload();
+  } catch (error) {
+    if (isRevokedAccount(error) && firebaseAuth?.currentUser?.uid === current.uid) await logout();
+  }
+}
+
+export async function login(identifier: string, password: string) {
+  const parsed = parseLogin(identifier);
+  if (!parsed) throw new Error('Enter a valid phone number or email.');
+  const { auth, db } = requireFirebase();
+  try {
+    await signInWithEmailAndPassword(auth, parsed.email, password);
+  } catch (error) {
+    if (!parsed.phone || !['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found'].includes(firebaseErrorCode(error))) throw error;
+    const mapping = await getDoc(doc(db, 'logins', parsed.email));
+    const mapped = mapping.data()?.authEmail;
+    if (typeof mapped !== 'string' || mapped === parsed.email) throw error;
+    await signInWithEmailAndPassword(auth, mapped, password);
+  }
+}
+
+export async function loginGoogle() {
+  const { auth, db } = requireFirebase();
+  const { user } = await signInWithPopup(auth, new GoogleAuthProvider());
+  // Google can create an account. Initialize a compatible profile so Android setup can
+  // add a phone/business later. Never overwrite existing membership data.
+  const profile = doc(db, 'users', user.uid);
+  if (!(await getDoc(profile)).exists()) {
+    await setDoc(profile, {
+      name: user.displayName ?? '', login: user.email ?? '', createdAt: serverTimestamp(),
+    }, { merge: true });
+  }
+}
+
+export async function resetPassword(email: string) {
+  const parsed = parseLogin(email);
+  if (!parsed || parsed.phone) throw new Error('Enter your account email.');
+  await sendPasswordResetEmail(requireFirebase().auth, parsed.email);
+}
+
+export async function getToken() {
+  return (await firebaseAuth?.currentUser?.getIdToken()) ?? null;
+}
+
+export async function logout() {
+  if (firebaseAuth) await signOut(firebaseAuth);
 }

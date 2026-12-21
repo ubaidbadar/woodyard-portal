@@ -1,7 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
-import { AuthListener } from './auth';
 import ErrorBoundary from './ui/error_boundary';
 import { ToastContainer } from './ui/toast';
 import App from './app';
@@ -17,7 +16,6 @@ createRoot(rootElement).render(
   <StrictMode>
     <ErrorBoundary>
       <BrowserRouter>
-        <AuthListener />
         <ToastContainer />
         <App />
       </BrowserRouter>
