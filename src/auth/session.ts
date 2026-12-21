@@ -1,7 +1,6 @@
 import { GoogleAuthProvider, onIdTokenChanged, signInWithEmailAndPassword, signInWithPopup,
   signOut, sendPasswordResetEmail, type User } from 'firebase/auth';
-import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { firebaseAuth, requireFirebase } from '../config/firebase';
+import { firebaseAuth, requireAuth } from '../config/firebase';
 import { createStore } from '../utils/store';
 import { parseLogin } from './login_id';
 import { firebaseErrorCode, isRevokedAccount } from './firebase_error';
@@ -29,11 +28,12 @@ export async function validateSession() {
 export async function login(identifier: string, password: string) {
   const parsed = parseLogin(identifier);
   if (!parsed) throw new Error('Enter a valid phone number or email.');
-  const { auth, db } = requireFirebase();
+  const auth = requireAuth();
   try {
     await signInWithEmailAndPassword(auth, parsed.email, password);
   } catch (error) {
     if (!parsed.phone || !['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found'].includes(firebaseErrorCode(error))) throw error;
+    const { db, doc, getDoc } = await import('../config/firestore');
     const mapping = await getDoc(doc(db, 'logins', parsed.email));
     const mapped = mapping.data()?.authEmail;
     if (typeof mapped !== 'string' || mapped === parsed.email) throw error;
@@ -42,10 +42,11 @@ export async function login(identifier: string, password: string) {
 }
 
 export async function loginGoogle() {
-  const { auth, db } = requireFirebase();
+  const auth = requireAuth();
   const { user } = await signInWithPopup(auth, new GoogleAuthProvider());
   // Google can create an account. Initialize a compatible profile so Android setup can
   // add a phone/business later. Never overwrite existing membership data.
+  const { db, doc, getDoc, setDoc, serverTimestamp } = await import('../config/firestore');
   const profile = doc(db, 'users', user.uid);
   if (!(await getDoc(profile)).exists()) {
     await setDoc(profile, {
@@ -57,7 +58,7 @@ export async function loginGoogle() {
 export async function resetPassword(email: string) {
   const parsed = parseLogin(email);
   if (!parsed || parsed.phone) throw new Error('Enter your account email.');
-  await sendPasswordResetEmail(requireFirebase().auth, parsed.email);
+  await sendPasswordResetEmail(requireAuth(), parsed.email);
 }
 
 export async function getToken() {

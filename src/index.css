@@ -5,21 +5,27 @@
      Components only use these roles (bg-surface, text-ink, rounded-card, …), never raw colors,
      so re-theming a project means editing this file. */
 
-  /* Neutrals */
-  --color-canvas: #F4F1E6;   /* page background, soft tints */
-  --color-surface: #FBF9F3;  /* cards, inputs, dialogs; also text on dark fills */
-  --color-ink: #22201B;      /* strongest text and primary fills */
-  --color-body: #4A4740;     /* regular text */
-  --color-muted: #6B675E;    /* secondary text and icons */
-  --color-subtle: #A8A290;   /* placeholders and hints */
-  --color-border: #EFEBDE;   /* borders, dividers, resting fills */
-
-  /* Brand accent */
-  --color-accent: #D9A441;
-  --color-accent-alt: var(--color-yellow-600);  /* gradient partner of accent */
-  --color-on-accent: #FFFFFF;                   /* content placed on accent fills */
-  --color-hero-start: #DCEEFA;
-  --color-hero-mid: #EDF2E6;
+  --color-canvas: #f3f4f6;
+  --color-surface: #fff;
+  --color-ink: #101828;
+  --color-body: #344054;
+  --color-muted: #5b6270;
+  --color-subtle: #667085;
+  --color-border: #d9dfe6;
+  --color-line: #eaecf0;
+  --color-accent: #3e6e22;
+  --color-accent-alt: #689f38;
+  --color-on-accent: #fff;
+  --color-tint: #edf6e4;
+  --color-action: #416f26;
+  --color-action-hover: #2e5e1b;
+  --color-hero-start: #376621;
+  --color-hero-mid: #2e5e1b;
+  --color-hero-end: #1f4a12;
+  --color-ring: #c8e4ae;
+  --color-credit: #15803d;
+  --color-debit: #b42318;
+  --color-bone: #e1e5ea;
 
   /* Status palettes: alias the shades components use; point them anywhere to re-theme */
   --color-danger-50: var(--color-red-50);
@@ -44,27 +50,26 @@
 
   /* Radius: shape of each kind of surface */
   --radius-pill: 9999px;     /* buttons, pills, badges, progress */
-  --radius-card: 1rem;       /* cards, dialogs */
+  --radius-card: 1.25rem;       /* cards, dialogs */
   --radius-panel: 1.5rem;    /* large panels, bottom sheet, hero */
   --radius-control: 0.75rem; /* inputs, menus, toasts */
   --radius-small: 0.5rem;    /* tooltips, compact controls */
   --radius-chip: 0.25rem;    /* checkboxes, square badges */
 
   /* Elevation */
-  --shadow-card: 0 8px 20px rgba(40, 35, 20, 0.07);
-  --shadow-lg: 0 12px 24px rgba(40, 35, 20, 0.14);
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
+  --shadow-lg: 0 12px 32px rgb(16 24 40 / 12%);
   --shadow-sheet: 0 -8px 30px rgb(0 0 0 / 0.12);
 
   /* Typography */
-  /* System fonts: no font files are shipped. To use a web font, load it and put its family first here. */
-  --font-display: ui-serif, Georgia, Cambria, "Times New Roman", serif;  /* headings */
-  --font-body: ui-sans-serif, system-ui, sans-serif;                      /* everything else */
+  --font-body: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --font-display: var(--font-body);
   --default-font-family: var(--font-body);
 
   /* Type scale (rem). h1–h3 grow with the viewport, everything smaller stays fixed.
      Used by h1–h6 / .h1–.h6 below; also utilities: text-h1 … text-h6, text-button.
      Components size everything else in em, so changing their font-size scales the whole component. */
-  --text-h1: clamp(1.875rem, 1.5rem + 2vw, 3rem);
+  --text-h1: clamp(1.5rem, 1.3rem + 1vw, 2rem);
   --text-h1--line-height: 1.1;
   --text-h2: clamp(1.5rem, 1.25rem + 1.25vw, 2rem);
   --text-h2--line-height: 1.2;
@@ -84,6 +89,7 @@
 
   /* Motion */
   --ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);  /* panels and indicators that slide */
+  --animate-arrive: arrive 220ms var(--ease-emphasized) both;
   --animate-pop-in: pop-in 150ms ease-out both;        /* popovers, tooltips, menus */
 }
 
@@ -102,6 +108,30 @@
 @custom-variant error (&:is([aria-invalid="true"], :user-invalid));
 
 @layer base {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-canvas: #0f1215;
+    --color-surface: #1a1e23;
+    --color-ink: #f2f4f7;
+    --color-body: #d0d5dd;
+    --color-muted: #a3abb8;
+    --color-subtle: #98a2b3;
+    --color-border: #424b57;
+    --color-line: #2a3037;
+    --color-accent: #9ccc65;
+    --color-tint: #26381a;
+    --color-bone: #303843;
+    --color-credit: #4ade80;
+    --color-debit: #f97066;
+    --color-danger-600: var(--color-debit);
+    --color-hero-start: #2f5a1c;
+    --color-hero-mid: #264e16;
+    --color-hero-end: #1a3d0f;
+  }
+  body { @apply bg-canvas text-body font-body antialiased; }
+  :where(h1, h2, h3, p, button, a, span) { overflow-wrap: anywhere; }
+  :where(button, a, select, input) { -webkit-tap-highlight-color: transparent; }
+
   /* One keyboard focus style for every interactive element; components only opt out or adjust the offset. */
   :focus-visible {
     outline: 2px solid var(--color-accent);
@@ -113,9 +143,9 @@
   :is(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6) {
     font-family: var(--font-display);
     color: var(--color-ink);
-    font-weight: 600;
+    font-weight: 700;
   }
-  h1, .h1 { font-size: var(--text-h1); line-height: var(--text-h1--line-height); font-weight: 700; letter-spacing: -0.025em; }
+  h1, .h1 { font-size: var(--text-h1); line-height: var(--text-h1--line-height); font-weight: 800; letter-spacing: -0.025em; }
   h2, .h2 { font-size: var(--text-h2); line-height: var(--text-h2--line-height); font-weight: 700; }
   h3, .h3 { font-size: var(--text-h3); line-height: var(--text-h3--line-height); }
   h4, .h4 { font-size: var(--text-h4); line-height: var(--text-h4--line-height); }
@@ -193,15 +223,15 @@
   }
 
   .btn-primary {
-    @apply bg-ink text-surface;
-    &:is(:hover):not(:disabled, [aria-disabled="true"]) { @apply bg-body; }
+    @apply bg-action text-on-accent;
+    &:is(:hover):not(:disabled, [aria-disabled="true"]) { @apply bg-action-hover; }
   }
   .btn-secondary {
     @apply bg-accent text-surface;
     &:is(:hover):not(:disabled, [aria-disabled="true"]) { @apply bg-accent/80 text-ink; }
   }
   .btn-outline {
-    @apply border border-ink bg-transparent text-ink;
+    @apply border border-border bg-transparent text-ink;
     &:is(:hover):not(:disabled, [aria-disabled="true"]) { @apply bg-ink text-surface; }
   }
   .btn-ghost {
@@ -256,4 +286,60 @@
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+@keyframes arrive {
+  from { opacity: 0; translate: var(--travel, 0) 0; }
+}
+
+@layer components {
+  .view { @apply space-y-5 motion-safe:animate-arrive; }
+  .view[data-direction="forward"] { --travel: 1em; }
+  .view[data-direction="back"] { --travel: -1em; }
+  .brand-panel {
+    @apply relative isolate overflow-hidden rounded-card text-on-accent;
+    background: linear-gradient(115deg, var(--color-hero-start), var(--color-hero-mid) 54%, var(--color-hero-end));
+  }
+  .stock-panel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: repeating-radial-gradient(ellipse closest-side at 95% 120%, transparent 0 1em, var(--color-ring) 1.04em 1.09em, transparent 1.13em 1.6em);
+    opacity: .12;
+  }
+  .record-row {
+    @apply flex w-full items-center gap-[0.85em] px-[1.2em] py-[1em] text-start;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 5em;
+  }
+  button.record-row { @apply hover:bg-tint focus-visible:bg-tint -outline-offset-2 transition-colors; }
+  .portal-nav {
+    @apply fixed inset-x-0 bottom-0 z-20 grid grid-cols-[1fr_1.28fr_1.22fr_0.85fr_1fr] gap-px border-t border-line bg-surface px-1 pt-1 lg:sticky lg:top-24 lg:flex lg:flex-col lg:gap-1 lg:rounded-card lg:border-0 lg:p-3 lg:shadow-card;
+    padding-bottom: max(.6em, env(safe-area-inset-bottom));
+  }
+  .portal-tab {
+    @apply relative flex min-w-0 flex-col items-center justify-center gap-[0.4em] rounded-control px-0 py-[0.8em] max-lg:tracking-tight whitespace-nowrap text-[clamp(0.625rem,2.9vw,0.8125rem)] font-semibold text-muted transition-colors duration-200 hover:bg-canvas lg:flex-row lg:justify-start lg:gap-[0.9em] lg:px-[1em] lg:text-sm;
+  }
+  .portal-tab[aria-current="page"] { @apply bg-tint text-accent; }
+  .portal-tab .lucide { @apply size-[1.65em] transition-transform duration-200 lg:size-[1.35em]; }
+  .portal-tab[aria-current="page"] .lucide { @apply scale-110; }
+  .portal-tab::after {
+    content: "";
+    @apply absolute top-0 h-[0.22em] w-1/3 scale-x-0 rounded-pill bg-accent transition-transform duration-200 lg:inset-y-1/4 lg:left-0 lg:h-1/2 lg:w-[0.22em] lg:scale-x-100 lg:scale-y-0;
+  }
+  .portal-tab[aria-current="page"]::after { @apply scale-100; }
+  .skeleton { @apply block rounded-small bg-bone motion-safe:animate-pulse; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; animation-iteration-count: 1 !important; }
+}
+
+@layer components {
+  .metric-grid { @apply grid gap-4 sm:grid-cols-2 xl:grid-cols-3; }
+  .icon-tile { @apply inline-grid size-[2.6em] shrink-0 place-items-center rounded-control bg-tint text-accent; }
+  .amount { @apply font-bold tabular-nums tracking-tight; }
+  .row-detail { @apply mt-1 block text-sm font-medium text-muted; }
+  .filter-bar { @apply grid items-end gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(10em,1fr)]; }
 }

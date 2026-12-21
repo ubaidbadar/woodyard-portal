@@ -1,22 +1,36 @@
-import { Card } from '../../ui';
-import { useFirebaseData } from './useFirebaseData';
-import { kg, money, advanceLeft } from './format';
-import type { Business } from './types';
+import { ArrowRight, Layers, Wallet } from 'lucide-react';
+import { useWarehouses } from './useFirebaseData';
+import usePortalNavigation from './usePortalNavigation';
+import { kg, money, munn, countLabel } from './format';
 import QueryState from './query_state';
+import PageHeading from './page_heading';
+import Metric from './metric';
+import AdvanceMetric from './advance_metric';
+import WarehouseList from './warehouse_list';
 
-export default function Dashboard({ base, business }: { base: string; business: Business }) {
-  const { warehouses, workshops } = useFirebaseData(base);
-  return <div className="space-y-6">
-    <div><h1>Overview</h1><p className="mt-1 text-muted">Your current stock and business balances.</p></div>
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      <Card className="space-y-2"><p className="text-sm text-muted">Cash in hand</p><h2 className="h3 tabular-nums">{money(business.cash)}</h2></Card>
-      <QueryState query={warehouses}>{rows => <Card className="space-y-2"><p className="text-sm text-muted">Total stock</p><h2 className="h3 tabular-nums">{kg(rows.reduce((sum, row) => sum + (row.stockKg ?? 0), 0))}</h2><p className="text-sm text-muted">{rows.length} warehouses</p></Card>}</QueryState>
-      <QueryState query={workshops}>{rows => <Card className="space-y-2"><p className="text-sm text-muted">Workshop advances outstanding</p><h2 className="h3 tabular-nums">{money(rows.reduce((sum, row) => sum + Math.max(0, advanceLeft(row)), 0))}</h2><p className="text-sm text-muted">{rows.length} workshops</p></Card>}</QueryState>
+export default function Dashboard({ base, cash, kgPerMunn }: { base: string; cash?: number; kgPerMunn: number }) {
+  const warehouses = useWarehouses(base);
+  const { visit } = usePortalNavigation();
+  return <>
+    <PageHeading title="Overview">Current stock and balances</PageHeading>
+    <div className="metric-grid">
+      <QueryState query={warehouses} shape="metric">{rows => {
+        const total = rows.reduce((sum, row) => sum + (row.stockKg ?? 0), 0);
+        return <Metric label="Total stock" value={munn(total, kgPerMunn)} icon={Layers} featured>
+          {kg(total)} · {countLabel(rows.length, 'warehouse')}
+        </Metric>;
+      }}</QueryState>
+      <Metric label="Cash in hand" value={money(cash)} icon={Wallet}>Current cash balance</Metric>
+      <AdvanceMetric base={base} />
     </div>
-    <h2 className="h4">Warehouses</h2>
-    <QueryState query={warehouses}>{rows => <Card padding="none" className="divide-y divide-border">
-      {rows.length === 0 && <p className="p-5 text-muted">No warehouses yet.</p>}
-      {rows.map(row => <div className="flex items-center justify-between gap-4 p-5" key={row.id}><div><p className="font-semibold">{row.name}</p><p className="text-sm text-muted">{row.city}</p></div><p className="font-semibold tabular-nums">{kg(row.stockKg)}</p></div>)}
-    </Card>}</QueryState>
-  </div>;
+    {!warehouses.error && <section className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="h4">Warehouses</h2>
+        <button className="btn btn-ghost text-accent" onClick={() => visit('warehouses')}>
+          View all <ArrowRight aria-hidden="true" />
+        </button>
+      </div>
+      <QueryState query={warehouses}>{rows => <WarehouseList rows={rows.slice(0, 5)} kgPerMunn={kgPerMunn} />}</QueryState>
+    </section>}
+  </>;
 }
