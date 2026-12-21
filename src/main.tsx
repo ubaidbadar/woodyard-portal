@@ -5,6 +5,7 @@ import ErrorBoundary from './ui/error_boundary';
 import { ToastContainer } from './ui/toast';
 import App from './app';
 
+import "@fontsource-variable/plus-jakarta-sans/index.css";
 import './index.css';
 
 const rootElement = document.getElementById('root');

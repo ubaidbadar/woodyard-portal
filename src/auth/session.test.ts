@@ -6,13 +6,13 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('../config/firebase', () => ({
   firebaseAuth: mocks.auth,
-  requireFirebase: () => ({ auth: mocks.auth, db: {} }),
+  requireAuth: () => mocks.auth,
 }));
 vi.mock('firebase/auth', () => ({
   GoogleAuthProvider: vi.fn(), onIdTokenChanged: (_auth: unknown, callback: (user: null) => void) => { mocks.observer = callback; }, signInWithEmailAndPassword: mocks.signIn,
   signInWithPopup: vi.fn(), signOut: mocks.signOut, sendPasswordResetEmail: vi.fn(),
 }));
-vi.mock('firebase/firestore', () => ({ doc: mocks.doc, getDoc: mocks.getDoc, serverTimestamp: vi.fn(), setDoc: vi.fn() }));
+vi.mock('firebase/firestore', () => ({ getFirestore: () => ({}), doc: mocks.doc, getDoc: mocks.getDoc, serverTimestamp: vi.fn(), setDoc: vi.fn() }));
 
 import { getToken, login, sessionStore, validateSession } from './session';
 

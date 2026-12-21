@@ -17,6 +17,8 @@ export default function useFirestore<T>(
   const [attempt, setAttempt] = useState(0);
   const requestKey = key === null ? null : JSON.stringify([key, attempt]);
   const [result, setResult] = useState<{ key: string; data?: T; error?: string } | null>(null);
+  // Forget the previous snapshot even if access returns before the next snapshot arrives.
+  if (result && result.key !== requestKey) setResult(null);
   const start = useEffectEvent(subscribe);
 
   useEffect(() => {

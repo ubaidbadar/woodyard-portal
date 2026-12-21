@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { useState } from 'react';
-import { Card, Form, Input, PasswordInput } from '../../ui';
+import AuthFrame from "../shared/auth_frame";
+import { Form, Input, PasswordInput } from '../../ui';
 import { login, loginGoogle, resetPassword } from '../../auth';
 import { firebaseMessage } from '../../auth/firebase_error';
 
@@ -12,15 +13,11 @@ export default function LoginScreen() {
   const [reset, setReset] = useState(false);
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-canvas p-4">
-      <div className="w-full max-w-md space-y-5">
-        <div className="flex items-center justify-center gap-2 text-lg font-bold text-ink">
-          <img src="/woodyard-logo.png" alt="" className="size-10" /> WoodYard
-        </div>
-        <Card padding="lg" className="space-y-5">
+    <AuthFrame>
+        <div className="view" key={reset ? 'reset' : 'login'} data-direction={reset ? 'forward' : 'back'}>
           <div>
-            <h1 className="h2">{reset ? 'Reset your password' : 'Log in'}</h1>
-            <p className="mt-2 text-muted">{reset ? 'Enter the email connected to your account.' : 'Use the same account as your WoodYard mobile app.'}</p>
+            <h1 className="h1">{reset ? 'Reset your password' : 'Log in'}</h1>
+            <p className="mt-2 text-muted">{reset ? 'Enter the email connected to your account.' : 'Use your WoodYard mobile account.'}</p>
           </div>
           {reset ? (
             <Form className="space-y-4" schema={z.object({ email: z.email('Enter a valid email.') })}
@@ -39,27 +36,29 @@ export default function LoginScreen() {
             <>
               <Form className="space-y-4" schema={schema}
                 onSubmit={async ({ data, onError, onSuccess }) => {
+                  if (googlePending) return;
+                  setGoogleError('');
                   try { await login(String(data.identifier), String(data.password)); onSuccess('Signed in'); }
                   catch (error) { onError(firebaseMessage(error)); }
                 }}
                 component={({ register, errors, loading, error }) => <>
                   <Input label="Phone or email" autoComplete="username" placeholder="0300 1234567" {...register('identifier')} error={errors.identifier?.message as string} />
                   <PasswordInput label="Password" autoComplete="current-password" {...register('password')} error={errors.password?.message as string} />
-                  <button type="button" className="btn btn-text" onClick={() => setReset(true)}>Forgot password?</button>
+                  <button type="button" className="btn btn-text" disabled={loading || googlePending} onClick={() => { setGoogleError(''); setReset(true); }}>Forgot password?</button>
                   {error && <p role="alert" className="text-danger-600 text-sm">{error}</p>}
                   <button type="submit" className="btn btn-primary w-full" aria-busy={loading} disabled={loading || googlePending}>Log in</button>
-                </>} />
-              <button className="btn btn-outline w-full" disabled={googlePending} aria-busy={googlePending} onClick={async () => {
+              <div className="flex items-center gap-3 text-xs text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">or</div>
+              <button type="button" className="btn btn-outline w-full" disabled={loading || googlePending} aria-busy={googlePending} onClick={async () => {
                 setGooglePending(true); setGoogleError('');
                 try { await loginGoogle(); }
                 catch (error) { setGoogleError(firebaseMessage(error)); }
                 finally { setGooglePending(false); }
               }}>Continue with Google</button>
               {googleError && <p role="alert" className="text-danger-600 text-sm">{googleError}</p>}
+                </>} />
             </>
           )}
-        </Card>
-      </div>
-    </main>
+        </div>
+    </AuthFrame>
   );
 }
