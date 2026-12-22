@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { ChevronLeft, ChevronRight, FileText, Share2 } from 'lucide-react';
-import { dayMonth, dayTitle, isDay, rs, rsMinus, shiftDay, today } from '../../data/format';
+import { dayMonth, dayTitle, isDay, minutes, rs, rsMinus, shiftDay, today } from '../../data/format';
 import { sum, type PayMethod } from '../../data/model';
 import { toEntry } from '../../data/read';
 import { dayBookText } from '../../data/reports';
@@ -57,10 +57,4 @@ export default function DayBook() {
     </div>}
     <Panel><QueryState query={query}>{() => shown.length ? <EntryTable entries={shown} full /> : <Empty icon={FileText} title={t('No entries')} text={t('Nothing was added on this day.')} />}</QueryState></Panel>
   </Page>;
-}
-
-/** "4:05 PM" as minutes of the day, to sort by. */
-function minutes(time: string) {
-  const [, hour = '0', minute = '0', half] = /(\d+):(\d+)\s*([AP]M)?/i.exec(time) ?? [];
-  return (Number(hour) % 12 + (half?.toUpperCase() === 'PM' ? 12 : 0)) * 60 + Number(minute);
 }

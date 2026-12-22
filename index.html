@@ -6,7 +6,7 @@
     <meta name="description" content="WoodYard business portal." />
     <link rel="icon" type="image/png" href="/woodyard-logo.png" />
     <title>WoodYard</title>
-    <script>try { document.documentElement.dataset.theme = localStorage.getItem("woodyard-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); } catch {}</script>
+    <script>try { document.documentElement.dataset.theme = localStorage.getItem("woodyard-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); if (localStorage.getItem("woodyard-language") === "ur") { document.documentElement.lang = "ur"; document.documentElement.dir = "rtl"; } } catch {}</script>
   </head>
   <body>
     <div id="root"></div>

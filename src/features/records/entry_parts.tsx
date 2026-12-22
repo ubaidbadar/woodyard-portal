@@ -67,7 +67,7 @@ const EntryModal = withOverlay(EntryPanel) as (props: { entry: Entry; component:
 
 /** The entry's title as a button that opens it. */
 export function EntryLink({ entry }: { entry: Entry }) {
-  return <EntryModal entry={entry} component={({ open }) => <button type="button" className="cursor-pointer text-start font-bold text-ink hover:text-accent" onClick={open}><bdi>{entry.title}</bdi></button>} />;
+  return <EntryModal entry={entry} component={({ open }) => <button type="button" className="-my-2.5 cursor-pointer py-2.5 text-start font-bold text-ink hover:text-accent" onClick={open}><bdi>{entry.title}</bdi></button>} />;
 }
 
 export function EntryAmount({ entry }: { entry: Entry }) {

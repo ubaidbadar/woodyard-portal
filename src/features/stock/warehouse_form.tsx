@@ -28,7 +28,7 @@ export default function WarehouseForm() {
     if (!w.city) throw new UserError('Choose the city', 'city');
     const saved = await repo.saveWarehouse({ ...w, rent: rupees(rent) }, typed(opening) * KG_PER_MUNN);
     if (settingUp) void navigate(-1);
-    else void navigate(existing ? `/warehouses/${saved}` : '/', { replace: true });
+    else void navigate(`/warehouses/${saved}`, { replace: true });
   })}>
     <FaceField base={base} id={w.photo} onChange={(photo) => set({ photo })} label={t('Add photo')} letters={initials(w.name)} />
     <TextField label={t('Warehouse name')} placeholder={t('Multan warehouse')} value={w.name} onText={(name) => set({ name })} error={errorOf('name')} required />

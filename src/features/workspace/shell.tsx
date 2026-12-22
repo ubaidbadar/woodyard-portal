@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useSyncExternalStore, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { Menu, Plus } from 'lucide-react';
 import { pendingStore } from '../../data/sync';
 import { useLanguage } from '../../i18n/language';
@@ -107,7 +107,10 @@ export default function Shell({ children }: { children: ReactNode }) {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, []);
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  // Back returns to where the list was; the browser remembers that place itself.
+  const back = useNavigationType() === 'POP';
+  const toTop = useEffectEvent(() => { if (!back) window.scrollTo(0, 0); });
+  useEffect(() => { toTop(); }, [pathname]);
   // Entry forms have their own save bar at the bottom of a phone, so the floating bar steps aside.
   const form = /^\/(stock-in|send-truck)$/.test(pathname);
   return <div className="flex min-h-dvh">

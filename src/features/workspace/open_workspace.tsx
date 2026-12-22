@@ -7,7 +7,7 @@ import useCollection from '../../hooks/useCollection';
 import useDocument from '../../hooks/useDocument';
 import { useLanguage } from '../../i18n/language';
 import { Card } from '../../ui';
-import Loading from '../shared/loading';
+import AppLoading from '../shared/app_loading';
 import { WorkspaceContext, type Workspace } from './workspace';
 
 interface Props {
@@ -31,11 +31,11 @@ export default function OpenWorkspace({ bid, user, profile, switchBusiness, chil
 
   const failed = [staff, business, people, workshops, warehouses].find((query) => query.error);
   if (failed || staff.data === null || business.data === null) return <Card className="mx-auto mt-16 max-w-xl space-y-4">
-    <p role="alert">{failed?.error ?? t('Business unavailable or access removed.')}</p>
+    <p role="alert">{t(failed?.error ?? 'Business unavailable or access removed.')}</p>
     <button className="btn btn-outline" onClick={() => window.location.reload()}>{t('Try again')}</button>
     {switchBusiness && <button className="btn btn-ghost" onClick={switchBusiness}>{t('Switch business')}</button>}
   </Card>;
-  if (!staff.data || !business.data || !people.data || !workshops.data || !warehouses.data) return <Loading shape="start" />;
+  if (!staff.data || !business.data || !people.data || !workshops.data || !warehouses.data) return <AppLoading />;
 
   const { role, permissions, cities } = staff.data;
   const owner = role === 'Owner';

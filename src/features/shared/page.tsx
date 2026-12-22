@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { ArrowLeft, Ellipsis, Plus, Search } from 'lucide-react';
 import { logout } from '../../auth';
 import { useLanguage } from '../../i18n/language';
@@ -44,7 +44,10 @@ interface PageProps {
 export default function Page({ title, phoneTitle, subtitle, back, phoneBack, home, plain, actions, children }: PageProps) {
   const { t } = useLanguage();
   const navigate = useNavigate();
-  const { switchBusiness } = useWorkspace();
+  // The first page of this visit has nothing of ours behind it.
+  const arrived = useLocation().key === 'default';
+  const { business, switchBusiness } = useWorkspace();
+  useEffect(() => { document.title = `${title} · ${business.name}`; }, [title, business.name]);
   const more = [
     ...extras.map((item) => ({ label: t(item.label), icon: item.icon, onClick: () => void navigate(item.to) })),
     ...(switchBusiness ? [{ label: t('Switch business'), onClick: switchBusiness }] : []),
@@ -55,7 +58,7 @@ export default function Page({ title, phoneTitle, subtitle, back, phoneBack, hom
       <div className="flex min-w-0 flex-1 items-center gap-3 tab:order-last tab:basis-full desk:order-none desk:basis-0">
         {home && <span className="tab:hidden"><BusinessMark className="size-10 text-sm" /></span>}
         {back && <button type="button" className={`btn btn-outline btn-icon shrink-0 ${phoneBack ? 'tab:hidden' : ''}`} aria-label={t('Back')}
-          onClick={() => { if (back !== true) void navigate(back); else if (window.history.length > 1) void navigate(-1); else void navigate('/'); }}><ArrowLeft aria-hidden="true" className="flip" /></button>}
+          onClick={() => { if (back !== true) void navigate(back); else if (!arrived) void navigate(-1); else void navigate('/'); }}><ArrowLeft aria-hidden="true" className="flip" /></button>}
         <div className="min-w-0">
           <h1 className="truncate text-xl leading-snug tab:text-[1.625rem]">{phoneTitle ? <><span className="tab:hidden">{phoneTitle}</span><span className="max-tab:hidden">{title}</span></> : title}</h1>
           {subtitle && <p className="truncate text-[0.8125rem] text-muted tab:text-sm">{subtitle}</p>}

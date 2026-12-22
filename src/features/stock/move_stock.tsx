@@ -29,8 +29,8 @@ export default function MoveStock() {
   return <FormPage title={t('Move stock')} subtitle={t('From one warehouse to another')} note="Total stock stays same" action="Move" busy={busy} error={error} onEdit={clear}
     onSubmit={() => save(() => repo.moveStock(fromId, toId, kg, truck.trim(), rupees(cost), photos), () => void navigate(`/warehouses/${fromId}`, { replace: true }))}>
     <div className="grid gap-4 tab:grid-cols-2">
-      <Select label={t('From warehouse')} value={fromId} options={options} onChange={(event) => setFrom(event.target.value)} />
-      <Select label={t('To warehouse')} placeholder={t('Choose another warehouse')} value={toId} options={options} error={errorOf('toId')} onChange={(event) => setTo(event.target.value)} />
+      <Select label={t('From warehouse')} value={fromId} options={options} onChange={(event) => { const next = event.target.value; if (next === toId) setTo(fromId); setFrom(next); }} />
+      <Select label={t('To warehouse')} placeholder={t('Choose another warehouse')} value={toId} options={options.filter((o) => o.value !== fromId)} error={errorOf('toId')} onChange={(event) => setTo(event.target.value)} />
     </div>
     <WeightField label={t('Weight to move')} value={weight} onChange={setWeight} error={errorOf('weight')} />
     <div className="grid gap-4 tab:grid-cols-2">

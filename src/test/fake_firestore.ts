@@ -41,7 +41,7 @@ interface Query extends Ref { rules?: Rule[] }
 const ref = (type: Ref['type'], path: string): Ref => ({ type, path, id: path.split('/').at(-1)! });
 const NAME = '__name__';
 const plain = (v: unknown) => (v instanceof FakeTime ? v.ms : v as number | string);
-const snap = (path: string) => ({ id: path.split('/').at(-1)!, ref: ref('document', path), exists: () => docs.has(path), data: () => docs.get(path) });
+const snap = (path: string) => ({ id: path.split('/').at(-1)!, ref: ref('document', path), exists: () => docs.has(path), data: () => docs.get(path), metadata: { fromCache: false } });
 function run(q: Query) {
   const depth = q.path.split('/').length + 1;
   let rows = [...docs.keys()].filter((p) => p.startsWith(q.path + '/') && p.split('/').length === depth).map(snap);

@@ -24,8 +24,8 @@ export async function setLanguage(urdu: boolean) {
   languageStore.set(words ? { urdu: true, t: (text) => words[text] ?? text } : english);
 }
 
-export function restoreLanguage() {
-  try { if (localStorage.getItem(KEY) === 'ur') void setLanguage(true); } catch { /* Storage is blocked. */ }
+export async function restoreLanguage() {
+  try { if (localStorage.getItem(KEY) === 'ur') await setLanguage(true); } catch { /* Storage is blocked, or the words did not load: English. */ }
 }
 
 /** `const { t } = useLanguage()`: a new `t` arrives when the language changes, so every label follows. */

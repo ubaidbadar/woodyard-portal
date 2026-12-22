@@ -17,6 +17,8 @@ export default function Modal({ state, close, title, children, footer, className
       state={state}
       close={close}
       from="center"
+      aria-label={title}
+      aria-modal="true"
       className={`flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-card bg-surface shadow-lg ${className}`}
     >
       <DialogHeader title={title} closeLabel="Close modal" close={close} />

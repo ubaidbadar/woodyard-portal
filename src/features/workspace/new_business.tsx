@@ -14,8 +14,8 @@ export default function NewBusiness({ me }: { me: { name: string; login: string 
   const [form, setForm] = useState({ name: '', phone: '', city: '', officeAddress: '' });
   const [logo, setLogo] = useState<string | null>(null);
   const set = (field: keyof typeof form) => (text: string) => setForm({ ...form, [field]: text });
-  const { busy, error, errorOf, save } = useSave();
-  return <form className="space-y-4" onSubmit={(event) => {
+  const { busy, error, errorOf, save, clear } = useSave();
+  return <form noValidate onInput={clear} className="space-y-4" onSubmit={(event) => {
     event.preventDefault();
     void save(async () => {
       if (!form.name.trim()) throw new UserError('Type a name', 'name');
@@ -31,7 +31,7 @@ export default function NewBusiness({ me }: { me: { name: string; login: string 
         <TextField label={t('Phone')} type="tel" dir="ltr" value={form.phone} onText={set('phone')} />
         <TextField label={t('City')} value={form.city} onText={set('city')} error={errorOf('city')} required />
         <TextField label={t('Office address')} placeholder={t('Street, area, city')} value={form.officeAddress} onText={set('officeAddress')} />
-        {error && <Notice tone="bad">{error}</Notice>}
+        {error && !errorOf('name') && !errorOf('city') && <Notice tone="bad">{error}</Notice>}
         <button className="btn btn-primary w-full" disabled={busy} aria-busy={busy}>{t('Next')}</button>
       </div>
     </Panel>

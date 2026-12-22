@@ -38,3 +38,9 @@ export const safeFileName = (name: string) => name.replace(/[^A-Za-z0-9]+/g, '-'
 
 /** "20" → "Rs 20 per munn", the way a rate is stored. Null when nothing is typed. */
 export const rateText = (typed: string) => { const amount = rupees(typed); return amount ? `${rs(amount)} per munn` : null; };
+
+/** "4:05 PM" as minutes of the day, to sort by. */
+export function minutes(time: string) {
+  const [, hour = '0', minute = '0', half] = /(\d+):(\d+)\s*([AP]M)?/i.exec(time) ?? [];
+  return (Number(hour) % 12 + (half?.toUpperCase() === 'PM' ? 12 : 0)) * 60 + Number(minute);
+}

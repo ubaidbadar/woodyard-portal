@@ -21,14 +21,16 @@ export default function useSave() {
       setState({ busy: false });
       onDone?.();
     } catch (error) {
-      setState({ busy: false, error: t(firebaseMessage(error)), field: error instanceof UserError ? error.field : undefined });
+      setState({ busy: false, error: firebaseMessage(error), field: error instanceof UserError ? error.field : undefined });
     } finally {
       running.current = false;
     }
   }
+  // Translated here, not when it happened, so it follows the language.
+  const message = state.error && t(state.error);
   /** The mistake under one box. Anything without a box is shown above the button. */
-  const errorOf = (field: string) => (state.field === field ? state.error : undefined);
+  const errorOf = (field: string) => (state.field === field ? message : undefined);
   /** Typing or choosing again takes the old message away. */
   const clear = () => { if (state.error) setState({ busy: false }); };
-  return { busy: state.busy, error: state.error, errorOf, save, clear };
+  return { busy: state.busy, error: message, errorOf, save, clear };
 }
