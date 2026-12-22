@@ -198,7 +198,6 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
         const { personId: _id, ...line } = rules.openingLine(ref.id, openingBalance);
         batch.set(doc(db, `${ref.path}/lines/opening`), { ...line, entryId: '', day: today(), createdAt: serverTimestamp() });
       }
-      if (p.type === 'Workshop' || p.type === 'Labourer' || p.extraTypes.includes('Labourer')) batch.update(business, { onboardingSkipped: true });
       const advance = rules.initialAdvance({ ...p, id: ref.id }, advanceNow);
       if (advance) addPosting(batch, advance, new Map([[ref.id, ref]]));
       await commit(batch);
@@ -224,7 +223,8 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
       // The business list of the owner's own login shows the name and logo too.
       batch.set(doc(db, `users/${me.uid}`), { businesses: { [bid]: { name: fields.name, logoPhotoId: fields.logoPhotoId } } }, { merge: true });
     }),
-    skipOnboarding: () => one((batch) => batch.update(business, { onboardingSkipped: true })),
+    /** The owner is past the last setup step (the field keeps its old name in the database). */
+    finishSetup: () => one((batch) => batch.update(business, { onboardingSkipped: true })),
 
     addSlip: (photo: string, kind: SlipKind, title: string) => one((batch) => {
       batch.set(fresh('slips'), { photo, kind, title, day: today(), createdAt: serverTimestamp() });

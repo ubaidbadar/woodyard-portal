@@ -92,6 +92,7 @@ function Dock() {
 
 /** Side menu on a computer, icon rail on a tablet, floating bar on a phone. "/" goes to search. */
 export default function Shell({ children }: { children: ReactNode }) {
+  const { settingUp } = useWorkspace();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const onKey = useEffectEvent((event: KeyboardEvent) => {
@@ -110,10 +111,10 @@ export default function Shell({ children }: { children: ReactNode }) {
   // Entry forms have their own save bar at the bottom of a phone, so the floating bar steps aside.
   const form = /^\/(stock-in|send-truck)$/.test(pathname);
   return <div className="flex min-h-dvh">
-    <Sidebar />
+    {!settingUp && <Sidebar />}
     <main className={`min-w-0 flex-1 px-4 pt-4 tab:px-5 tab:py-5 desk:px-8 desk:py-6 ${form ? 'pb-32' : 'pb-28'}`}>
       <div className="mx-auto max-w-6xl">{children}</div>
     </main>
-    {!form && <Dock />}
+    {!form && !settingUp && <Dock />}
   </div>;
 }

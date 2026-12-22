@@ -96,7 +96,7 @@ export default function SendTruck() {
         {errorOf('drops') && <p role="alert" className="pt-2 text-sm text-danger-600">{error}</p>}
         <div className="pt-3">
           <PickPeople title={t('Buyers')} people={buyers.filter((b) => !rows.some((r) => r.buyerId === b.id))} chosen={[]} onChange={([id]) => id && setRows([...rows, { ...rowFor(id), munn: kg > placed ? munn(kg - placed) : '' }])}
-            detail={(p) => p.city} addTo={can('EditPeople') ? '/people/new?type=Buyer' : undefined} addLabel={t('Add person')}
+            detail={(p) => p.city} add="Buyer"
             component={({ open }) => <button type="button" className="btn btn-outline" onClick={open}><Plus aria-hidden="true" />{t(rows.length ? 'Another buyer' : 'Add buyer')}</button>} />
         </div>
       </Panel>

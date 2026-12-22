@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pencil } from 'lucide-react';
-import { num, rs, rupees, typed } from '../../data/format';
+import { num, rateText, rupees, typed } from '../../data/format';
 import { dailyWage, ratePerMunn, type City, type MeasureUnit } from '../../data/model';
 import { toExpenseType, toUnit } from '../../data/read';
 import type { OverlayProps, OverlayTrigger } from '../../hoc/withOverlay';
@@ -106,7 +106,7 @@ export function Rates() {
         const text = typedRates[p.id];
         if (text === undefined || dailyWage(p) !== null) continue;
         const rate = rupees(text) > 0 ? rupees(text) : null;
-        if (rate !== ratePerMunn(p)) await repo.savePerson({ ...p, rate: rate ? rs(rate) + ' per munn' : null });
+        if (rate !== ratePerMunn(p)) await repo.savePerson({ ...p, rate: rateText(text) });
       }
       setTyped({});
       toast.success(t('Saved'));

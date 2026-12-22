@@ -35,3 +35,6 @@ export const typed = (text: string) => { const value = Number(text.replace(/[,\s
 /** Whole rupees from a money box. */
 export const rupees = (text: string) => Math.trunc(typed(text));
 export const safeFileName = (name: string) => name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'WoodYard';
+
+/** "20" → "Rs 20 per munn", the way a rate is stored. Null when nothing is typed. */
+export const rateText = (typed: string) => { const amount = rupees(typed); return amount ? `${rs(amount)} per munn` : null; };

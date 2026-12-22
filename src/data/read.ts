@@ -58,7 +58,9 @@ export const toStaff = (d: Raw): StaffMember => {
 export const toBusiness = (d: Raw): Business => ({
   id: d.id, name: str(d.name), phone: str(d.phone), officeAddress: str(d.officeAddress), city: str(d.city), ownerUid: str(d.ownerUid),
   kgPerMunn: number(d.kgPerMunn) > 0 ? number(d.kgPerMunn) : 40, cash: number(d.cash), entryCount: number(d.entryCount), photoCount: number(d.photoCount),
-  logoPhotoId: text(d.logoPhotoId), onboardingSkipped: d.onboardingSkipped === true,
+  logoPhotoId: text(d.logoPhotoId), 
+  // The owner is past the last setup step. Businesses made before this field was always written count once they have entries.
+  setupDone: typeof d.onboardingSkipped === 'boolean' ? d.onboardingSkipped : number(d.entryCount) > 0,
 });
 
 /** Ledger lines arrive newest first; each balance is worked out backwards from the person's totals now. */

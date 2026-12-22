@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowDownToLine, Check, FileText, Receipt, Truck, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { dayTitle, int, munn, rs, rsMinus, today } from '../../data/format';
@@ -45,12 +46,11 @@ export function StockBanner() {
 export default function Home() {
   const { t } = useLanguage();
   const workspace = useWorkspace();
-  const { business, warehouses, people, everyone, me, can } = workspace;
+  const { business, settingUp, people, everyone, me, can } = workspace;
   const day = today();
   const entries = useRecords('entries', toEntry, { where: [['day', '==', day]] });
-  const hasLabour = everyone.some((p) => p.type === 'Labourer' || p.extraTypes.includes('Labourer'));
-  const started = hasLabour || everyone.some((p) => p.type === 'Workshop') || business.entryCount > 0 || business.onboardingSkipped;
-  if (!warehouses.length || !started) return <Setup hasLabour={hasLabour} />;
+  const [justSetUp, setJustSetUp] = useState(false);
+  if (settingUp) return <Setup onDone={() => setJustSetUp(true)} />;
 
   const buyers = people.filter((p) => p.type === 'Buyer' && p.balance > 0).sort((a, b) => b.balance - a.balance);
   const money = can('SeeMoneyTotals') || can('SeeAdvance') || can('SeeBuyerBalances');
@@ -62,6 +62,7 @@ export default function Home() {
     <Metric label={t('To give (wages, rent)')} value={moneyFor(workspace, 'SeeAdvance', sum(everyone, owedByMe))} tone="bad" />
   </div>;
   return <Page title={t('Home')} phoneTitle={business.name} subtitle={dayTitle(day)} home>
+    {justSetUp && <Notice><strong>{t('You are ready.')}</strong> {t('Start with your first stock in.')}</Notice>}
     <div className={`grid gap-4 ${money ? 'desk:grid-cols-[1.35fr_1fr]' : ''}`}><StockBanner />{money && cards}</div>
     {quick.length > 0 && <nav aria-label={t('New entry')} className="grid grid-cols-4 gap-2.5 tab:gap-4">
       {quick.map((action) => <Link key={action.to} to={action.to} className="flex flex-col items-center justify-center gap-1.5 rounded-card bg-surface px-1 py-3 text-center text-xs font-bold text-ink shadow-card transition-colors hover:bg-tint tab:flex-row tab:gap-2.5 tab:rounded-pill tab:py-4 tab:text-[0.9375rem]">

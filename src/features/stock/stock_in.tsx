@@ -87,7 +87,7 @@ export default function StockIn() {
           <Group label={t('To warehouse')} error={errorOf('warehouse')}><Chips wrap label={t('To warehouse')} options={warehouses.map((w) => [w.id, w.name || w.city] as const)} value={warehouseId} onChange={setWarehouse} /></Group>
           <Group label={t('Labourers who collected')} error={errorOf('labourers')}>
             <Chips wrap label={t('Labourers who collected')} options={labourerIds.map((id) => [id, byId.get(id)?.name ?? ''] as const)} value={labourerIds} onChange={(id) => setLabourers(labourerIds.filter((other) => other !== id))}>
-              <PickPeople title={t('Labourers')} several people={labourers} chosen={labourerIds} onChange={setLabourers} detail={(p) => rateLabel(p) || p.city} addTo={can('EditPeople') ? '/people/new?type=Labourer' : undefined} addLabel={t('New labourer')}
+              <PickPeople title={t('Labourers')} several people={labourers} chosen={labourerIds} onChange={setLabourers} detail={(p) => rateLabel(p) || p.city} add="Labourer"
                 component={({ open }) => <button type="button" className="chip" onClick={open}><Plus aria-hidden="true" />{t('Choose')}</button>} />
             </Chips>
           </Group>
@@ -121,7 +121,7 @@ export default function StockIn() {
         {errorOf('pickups') && <p role="alert" className="pt-2 text-sm text-danger-600">{error}</p>}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
           {rows.length < workshops.length || !workshops.length ? <PickPeople title={t('Workshops')} people={workshops.filter((w) => !rows.some((r) => r.workshopId === w.id))} chosen={[]} onChange={([id]) => id && setRows([...rows, rowFor(id)])}
-            detail={(p) => [p.city, rates && p.rate].filter(Boolean).join(' · ')} addTo={can('EditPeople') ? '/workshops/new' : undefined} addLabel={t('Add workshop')}
+            detail={(p) => [p.city, rates && p.rate].filter(Boolean).join(' · ')} add="Workshop"
             component={({ open }) => <button type="button" className="btn btn-outline" onClick={open}><Plus aria-hidden="true" />{t(rows.length ? 'Another workshop' : 'Choose workshop')}</button>} /> : <span />}
           <UnitChips unit={unit} onChange={(next) => {
             // Keep what was typed: 2 munn becomes 80 kg and back.

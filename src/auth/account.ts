@@ -62,7 +62,7 @@ export async function createBusiness(details: NewBusiness, me: { name: string; l
   const batch = writeBatch(db);
   batch.set(doc(db, base), {
     name, ownerUid: uid, kgPerMunn: 40, city, phone: details.phone.trim(), officeAddress: details.officeAddress.trim(), cash: 0, entryCount: 0,
-    photoCount: details.logoPhotoId ? 1 : 0, settings: {}, logoPhotoId: details.logoPhotoId, createdAt: serverTimestamp(),
+    photoCount: details.logoPhotoId ? 1 : 0, settings: {}, logoPhotoId: details.logoPhotoId, onboardingSkipped: false, createdAt: serverTimestamp(),
   });
   putPhotos(batch, base, [details.logoPhotoId]);
   batch.set(doc(db, `${base}/staff/${uid}`), { name: me.name, login: me.login, role: 'Owner', warehouseIds: [], permissions: [] });

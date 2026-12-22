@@ -8,6 +8,8 @@ import type { Repo } from '../../data/repo';
 export interface Workspace {
   base: string;
   business: Business;
+  /** The owner has not finished the first-time setup yet: no menus, only its steps. */
+  settingUp: boolean;
   me: { uid: string; name: string; login: string; role: Role };
   can: (permission: Permission) => boolean;
   /** Everyone, for names in records; `people` leaves out cities this person may not see. */

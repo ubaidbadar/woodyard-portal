@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { initials, rupees } from '../../data/format';
-import { ratePerMunn, typeLabel, UserError, type Person, type PersonType } from '../../data/model';
+import { initials, rateText, rupees } from '../../data/format';
+import { blankPerson, ratePerMunn, typeLabel, UserError, type Person, type PersonType } from '../../data/model';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { Accordion, Chips, toast, Toggle } from '../../ui';
@@ -12,10 +12,6 @@ import { useWorkspace } from '../workspace/workspace';
 
 const types: PersonType[] = ['Buyer', 'Labourer', 'TruckOwner', 'Driver', 'Other'];
 const openings = ['None', 'They owe me', 'I owe them'] as const;
-const blank: Person = {
-  id: '', name: '', type: 'Buyer', extraTypes: [], city: '', area: '', phone: '', phone2: '', fatherName: '', rate: null, cnic: '', whatsapp: true, photo: null,
-  cnicPhoto: null, note: '', balance: 0, advanceGiven: 0, advanceUsed: 0, wagesEarned: 0, wagesSettled: 0, sold: 0, received: 0,
-};
 
 /** Add or edit a person or a workshop. The main questions come first; the rest is under "More details". */
 export default function PersonForm({ workshop = false }: { workshop?: boolean }) {
@@ -23,11 +19,11 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
   const navigate = useNavigate();
   const { id } = useParams();
   const [params] = useSearchParams();
-  const { byId, repo, can, base, business } = useWorkspace();
+  const { byId, repo, can, base, business, settingUp } = useWorkspace();
   const existing = id ? byId.get(id) : undefined;
   const isWorkshop = workshop || existing?.type === 'Workshop';
   const preset = params.get('type') as PersonType | null;
-  const [p, setP] = useState<Person>(existing ?? { ...blank, city: business.city });
+  const [p, setP] = useState<Person>(existing ?? { ...blankPerson, city: business.city });
   const [chosen, setChosen] = useState<PersonType[]>(existing ? [existing.type, ...existing.extraTypes] : isWorkshop ? ['Workshop'] : preset && types.includes(preset) ? [preset] : []);
   const [rate, setRate] = useState(String(ratePerMunn(existing) ?? ''));
   const [advance, setAdvance] = useState('');
@@ -43,10 +39,11 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
     if (!type) throw new UserError('Choose at least one', 'types');
     if (!p.city) throw new UserError('Choose the city', 'city');
     const amount = opening === 'None' ? 0 : rupees(openingAmount) * (opening === 'They owe me' ? 1 : -1);
-    const saved = await repo.savePerson({ ...p, type, extraTypes, rate: rate.trim() ? `Rs ${rupees(rate)} per munn` : ratePerMunn(p) !== null ? null : p.rate },
+    const saved = await repo.savePerson({ ...p, type, extraTypes, rate: rateText(rate) ?? (ratePerMunn(p) !== null ? null : p.rate) },
       type === 'Workshop' || type === 'Buyer' ? amount : -amount, isWorkshop && !existing ? rupees(advance) : 0);
     toast.success(`${p.name.trim()} · ${t('Saved')}`);
-    void navigate(`/${type === 'Workshop' ? 'workshops' : 'people'}/${saved}`, { replace: true });
+    if (settingUp) void navigate(-1);
+    else void navigate(`/${type === 'Workshop' ? 'workshops' : 'people'}/${saved}`, { replace: true });
   });
 
   const noun = isWorkshop ? 'workshop' : preset === 'Labourer' ? 'labourer' : 'person';

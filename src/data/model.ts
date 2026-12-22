@@ -58,7 +58,7 @@ export interface City { id: string | null; name: string; hidden: boolean; worksh
 export interface Change { id: string; what: string; kind: 'Edited' | 'Cancelled' | 'Deleted'; who: string; when: string; from: string | null; to: string | null; reason: string | null }
 export interface Business {
   id: string; name: string; phone: string; officeAddress: string; city: string; ownerUid: string; kgPerMunn: number; cash: number;
-  entryCount: number; photoCount: number; logoPhotoId: string | null; onboardingSkipped: boolean;
+  entryCount: number; photoCount: number; logoPhotoId: string | null; setupDone: boolean;
 }
 export interface StaffMember {
   id: string; name: string; login: string; role: Role; warehouses: string; warehouseIds: string[]; permissions: Permission[]; cities: string[];
@@ -125,6 +125,8 @@ const theyOweIsPlus = (type: PersonType) => type === 'Workshop' || type === 'Buy
 export const weOweMore = (p: Person, rs: number) => (theyOweIsPlus(p.type) ? -rs : rs);
 export const owedByMe = (p: Person) => Math.max(0, theyOweIsPlus(p.type) ? -p.balance : p.balance);
 
+export const hasType = (p: Person, type: PersonType) => p.type === type || p.extraTypes.includes(type);
+
 export const KG_PER_MUNN = 40;
 export const pickupBill = (p: { kg: number; rate: number }) => Math.round((p.kg / KG_PER_MUNN) * p.rate);
 export const rentShare = (rent: number, by: RentBy) => (by === 'Me' ? rent : by === 'Buyer' ? 0 : Math.trunc(rent / 2));
@@ -143,3 +145,10 @@ export function blendAverage(stockKg: number, average: number, addKg: number, ad
   if (stockKg <= 0 || average <= 0) return Math.round(addCost / (addKg / KG_PER_MUNN));
   return Math.round(((stockKg / KG_PER_MUNN) * average + addCost) / ((stockKg + addKg) / KG_PER_MUNN));
 }
+
+/** New records before anything is typed. */
+export const blankPerson: Person = {
+  id: '', name: '', type: 'Buyer', extraTypes: [], city: '', area: '', phone: '', phone2: '', fatherName: '', rate: null, cnic: '', whatsapp: true, photo: null,
+  cnicPhoto: null, note: '', balance: 0, advanceGiven: 0, advanceUsed: 0, wagesEarned: 0, wagesSettled: 0, sold: 0, received: 0,
+};
+export const blankWarehouse: Warehouse = { id: '', name: '', city: '', address: '', stockKg: 0, inCharge: null, rent: 0, capacityKg: 0, avgCostPerMunn: 0, active: true, pin: '', photo: null };

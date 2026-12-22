@@ -42,7 +42,7 @@ export default function OpenWorkspace({ bid, user, profile, switchBusiness, chil
   const everyone = [...people.data.filter((p) => p.type !== 'Workshop'), ...workshops.data].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
   const me = { uid: user.uid, name: staff.data.name || profile.name, login: profile.login, role };
   const workspace: Workspace = {
-    base, business: business.data, me, can: (permission) => owner || permissions.includes(permission), everyone,
+    base, business: business.data, settingUp: owner && !business.data.setupDone, me, can: (permission) => owner || permissions.includes(permission), everyone,
     people: owner ? everyone : inCities(everyone, cities), byId: new Map(everyone.map((p) => [p.id, p])), warehouses: warehouses.data, switchBusiness,
     repo: createRepo({ bid, me, kgPerMunn: business.data.kgPerMunn, people: everyone, warehouses: warehouses.data }),
   };

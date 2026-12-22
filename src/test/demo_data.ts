@@ -12,11 +12,11 @@ const person = (kind: 'people' | 'workshops', id: string, name: string, city: st
   seedFake(`${B}/${kind}/${id}`, { name, nameLower: name.toLowerCase(), city, phone: '', whatsapp: true, type: 'Workshop', balance: 0, ...more });
 
 export async function seedDemo() {
-  const empty = location.search.includes('new');
+  // `?new` starts like a new owner: no business yet.
+  if (location.search.includes('new')) return seedFake('users/owner', { name: 'Rehan', login: '0300 1234567', businesses: {} });
   seedFake('users/owner', { name: 'Rehan', login: '0300 1234567', businesses: { demo: { name: 'WoodYard Traders', role: 'Owner', detail: 'Owner · Lahore' } } });
-  seedFake(B, { name: 'WoodYard Traders', phone: '0300 1234567', city: 'Lahore', officeAddress: '12 Ravi Road, Lahore', ownerUid: 'owner', kgPerMunn: 40, cash: empty ? 0 : 250000, entryCount: 0, photoCount: 0 });
+  seedFake(B, { name: 'WoodYard Traders', phone: '0300 1234567', city: 'Lahore', officeAddress: '12 Ravi Road, Lahore', ownerUid: 'owner', onboardingSkipped: true, kgPerMunn: 40, cash: 250000, entryCount: 0, photoCount: 0 });
   seedFake(`${B}/staff/owner`, { name: 'Rehan', login: '0300 1234567', role: 'Owner', permissions: [] });
-  if (empty) return;
   seedFake(`${B}/staff/imran`, { name: 'Imran', login: '0301 5550142', role: 'Assistant', warehouses: 'Lahore warehouse', warehouseIds: ['lhr'], permissions: allPermissions.slice(6, 10) });
   [['lhr', 'Lahore', 'Imran', 32000, 365, 25000], ['fsd', 'Faisalabad', 'Tariq', 34000, 350, 22800], ['guj', 'Gujranwala', 'Rehan', 16000, 340, 0]].forEach(([id, city, inCharge, stockKg, avgCostPerMunn, rent]) =>
     seedFake(`${B}/warehouses/${id}`, { name: String(city), city, inCharge, stockKg, avgCostPerMunn, rent }));

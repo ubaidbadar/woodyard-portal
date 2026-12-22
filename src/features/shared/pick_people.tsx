@@ -1,14 +1,19 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
-import { Check } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 import { matchPeople } from '../../data/lists';
-import type { Person } from '../../data/model';
+import type { Person, PersonType } from '../../data/model';
 import type { OverlayProps, OverlayTrigger } from '../../hoc/withOverlay';
 import withOverlay from '../../hoc/withOverlay';
 import { useLanguage } from '../../i18n/language';
 import Modal from '../../ui/modal';
 import { TextField } from './fields';
+import { useWorkspace } from '../workspace/workspace';
 import { Face } from './parts';
+import QuickPerson from './quick_person';
+
+const addWords: Partial<Record<PersonType, { title: string; action: string }>> = {
+  Labourer: { title: 'New labourer', action: 'Add labourer' }, Workshop: { title: 'New workshop', action: 'Add workshop' }, Buyer: { title: 'New buyer', action: 'Add buyer' },
+};
 
 interface PickPeopleProps {
   title: string;
@@ -18,14 +23,18 @@ interface PickPeopleProps {
   several?: boolean;
   onChange: (ids: string[]) => void;
   detail: (person: Person) => string;
-  addTo?: string;
-  addLabel?: string;
+  /** Shows "New ..." under the list, which adds someone of this type right here. */
+  add?: PersonType;
 }
 
-function PickPeoplePanel({ title, people, chosen, several, onChange, detail, addTo, addLabel, ...tools }: PickPeopleProps & OverlayProps) {
+function PickPeoplePanel({ title, people, chosen, several, onChange, detail, add, ...tools }: PickPeopleProps & OverlayProps) {
   const { t } = useLanguage();
+  const { can } = useWorkspace();
   const [text, setText] = useState('');
+  const [adding, setAdding] = useState(false);
   const found = matchPeople(people, text);
+  const words = add && addWords[add];
+  if (adding && add && words) return <Modal {...tools} title={t(words.title)}><QuickPerson type={add} action={words.action} onAdded={() => setAdding(false)} /></Modal>;
   return <Modal {...tools} title={title} footer={several ? <button type="button" className="btn btn-primary w-full" onClick={tools.close}>{t('Done')}</button> : undefined}>
     <div className="space-y-2">
       {people.length > 6 && <TextField type="search" aria-label={t('Search')} placeholder={t('Name, phone or city')} value={text} onText={setText} autoFocus />}
@@ -43,7 +52,7 @@ function PickPeoplePanel({ title, people, chosen, several, onChange, detail, add
         })}
         {!found.length && <p className="py-6 text-center text-sm text-muted">{t('Nothing found')}</p>}
       </div>
-      {addTo && addLabel && <Link to={addTo} className="btn btn-outline w-full" onClick={tools.close}>{addLabel}</Link>}
+      {words && can('EditPeople') && <button type="button" className="btn btn-outline w-full" onClick={() => setAdding(true)}><Plus aria-hidden="true" />{t(words.title)}</button>}
     </div>
   </Modal>;
 }

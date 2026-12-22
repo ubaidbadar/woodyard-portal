@@ -2,43 +2,40 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { LocateFixed } from 'lucide-react';
 import { initials, rupees, typed } from '../../data/format';
-import { KG_PER_MUNN, UserError, type Warehouse } from '../../data/model';
-import { toStaff } from '../../data/read';
+import { blankWarehouse, KG_PER_MUNN, UserError, type Warehouse } from '../../data/model';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
-import { Select, toast, Toggle } from '../../ui';
+import { toast, Toggle } from '../../ui';
 import CityField from '../shared/city_field';
 import { FaceField, NumberField, TextField } from '../shared/fields';
 import FormPage from '../shared/form_page';
-import { useRecords, useWorkspace } from '../workspace/workspace';
-
-const blank: Warehouse = { id: '', name: '', city: '', address: '', stockKg: 0, inCharge: null, rent: 0, capacityKg: 0, avgCostPerMunn: 0, active: true, pin: '', photo: null };
+import { useWorkspace } from '../workspace/workspace';
+import InChargeField from './in_charge_field';
 
 export default function WarehouseForm() {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const { id } = useParams();
-  const { warehouses, repo, base } = useWorkspace();
+  const { warehouses, repo, base, settingUp } = useWorkspace();
   const existing = warehouses.find((w) => w.id === id);
-  const [w, setW] = useState(existing ?? blank);
+  const [w, setW] = useState(existing ?? blankWarehouse);
   const [rent, setRent] = useState(existing?.rent ? String(existing.rent) : '');
   const [opening, setOpening] = useState('');
-  const staff = useRecords('staff', toStaff);
-  const names = [...new Set([...(staff.data ?? []).filter((s) => s.role !== 'Owner').map((s) => s.name), ...(w.inCharge ? [w.inCharge] : [])])];
   const { busy, error, errorOf, save, clear } = useSave();
   const set = (part: Partial<Warehouse>) => setW({ ...w, ...part });
   return <FormPage title={t(existing ? 'Edit warehouse' : 'Add warehouse')} note="You can edit later" busy={busy} error={error} onEdit={clear} onSubmit={() => save(async () => {
     if (!w.name.trim()) throw new UserError('Type a name', 'name');
     if (!w.city) throw new UserError('Choose the city', 'city');
     const saved = await repo.saveWarehouse({ ...w, rent: rupees(rent) }, typed(opening) * KG_PER_MUNN);
-    void navigate(existing ? `/warehouses/${saved}` : '/', { replace: true });
+    if (settingUp) void navigate(-1);
+    else void navigate(existing ? `/warehouses/${saved}` : '/', { replace: true });
   })}>
     <FaceField base={base} id={w.photo} onChange={(photo) => set({ photo })} label={t('Add photo')} letters={initials(w.name)} />
     <TextField label={t('Warehouse name')} placeholder={t('Multan warehouse')} value={w.name} onText={(name) => set({ name })} error={errorOf('name')} required />
     <div className="grid gap-4 tab:grid-cols-2">
       <CityField value={w.city} onChange={(city) => set({ city })} error={errorOf('city')} />
       <NumberField label={t('Monthly rent')} value={rent} onText={setRent} />
-      <Select label={t('In charge')} value={w.inCharge ?? ''} options={[{ value: '', label: t('None') }, ...names.map((name) => ({ value: name, label: name }))]} onChange={(event) => set({ inCharge: event.target.value || null })} />
+      <InChargeField value={w.inCharge} onChange={(inCharge) => set({ inCharge })} />
       {!existing && <NumberField label={t('Stock there now (munn)')} value={opening} onText={setOpening} />}
     </div>
     <TextField label={t('Address')} value={w.address} onText={(address) => set({ address })} />

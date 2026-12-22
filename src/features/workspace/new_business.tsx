@@ -5,9 +5,10 @@ import { UserError } from '../../data/model';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { FaceField, TextField } from '../shared/fields';
+import SetupTitle from '../home/setup_title';
 import { Notice, Panel } from '../shared/parts';
 
-/** Setup step 1, with the same questions as the app. The first warehouse and labour come next, on Home. */
+/** Setup step 1, with the same questions as the app. Labourers, warehouses and workshops come next (home/setup.tsx). */
 export default function NewBusiness({ me }: { me: { name: string; login: string } }) {
   const { t } = useLanguage();
   const [form, setForm] = useState({ name: '', phone: '', city: '', officeAddress: '' });
@@ -22,10 +23,7 @@ export default function NewBusiness({ me }: { me: { name: string; login: string 
       await createBusiness({ ...form, logoPhotoId: logo }, me);
     });
   }}>
-    <div>
-      <h1>{t('Set up your business')}</h1>
-      <p className="mt-1 text-muted">{t('You can edit later')}</p>
-    </div>
+    <SetupTitle step={1} title="Your business" hint="This shows on the app and on every PDF." />
     <Panel>
       <div className="space-y-4">
         <FaceField base="" id={logo} onChange={setLogo} label={t('Add logo')} letters={initials(form.name)} />
@@ -34,7 +32,7 @@ export default function NewBusiness({ me }: { me: { name: string; login: string 
         <TextField label={t('City')} value={form.city} onText={set('city')} error={errorOf('city')} required />
         <TextField label={t('Office address')} placeholder={t('Street, area, city')} value={form.officeAddress} onText={set('officeAddress')} />
         {error && <Notice tone="bad">{error}</Notice>}
-        <button className="btn btn-primary w-full" disabled={busy} aria-busy={busy}>{t('Save')}</button>
+        <button className="btn btn-primary w-full" disabled={busy} aria-busy={busy}>{t('Next')}</button>
       </div>
     </Panel>
   </form>;

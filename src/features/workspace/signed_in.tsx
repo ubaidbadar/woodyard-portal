@@ -36,7 +36,7 @@ export default function SignedIn({ user }: { user: User }) {
   if (open) return <OpenWorkspace key={open.id} bid={open.id} user={user} profile={profile} switchBusiness={list.length > 1 ? () => { remember(''); setChosen(''); } : undefined}>
     <Pages />
   </OpenWorkspace>;
-  return <main className="view mx-auto max-w-xl px-4 py-8 tab:py-16">
+  return <main className="view mx-auto max-w-xl px-4 py-4 tab:py-16">
     <div className="flex items-center justify-between text-ink"><Brand /><button className="btn btn-ghost" onClick={() => void logout()}>{t('Log out')}</button></div>
     <QueryState query={query}>{() => list.length === 0 ? <NewBusiness me={profile} /> : <>
       <h1>{t('Choose your business')}</h1>
