@@ -15,6 +15,6 @@ export default function Loading({ shape = 'rows' }: { shape?: Shape }) {
   </Card>;
   return <div role="status" aria-label="Loading records" className={shape === 'start' ? 'mx-auto max-w-xl space-y-6 p-5 pt-16' : ''}>
     {shape === 'start' && <span className="skeleton h-8 w-3/5" />}
-    {shape === 'cards' ? <div className="metric-grid">{metric}{metric}{metric}</div> : shape === 'metric' ? metric : rows}
+    {shape === 'cards' ? <div className="grid gap-4 tab:grid-cols-3">{metric}{metric}{metric}</div> : shape === 'metric' ? metric : rows}
   </div>;
 }

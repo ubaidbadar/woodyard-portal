@@ -9,8 +9,16 @@ React 19, TypeScript, Vite and Tailwind 4 web portal for the existing WoodYard F
 3. Enable Email/Password and Google authentication, and authorize the portal's domain in Firebase Authentication. Keep the Android repository's Firestore rules deployed.
 4. Run `yarn install`, `yarn verify` and `yarn dev`.
 
-The initial portal provides existing-account login (phone/email and Google), password reset, a business picker, and owner-only live overview, warehouses, workshops, people, ledgers and recent day book. It does not create financial entries, edit business data, or grant staff web access yet. Mobile remains the source of accounting writes and workspace creation; this avoids inconsistent postings or duplicate counters. The app deliberately does not loosen Firestore rules.
+The portal does everything the Android app does for the office: stock in, trucks, payments, wages, expenses, stock moves and corrections, people, workshops and warehouses, balances, reports, day book, slips, reminders, staff and settings, in English and Urdu. Staff log in too and see what their permissions allow. New accounts and businesses can be made here.
 
-Firebase SDK manages persistence/token refresh. `src/hooks/useFirestore.ts` owns live subscriptions, key-based stale response protection, errors and retry; document and collection hooks build on it. Existing generic HTTP hooks remain available and use the current Firebase ID token.
+## How it is built
 
-No deployment or production Firebase configuration is included.
+- `src/data/` is the business logic without any page: `postings.ts` (what each save changes), `repo.ts` (one batch per save, with the same documents, fields and `effects` as the Android app, so either can cancel the other's entries), `read.ts`, `reports.ts`, `print.ts`, `xlsx.ts`. **`postings.ts` mirrors the app's `Postings.kt`: change both together.**
+- `src/features/workspace/` opens a business and holds the menus; each other folder in `features/` is one part of the app.
+- `src/i18n/urdu.json` is a copy of the app's Urdu words; `urdu_web.json` holds words only the web uses.
+- Layouts: phone below 700 px, icon rail from 700 px, full menu from 1100 px (`--breakpoint-tab`, `--breakpoint-desk`).
+- `yarn demo` opens every page with sample records and no Firebase project.
+
+Records are cached in the browser, so entries can be added without internet and are sent later. The Android repository's `firestore.rules` and indexes must be deployed; the portal adds none.
+
+Pushing to `main` publishes to Firebase Hosting.

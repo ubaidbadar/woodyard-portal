@@ -1,0 +1,37 @@
+import { addDays, format, isValid, parseISO } from 'date-fns';
+import { KG_PER_MUNN } from './model';
+
+/** The Android app's Fmt: "Rs 184,500", "120.55 munn", "19 Dec". */
+const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const decimal = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+export const MINUS = '\u2212';
+
+export const int = (value: number) => whole.format(Math.abs(value) < 0.5 ? 0 : value);
+export const num = (value: number) => decimal.format(Math.abs(value) < 0.005 ? 0 : value);
+export const rs = (value: number) => 'Rs ' + int(Math.abs(value));
+export const rsMinus = (value: number) => (value < 0 ? MINUS : '') + rs(value);
+export const signedRs = (value: number) => (value >= 0 ? '+' : MINUS) + rs(value);
+export const munn = (kg: number) => num(kg / KG_PER_MUNN);
+export const signedMunn = (kg: number) => (kg >= 0 ? '+' : MINUS) + munn(Math.abs(kg));
+export const initials = (name: string) =>
+  name.split(/[ -]/).filter(Boolean).slice(0, 2).map((word) => [...word][0]?.toUpperCase()).join('');
+
+export const toDay = (date: Date) => format(date, 'yyyy-MM-dd');
+export const today = () => toDay(new Date());
+export const shiftDay = (day: string, by: number) => toDay(addDays(parseISO(day), by));
+export const isDay = (day: string) => /^\d{4}-\d\d-\d\d$/.test(day) && isValid(parseISO(day));
+export const dayMonth = (day: string) => format(parseISO(day), 'd MMM');
+export const fullDay = (day: string) => format(parseISO(day), 'd MMM yyyy');
+export const dayTitle = (day: string) => format(parseISO(day), 'EEEE, d MMM yyyy');
+export const timeNow = () => format(new Date(), 'h:mm a');
+export function stamp(date: Date) {
+  const day = toDay(date);
+  const name = day === today() ? 'today' : day === shiftDay(today(), -1) ? 'yesterday' : fullDay(day) + ',';
+  return `${name} ${format(date, 'h:mm a')}`;
+}
+
+/** Reads what a person types in a number box: "1,200" is 1200, anything unreadable is 0. */
+export const typed = (text: string) => { const value = Number(text.replace(/[,\s]/g, '')); return Number.isFinite(value) ? value : 0; };
+/** Whole rupees from a money box. */
+export const rupees = (text: string) => Math.trunc(typed(text));
+export const safeFileName = (name: string) => name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'WoodYard';

@@ -13,3 +13,10 @@ export function parseLogin(text: string): { email: string; phone: boolean } | nu
     : value.startsWith('+') && digits.length >= 8 && digits.length <= 15 ? digits : null;
   return international ? { email: international + '@phone.woodyard.app', phone: true } : null;
 }
+
+/** The private phone email shown the way people type it: "0300 1234567". */
+export function showLogin(email: string) {
+  const digits = /^(\d+)@phone\.woodyard\.app$/.exec(email)?.[1];
+  if (!digits) return email;
+  return digits.startsWith('92') && digits.length === 12 ? `0${digits.slice(2, 5)} ${digits.slice(5)}` : '+' + digits;
+}

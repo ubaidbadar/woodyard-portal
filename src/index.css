@@ -11,14 +11,15 @@
   --color-body: #344054;
   --color-muted: #5b6270;
   --color-subtle: #667085;
-  --color-border: #d9dfe6;
+  --color-border: #d0d5dd;
   --color-line: #eaecf0;
   --color-accent: #3e6e22;
   --color-accent-alt: #689f38;
   --color-on-accent: #fff;
-  --color-tint: #edf6e4;
-  --color-action: #416f26;
-  --color-action-hover: #2e5e1b;
+  --color-tint: #f3f9ec;
+  --color-action: #689f38;
+  --color-action-hover: #578a2d;
+  --color-soft: #e3f0d6;
   --color-hero-start: #376621;
   --color-hero-mid: #2e5e1b;
   --color-hero-end: #1f4a12;
@@ -48,11 +49,15 @@
   --color-info-50: var(--color-blue-50);
   --color-info-500: var(--color-blue-500);
 
+  /* Page layouts: phone below `tab`, icon rail from `tab`, full menu from `desk`. */
+  --breakpoint-tab: 43.75rem;
+  --breakpoint-desk: 68.75rem;
+
   /* Radius: shape of each kind of surface */
   --radius-pill: 9999px;     /* buttons, pills, badges, progress */
   --radius-card: 1.25rem;       /* cards, dialogs */
   --radius-panel: 1.5rem;    /* large panels, bottom sheet, hero */
-  --radius-control: 0.75rem; /* inputs, menus, toasts */
+  --radius-control: 0.875rem; /* inputs, menus, toasts */
   --radius-small: 0.5rem;    /* tooltips, compact controls */
   --radius-chip: 0.25rem;    /* checkboxes, square badges */
 
@@ -81,7 +86,7 @@
   --text-h5--line-height: 1.4;
   --text-h6: 0.75rem;
   --text-h6--line-height: 1.4;
-  --text-button: 0.875rem;
+  --text-button: 0.9375rem;
   --text-button--line-height: 1.25;
 
   /* States */
@@ -119,7 +124,8 @@
     --color-border: #424b57;
     --color-line: #2a3037;
     --color-accent: #9ccc65;
-    --color-tint: #26381a;
+    --color-tint: #1c2716;
+    --color-soft: #26381a;
     --color-bone: #303843;
     --color-credit: #4ade80;
     --color-debit: #f97066;
@@ -172,11 +178,11 @@
      add `btn-icon` for a square icon-only button. Everything is in em, so a font-size utility resizes it
      (`btn btn-primary text-lg`). Disabled = :disabled or aria-disabled (links); hover never applies then. */
   .btn {
-    @apply inline-flex items-center justify-center gap-[0.5em] rounded-pill font-medium whitespace-nowrap transition duration-200;
+    @apply inline-flex items-center justify-center gap-[0.5em] rounded-pill font-bold whitespace-nowrap transition duration-200;
     font-size: var(--text-button);
     line-height: var(--text-button--line-height);
-    min-height: 2.875em;
-    padding-inline: 1.375em;
+    min-height: 3em;
+    padding-inline: 1.35em;
     cursor: pointer;
 
     &:is(:disabled, [aria-disabled="true"]) {
@@ -213,7 +219,7 @@
     }
   }
   .btn-icon {
-    width: 2.875em;
+    width: 3em;
     padding-inline: 0;
 
     & .lucide {
@@ -231,12 +237,12 @@
     &:is(:hover):not(:disabled, [aria-disabled="true"]) { @apply bg-accent/80 text-ink; }
   }
   .btn-outline {
-    @apply border border-border bg-transparent text-ink;
-    &:is(:hover):not(:disabled, [aria-disabled="true"]) { @apply bg-ink text-surface; }
+    @apply border border-border bg-surface text-ink;
+    &:is(:hover):not(:disabled, [aria-disabled="true"]) { @apply bg-tint border-action; }
   }
   .btn-ghost {
     @apply bg-transparent text-body;
-    &:is(:hover):not(:disabled, [aria-disabled="true"]) { @apply bg-border text-ink; }
+    &:is(:hover):not(:disabled, [aria-disabled="true"]) { @apply bg-tint text-ink; }
   }
   .btn-danger {
     @apply bg-danger-50 text-danger-600;
@@ -289,57 +295,142 @@
 }
 
 @keyframes arrive {
-  from { opacity: 0; translate: var(--travel, 0) 0; }
+  from { opacity: 0; }
 }
 
 @layer components {
-  .view { @apply space-y-5 motion-safe:animate-arrive; }
-  .view[data-direction="forward"] { --travel: 1em; }
-  .view[data-direction="back"] { --travel: -1em; }
-  .brand-panel {
-    @apply relative isolate overflow-hidden rounded-card text-on-accent;
-    background: linear-gradient(115deg, var(--color-hero-start), var(--color-hero-mid) 54%, var(--color-hero-end));
+  .view { @apply space-y-4 motion-safe:animate-arrive; }
+  /* The dark green panel of the app: stock, advance, profit. */
+  .banner {
+    @apply rounded-card p-5 text-on-accent shadow-card;
+    background: linear-gradient(120deg, var(--color-hero-start), var(--color-hero-mid) 55%, var(--color-hero-end));
   }
-  .stock-panel::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: repeating-radial-gradient(ellipse closest-side at 95% 120%, transparent 0 1em, var(--color-ring) 1.04em 1.09em, transparent 1.13em 1.6em);
-    opacity: .12;
+  .bar { @apply block h-2 overflow-hidden rounded-pill bg-soft; }
+  .bar > span { @apply block h-full rounded-pill bg-action; }
+  .banner .bar { @apply h-2.5 bg-on-accent/35; }
+  .banner .bar > span { @apply bg-on-accent; }
+
+  /* Pills to pick from: `aria-pressed` marks the chosen one, `data-soft` the ticked look of a multiple choice. */
+  .chip {
+    @apply inline-flex min-h-[3.1em] shrink-0 cursor-pointer items-center justify-center gap-[0.45em] rounded-pill border border-border bg-surface px-[1.1em] text-sm font-semibold whitespace-nowrap text-body transition-colors hover:border-action;
+    &[aria-pressed="true"] { @apply border-action bg-action font-bold text-on-accent; }
+    &[aria-pressed="true"][data-soft] { @apply bg-soft text-accent; }
+    &:disabled { @apply cursor-not-allowed opacity-(--opacity-disabled); }
   }
-  .record-row {
-    @apply flex w-full items-center gap-[0.85em] px-[1.2em] py-[1em] text-start;
-    content-visibility: auto;
-    contain-intrinsic-size: auto 5em;
-  }
-  button.record-row { @apply hover:bg-tint focus-visible:bg-tint -outline-offset-2 transition-colors; }
-  .portal-nav {
-    @apply fixed inset-x-0 bottom-0 z-20 grid grid-cols-[1fr_1.28fr_1.22fr_0.85fr_1fr] gap-px border-t border-line bg-surface px-1 pt-1 lg:sticky lg:top-24 lg:flex lg:flex-col lg:gap-1 lg:rounded-card lg:border-0 lg:p-3 lg:shadow-card;
-    padding-bottom: max(.6em, env(safe-area-inset-bottom));
-  }
-  .portal-tab {
-    @apply relative flex min-w-0 flex-col items-center justify-center gap-[0.4em] rounded-control px-0 py-[0.8em] max-lg:tracking-tight whitespace-nowrap text-[clamp(0.625rem,2.9vw,0.8125rem)] font-semibold text-muted transition-colors duration-200 hover:bg-canvas lg:flex-row lg:justify-start lg:gap-[0.9em] lg:px-[1em] lg:text-sm;
-  }
-  .portal-tab[aria-current="page"] { @apply bg-tint text-accent; }
-  .portal-tab .lucide { @apply size-[1.65em] transition-transform duration-200 lg:size-[1.35em]; }
-  .portal-tab[aria-current="page"] .lucide { @apply scale-110; }
-  .portal-tab::after {
-    content: "";
-    @apply absolute top-0 h-[0.22em] w-1/3 scale-x-0 rounded-pill bg-accent transition-transform duration-200 lg:inset-y-1/4 lg:left-0 lg:h-1/2 lg:w-[0.22em] lg:scale-x-100 lg:scale-y-0;
-  }
-  .portal-tab[aria-current="page"]::after { @apply scale-100; }
+  .avatar { @apply inline-flex size-[2.8em] shrink-0 items-center justify-center overflow-hidden rounded-full bg-soft text-[0.8125rem] font-bold text-accent; }
+  .icon-tile { @apply inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-soft text-accent; }
+
+  /* Money and numbers keep their order inside Urdu text. */
+  .amount { @apply font-bold whitespace-nowrap tabular-nums; direction: ltr; unicode-bidi: isolate; }
+  .good { @apply text-credit; }
+  .bad { @apply text-debit; }
+
+  .table { @apply w-full border-separate border-spacing-0 text-sm; }
+  .table :is(th, td) { @apply border-b border-line px-2 py-3 text-start align-middle; }
+  .table thead th { @apply pt-1 pb-2 text-[0.8125rem] font-semibold text-muted; }
+  .table tbody tr:last-child > * { @apply border-b-0; }
+  .table tfoot > tr > * { @apply border-t border-b-0 border-border font-bold text-ink; }
+  .table .end { @apply text-end; }
+  .table tbody tr[data-cancelled] { @apply text-muted line-through; }
+  .sub { @apply block text-[0.8125rem] font-normal text-muted; }
+
+  .row { @apply flex w-full items-center gap-3 border-b border-line px-1 py-3 text-start last:border-b-0; }
+  :is(a, button).row { @apply cursor-pointer rounded-small transition-colors hover:bg-tint -outline-offset-2; }
+  .row[aria-current="true"] { @apply bg-tint; }
   .skeleton { @apply block rounded-small bg-bone motion-safe:animate-pulse; }
+
+  .nav-link { @apply flex min-h-12 items-center gap-3 rounded-pill px-4 text-[0.9375rem] font-semibold text-body transition-colors hover:bg-tint; }
+  .nav-link .lucide { @apply size-5; }
+  .nav-link[aria-current="page"] { @apply bg-action font-bold text-on-accent; }
+  /* Tablet: icon above its name; only the icon gets the green pill. */
+  .rail-link { @apply flex flex-col items-center gap-1 rounded-control py-1 text-xs font-semibold text-body; }
+  .rail-link > span:first-child { @apply inline-flex h-9 w-14 items-center justify-center rounded-pill transition-colors; }
+  .rail-link:hover > span:first-child { @apply bg-tint; }
+  .rail-link .lucide { @apply size-5; }
+  .rail-link[aria-current="page"] { @apply text-ink; }
+  .rail-link[aria-current="page"] > span:first-child { @apply bg-action text-on-accent; }
+  /* Phone: floating bar; the open page shows its name. */
+  .dock-link { @apply inline-flex h-13 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-pill px-2.5 text-[0.9375rem] font-bold text-body; }
+  .dock-link .lucide { @apply size-5; }
+  .dock-link[aria-current="page"] { @apply bg-action px-4 text-on-accent; }
+}
+
+/* Urdu: Nastaliq needs taller lines, and no squeezed letters. */
+:root[lang="ur"] {
+  --font-body: "Plus Jakarta Sans Variable", "Noto Nastaliq Urdu", sans-serif;
+  --default-font-family: var(--font-body);
+  & body { font-family: var(--font-body); line-height: 2; }
+  & :is(h1, h2, h3, .btn, .chip) { letter-spacing: 0; line-height: 1.9; }
+  & :is(.amount, input) { font-family: "Plus Jakarta Sans Variable", "Noto Nastaliq Urdu", sans-serif; line-height: 1.5; }
+  & .flip { scale: -1 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; animation-iteration-count: 1 !important; }
 }
 
-@layer components {
-  .metric-grid { @apply grid gap-4 sm:grid-cols-2 xl:grid-cols-3; }
-  .icon-tile { @apply inline-grid size-[2.6em] shrink-0 place-items-center rounded-control bg-tint text-accent; }
-  .amount { @apply font-bold tabular-nums tracking-tight; }
-  .row-detail { @apply mt-1 block text-sm font-medium text-muted; }
-  .filter-bar { @apply grid items-end gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(10em,1fr)]; }
+/* A printed report is drawn in .print-root; everything else stays off the paper. */
+.print-root { display: none; }
+@media print {
+  body { background: none; }
+  body > :not(.print-root) { display: none !important; }
+  .print-root { display: block; }
+}
+
+/* ---- Paper: always light, whatever the theme of the page ---- */
+.print-measure { display: block; position: fixed; left: -9999px; top: 0; width: 360px; }
+.paper {
+  --green: #689f38; --green-dark: #3e6e22; --band: #e3f0d6; --soft: #f3f9ec; --red: #b42318; --red-soft: #fee4e2; --rule: #e4e7ec;
+  color: #101828; background: #fff; font: 11px/1.45 "Plus Jakarta Sans Variable", sans-serif; print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  &[lang="ur"] { font-family: "Plus Jakarta Sans Variable", "Noto Nastaliq Urdu", sans-serif; line-height: 2; }
+  td:first-child:not(:only-child) { min-width: 3.6em; }
+  small { display: block; color: #5b6270; font-size: 0.86em; font-weight: 400; }
+  bdi, [dir="ltr"] { font-family: "Plus Jakarta Sans Variable", sans-serif; }
+  header { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+  header > div { flex: 1; }
+  header strong { font-size: 1.35em; font-weight: 800; }
+  header p { text-align: end; }
+  header p b { color: var(--green-dark); font-size: 0.9em; }
+  :is(img, .mark) { width: 36px; height: 36px; border-radius: 10px; object-fit: cover; }
+  .mark { display: grid; place-items: center; background: #1f4a12; color: #fff; font-weight: 800; }
+  h1 { margin-top: 10px; font: inherit; font-size: 1.8em; font-weight: 800; color: inherit; letter-spacing: 0; }
+  h2 { margin: 12px 0 5px; font: inherit; font-size: 1.15em; font-weight: 700; color: inherit; }
+  .details { color: #5b6270; }
+  .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 6px; margin: 10px 0; }
+  .figures div { border-radius: 9px; padding: 6px 9px; background: #f8fafc; }
+  .figures b { display: block; font-size: 1.15em; white-space: nowrap; }
+  &[lang="ur"] .figures b { text-align: right; }
+  [data-tone="good"] b, td[data-tone="good"] { color: var(--green-dark); }
+  [data-tone="bad"] b, td[data-tone="bad"] { color: var(--red); }
+  .figures [data-tone="good"] { background: var(--soft); }
+  .figures [data-tone="bad"] { background: var(--red-soft); }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; }
+  :is(th, td) { padding: 5px 7px; text-align: start; vertical-align: top; border-bottom: 1px solid var(--rule); }
+  .n { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  th { background: var(--green-dark); color: #fff; font-weight: 700; border: 0; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th:first-child { border-start-start-radius: 9px; }
+  th:last-child { border-start-end-radius: 9px; }
+  tbody tr:nth-child(even) td { background: #f8fafc; }
+  .totals td { background: var(--band) !important; font-weight: 800; border: 0; }
+  .totals td:first-child { border-end-start-radius: 9px; }
+  .totals td:last-child { border-end-end-radius: 9px; }
+  footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; padding-top: 7px; border-top: 1px solid var(--rule); color: #5b6270; font-size: 0.86em; }
+}
+/* The long phone page: bigger words, big coloured figures, and each row stacked instead of a wide table. */
+.paper-phone {
+  box-sizing: border-box; width: 360px; padding: 18px; font-size: 13.5px;
+  header p { display: none; }
+  .figures { grid-template-columns: 1fr 1fr; gap: 9px; }
+  .figures div { border-radius: 14px; padding: 10px 13px; }
+  .figures [data-big] { padding: 13px; }
+  .figures [data-big][data-tone="good"] { background: var(--green); }
+  .figures [data-big][data-tone="bad"] { background: var(--red); }
+  .figures [data-big] :is(b, small) { color: #fff; }
+  .figures [data-big] b { font-size: 1.4em; }
+  :is(th, td) { padding: 8px 6px; }
+  th { font-size: 0.82em; }
+  td { font-size: 0.88em; }
+  footer { flex-direction: column; gap: 2px; }
 }

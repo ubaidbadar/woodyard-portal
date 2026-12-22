@@ -1,11 +1,11 @@
+import { lazy, Suspense } from 'react';
 import { useAuth } from './auth';
 import { firebaseConfigured } from './config/firebase';
-import { lazy, Suspense } from 'react';
-import AuthFrame from './features/shared/auth_frame';
+import AuthFrame from './features/auth/auth_frame';
 import Loading from './features/shared/loading';
 
-const LoginScreen = lazy(() => import('./features/auth/login_screen'));
-const Portal = lazy(() => import('./features/portal/portal'));
+const Account = lazy(() => import('./features/auth/account_screens'));
+const SignedIn = lazy(() => import('./features/workspace/signed_in'));
 
 export default function App() {
   const { user, loading } = useAuth();
@@ -15,6 +15,6 @@ export default function App() {
   </AuthFrame>;
   if (loading) return <Loading shape="start" />;
   return <Suspense fallback={<Loading shape="start" />}>
-    {user ? <Portal key={user.uid} user={user} /> : <LoginScreen />}
+    {user ? <SignedIn key={user.uid} user={user} /> : <Account />}
   </Suspense>;
 }

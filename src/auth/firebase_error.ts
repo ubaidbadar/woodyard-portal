@@ -15,6 +15,7 @@ export function firebaseMessage(error: unknown) {
     case 'auth/user-disabled': return 'This account is disabled.';
     case 'auth/network-request-failed':
     case 'unavailable': return 'Check your internet connection and try again.';
+    case 'auth/weak-password': return 'At least 6 letters or numbers.';
     case 'auth/too-many-requests': return 'Too many attempts. Try again later.';
     case 'auth/popup-closed-by-user': return 'Google sign-in was cancelled.';
     case 'auth/popup-blocked': return 'Allow pop-ups to sign in with Google.';

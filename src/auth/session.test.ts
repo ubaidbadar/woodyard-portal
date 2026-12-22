@@ -10,9 +10,9 @@ vi.mock('../config/firebase', () => ({
 }));
 vi.mock('firebase/auth', () => ({
   GoogleAuthProvider: vi.fn(), onIdTokenChanged: (_auth: unknown, callback: (user: null) => void) => { mocks.observer = callback; }, signInWithEmailAndPassword: mocks.signIn,
-  signInWithPopup: vi.fn(), signOut: mocks.signOut, sendPasswordResetEmail: vi.fn(),
+  setPersistence: vi.fn(), browserLocalPersistence: {}, browserSessionPersistence: {}, signInWithPopup: vi.fn(), signOut: mocks.signOut, sendPasswordResetEmail: vi.fn(),
 }));
-vi.mock('firebase/firestore', () => ({ getFirestore: () => ({}), doc: mocks.doc, getDoc: mocks.getDoc, serverTimestamp: vi.fn(), setDoc: vi.fn() }));
+vi.mock('firebase/firestore', () => ({ initializeFirestore: () => ({}), persistentLocalCache: vi.fn(), persistentMultipleTabManager: vi.fn(), doc: mocks.doc, getDoc: mocks.getDoc, serverTimestamp: vi.fn(), setDoc: vi.fn() }));
 
 import { getToken, login, sessionStore, validateSession } from './session';
 

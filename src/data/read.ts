@@ -1,0 +1,79 @@
+import type { DocumentData } from 'firebase/firestore';
+import { stamp, today } from './format';
+import { allPermissions, defaultPermissions, type Business, type Change, type Cost, type Entry, type ExpenseType, type LedgerLine, type Measure,
+  type MeasureUnit, type Permission, type Person, type Pickup, type Reminder, type Role, type Slip, type StaffMember, type Truck,
+  type TruckDrop, type Warehouse, advanceLeft, wagesDue } from './model';
+
+/** Document to record. A missing or odd field takes its default, so an old document never breaks a page. */
+type Raw = DocumentData & { id: string };
+const str = (v: unknown) => (typeof v === 'string' ? v : '');
+const text = (v: unknown) => (typeof v === 'string' && v ? v : null);
+const number = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+const strings = (v: unknown) => (Array.isArray(v) ? v.filter((item): item is string => typeof item === 'string') : []);
+const maps = (v: unknown) => (Array.isArray(v) ? v.filter((item): item is DocumentData => typeof item === 'object' && item !== null) : []);
+const millis = (v: unknown) => (typeof v === 'object' && v !== null && 'toDate' in v ? (v as { toDate: () => Date }).toDate() : null);
+
+export const toPerson = (d: Raw, workshop = false): Person => ({
+  id: d.id, name: str(d.name), type: workshop ? 'Workshop' : d.type ?? 'Other', extraTypes: workshop ? [] : strings(d.extraTypes) as Person['extraTypes'],
+  city: str(d.city), area: str(d.area), phone: str(d.phone), phone2: str(d.phone2), fatherName: str(d.fatherName), rate: text(d.rate),
+  cnic: str(d.cnic), whatsapp: d.whatsapp !== false, photo: text(d.photo), cnicPhoto: text(d.cnicPhoto), note: str(d.note),
+  balance: number(d.balance), advanceGiven: number(d.advanceGiven), advanceUsed: number(d.advanceUsed), wagesEarned: number(d.wagesEarned),
+  wagesSettled: number(d.wagesSettled), sold: number(d.sold), received: number(d.received),
+});
+export const toWarehouse = (d: Raw): Warehouse => ({
+  id: d.id, name: str(d.name), city: str(d.city), address: str(d.address), stockKg: number(d.stockKg), inCharge: text(d.inCharge),
+  rent: number(d.rent), capacityKg: number(d.capacityKg), avgCostPerMunn: number(d.avgCostPerMunn), active: d.active !== false, pin: str(d.pin), photo: text(d.photo),
+});
+const toCosts = (v: unknown): Cost[] => maps(v).map((c) => ({ label: str(c.label), amount: number(c.amount) }));
+export const toEntry = (d: Raw): Entry => ({
+  id: d.id, kind: d.kind ?? 'Expense', title: str(d.title), detail: str(d.detail), amount: number(d.amount), weightKg: number(d.weightKg),
+  day: str(d.day) || today(), time: str(d.time), by: str(d.by), byUid: text(d.byUid), warehouseId: text(d.warehouseId), toWarehouseId: text(d.toWarehouseId),
+  status: d.status ?? 'Done', photos: strings(d.photos), refId: text(d.refId), personIds: strings(d.personIds), labourerIds: strings(d.labourerIds),
+  pickups: maps(d.pickups).map((p): Pickup => ({ workshopId: str(p.workshopId), kg: number(p.kg), rate: number(p.rate), photos: strings(p.photos) })).filter((p) => p.workshopId),
+  method: d.method ?? null, typeId: text(d.typeId),
+});
+export const toTruck = (d: Raw): Truck => ({
+  id: d.id, number: str(d.number), warehouseId: str(d.warehouseId), ownerId: text(d.ownerId), driver: str(d.driver), kg: number(d.kg),
+  drops: maps(d.drops).map((p): TruckDrop => ({ buyerId: str(p.buyerId), kg: number(p.kg), rate: number(p.rate), receivedKg: typeof p.receivedKg === 'number' ? p.receivedKg : null, paid: number(p.paid) })),
+  loadingLabour: number(d.loadingLabour), rent: number(d.rent), rentBy: d.rentBy ?? 'Me', otherCosts: toCosts(d.otherCosts),
+  avgCostPerMunn: number(d.avgCostPerMunn), step: d.step ?? 'OnRoad', day: str(d.day) || today(), time: str(d.time), photos: strings(d.photos),
+});
+export const toReminder = (d: Raw): Reminder => ({
+  id: d.id, title: str(d.title), detail: str(d.detail), amount: number(d.amount), kind: d.kind ?? 'ToTake', day: str(d.day) || today(), personId: text(d.personId), done: d.done === true,
+});
+export const toExpenseType = (d: Raw): ExpenseType => ({ id: d.id, name: str(d.name), urdu: str(d.urdu), shown: d.shown !== false, order: number(d.order) });
+export const toUnit = (d: Raw): MeasureUnit => ({ id: d.id, name: str(d.name), kg: number(d.kg), main: d.main === true });
+export const toSlip = (d: Raw): Slip => ({ id: str(d.photo), kind: d.kind ?? 'Receipt', title: str(d.title), day: text(d.day) });
+export const toChange = (d: Raw): Change => {
+  const at = millis(d.createdAt);
+  return { id: d.id, what: str(d.what), kind: d.kind ?? 'Edited', who: str(d.who), when: at ? stamp(at) : str(d.time), from: text(d.from), to: text(d.to), reason: text(d.reason) };
+};
+export const toStaff = (d: Raw): StaffMember => {
+  const role: Role = d.role ?? 'Assistant';
+  return {
+    id: d.id, name: str(d.name), login: str(d.login), role, warehouses: str(d.warehouses), warehouseIds: strings(d.warehouseIds), cities: strings(d.cities),
+    permissions: Array.isArray(d.permissions) ? strings(d.permissions).filter((p): p is Permission => allPermissions.includes(p as Permission)) : defaultPermissions(role),
+  };
+};
+export const toBusiness = (d: Raw): Business => ({
+  id: d.id, name: str(d.name), phone: str(d.phone), officeAddress: str(d.officeAddress), city: str(d.city), ownerUid: str(d.ownerUid),
+  kgPerMunn: number(d.kgPerMunn) > 0 ? number(d.kgPerMunn) : 40, cash: number(d.cash), entryCount: number(d.entryCount), photoCount: number(d.photoCount),
+  logoPhotoId: text(d.logoPhotoId), onboardingSkipped: d.onboardingSkipped === true,
+});
+
+/** Ledger lines arrive newest first; each balance is worked out backwards from the person's totals now. */
+export function toLedger(p: Person, docs: Raw[]): LedgerLine[] {
+  const now: Record<Measure, number> = { Balance: p.balance, AdvanceLeft: advanceLeft(p), WagesDue: wagesDue(p) };
+  return docs.map((d) => {
+    const measure: Measure = d.measure in now ? d.measure : 'Balance';
+    const change = number(d.change);
+    const cancelled = d.cancelled === true;
+    const balanceAfter = now[measure];
+    if (!cancelled) now[measure] = balanceAfter - change;
+    return { id: d.id, title: str(d.title), detail: str(d.detail), change, balanceAfter, day: str(d.day) || today(), hasSlip: d.hasSlip === true, cancelled, measure };
+  });
+}
+
+/** How an entry looks in one warehouse's list: a move arrives there as plus stock. */
+export const seenFrom = (e: Entry, warehouseId: string): Entry =>
+  e.kind === 'Move' && e.toWarehouseId === warehouseId && e.warehouseId !== warehouseId ? { ...e, title: 'Moved in', weightKg: Math.abs(e.weightKg), amount: 0 } : e;

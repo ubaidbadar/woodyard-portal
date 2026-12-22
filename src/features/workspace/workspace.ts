@@ -1,0 +1,38 @@
+import { createContext, use } from 'react';
+import useCollection, { type CollectionOptions } from '../../hooks/useCollection';
+import { rs } from '../../data/format';
+import type { Business, Permission, Person, Role, Warehouse } from '../../data/model';
+import type { Repo } from '../../data/repo';
+
+/** The open business: who is looking, what they may see, and the lists almost every page needs. */
+export interface Workspace {
+  base: string;
+  business: Business;
+  me: { uid: string; name: string; login: string; role: Role };
+  can: (permission: Permission) => boolean;
+  /** Everyone, for names in records; `people` leaves out cities this person may not see. */
+  everyone: Person[];
+  people: Person[];
+  byId: Map<string, Person>;
+  warehouses: Warehouse[];
+  repo: Repo;
+  /** Set when this login works in more than one business. */
+  switchBusiness?: () => void;
+}
+export const WorkspaceContext = createContext<Workspace | null>(null);
+
+export function useWorkspace(): Workspace {
+  const workspace = use(WorkspaceContext);
+  if (!workspace) throw new Error('Open a business first.');
+  return workspace;
+}
+
+export const HIDDEN = 'Rs ••••';
+/** Rupees when this person may see them, otherwise dots. */
+export const moneyFor = (workspace: Workspace, permission: Permission, amount: number, show = rs) => (workspace.can(permission) ? show(amount) : HIDDEN);
+
+/** A live list inside the open business. A null name waits. */
+export function useRecords<T>(name: string | null, map: (doc: { id: string }) => T, options?: CollectionOptions) {
+  const { base } = useWorkspace();
+  return useCollection(name === null ? null : `${base}/${name}`, map, options);
+}

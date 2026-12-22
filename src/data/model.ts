@@ -1,0 +1,145 @@
+/** The same records as the Android app (Models.kt). Money is whole rupees, weight is kg, days are "yyyy-MM-dd". */
+export type Role = 'Owner' | 'Manager' | 'Assistant';
+export type PersonType = 'Workshop' | 'Buyer' | 'Labourer' | 'TruckOwner' | 'Driver' | 'Staff' | 'Other';
+export type EntryKind = 'StockIn' | 'Truck' | 'MoneyIn' | 'MoneyOut' | 'Advance' | 'Wages' | 'Expense' | 'Move' | 'Correction';
+export type EntryStatus = 'Done' | 'Paid' | 'PartPaid' | 'Unpaid' | 'Cancelled' | 'OnRoad';
+export type PayMethod = 'Cash' | 'Bank' | 'JazzCash' | 'Easypaisa' | 'Cheque';
+export type RentBy = 'Me' | 'Buyer' | 'Shared';
+export type SlipKind = 'StockIn' | 'Weighbridge' | 'Receipt' | 'Person' | 'Cnic';
+export type ReminderKind = 'ToTake' | 'ToPay' | 'Wages';
+export type Measure = 'Balance' | 'AdvanceLeft' | 'WagesDue';
+
+export const typeLabel: Record<PersonType, string> = {
+  Workshop: 'Workshop', Buyer: 'Buyer', Labourer: 'Labourer', TruckOwner: 'Truck owner', Driver: 'Driver', Staff: 'Staff', Other: 'Other',
+};
+export const typePlural: Record<PersonType, string> = {
+  Workshop: 'Workshops', Buyer: 'Buyers', Labourer: 'Labour', TruckOwner: 'Truck owners', Driver: 'Drivers', Staff: 'Staff', Other: 'Others',
+};
+export const statusLabel: Record<EntryStatus, string> = {
+  Done: 'Done', Paid: 'Paid', PartPaid: 'Part paid', Unpaid: 'Unpaid', Cancelled: 'Cancelled', OnRoad: 'On road',
+};
+export const slipLabel: Record<SlipKind, string> = {
+  StockIn: 'Stock in slip', Weighbridge: 'Weighbridge slip', Receipt: 'Receipt', Person: 'Person', Cnic: 'CNIC',
+};
+export const reminderLabel: Record<ReminderKind, string> = { ToTake: 'To take', ToPay: 'To pay', Wages: 'Wages' };
+export const payMethods: PayMethod[] = ['Cash', 'Bank', 'JazzCash', 'Easypaisa', 'Cheque'];
+export const rentLabel: Record<RentBy, string> = { Me: 'I pay rent', Buyer: 'Buyer pays', Shared: 'Shared' };
+export const measureLabel: Record<Measure, string> = { Balance: 'Bal', AdvanceLeft: 'Advance left', WagesDue: 'Wages due' };
+
+export interface Person {
+  id: string; name: string; type: PersonType; extraTypes: PersonType[]; city: string; area: string; phone: string; phone2: string;
+  fatherName: string; rate: string | null; cnic: string; whatsapp: boolean; photo: string | null; cnicPhoto: string | null; note: string;
+  balance: number; advanceGiven: number; advanceUsed: number; wagesEarned: number; wagesSettled: number; sold: number; received: number;
+}
+export interface Warehouse {
+  id: string; name: string; city: string; address: string; stockKg: number; inCharge: string | null; rent: number; capacityKg: number;
+  avgCostPerMunn: number; active: boolean; pin: string; photo: string | null;
+}
+export interface Pickup { workshopId: string; kg: number; rate: number; photos: string[] }
+export interface Cost { label: string; amount: number }
+export interface Entry {
+  id: string; kind: EntryKind; title: string; detail: string; amount: number; weightKg: number; day: string; time: string; by: string;
+  byUid: string | null; warehouseId: string | null; toWarehouseId: string | null; status: EntryStatus; photos: string[]; refId: string | null;
+  personIds: string[]; pickups: Pickup[]; labourerIds: string[]; method: PayMethod | null; typeId: string | null;
+}
+export interface TruckDrop { buyerId: string; kg: number; rate: number; receivedKg: number | null; paid: number }
+export interface Truck {
+  id: string; number: string; warehouseId: string; ownerId: string | null; driver: string; kg: number; drops: TruckDrop[]; loadingLabour: number;
+  rent: number; rentBy: RentBy; otherCosts: Cost[]; avgCostPerMunn: number; step: 'Loaded' | 'OnRoad' | 'Delivered'; day: string; time: string; photos: string[];
+}
+export interface LedgerLine {
+  id: string; title: string; detail: string; change: number; balanceAfter: number; day: string; hasSlip: boolean; cancelled: boolean; measure: Measure;
+}
+export interface Slip { id: string; kind: SlipKind; title: string; day: string | null }
+export interface Reminder { id: string; title: string; detail: string; amount: number; kind: ReminderKind; day: string; personId: string | null; done: boolean }
+export interface ExpenseType { id: string; name: string; urdu: string; shown: boolean; order: number }
+export interface MeasureUnit { id: string; name: string; kg: number; main: boolean }
+export interface City { id: string | null; name: string; hidden: boolean; workshops: number; people: number; warehouses: number }
+export interface Change { id: string; what: string; kind: 'Edited' | 'Cancelled' | 'Deleted'; who: string; when: string; from: string | null; to: string | null; reason: string | null }
+export interface Business {
+  id: string; name: string; phone: string; officeAddress: string; city: string; ownerUid: string; kgPerMunn: number; cash: number;
+  entryCount: number; photoCount: number; logoPhotoId: string | null; onboardingSkipped: boolean;
+}
+export interface StaffMember {
+  id: string; name: string; login: string; role: Role; warehouses: string; warehouseIds: string[]; permissions: Permission[]; cities: string[];
+}
+
+export const permissionGroups = [
+  { title: 'Money they can see', note: 'When off, the number is hidden and shows a lock.', items: [
+    ['SeeProfit', 'Profit and margins', 'Home, reports, truck detail'],
+    ['SeeBuyerBalances', 'What buyers owe you', 'To take, buyer ledgers'],
+    ['SeeAdvance', 'Advance and what you owe', 'Workshop advance, wages, rent'],
+    ['SeeMoneyTotals', 'Money on By city and reports', 'Totals in rupees, cash in hand, day book'],
+    ['SeeRates', 'Prices and rates', 'Usual rates, rate and bill amount on stock in and sales'],
+  ] },
+  { title: 'Owner tools', note: '', items: [['ManageStaff', 'Manage staff and permissions', 'Settings, units, cities, backup']] },
+  { title: 'What they can do', note: 'When off, the button is not shown.', items: [
+    ['AddStockIn', 'Add stock in', 'Sawdust bought from workshops'],
+    ['SendTrucks', 'Send trucks and sales', 'Trucks, buyers, deliveries'],
+    ['AddMoney', 'Record payments and advance', 'Money in and out'],
+    ['AddExpenses', 'Add expenses', 'Rent, diesel, bags, tea, repair'],
+    ['EditPeople', 'Add and edit people and workshops', 'Names, phones, rates'],
+    ['AddCities', 'Add cities', 'Off: pick from the list only'],
+    ['EditOld', 'Edit or cancel old entries', 'Changes stay in the change history'],
+    ['MoveStock', 'Move and correct stock', 'Between warehouses, after weighing'],
+    ['Export', 'Export and print', 'Excel, PDF and print buttons'],
+  ] },
+] as const;
+export type Permission = (typeof permissionGroups)[number]['items'][number][0];
+export const allPermissions: Permission[] = permissionGroups.flatMap((group) => group.items.map((item) => item[0]));
+
+const assistant: Permission[] = ['AddStockIn', 'SendTrucks', 'AddMoney', 'AddExpenses'];
+/** What a new staff member gets: an assistant sees no money, a manager sees everything but owner tools. */
+export const defaultPermissions = (role: Role): Permission[] =>
+  role === 'Owner' ? allPermissions : role === 'Manager' ? allPermissions.filter((item) => item !== 'ManageStaff') : assistant;
+/** Which preset the switches match, or null (Custom) once changed. */
+export const presetOf = (permissions: Permission[]): Role | null =>
+  (['Assistant', 'Manager'] as const).find((role) => {
+    const preset = defaultPermissions(role);
+    return preset.length === permissions.length && preset.every((item) => permissions.includes(item));
+  }) ?? null;
+
+/** A mistake the person can fix; `field` names the box it belongs to. */
+export class UserError extends Error {
+  field?: string;
+  constructor(message: string, field?: string) { super(message); this.field = field; }
+}
+
+export const advanceLeft = (p: Person) => p.advanceGiven - p.advanceUsed;
+export const wagesDue = (p: Person) => p.wagesEarned - p.wagesSettled;
+export const place = (p: Person) => (p.area ? `${p.area}, ${p.city}` : p.city);
+const amountBefore = (rate: string | null, unit: string) => {
+  const found = rate && new RegExp(`Rs ([\\d,]+) ${unit}`).exec(rate)?.[1];
+  return found ? Number(found.replace(/,/g, '')) : null;
+};
+export const ratePerMunn = (p?: Person) => amountBefore(p?.rate ?? null, 'per munn');
+export const dailyWage = (p?: Person) => amountBefore(p?.rate ?? null, 'per day');
+export const rateLabel = (p: Person) => (dailyWage(p) !== null ? 'Daily wage' : p.rate ?? '');
+/** What a labourer earns for carrying kg in one run. */
+export function wageFor(p: Person | undefined, kg: number, kgPerMunn: number) {
+  const rate = ratePerMunn(p);
+  return rate !== null ? Math.round((kg / kgPerMunn) * rate) : dailyWage(p) ?? 0;
+}
+/** Workshops and buyers keep "they owe us" as plus; everyone else keeps "we owe them" as plus. */
+const theyOweIsPlus = (type: PersonType) => type === 'Workshop' || type === 'Buyer';
+export const weOweMore = (p: Person, rs: number) => (theyOweIsPlus(p.type) ? -rs : rs);
+export const owedByMe = (p: Person) => Math.max(0, theyOweIsPlus(p.type) ? -p.balance : p.balance);
+
+export const KG_PER_MUNN = 40;
+export const pickupBill = (p: { kg: number; rate: number }) => Math.round((p.kg / KG_PER_MUNN) * p.rate);
+export const rentShare = (rent: number, by: RentBy) => (by === 'Me' ? rent : by === 'Buyer' ? 0 : Math.trunc(rent / 2));
+export const sum = <T>(list: T[], of: (item: T) => number) => list.reduce((total, item) => total + of(item), 0);
+
+export function truckMoney(t: Pick<Truck, 'kg' | 'drops' | 'avgCostPerMunn' | 'loadingLabour' | 'rent' | 'rentBy' | 'otherCosts'>) {
+  const sale = sum(t.drops, pickupBill);
+  const sawdust = Math.round((t.kg / KG_PER_MUNN) * t.avgCostPerMunn);
+  const costs = t.loadingLabour + rentShare(t.rent, t.rentBy) + sum(t.otherCosts, (c) => c.amount);
+  return { sale, sawdust, costs, profit: sale - sawdust - costs };
+}
+
+/** Average cost per munn after stock arrives, mixed by weight. Unknown costs never pull the average to zero. */
+export function blendAverage(stockKg: number, average: number, addKg: number, addCost: number) {
+  if (addKg <= 0 || addCost <= 0) return average;
+  if (stockKg <= 0 || average <= 0) return Math.round(addCost / (addKg / KG_PER_MUNN));
+  return Math.round(((stockKg / KG_PER_MUNN) * average + addCost) / ((stockKg + addKg) / KG_PER_MUNN));
+}
