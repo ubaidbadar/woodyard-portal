@@ -1,10 +1,19 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
 
-export default defineConfig({
-  plugins: [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss()],
+const fake = (name: string) => fileURLToPath(new URL(`./src/test/${name}.ts`, import.meta.url));
+/** `yarn demo` shows every page with sample records: Firebase is replaced by a small in-memory copy. */
+const demo = {
+  name: 'demo',
+  config: () => ({ resolve: { alias: { 'firebase/firestore': fake('fake_firestore'), 'firebase/auth': fake('fake_auth'), 'firebase/app': fake('fake_auth') } } }),
+  transformIndexHtml: (html: string) => html.replace('/src/main.tsx', '/src/demo.tsx'),
+};
+
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss(), ...(mode === 'demo' ? [demo] : [])],
   server: {
     port: 3000,
     host: true,
@@ -14,4 +23,4 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     restoreMocks: true,
   },
-});
+}));

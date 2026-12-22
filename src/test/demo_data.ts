@@ -1,0 +1,57 @@
+import { shiftDay, today } from '../data/format';
+import { allPermissions } from '../data/model';
+import { toPerson, toWarehouse } from '../data/read';
+import { createRepo } from '../data/repo';
+import { pathsFake, readFake, seedFake } from './fake_firestore';
+
+/** Sample records for demo mode, made by the same saves the pages use, so every total adds up. */
+const B = 'businesses/demo';
+const raw = (path: string) => ({ ...readFake(path), id: path.split('/').at(-1)! });
+const list = (name: string) => pathsFake(`${B}/${name}/`).filter((p) => p.split('/').length === 4);
+const person = (kind: 'people' | 'workshops', id: string, name: string, city: string, more: Record<string, unknown> = {}) =>
+  seedFake(`${B}/${kind}/${id}`, { name, nameLower: name.toLowerCase(), city, phone: '', whatsapp: true, type: 'Workshop', balance: 0, ...more });
+
+export async function seedDemo() {
+  // `?new` starts like a new owner: no business yet.
+  if (location.search.includes('new')) return seedFake('users/owner', { name: 'Rehan', login: '0300 1234567', businesses: {} });
+  seedFake('users/owner', { name: 'Rehan', login: '0300 1234567', businesses: { demo: { name: 'WoodYard Traders', role: 'Owner', detail: 'Owner · Lahore' } } });
+  seedFake(B, { name: 'WoodYard Traders', phone: '0300 1234567', city: 'Lahore', officeAddress: '12 Ravi Road, Lahore', ownerUid: 'owner', onboardingSkipped: true, kgPerMunn: 40, cash: 250000, entryCount: 0, photoCount: 0 });
+  seedFake(`${B}/staff/owner`, { name: 'Rehan', login: '0300 1234567', role: 'Owner', permissions: [] });
+  seedFake(`${B}/staff/imran`, { name: 'Imran', login: '0301 5550142', role: 'Assistant', warehouses: 'Lahore warehouse', warehouseIds: ['lhr'], permissions: allPermissions.slice(6, 10) });
+  [['lhr', 'Lahore', 'Imran', 32000, 365, 25000], ['fsd', 'Faisalabad', 'Tariq', 34000, 350, 22800], ['guj', 'Gujranwala', 'Rehan', 16000, 340, 0]].forEach(([id, city, inCharge, stockKg, avgCostPerMunn, rent]) =>
+    seedFake(`${B}/warehouses/${id}`, { name: String(city), city, inCharge, stockKg, avgCostPerMunn, rent }));
+  [['truck', 'Truck rent', 'ٹرک کرایہ'], ['cash', 'Diesel', 'ڈیزل'], ['tea', 'Tea and food', 'چائے پانی'], ['edit', 'Repair', 'مرمت']].forEach(([id, name, urdu], order) => seedFake(`${B}/expenseTypes/${id}`, { name, urdu, shown: true, order }));
+  [['munn', 'Munn', 40], ['kg', 'Kg', 1], ['sack', 'Sack', 20]].forEach(([id, name, kg]) => seedFake(`${B}/units/${id}`, { name, kg, main: id === 'munn' }));
+  const workshop = (id: string, name: string, city: string, rate: number, advance: number) => person('workshops', id, name, city, { phone: '0300 1234567', rate: `Rs ${rate} per munn`, balance: advance, advanceGiven: advance });
+  workshop('ali', 'Ali Workshop', 'Lahore', 350, 0);
+  workshop('hamid', 'Hamid Furniture', 'Faisalabad', 345, 40000);
+  workshop('rana', 'Rana Furniture', 'Faisalabad', 340, 12000);
+  workshop('noor', 'Noor Saw Mill', 'Faisalabad', 340, 13000);
+  workshop('sheikh', 'Sheikh Wood Works', 'Gujranwala', 330, 120000);
+  const madeBy = { type: 'Labourer', rate: 'Rs 20 per munn' };
+  ['Bashir', 'Bilal', 'Sajid'].forEach((name) => person('people', name.toLowerCase(), name, 'Lahore', madeBy));
+  person('people', 'madina', 'Al-Madina Bricks', 'Kasur', { type: 'Buyer', phone: '0321 5550199', fatherName: 'Haji Rafiq', rate: 'Rs 520 per munn', balance: 250000 });
+  person('people', 'ghazi', 'Ghazi Bricks', 'Sheikhupura', { type: 'Buyer', rate: 'Rs 510 per munn', balance: 150000 });
+  person('people', 'karim', 'Karim Goods', 'Lahore', { type: 'TruckOwner', balance: 18000 });
+
+  const repo = () => createRepo({ bid: 'demo', me: { uid: 'owner', name: 'Rehan' }, kgPerMunn: 40,
+    people: [...list('people').map((p) => toPerson(raw(p))), ...list('workshops').map((p) => toPerson(raw(p), true))], warehouses: list('warehouses').map((p) => toWarehouse(raw(p))) });
+  const day = (back: number) => shiftDay(today(), -back);
+  const pay = (personId: string, moneyIn: boolean, amount: number, isAdvance: boolean, back: number, method: 'Cash' | 'Bank' = 'Cash') => repo().savePayment({ personId, moneyIn, amount, method, isAdvance, photos: [], day: day(back) });
+  const collect = (warehouseId: string, back: number, pickups: [string, number, number][]) => repo().saveStockIn({ warehouseId, day: day(back), labourerIds: ['bashir', 'bilal', 'sajid'],
+    pickups: pickups.map(([workshopId, munn, rate]) => ({ workshopId, kg: munn * 40, rate, photos: [] })), costs: [{ label: 'Loader rickshaw', amount: 1500 }], slipPhotos: [], note: '' });
+  const send = (number: string, back: number, drops: [string, number, number][]) => repo().sendTruck({ warehouseId: 'lhr', number, driver: 'Aslam', ownerId: 'karim', kg: drops.reduce((n, d) => n + d[1] * 40, 0),
+    drops: drops.map(([buyerId, munn, rate]) => ({ buyerId, kg: munn * 40, rate, receivedKg: null, paid: 0 })), loadingLabour: 4500, rent: 18000, rentBy: 'Me', otherCosts: [{ label: 'Toll tax', amount: 600 }], slipPhotos: [], day: day(back) });
+  await pay('ali', false, 80000, true, 12);
+  await collect('fsd', 9, [['hamid', 90, 345], ['rana', 40, 340]]);
+  const first = await send('LEA-221', 6, [['madina', 200, 520]]);
+  await repo().markDelivered(first.id);
+  await pay('madina', true, 140000, false, 5);
+  await collect('lhr', 1, [['noor', 60, 340]]);
+  await collect('lhr', 0, [['ali', 100, 350], ['noor', 50, 340]]);
+  await send('LES-4521', 0, [['madina', 180, 520], ['ghazi', 120, 520]]);
+  await pay('ghazi', true, 50000, false, 0);
+  await repo().saveExpense({ typeId: 'tea', amount: 1200, warehouseId: 'lhr', truckId: null, paidNow: true, photos: [], day: day(0) }, 'Tea and food', '');
+  await repo().payWages('bashir', 0, 1000);
+  await repo().addReminder('ghazi', 100000, shiftDay(today(), 2), 'Promised on phone');
+}

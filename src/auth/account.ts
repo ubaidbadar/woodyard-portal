@@ -1,0 +1,140 @@
+import { createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, getAuth, GoogleAuthProvider, linkWithPopup, reauthenticateWithCredential,
+  signOut, updatePassword, updateProfile, verifyBeforeUpdateEmail, type User } from 'firebase/auth';
+import { deleteApp, initializeApp } from 'firebase/app';
+import { doc, getDoc, getFirestore, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
+import { requireAuth } from '../config/firebase';
+import { db } from '../config/firestore';
+import { UserError, type Role } from '../data/model';
+import { putPhotos } from '../data/photos';
+import { showLogin, parseLogin } from './login_id';
+import { firebaseErrorCode } from './firebase_error';
+
+/** Account changes, written the same way as the Android app's FirebaseAuthRepository. */
+function current(): User {
+  const user = requireAuth().currentUser;
+  if (!user) throw new UserError('Log in again first.');
+  return user;
+}
+function recentLogin(error: unknown, what: string): never {
+  if (firebaseErrorCode(error) === 'auth/requires-recent-login') throw new UserError(`For safety, log out and log in again, then ${what}.`);
+  throw error;
+}
+
+export async function createAccount(name: string, phone: string, email: string, password: string) {
+  const id = parseLogin(phone);
+  if (!id?.phone) throw new UserError('Type a phone number like 0300 1234567.', 'phone');
+  const mail = email.trim() ? parseLogin(email) : null;
+  if (email.trim() && (!mail || mail.phone)) throw new UserError('Type an email like name@gmail.com, or leave it empty.', 'email');
+  if ((await getDoc(doc(db, 'logins', id.email))).exists()) throw new UserError('This phone already has an account. Log in instead.', 'phone');
+  const authEmail = mail?.email ?? id.email;
+  let user: User;
+  try { user = (await createUserWithEmailAndPassword(requireAuth(), authEmail, password)).user; }
+  catch (error) {
+    if (firebaseErrorCode(error) !== 'auth/email-already-in-use') throw error;
+    throw new UserError(`This ${mail ? 'email' : 'phone'} already has an account. Log in instead.`, mail ? 'email' : 'phone');
+  }
+  await updateProfile(user, { displayName: name.trim() });
+  const shown = showLogin(id.email);
+  const batch = writeBatch(db);
+  batch.set(doc(db, `users/${user.uid}`), { name: name.trim(), login: shown, phone: shown, email: mail?.email ?? '', businesses: {}, createdAt: serverTimestamp() });
+  batch.set(doc(db, `logins/${id.email}`), { uid: user.uid, authEmail });
+  await batch.commit();
+}
+
+const expenseTypes = [
+  ['truck', 'Truck rent', 'ٹرک کرایہ'], ['cash', 'Diesel', 'ڈیزل'], ['warehouse', 'Warehouse rent', 'گودام کرایہ'], ['receipt', 'Sacks', 'بوری'],
+  ['tea', 'Tea and food', 'چائے پانی'], ['edit', 'Repair', 'مرمت'], ['trend', 'Electricity', 'بجلی'],
+] as const;
+
+export interface NewBusiness { name: string; phone: string; city: string; officeAddress: string; logoPhotoId: string | null }
+
+/** One business per owner. Everything it starts with is one batch, so it is never half made. */
+export async function createBusiness(details: NewBusiness, me: { name: string; login: string }): Promise<string> {
+  const { uid } = current();
+  if (!navigator.onLine) throw new UserError('Connect to the internet to create your business.');
+  const profile = (await getDoc(doc(db, `users/${uid}`))).data();
+  const mine = Object.values((profile?.businesses ?? {}) as Record<string, { role?: string }>);
+  if (mine.some((business) => business.role === 'Owner')) throw new UserError('You already have a business.');
+  const name = details.name.trim();
+  const city = details.city.trim();
+  const id = crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+  const base = `businesses/${id}`;
+  const batch = writeBatch(db);
+  batch.set(doc(db, base), {
+    name, ownerUid: uid, kgPerMunn: 40, city, phone: details.phone.trim(), officeAddress: details.officeAddress.trim(), cash: 0, entryCount: 0,
+    photoCount: details.logoPhotoId ? 1 : 0, settings: {}, logoPhotoId: details.logoPhotoId, onboardingSkipped: false, createdAt: serverTimestamp(),
+  });
+  putPhotos(batch, base, [details.logoPhotoId]);
+  batch.set(doc(db, `${base}/staff/${uid}`), { name: me.name, login: me.login, role: 'Owner', warehouseIds: [], permissions: [] });
+  batch.set(doc(db, `${base}/cities/first`), { name: city, nameLower: city.toLowerCase(), hidden: false, createdAt: serverTimestamp() });
+  expenseTypes.forEach(([key, english, urdu], order) => batch.set(doc(db, `${base}/expenseTypes/${key}`), { name: english, urdu, icon: key, shown: true, order }));
+  ([['munn', 'Munn', 40], ['kg', 'Kg', 1], ['sack', 'Sack', 20], ['ton', 'Ton', 1000]] as const)
+    .forEach(([key, unit, kg]) => batch.set(doc(db, `${base}/units/${key}`), { name: unit, kg, main: key === 'munn' }));
+  batch.set(doc(db, `users/${uid}`), { businesses: { [id]: { name, role: 'Owner', detail: `Owner · ${city}`, kgPerMunn: 40, logoPhotoId: details.logoPhotoId } } }, { merge: true });
+  await batch.commit();
+  return id;
+}
+
+/** Makes a login for a staff member in a second Firebase app, so the owner stays logged in here. */
+export async function createStaffLogin(login: string, password: string, name: string, business: { id: string; name: string; logoPhotoId: string | null }, role: Role) {
+  const id = parseLogin(login);
+  if (!id) throw new UserError('Type a phone number like 0300 1234567, or an email.', 'login');
+  if (password.length < 6) throw new UserError('At least 6 letters or numbers.', 'password');
+  const second = initializeApp(requireAuth().app.options, `staff-${Date.now()}`);
+  try {
+    const auth = getAuth(second);
+    const { user } = await createUserWithEmailAndPassword(auth, id.email, password).catch((error: unknown) => {
+      if (firebaseErrorCode(error) === 'auth/email-already-in-use') throw new UserError('An account with this phone or email already exists. Log in instead.', 'login');
+      throw error;
+    });
+    await setDoc(doc(getFirestore(second), `users/${user.uid}`), {
+      name: name.trim(), login: showLogin(id.email), createdAt: serverTimestamp(),
+      businesses: { [business.id]: { name: business.name, role, detail: `Staff · ${role}`, logoPhotoId: business.logoPhotoId } },
+    });
+    await signOut(auth);
+    return { uid: user.uid, login: showLogin(id.email) };
+  } finally {
+    await deleteApp(second);
+  }
+}
+
+export async function changePassword(password: string) {
+  if (password.length < 6) throw new UserError('At least 6 letters or numbers.', 'password');
+  await updatePassword(current(), password).catch((error: unknown) => recentLogin(error, 'change the password'));
+}
+
+/** Firebase changes the sign-in email only after its link is opened; logins/{phone} then points the phone to it. */
+export async function addEmail(email: string, login: string) {
+  const user = current();
+  const phone = parseLogin(login);
+  const mail = parseLogin(email);
+  if (!phone?.phone) throw new UserError('You already log in with an email.', 'email');
+  if (!mail || mail.phone) throw new UserError('Type an email like name@gmail.com.', 'email');
+  await verifyBeforeUpdateEmail(user, mail.email).catch((error: unknown) => recentLogin(error, 'add the email'));
+  const batch = writeBatch(db);
+  batch.update(doc(db, `users/${user.uid}`), { pendingEmail: mail.email });
+  batch.set(doc(db, `logins/${phone.email}`), { uid: user.uid, authEmail: mail.email });
+  await batch.commit();
+}
+
+export async function connectGoogle() {
+  await linkWithPopup(current(), new GoogleAuthProvider()).catch((error: unknown) => {
+    if (firebaseErrorCode(error) === 'auth/credential-already-in-use') throw new UserError('This Google account already has its own WoodYard account.');
+    throw error;
+  });
+}
+
+export const hasPassword = (user: User) => user.providerData.some((provider) => provider.providerId === 'password');
+export const hasGoogle = (user: User) => user.providerData.some((provider) => provider.providerId === 'google.com');
+
+/** Business records stay with the business. */
+export async function deleteAccount(password: string, login: string) {
+  const user = current();
+  if (user.email && hasPassword(user)) await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
+  const phone = parseLogin(login);
+  const batch = writeBatch(db);
+  if (phone?.phone) batch.delete(doc(db, `logins/${phone.email}`));
+  batch.delete(doc(db, `users/${user.uid}`));
+  await batch.commit();
+  await deleteUser(user).catch((error: unknown) => recentLogin(error, 'delete the account'));
+}

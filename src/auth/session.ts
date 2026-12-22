@@ -1,5 +1,5 @@
-import { GoogleAuthProvider, onIdTokenChanged, signInWithEmailAndPassword, signInWithPopup,
-  signOut, sendPasswordResetEmail, type User } from 'firebase/auth';
+import { browserLocalPersistence, browserSessionPersistence, GoogleAuthProvider, onIdTokenChanged, signInWithEmailAndPassword, signInWithPopup,
+  setPersistence, signOut, sendPasswordResetEmail, type User } from 'firebase/auth';
 import { firebaseAuth, requireAuth } from '../config/firebase';
 import { createStore } from '../utils/store';
 import { parseLogin } from './login_id';
@@ -25,10 +25,12 @@ export async function validateSession() {
   }
 }
 
-export async function login(identifier: string, password: string) {
+export async function login(identifier: string, password: string, stay = true) {
   const parsed = parseLogin(identifier);
   if (!parsed) throw new Error('Enter a valid phone number or email.');
   const auth = requireAuth();
+  // Not staying logged in: the session ends with this browser window.
+  await setPersistence(auth, stay ? browserLocalPersistence : browserSessionPersistence);
   try {
     await signInWithEmailAndPassword(auth, parsed.email, password);
   } catch (error) {
@@ -50,7 +52,7 @@ export async function loginGoogle() {
   const profile = doc(db, 'users', user.uid);
   if (!(await getDoc(profile)).exists()) {
     await setDoc(profile, {
-      name: user.displayName ?? '', login: user.email ?? '', createdAt: serverTimestamp(),
+      name: user.displayName ?? '', login: user.email ?? '', businesses: {}, createdAt: serverTimestamp(),
     }, { merge: true });
   }
 }
