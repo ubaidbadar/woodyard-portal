@@ -25,7 +25,7 @@ export default function MoveStock() {
   const kg = weightKg(weight);
   const from = warehouses.find((w) => w.id === fromId);
   const to = warehouses.find((w) => w.id === toId);
-  const options = warehouses.map((w) => ({ value: w.id, label: `${w.name} · ${munn(w.stockKg)} munn` }));
+  const options = warehouses.map((w) => ({ value: w.id, label: `${w.name} · ${munn(w.stockKg)} ${t('munn')}` }));
   return <FormPage title={t('Move stock')} subtitle={t('From one warehouse to another')} note="Total stock stays same" action="Move" busy={busy} error={error} onEdit={clear}
     onSubmit={() => save(() => repo.moveStock(fromId, toId, kg, truck.trim(), rupees(cost), photos), () => void navigate(`/warehouses/${fromId}`, { replace: true }))}>
     <div className="grid gap-4 tab:grid-cols-2">

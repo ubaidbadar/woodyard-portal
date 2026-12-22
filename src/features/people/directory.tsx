@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { Plus, SlidersHorizontal, Users } from 'lucide-react';
-import { rs } from '../../data/format';
+import { Plus, Search, SlidersHorizontal, Users } from 'lucide-react';
+import { plural, rs } from '../../data/format';
 import { balanceFilters, matchPeople, workshopSorts, workshopView, type BalanceFilter, type WorkshopSort } from '../../data/lists';
 import { advanceLeft, owedByMe, sum, typeLabel, typePlural, wagesDue, type Person, type PersonType } from '../../data/model';
 import { useLanguage } from '../../i18n/language';
@@ -50,25 +50,25 @@ export default function Directory({ workshops }: { workshops: boolean }) {
   const list = <Panel className={chosen ? 'max-tab:hidden' : ''}>
     <div className="space-y-3">
       <div className="flex gap-2">
-        <TextField type="search" aria-label={t('Search')} placeholder={t('Name, phone or city')} value={text} onText={setText} />
+        <TextField type="search" icon={Search} aria-label={t('Search')} placeholder={t('Name, phone or city')} value={text} onText={setText} />
         {workshops && <Modal title={t('Filters')} component={({ open: show }) => <button className="btn btn-outline btn-icon relative shrink-0" aria-label={t('Filters')} onClick={show}><SlidersHorizontal aria-hidden="true" />
           {cities.length > 0 && <span className="absolute -end-1 -top-1 inline-flex size-5 items-center justify-center rounded-full bg-action text-xs text-on-accent">{cities.length}</span>}</button>}
           footer={(close) => <><button className="btn btn-ghost" onClick={() => { setCities([]); setSort('Name'); }}>{t('Clear')}</button><button className="btn btn-primary" onClick={close}>{t('Show')} {shown.length}</button></>}>
           <div className="space-y-5">
-            <Group label={t('City')}><Chips wrap label={t('City')} options={allCities.map((city) => [city, city] as const)} value={cities} onChange={(city) => setCities(cities.includes(city) ? cities.filter((c) => c !== city) : [...cities, city])} /></Group>
-            <Group label={t('Sort by')}><Chips wrap label={t('Sort by')} options={workshopSorts.map((s) => [s, t(s)] as const)} value={sort} onChange={setSort} /></Group>
+            <Group label={t('City')}><Chips label={t('City')} options={allCities.map((city) => [city, city] as const)} value={cities} onChange={(city) => setCities(cities.includes(city) ? cities.filter((c) => c !== city) : [...cities, city])} /></Group>
+            <Group label={t('Sort by')}><Chips label={t('Sort by')} options={workshopSorts.map((s) => [s, t(s)] as const)} value={sort} onChange={setSort} /></Group>
           </div>
         </Modal>}
       </div>
       {workshops ? can('SeeAdvance') && <Chips label={t('Balance')} options={balanceFilters.map((f) => [f, t(f)] as const)} value={balance} onChange={setBalance} />
         : <Chips label={t('Type')} options={[['All', `${t('All')} ${all.length}`] as const, ...types.map((k) => [k, `${t(typePlural[k])} ${all.filter((p) => p.type === k || p.extraTypes.includes(k)).length}`] as const)]} value={type} onChange={setType} />}
-      <p className="text-[0.8125rem] text-muted">{shown.length} {t(workshops ? (shown.length === 1 ? 'workshop' : 'workshops') : 'people')}{filtered && <> · <button className="cursor-pointer font-bold text-accent" onClick={clear}>{t('Clear')}</button></>}</p>
-      <div className="desk:max-h-[70dvh] desk:overflow-y-auto">
+      <p className="text-[0.8125rem] text-muted">{shown.length} {t(workshops ? (plural(shown.length, 'workshop')) : 'people')}{filtered && <> · <button className="cursor-pointer font-bold text-accent" onClick={clear}>{t('Clear')}</button></>}</p>
+      <div className="-mx-3 px-3 desk:max-h-[70dvh] desk:overflow-y-auto">
         {shown.map((p) => {
           const standing = standingOf(p, can);
           return <Link key={p.id} to={`${base}/${p.id}`} className="row tab:aria-[current=true]:bg-tint max-tab:aria-[current=true]:bg-transparent" aria-current={p === open || undefined}>
             <Face name={p.name} photo={p.photo} className="tab:max-desk:hidden" />
-            <span className="min-w-0 flex-1"><span className="block truncate font-bold text-ink">{p.name}</span><span className="sub truncate">{workshops ? p.city : [t(typeLabel[p.type]), p.city].filter(Boolean).join(' · ')}</span>
+            <span className="min-w-0 flex-1"><span className="block font-bold text-ink">{p.name}</span><span className="sub">{workshops ? p.city : [t(typeLabel[p.type]), p.city].filter(Boolean).join(' · ')}</span>
               {standing && <span className={`hidden text-[0.8125rem] font-bold tab:max-desk:block ${standing.tone ?? 'text-ink'}`}>{t(standing.label)} <span className="amount">{standing.value}</span></span>}</span>
             {standing && <span className="text-end tab:max-desk:hidden"><span className={`amount block text-sm ${standing.tone ?? 'text-ink'}`}>{standing.value}</span><span className="sub text-xs">{t(standing.label)}</span></span>}
           </Link>;

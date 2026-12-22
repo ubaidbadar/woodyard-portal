@@ -19,7 +19,7 @@ import { useRecords, useWorkspace } from '../workspace/workspace';
 function Item({ to, icon: Icon, title, detail }: { to: string; icon: LucideIcon; title: string; detail: string }) {
   const { t } = useLanguage();
   return <Link to={to} className="row"><span className="icon-tile"><Icon aria-hidden="true" /></span>
-    <span className="min-w-0 flex-1"><span className="block font-bold text-ink">{t(title)}</span><span className="sub truncate">{detail}</span></span><ChevronRight aria-hidden="true" className="flip text-muted" /></Link>;
+    <span className="min-w-0 flex-1"><span className="block font-bold text-ink">{t(title)}</span><span className="sub">{detail}</span></span><ChevronRight aria-hidden="true" className="flip text-muted" /></Link>;
 }
 
 function BusinessPanel() {
@@ -72,7 +72,7 @@ export default function Settings() {
           {owner && <>
             <Item to="/settings/units" icon={Scale} title="Units" detail={units.map((u) => (u.kg === 1 ? t(u.name) : `${t(u.name)} = ${num(u.kg)} kg`)).join(' · ')} />
             <Item to="/settings/expense-types" icon={Receipt} title="Expense types" detail={`${types.length} ${t('types')} · ${t('add your own')}`} />
-            <Modal title={t('People types')} component={({ open }) => <button className="row" onClick={open}><span className="icon-tile"><Users aria-hidden="true" /></span><span className="min-w-0 flex-1"><span className="block font-bold text-ink">{t('People types')}</span><span className="sub truncate">{Object.values(typePlural).slice(1, 5).map(t).join(', ')}</span></span><ChevronRight aria-hidden="true" className="flip text-muted" /></button>}>
+            <Modal title={t('People types')} component={({ open }) => <button className="row" onClick={open}><span className="icon-tile"><Users aria-hidden="true" /></span><span className="min-w-0 flex-1"><span className="block font-bold text-ink">{t('People types')}</span><span className="sub">{Object.values(typePlural).slice(1, 5).map(t).join(', ')}</span></span><ChevronRight aria-hidden="true" className="flip text-muted" /></button>}>
               <div className="space-y-3"><div className="flex flex-wrap gap-2">{Object.values(typePlural).map((name) => <span key={name} className="chip cursor-default">{t(name)}</span>)}</div>
                 <p className="text-sm text-muted">{t('One person can have more than one type, like a workshop that also buys. Choose it in Add person.')}</p></div>
             </Modal>

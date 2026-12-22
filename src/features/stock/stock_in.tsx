@@ -54,7 +54,7 @@ export default function StockIn() {
     if (!pickups.length || pickups.some((p) => p.kg <= 0 || (rates && p.rate <= 0))) throw new UserError('Fill in the workshop, weight and rate', 'pickups');
     await repo.saveStockIn({ warehouseId, day, labourerIds, pickups, costs, slipPhotos, note: note.trim() });
   }, () => {
-    toast.success(`${t('Stock in')} · ${munn(kg)} munn → ${warehouse?.name ?? ''}`);
+    toast.success(`${t('Stock in')} · ${munn(kg)} ${t('munn')} → ${warehouse?.name ?? ''}`);
     void navigate(`/warehouses/${warehouseId}`);
   });
 
@@ -65,7 +65,7 @@ export default function StockIn() {
   };
   const summary = <Panel title={t('Check before you save')}>
     <div className="space-y-2.5">
-      <Line label={t('Total weight')} value={`${munn(kg)} munn`} />
+      <Line label={t('Total weight')} value={`${munn(kg)} ${t('munn')}`} />
       {warehouse && <Line label={`${warehouse.name} · ${t('Stock after')}`} value={`${munn(warehouse.stockKg)} → ${munn(warehouse.stockKg + kg)}`} />}
       <Line label={t('Sawdust bills')} value={money(bills)} />
       <Line label={`${t('Labour wages')} (${labourerIds.length})`} value={money(wages)} />
@@ -84,9 +84,9 @@ export default function StockIn() {
     <RunLayout total={{ label: 'Total cost', value: money(total) }} action={t('Save stock in')} busy={busy} error={error} onEdit={clear} onSubmit={submit} summary={summary}>
       <Panel title={`1. ${t('Where and who')}`}>
         <div className="space-y-4">
-          <Group label={t('To warehouse')} error={errorOf('warehouse')}><Chips wrap label={t('To warehouse')} options={warehouses.map((w) => [w.id, w.name || w.city] as const)} value={warehouseId} onChange={setWarehouse} /></Group>
+          <Group label={t('To warehouse')} error={errorOf('warehouse')}><Chips label={t('To warehouse')} options={warehouses.map((w) => [w.id, w.name || w.city] as const)} value={warehouseId} onChange={setWarehouse} /></Group>
           <Group label={t('Labourers who collected')} error={errorOf('labourers')}>
-            <Chips wrap label={t('Labourers who collected')} options={labourerIds.map((id) => [id, byId.get(id)?.name ?? ''] as const)} value={labourerIds} onChange={(id) => setLabourers(labourerIds.filter((other) => other !== id))}>
+            <Chips label={t('Labourers who collected')} options={labourerIds.map((id) => [id, byId.get(id)?.name ?? ''] as const)} value={labourerIds} onChange={(id) => setLabourers(labourerIds.filter((other) => other !== id))}>
               <PickPeople title={t('Labourers')} several people={labourers} chosen={labourerIds} onChange={setLabourers} detail={(p) => rateLabel(p) || p.city} add="Labourer"
                 component={({ open }) => <button type="button" className="chip" onClick={open}><Plus aria-hidden="true" />{t('Choose')}</button>} />
             </Chips>

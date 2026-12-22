@@ -39,7 +39,7 @@ export default function Payment() {
     <Chips label={t('Payment')} options={[['in', t('Money in')], ['out', t('Money out')]] as const} value={moneyIn ? 'in' : 'out'} onChange={(way) => setMoneyIn(way === 'in')} />
     <PersonField label={side} title={side} placeholder={t('Choose a person')} people={onList} chosen={personId ? [personId] : []} onChange={([id]) => setPerson(id ?? '')} detail={(p) => `${t(typeLabel[p.type])} · ${p.city}`} error={errorOf('personId')} />
     <NumberField className="h-16 text-2xl font-extrabold" label={`${t('Amount')} (Rs)`} placeholder="0" value={amount} onText={setAmount} error={errorOf('amount')} required />
-    <Group label={t('Paid by')}><Chips wrap label={t('Paid by')} options={payMethods.map((m) => [m, t(m)] as const)} value={method} onChange={setMethod} /></Group>
+    <Group label={t('Paid by')}><Chips label={t('Paid by')} options={payMethods.map((m) => [m, t(m)] as const)} value={method} onChange={setMethod} /></Group>
     {!moneyIn && <Toggle label={t('This is advance')} checked={isAdvance} onChange={(event) => setAdvance(event.target.checked)} />}
     {!moneyIn && isAdvance && person && can('SeeAdvance') && <Notice>{t('Advance with them')}: <span className="amount">{rs(advanceLeft(person))} → {rs(advanceLeft(person) + rupees(amount))}</span></Notice>}
     <div className="max-w-52"><DateField label={t('Date')} value={day} onText={setDay} error={errorOf('day')} /></div>

@@ -43,9 +43,9 @@ export default function DayBook() {
   </Modal>}>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-2 max-tab:w-full">
-        <button className="chip" aria-label={t('Previous day')} onClick={() => go(shiftDay(day, -1))}><ChevronLeft aria-hidden="true" className="flip" /><span className="max-tab:hidden">{dayMonth(shiftDay(day, -1))}</span></button>
+        <button className="chip" aria-label={t('Previous day')} onClick={() => go(shiftDay(day, -1))}><ChevronLeft aria-hidden="true" className="flip" /><span className="max-tab:hidden"><bdi>{dayMonth(shiftDay(day, -1))}</bdi></span></button>
         <Input type="date" aria-label={t('Date')} className="h-12 rounded-pill font-bold" max={today()} value={day} onChange={(event) => event.target.value && go(event.target.value)} />
-        <button className="chip" aria-label={t('Next day')} disabled={day >= today()} onClick={() => go(tomorrow)}><span className="max-tab:hidden">{dayMonth(tomorrow)}</span><ChevronRight aria-hidden="true" className="flip" /></button>
+        <button className="chip" aria-label={t('Next day')} disabled={day >= today()} onClick={() => go(tomorrow)}><span className="max-tab:hidden"><bdi>{dayMonth(tomorrow)}</bdi></span><ChevronRight aria-hidden="true" className="flip" /></button>
       </div>
       <Chips label={t('Paid by')} options={[['All', t('All')] as const, ...methods.map((m) => [m, t(m)] as const)]} value={method} onChange={setMethod} />
     </div>

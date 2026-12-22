@@ -15,6 +15,7 @@ export async function seedDemo() {
   // `?new` starts like a new owner: no business yet.
   if (location.search.includes('new')) return seedFake('users/owner', { name: 'Rehan', login: '0300 1234567', businesses: {} });
   seedFake('users/owner', { name: 'Rehan', login: '0300 1234567', businesses: { demo: { name: 'WoodYard Traders', role: 'Owner', detail: 'Owner · Lahore' } } });
+  seedFake('users/imran', { name: 'Imran', login: '0301 5550142', businesses: { demo: { name: 'WoodYard Traders', role: 'Assistant', detail: 'Assistant · Lahore warehouse' } } });
   seedFake(B, { name: 'WoodYard Traders', phone: '0300 1234567', city: 'Lahore', officeAddress: '12 Ravi Road, Lahore', ownerUid: 'owner', onboardingSkipped: true, kgPerMunn: 40, cash: 250000, entryCount: 0, photoCount: 0 });
   seedFake(`${B}/staff/owner`, { name: 'Rehan', login: '0300 1234567', role: 'Owner', permissions: [] });
   seedFake(`${B}/staff/imran`, { name: 'Imran', login: '0301 5550142', role: 'Assistant', warehouses: 'Lahore warehouse', warehouseIds: ['lhr'], permissions: allPermissions.slice(6, 10) });

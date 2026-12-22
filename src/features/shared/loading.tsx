@@ -21,7 +21,7 @@ const PageShape = () => <div className="space-y-4">
 /** Grey shapes in the place of what is coming. */
 export default function Loading({ shape = 'rows' }: { shape?: Shape }) {
   const { t } = useLanguage();
-  return <div role="status" aria-label={t('Loading…')}>
+  return <div role="status" aria-label={t('Loading…')} className={shape === 'page' ? '' : 'late'}>
     <div aria-hidden="true">{shape === 'page' ? <PageShape /> : shape === 'cards' ? <Cards /> : shape === 'metric' ? <Metric /> : <Rows />}</div>
   </div>;
 }

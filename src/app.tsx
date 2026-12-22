@@ -1,27 +1,31 @@
-import { lazy, Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 import { useAuth } from './auth';
-import { wasLoggedIn } from './auth/session';
+import { lastPlace } from './auth/session';
 import { firebaseConfigured } from './config/firebase';
+import AccountScreens from './features/auth/account_screens';
 import AuthFrame from './features/auth/auth_frame';
-import AppLoading from './features/shared/app_loading';
+import AppLoading, { LoadingScreen } from './features/shared/app_loading';
+import lazyPage from './utils/lazyPage';
 
-const loadAccount = () => import('./features/auth/account_screens');
-const loadSignedIn = () => import('./features/workspace/signed_in');
+const SignedIn = lazyPage(() => import('./features/workspace/signed_in'));
 // Fetched right away, while Firebase still looks up the session.
-void (wasLoggedIn() ? loadSignedIn() : loadAccount()).catch(() => { /* Tried again when it is shown. */ });
-const Account = lazy(loadAccount);
-const SignedIn = lazy(loadSignedIn);
+if (lastPlace()) void SignedIn.load();
+
+function Screen() {
+  const { user, loading } = useAuth();
+  // Fetched while a visitor types, so logging in changes the page once.
+  useEffect(() => { if (!loading && !user) void SignedIn.load(); }, [loading, user]);
+  // Firebase needs a moment to say who is here. What this browser remembers decides what to show meanwhile,
+  // so a visitor sees the login page at once and someone logged in sees their app taking shape.
+  if (user) return <Suspense fallback={<AppLoading />}><SignedIn key={user.uid} user={user} /></Suspense>;
+  if (loading && lastPlace()) return <AppLoading />;
+  return <AccountScreens />;
+}
 
 export default function App() {
-  const { user, loading } = useAuth();
   if (!firebaseConfigured) return <AuthFrame>
     <h1>WoodYard</h1>
     <p role="status">The portal is not connected to Firebase yet. Set the Firebase web app configuration to continue.</p>
   </AuthFrame>;
-  // Firebase needs a moment to say who is here. What this browser remembers decides what to show meanwhile,
-  // so a visitor sees the login page at once and someone logged in sees the app taking shape.
-  if (user || (loading && wasLoggedIn())) return <Suspense fallback={<AppLoading />}>
-    {user ? <SignedIn key={user.uid} user={user} /> : <AppLoading />}
-  </Suspense>;
-  return <Suspense fallback={<AuthFrame>{null}</AuthFrame>}><Account /></Suspense>;
+  return <><Screen /><LoadingScreen /></>;
 }

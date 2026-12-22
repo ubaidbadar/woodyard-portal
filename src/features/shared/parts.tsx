@@ -26,7 +26,7 @@ export function Panel({ title, action, children, className = '' }: { title?: str
 export function Metric({ label, value, note, tone }: { label: string; value: string; note?: string; tone?: Tone }) {
   return <Card padding="none" className="min-w-0 px-4 py-3.5">
     <p className="text-[0.8125rem] font-medium text-muted">{label}</p>
-    <p className={`amount text-start text-lg font-extrabold tab:text-2xl ${tone ?? 'text-ink'} rtl:text-end`}>{value}</p>
+    <p className={`amount text-start text-lg font-extrabold tab:text-2xl ${tone ?? 'text-ink'}`}>{value}</p>
     {note && <p className="text-[0.8125rem] text-muted">{note}</p>}
   </Card>;
 }

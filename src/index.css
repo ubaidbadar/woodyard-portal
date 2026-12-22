@@ -334,10 +334,15 @@
   .table tbody tr[data-cancelled] { @apply text-muted line-through; }
   .sub { @apply block text-[0.8125rem] font-normal text-muted; }
 
-  .row { @apply flex w-full items-center gap-3 border-b border-line px-1 py-3 text-start last:border-b-0; }
-  :is(a, button).row { @apply cursor-pointer rounded-small transition-colors hover:bg-tint -outline-offset-2; }
+  /* A list line. Its colour reaches past the text on both sides; the line between two stays straight. */
+  .row { @apply relative -mx-3 flex w-[calc(100%+1.5rem)] items-center gap-3 px-3 py-3 text-start; }
+  .row + .row::before { content: ""; @apply absolute inset-x-3 top-0 h-px bg-line; }
+  :is(a, button).row { @apply cursor-pointer rounded-control transition-colors hover:bg-tint -outline-offset-2; }
   .row[aria-current="true"] { @apply bg-tint; }
+  .row:is([aria-current="true"], a:hover, button:hover)::before, .row:is([aria-current="true"], a:hover, button:hover) + .row::before { opacity: 0; }
   .skeleton { @apply block rounded-small bg-bone motion-safe:animate-pulse; }
+  /* Lists that are here in a blink never flash grey first. */
+  .late { animation: arrive 150ms 200ms both; }
 
   .nav-link { @apply flex min-h-12 items-center gap-3 rounded-pill px-4 text-[0.9375rem] font-semibold text-body transition-colors hover:bg-tint; }
   .nav-link .lucide { @apply size-5; }
@@ -362,6 +367,9 @@
   & body { font-family: var(--font-body); line-height: 2; }
   & :is(h1, h2, h3, .btn, .chip) { letter-spacing: 0; line-height: 1.9; }
   & :is(.amount, input) { font-family: "Plus Jakarta Sans Variable", "Noto Nastaliq Urdu", sans-serif; line-height: 1.5; }
+  /* "Rs 500" and "+20" keep their order; "150 من" reads from the right. Both stand under their label. */
+  & .amount { direction: rtl; unicode-bidi: plaintext; }
+  & .amount.text-start { text-align: right; }
   & .flip { scale: -1 1; }
 }
 

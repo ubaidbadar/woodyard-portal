@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, type ReactNode } from 'react';
 import type { User } from 'firebase/auth';
+import { rememberPlace, type Place } from '../../auth/session';
 import { inCities } from '../../data/lists';
+import type { Person, Warehouse } from '../../data/model';
 import { toBusiness, toPerson, toStaff, toWarehouse } from '../../data/read';
 import { createRepo } from '../../data/repo';
 import useCollection from '../../hooks/useCollection';
@@ -15,11 +17,23 @@ interface Props {
   user: User;
   profile: { name: string; login: string };
   switchBusiness?: () => void;
+  /** Made a moment ago, so its lists are known to be empty and nobody has to wait for them. */
+  isNew?: boolean;
+  /** Everything it needs is here and the first page shows. */
+  onReady?: () => void;
   children: ReactNode;
 }
 
+/** Tells the login page of next time what was open, and whoever waits that the business is here. */
+function Ready({ place, onReady }: { place: Place; onReady?: () => void }) {
+  useEffect(() => rememberPlace(place), [place]);
+  const ready = useEffectEvent(() => onReady?.());
+  useLayoutEffect(() => { ready(); }, []);
+  return null;
+}
+
 /** Opens one business for this login and keeps its people, workshops and warehouses live for every page. */
-export default function OpenWorkspace({ bid, user, profile, switchBusiness, children }: Props) {
+export default function OpenWorkspace({ bid, user, profile, switchBusiness, isNew = false, onReady, children }: Props) {
   const { t } = useLanguage();
   const base = `businesses/${bid}`;
   const staff = useDocument(`${base}/staff/${user.uid}`, toStaff);
@@ -35,16 +49,17 @@ export default function OpenWorkspace({ bid, user, profile, switchBusiness, chil
     <button className="btn btn-outline" onClick={() => window.location.reload()}>{t('Try again')}</button>
     {switchBusiness && <button className="btn btn-ghost" onClick={switchBusiness}>{t('Switch business')}</button>}
   </Card>;
-  if (!staff.data || !business.data || !people.data || !workshops.data || !warehouses.data) return <AppLoading />;
+  const [everybody, makers, places] = [people, workshops, warehouses].map((query) => query.data ?? (isNew ? [] : undefined)) as [Person[]?, Person[]?, Warehouse[]?];
+  if (!staff.data || !business.data || !everybody || !makers || !places) return isNew ? null : <AppLoading />;
 
   const { role, permissions, cities } = staff.data;
   const owner = role === 'Owner';
-  const everyone = [...people.data.filter((p) => p.type !== 'Workshop'), ...workshops.data].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+  const everyone = [...everybody.filter((p) => p.type !== 'Workshop'), ...makers].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
   const me = { uid: user.uid, name: staff.data.name || profile.name, login: profile.login, role };
   const workspace: Workspace = {
     base, business: business.data, settingUp: owner && !business.data.setupDone, me, can: (permission) => owner || permissions.includes(permission), everyone,
-    people: owner ? everyone : inCities(everyone, cities), byId: new Map(everyone.map((p) => [p.id, p])), warehouses: warehouses.data, switchBusiness,
-    repo: createRepo({ bid, me, kgPerMunn: business.data.kgPerMunn, people: everyone, warehouses: warehouses.data }),
+    people: owner ? everyone : inCities(everyone, cities), byId: new Map(everyone.map((p) => [p.id, p])), warehouses: places, switchBusiness,
+    repo: createRepo({ bid, me, kgPerMunn: business.data.kgPerMunn, people: everyone, warehouses: places }),
   };
-  return <WorkspaceContext value={workspace}>{children}</WorkspaceContext>;
+  return <WorkspaceContext value={workspace}><Ready place={workspace.settingUp ? 'setup' : 'app'} onReady={onReady} />{children}</WorkspaceContext>;
 }

@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { ArrowDownToLine, Check, FileText, Receipt, Truck, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { dayTitle, int, minutes, munn, rs, rsMinus, today } from '../../data/format';
 import { advanceLeft, owedByMe, sum, type Permission } from '../../data/model';
@@ -30,7 +29,7 @@ export function StockBanner() {
       <p className="text-sm">{t('Total sawdust in stock')}</p>
       <span className="amount rounded-pill bg-on-accent/20 px-3 py-1.5 text-[0.8125rem]">= {int(total)} kg</span>
     </div>
-    <p className="amount flex items-baseline gap-2 text-4xl font-extrabold tracking-tight tab:text-5xl rtl:justify-end">{munn(total)} <span className="text-base">{t('munn')}</span></p>
+    <p className="amount flex items-baseline gap-2 text-4xl font-extrabold tracking-tight tab:text-5xl">{munn(total)} <span className="text-base">{t('munn')}</span></p>
     <div className="mt-5 flex h-3 gap-0.5 overflow-hidden rounded-pill bg-on-accent/15" aria-hidden="true">
       {list.map((w, i) => <span key={w.id} className={shades[Math.min(i, 3)]} style={{ width: `${(w.stockKg / total) * 100}%` }} />)}
     </div>
@@ -49,8 +48,10 @@ export default function Home() {
   const { business, settingUp, people, everyone, me, can } = workspace;
   const day = today();
   const entries = useRecords('entries', toEntry, { where: [['day', '==', day]] });
-  const [justSetUp, setJustSetUp] = useState(false);
-  if (settingUp) return <Setup onDone={() => setJustSetUp(true)} />;
+  // The address still has the setup step for the moment before the setup has sent the owner here.
+  const { search, state } = useLocation();
+  const justSetUp = search.includes('step=') || (state as { justSetUp?: boolean } | null)?.justSetUp;
+  if (settingUp) return <Setup />;
 
   const buyers = people.filter((p) => p.type === 'Buyer' && p.balance > 0).sort((a, b) => b.balance - a.balance);
   const money = can('SeeMoneyTotals') || can('SeeAdvance') || can('SeeBuyerBalances');

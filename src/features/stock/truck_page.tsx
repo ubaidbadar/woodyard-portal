@@ -44,7 +44,7 @@ function Detail({ truck }: { truck: Truck }) {
       <Panel title={t('Buyers on this truck')}>
         {truck.drops.map((d) => <Link key={d.buyerId} to={`/people/${d.buyerId}`} className="row">
           <Face name={byId.get(d.buyerId)?.name ?? '?'} photo={byId.get(d.buyerId)?.photo} />
-          <span className="min-w-0 flex-1"><span className="block font-bold text-ink">{byId.get(d.buyerId)?.name ?? t('Buyer')}</span><span className="sub">{munn(d.kg)} munn{rates && ` × ${rs(d.rate)}`}</span></span>
+          <span className="min-w-0 flex-1"><span className="block font-bold text-ink">{byId.get(d.buyerId)?.name ?? t('Buyer')}</span><span className="sub">{munn(d.kg)} {t('munn')}{rates && ` × ${rs(d.rate)}`}</span></span>
           <span className="amount text-ink">{rates ? rs(pickupBill(d)) : HIDDEN}</span>
         </Link>)}
       </Panel>

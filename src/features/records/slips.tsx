@@ -49,7 +49,7 @@ export default function Slips() {
       : <ul className="grid grid-cols-3 gap-3 tab:grid-cols-4 desk:grid-cols-6">{shown.slice(0, 120).map((s) => <li key={s.id + s.kind}>
         <Modal title={s.title} className="max-w-3xl" component={({ open }) => <button className="block w-full cursor-pointer text-start" onClick={open}>
           <Photo base={base} id={s.id} alt={s.title} className="aspect-square w-full rounded-control" />
-          <span className="mt-1.5 block text-[0.8125rem] font-semibold text-ink">{t(slipLabel[s.kind])}</span><span className="sub truncate">{[s.title, s.day && dayMonth(s.day)].filter(Boolean).join(' · ')}</span>
+          <span className="mt-1.5 block text-[0.8125rem] font-semibold text-ink">{t(slipLabel[s.kind])}</span><span className="sub truncate"><bdi>{[s.title, s.day && dayMonth(s.day)].filter(Boolean).join(' · ')}</bdi></span>
         </button>}><Photo base={base} id={s.id} alt={s.title} className="max-h-[70dvh] w-full rounded-control object-contain" /></Modal>
       </li>)}</ul>}
   </Page>;
