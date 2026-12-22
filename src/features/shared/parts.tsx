@@ -67,7 +67,7 @@ export function QueryState<T>({ query, shape, children }: { query: FirebaseQuery
   const { t } = useLanguage();
   if (query.loading) return <Loading shape={shape} />;
   if (query.error) return <Card className="space-y-3">
-    <p role="alert" className="text-debit">{query.error}</p>
+    <p role="alert" className="text-debit">{t(query.error)}</p>
     <button className="btn btn-outline" onClick={query.refetch}>{t('Try again')}</button>
   </Card>;
   return query.data === undefined ? null : children(query.data);

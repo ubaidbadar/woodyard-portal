@@ -1,4 +1,5 @@
 import { firebaseMessage } from '../auth/firebase_error';
+import { languageStore } from '../i18n/language';
 import { toast } from '../ui/toast';
 import { createStore } from '../utils/store';
 
@@ -13,7 +14,7 @@ export async function confirmSave(save: Promise<unknown>) {
   pendingStore.set((n) => n + 1);
   let left = false;
   const done = save.then(() => null, (error: unknown) => {
-    if (left) toast.error(firebaseMessage(error));
+    if (left) toast.error(languageStore.get().t(firebaseMessage(error)));
     return error ?? new Error('Not saved');
   }).finally(() => pendingStore.set((n) => n - 1));
   const wait = new Promise<null>((resolve) => window.setTimeout(() => { left = true; resolve(null); }, navigator.onLine ? 8000 : 0));

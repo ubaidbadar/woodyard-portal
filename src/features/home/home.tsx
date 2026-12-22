@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowDownToLine, Check, FileText, Receipt, Truck, Users, Wallet, type LucideIcon } from 'lucide-react';
-import { dayTitle, int, munn, rs, rsMinus, today } from '../../data/format';
+import { dayTitle, int, minutes, munn, rs, rsMinus, today } from '../../data/format';
 import { advanceLeft, owedByMe, sum, type Permission } from '../../data/model';
 import { toEntry } from '../../data/read';
 import { useLanguage } from '../../i18n/language';
@@ -72,7 +72,7 @@ export default function Home() {
     {me.role !== 'Owner' && !money && <Notice>{t('Some things are hidden for you.')} {t('The owner decides who can see money, balances and other warehouses.')}</Notice>}
     <div className="grid items-start gap-4 *:min-w-0 desk:grid-cols-[1.35fr_1fr]">
       <Panel title={t('Today')} action={<Link to="/day-book" className="text-sm font-bold text-accent">{t('Day book')}</Link>}>
-        <QueryState query={entries}>{(list) => list.length ? <EntryTable entries={[...list].reverse().slice(0, 8)} /> : <Empty icon={FileText} title={t('No entries')} text={t('Nothing was added on this day.')} />}</QueryState>
+        <QueryState query={entries}>{(list) => list.length ? <EntryTable entries={[...list].sort((a, b) => minutes(b.time) - minutes(a.time)).slice(0, 8)} /> : <Empty icon={FileText} title={t('No entries')} text={t('Nothing was added on this day.')} />}</QueryState>
       </Panel>
       {can('SeeBuyerBalances') && <Panel title={t('Buyers who owe you')} action={<Link to="/balances" className="text-sm font-bold text-accent">{t('All balances')}</Link>}>
         {buyers.length === 0 ? <Empty icon={Check} title={t('Nobody owes you')} text={t('When you send a truck, the buyer shows here until they pay.')} /> : buyers.slice(0, 6).map((p) => <Link key={p.id} to={`/people/${p.id}`} className="row">

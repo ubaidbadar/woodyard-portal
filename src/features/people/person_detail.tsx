@@ -69,7 +69,7 @@ function Owes({ p, lines }: { p: Person; lines?: LedgerLine[] }) {
   const theyOwe = p.type === 'Buyer' ? p.balance >= 0 : p.balance < 0;
   const last = lines?.find((l) => !l.cancelled && l.title.startsWith('Payment'));
   return <Card className="flex flex-wrap items-center gap-4">
-    <div className="min-w-0 flex-1"><p className="text-sm text-muted">{t(theyOwe ? 'They owe you' : 'You owe them')}</p>
+    <div className="min-w-0 flex-1"><p className="text-sm text-muted">{t(p.balance === 0 ? 'Settled' : theyOwe ? 'They owe you' : 'You owe them')}</p>
       <p className={`amount text-start text-4xl font-extrabold tracking-tight whitespace-nowrap ${p.balance === 0 ? 'text-ink' : theyOwe ? 'good' : 'bad'}`}>{rs(p.balance)}</p>
       {last && <p className="text-sm text-muted">{t('Last payment')} {dayMonth(last.day)}</p>}</div>
     <div className="flex w-full gap-2 desk:w-auto">

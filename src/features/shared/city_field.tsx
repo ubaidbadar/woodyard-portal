@@ -20,7 +20,7 @@ export default function CityField({ value, onChange, error }: { value: string; o
   const options = [...cities.map((c) => c.name), ...(value && !cities.some((c) => c.name === value) ? [value] : [])];
   return <div className="flex items-end gap-2">
     <Select label={t('City')} placeholder={t('Choose the city')} required value={value} error={error} options={options.map((name) => ({ value: name, label: name }))} onChange={(event) => onChange(event.target.value)} />
-    {can('AddCities') && <Modal title={t('Add city')} component={({ open }) => <button type="button" className="btn btn-outline shrink-0" onClick={open}>{t('Add')}</button>}><NewCity onAdded={onChange} /></Modal>}
+    {can('AddCities') && <Modal title={t('Add city')} component={({ open }) => <button type="button" className="btn btn-outline shrink-0" onClick={open}>{t('Add')}</button>}>{(close) => <NewCity onAdded={(city) => { onChange(city); close(); }} />}</Modal>}
   </div>;
 }
 
@@ -29,11 +29,9 @@ function NewCity({ onAdded }: { onAdded: (name: string) => void }) {
   const { repo } = useWorkspace();
   const all = useCities();
   const [name, setName] = useState('');
-  const [added, setAdded] = useState('');
-  const { busy, error, save } = useSave();
-  return <div className="space-y-4">
+  const { busy, error, save, clear } = useSave();
+  return <div className="space-y-4" onInput={clear}>
     <TextField label={t('City name')} value={name} onText={setName} error={error} autoFocus />
-    {added && <p role="status" className="text-sm text-accent">{t('Added')}: {added}</p>}
-    <button type="button" className="btn btn-primary w-full" disabled={busy} aria-busy={busy} onClick={() => save(async () => { const saved = await repo.addCity(name, all); onAdded(saved); setAdded(saved); setName(''); })}>{t('Add city')}</button>
+    <button type="button" className="btn btn-primary w-full" disabled={busy} aria-busy={busy} onClick={() => save(async () => { onAdded(await repo.addCity(name, all)); })}>{t('Add city')}</button>
   </div>;
 }

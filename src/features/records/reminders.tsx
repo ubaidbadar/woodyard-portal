@@ -23,9 +23,9 @@ function AddReminderPanel({ personId = '', ...tools }: OverlayProps & { personId
   const [amount, setAmount] = useState('');
   const [day, setDay] = useState(shiftDay(today(), 1));
   const [note, setNote] = useState('');
-  const { busy, error, errorOf, save } = useSave();
+  const { busy, error, errorOf, save, clear } = useSave();
   return <Modal {...tools} title={t('Add reminder')}>
-    <div className="space-y-4">
+    <div className="space-y-4" onInput={clear} onClick={(event) => { if (!(event.target as HTMLElement).closest('.btn-primary')) clear(); }}>
       <PersonField label={t('Who')} title={t('Who')} placeholder={t('Choose a person')} people={people} chosen={who ? [who] : []} onChange={([id]) => setWho(id ?? '')} detail={(p) => t(typeLabel[p.type])} error={errorOf('personId')} />
       <div className="grid grid-cols-2 gap-3"><NumberField label={t('Amount')} value={amount} onText={setAmount} /><DateField label={t('Date')} max={undefined} min={today()} value={day} onText={setDay} /></div>
       <TextField label={t('Note (optional)')} placeholder={t('Promised on phone')} value={note} onText={setNote} />

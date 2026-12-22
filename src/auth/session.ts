@@ -1,6 +1,7 @@
 import { browserLocalPersistence, browserSessionPersistence, GoogleAuthProvider, onIdTokenChanged, signInWithEmailAndPassword, signInWithPopup,
   setPersistence, signOut, sendPasswordResetEmail, type User } from 'firebase/auth';
 import { firebaseAuth, requireAuth } from '../config/firebase';
+import { UserError } from '../data/model';
 import { createStore } from '../utils/store';
 import { parseLogin } from './login_id';
 import { firebaseErrorCode, isRevokedAccount } from './firebase_error';
@@ -9,9 +10,14 @@ export const sessionStore = createStore<{ user: User | null; loading: boolean }>
   user: null, loading: Boolean(firebaseAuth),
 });
 
+const KEY = 'woodyard-logged-in';
+/** Whether someone was logged in here last time. Only decides what to show in the moment before Firebase answers. */
+export const wasLoggedIn = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
+const rememberLogin = (user: User | null) => { try { if (user) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } catch { /* The login page shows first next time. */ } };
+
 // Firebase is the single session source. It persists and refreshes tokens, including cross-tab changes.
 if (firebaseAuth) {
-  onIdTokenChanged(firebaseAuth, (user) => sessionStore.set({ user, loading: false }),
+  onIdTokenChanged(firebaseAuth, (user) => { rememberLogin(user); sessionStore.set({ user, loading: false }); },
     () => sessionStore.set({ user: null, loading: false }));
 }
 
@@ -27,7 +33,8 @@ export async function validateSession() {
 
 export async function login(identifier: string, password: string, stay = true) {
   const parsed = parseLogin(identifier);
-  if (!parsed) throw new Error('Enter a valid phone number or email.');
+  if (!parsed) throw new UserError('Enter a valid phone number or email.', 'id');
+  if (!password) throw new UserError('Type your password.', 'password');
   const auth = requireAuth();
   // Not staying logged in: the session ends with this browser window.
   await setPersistence(auth, stay ? browserLocalPersistence : browserSessionPersistence);
@@ -59,7 +66,7 @@ export async function loginGoogle() {
 
 export async function resetPassword(email: string) {
   const parsed = parseLogin(email);
-  if (!parsed || parsed.phone) throw new Error('Enter your account email.');
+  if (!parsed || parsed.phone) throw new UserError('Enter your account email.', 'email');
   await sendPasswordResetEmail(requireAuth(), parsed.email);
 }
 

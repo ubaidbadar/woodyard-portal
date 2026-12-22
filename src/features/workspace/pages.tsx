@@ -1,31 +1,41 @@
-import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes, useParams } from 'react-router';
+import { lazy, Suspense, useEffect, type ComponentType } from 'react';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router';
+import ErrorBoundary from '../../ui/error_boundary';
 import Loading from '../shared/loading';
+import PageError from '../shared/page_error';
 import Shell from './shell';
 
-const Home = lazy(() => import('../home/home'));
-const Warehouses = lazy(() => import('../stock/warehouses'));
-const WarehouseForm = lazy(() => import('../stock/warehouse_form'));
-const MoveStock = lazy(() => import('../stock/move_stock'));
-const CorrectStock = lazy(() => import('../stock/correct_stock'));
-const StockIn = lazy(() => import('../stock/stock_in'));
-const SendTruck = lazy(() => import('../stock/send_truck'));
-const TruckPage = lazy(() => import('../stock/truck_page'));
-const Directory = lazy(() => import('../people/directory'));
-const PersonForm = lazy(() => import('../people/person_form'));
-const Payment = lazy(() => import('../money/payment'));
-const Wages = lazy(() => import('../money/wages'));
-const Expense = lazy(() => import('../money/expense'));
-const Balances = lazy(() => import('../money/balances'));
-const DayBook = lazy(() => import('../records/day_book'));
-const Slips = lazy(() => import('../records/slips'));
-const Reminders = lazy(() => import('../records/reminders'));
-const SearchPage = lazy(() => import('../records/search'));
-const Reports = lazy(() => import('../reports/reports'));
-const StockReport = lazy(() => import('../reports/stock_report'));
-const BusinessReport = lazy(() => import('../reports/business_report'));
-const Settings = lazy(() => import('../settings/settings'));
-const SettingsPages = lazy(() => import('../settings/settings_pages'));
+const loads: (() => Promise<unknown>)[] = [];
+/** A page in its own file, so the first one opens fast. The others are fetched when the browser has nothing else to do. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the same bound as React.lazy.
+function page<T extends ComponentType<any>>(load: () => Promise<{ default: T }>) {
+  loads.push(load);
+  return lazy(load);
+}
+
+const Home = page(() => import('../home/home'));
+const Warehouses = page(() => import('../stock/warehouses'));
+const WarehouseForm = page(() => import('../stock/warehouse_form'));
+const MoveStock = page(() => import('../stock/move_stock'));
+const CorrectStock = page(() => import('../stock/correct_stock'));
+const StockIn = page(() => import('../stock/stock_in'));
+const SendTruck = page(() => import('../stock/send_truck'));
+const TruckPage = page(() => import('../stock/truck_page'));
+const Directory = page(() => import('../people/directory'));
+const PersonForm = page(() => import('../people/person_form'));
+const Payment = page(() => import('../money/payment'));
+const Wages = page(() => import('../money/wages'));
+const Expense = page(() => import('../money/expense'));
+const Balances = page(() => import('../money/balances'));
+const DayBook = page(() => import('../records/day_book'));
+const Slips = page(() => import('../records/slips'));
+const Reminders = page(() => import('../records/reminders'));
+const SearchPage = page(() => import('../records/search'));
+const Reports = page(() => import('../reports/reports'));
+const StockReport = page(() => import('../reports/stock_report'));
+const BusinessReport = page(() => import('../reports/business_report'));
+const Settings = page(() => import('../settings/settings'));
+const SettingsPages = page(() => import('../settings/settings_pages'));
 
 /** A form starts fresh for each record it edits. */
 function Edit({ of: Form }: { of: typeof PersonForm }) {
@@ -34,8 +44,13 @@ function Edit({ of: Form }: { of: typeof PersonForm }) {
 }
 
 export default function Pages() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const timer = window.setTimeout(() => loads.forEach((load) => void load().catch(() => { /* Fetched again when opened. */ })), 2500);
+    return () => window.clearTimeout(timer);
+  }, []);
   return <Shell>
-    <Suspense fallback={<Loading />}>
+    <ErrorBoundary key={pathname} fallback={({ error, reset }) => <PageError error={error} reset={reset} />}><Suspense fallback={<Loading shape="page" />}>
       <Routes>
         <Route index element={<Home />} />
         <Route path="warehouses/new" element={<WarehouseForm key="new" />} />
@@ -66,6 +81,6 @@ export default function Pages() {
         <Route path="settings/:page/:id?" element={<SettingsPages />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </Suspense>
+    </Suspense></ErrorBoundary>
   </Shell>;
 }

@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { holdBack } from "./overlayHistory";
 import { useOverlay } from "./useOverlay";
 
 /** How long the "close" state lasts, so exit animations can play before unmounting. */
@@ -18,32 +19,31 @@ export default function useShow(initialState?: ShowState): ShowTools {
     const isActive = state === "active";
     // What had focus when the overlay was opened; closing hands focus back to it.
     const openerRef = useRef<Element | null>(null);
+    const releaseBackRef = useRef<(() => void) | undefined>(undefined);
 
     const open = () => {
         window.clearTimeout(exitTimerRef.current);
-        if (!isActive) openerRef.current = document.activeElement;
+        if (!isActive) {
+            openerRef.current = document.activeElement;
+            releaseBackRef.current = holdBack(close);
+        }
         setState("active");
     };
 
     const close = () => {
         window.clearTimeout(exitTimerRef.current);
+        releaseBackRef.current?.();
+        releaseBackRef.current = undefined;
         setState("close");
         exitTimerRef.current = window.setTimeout(() => setState(""), EXIT_DURATION);
         if (openerRef.current instanceof HTMLElement) openerRef.current.focus();
         openerRef.current = null;
     };
 
-    
-    const closeOnBack = useEffectEvent(close);
-    useEffect(() => {
-        if (!isActive) return;
-
-        const handlePopState = () => closeOnBack();
-        window.addEventListener("popstate", handlePopState);
-        return () => window.removeEventListener("popstate", handlePopState);
-    }, [isActive]);
-
-    useEffect(() => () => window.clearTimeout(exitTimerRef.current), []);
+    useEffect(() => () => {
+        window.clearTimeout(exitTimerRef.current);
+        releaseBackRef.current?.();
+    }, []);
 
     useOverlay(isActive, close);
 

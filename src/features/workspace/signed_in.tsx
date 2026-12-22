@@ -8,6 +8,7 @@ import type { Role } from '../../data/model';
 import useDocument from '../../hooks/useDocument';
 import { useLanguage } from '../../i18n/language';
 import { Card } from '../../ui';
+import AppLoading from '../shared/app_loading';
 import Brand from '../shared/brand';
 import { QueryState } from '../shared/parts';
 import NewBusiness from './new_business';
@@ -36,6 +37,7 @@ export default function SignedIn({ user }: { user: User }) {
   if (open) return <OpenWorkspace key={open.id} bid={open.id} user={user} profile={profile} switchBusiness={list.length > 1 ? () => { remember(''); setChosen(''); } : undefined}>
     <Pages />
   </OpenWorkspace>;
+  if (query.loading) return <AppLoading />;
   return <main className="view mx-auto max-w-xl px-4 py-4 tab:py-16">
     <div className="flex items-center justify-between text-ink"><Brand /><button className="btn btn-ghost" onClick={() => void logout()}>{t('Log out')}</button></div>
     <QueryState query={query}>{() => list.length === 0 ? <NewBusiness me={profile} /> : <>

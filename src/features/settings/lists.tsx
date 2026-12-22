@@ -6,7 +6,7 @@ import { toExpenseType, toUnit } from '../../data/read';
 import type { OverlayProps, OverlayTrigger } from '../../hoc/withOverlay';
 import withOverlay from '../../hoc/withOverlay';
 import useSave from '../../hooks/useSave';
-import { useLanguage } from '../../i18n/language';
+import { languageStore, useLanguage } from '../../i18n/language';
 import { toast, Toggle } from '../../ui';
 import Modal from '../../ui/modal';
 import { useCities } from '../shared/city_field';
@@ -15,15 +15,15 @@ import Page from '../shared/page';
 import { Face, Notice, Panel, QueryState } from '../shared/parts';
 import { useRecords, useWorkspace } from '../workspace/workspace';
 
-const sayFailed = (promise: Promise<unknown>) => void promise.catch(() => toast.error('Could not save. Try again.'));
+const sayFailed = (promise: Promise<unknown>) => void promise.catch(() => toast.error(languageStore.get().t('Could not save. Try again.')));
 
 function UnitPanel({ unit, all, ...tools }: OverlayProps & { unit?: MeasureUnit; all: MeasureUnit[] }) {
   const { t } = useLanguage();
   const { repo } = useWorkspace();
   const [name, setName] = useState(unit?.name ?? '');
   const [kg, setKg] = useState(unit ? String(unit.kg) : '');
-  const { busy, errorOf, error, save } = useSave();
-  return <Modal {...tools} title={t(unit ? 'Edit unit' : 'Add unit')}><div className="space-y-4">
+  const { busy, errorOf, error, save, clear } = useSave();
+  return <Modal {...tools} title={t(unit ? 'Edit unit' : 'Add unit')}><div onInput={clear} className="space-y-4">
     <TextField label={t('Name')} value={name} onText={setName} error={errorOf('name')} disabled={unit?.main} />
     <NumberField label={t('Weight in kg')} value={kg} onText={setKg} error={errorOf('kg')} />
     {error && !errorOf('name') && !errorOf('kg') && <Notice tone="bad">{error}</Notice>}
@@ -49,9 +49,9 @@ export function ExpenseTypes() {
   const query = useRecords('expenseTypes', toExpenseType, { order: 'order' });
   const [name, setName] = useState('');
   const [urdu, setUrdu] = useState('');
-  const { busy, error, save } = useSave();
+  const { busy, error, save, clear } = useSave();
   return <Page title={t('Expense types')} back="/settings"><div className="max-w-2xl"><Panel>
-    <form className="mb-3 grid items-end gap-3 tab:grid-cols-[1fr_1fr_auto]" onSubmit={(event) => { event.preventDefault(); void save(() => repo.addExpenseType(name, urdu, query.data ?? []), () => { setName(''); setUrdu(''); }); }}>
+    <form onInput={clear} className="mb-3 grid items-end gap-3 tab:grid-cols-[1fr_1fr_auto]" onSubmit={(event) => { event.preventDefault(); void save(() => repo.addExpenseType(name, urdu, query.data ?? []), () => { setName(''); setUrdu(''); }); }}>
       <TextField label={t('New type')} value={name} onText={setName} /><TextField label={t('In Urdu (optional)')} dir="rtl" value={urdu} onText={setUrdu} />
       <button className="btn btn-primary" disabled={busy || !name.trim()} aria-busy={busy}>{t('Add')}</button>
     </form>
@@ -66,8 +66,8 @@ function CityPanel({ city, ...tools }: OverlayProps & { city: City }) {
   const { repo } = useWorkspace();
   const all = useCities();
   const [name, setName] = useState(city.name);
-  const { busy, error, save } = useSave();
-  return <Modal {...tools} title={t('Edit city')}><div className="space-y-4">
+  const { busy, error, save, clear } = useSave();
+  return <Modal {...tools} title={t('Edit city')}><div onInput={clear} className="space-y-4">
     <TextField label={t('City name')} value={name} onText={setName} error={error} />
     <p className="text-sm text-muted">{t('The new name shows on every person, workshop and warehouse there.')}</p>
     <button className="btn btn-primary w-full" disabled={busy} aria-busy={busy} onClick={() => save(() => repo.renameCity(city, name, all), tools.close)}>{t('Save')}</button>
@@ -81,10 +81,10 @@ export function Cities() {
   const { can, repo } = useWorkspace();
   const all = useCities();
   const [name, setName] = useState('');
-  const { busy, error, save } = useSave();
+  const { busy, error, save, clear } = useSave();
   const may = can('AddCities');
   return <Page title={t('Cities')} back="/settings"><div className="max-w-2xl"><Panel>
-    {may && <form className="mb-3 flex items-end gap-3" onSubmit={(event) => { event.preventDefault(); void save(() => repo.addCity(name, all), () => setName('')); }}>
+    {may && <form onInput={clear} className="mb-3 flex items-end gap-3" onSubmit={(event) => { event.preventDefault(); void save(() => repo.addCity(name, all), () => setName('')); }}>
       <TextField label={t('City name')} value={name} onText={setName} error={error} /><button className="btn btn-primary shrink-0" disabled={busy} aria-busy={busy}>{t('Add')}</button>
     </form>}
     {all.map((city) => <div key={city.name} className="row"><span className="min-w-0 flex-1"><span className={`font-bold ${city.hidden ? 'text-muted' : 'text-ink'}`}>{city.name}{city.hidden && ` · ${t('Hidden')}`}</span>
@@ -98,10 +98,10 @@ export function Rates() {
   const { t } = useLanguage();
   const { people, repo } = useWorkspace();
   const [typedRates, setTyped] = useState<Record<string, string>>({});
-  const { busy, error, save } = useSave();
+  const { busy, error, save, clear } = useSave();
   const groups = [['Workshops: what they charge per munn', people.filter((p) => p.type === 'Workshop')], ['Buyers: what they pay per munn', people.filter((p) => p.type === 'Buyer')]] as const;
   return <Page title={t('Usual rates')} subtitle={t('What workshops charge and buyers pay')} back="/settings">
-    <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void save(async () => {
+    <form onInput={clear} className="space-y-4" onSubmit={(event) => { event.preventDefault(); void save(async () => {
       for (const p of people) {
         const text = typedRates[p.id];
         if (text === undefined || dailyWage(p) !== null) continue;

@@ -26,9 +26,9 @@ function BusinessPanel() {
   const { t } = useLanguage();
   const { business, base, repo } = useWorkspace();
   const [form, setForm] = useState({ name: business.name, phone: business.phone, officeAddress: business.officeAddress, logoPhotoId: business.logoPhotoId });
-  const { busy, error, errorOf, save } = useSave();
+  const { busy, error, errorOf, save, clear } = useSave();
   return <Panel title={t('Business')}>
-    <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void save(async () => {
+    <form noValidate onInput={clear} className="space-y-4" onSubmit={(event) => { event.preventDefault(); void save(async () => {
       if (!form.name.trim()) throw new UserError('Type a name', 'name');
       await repo.saveBusiness({ ...form, name: form.name.trim() });
       toast.success(t('Saved'));

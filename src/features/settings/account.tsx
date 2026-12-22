@@ -21,15 +21,15 @@ function ChangePanel({ kind, ...tools }: OverlayProps & { kind: Kind }) {
   const { user } = useAuth();
   const [first, setFirst] = useState('');
   const [second, setSecond] = useState('');
-  const { busy, error, save } = useSave();
+  const { busy, error, save, clear } = useSave();
   const secret = user ? hasPassword(user) : false;
   const work = {
-    password: async () => { if (first !== second) throw new UserError('The two passwords are not the same.'); await changePassword(first); toast.success(t('Saved')); },
+    password: async () => { if (first.length < 6) throw new UserError('At least 6 letters or numbers.'); if (first !== second) throw new UserError('The two passwords are not the same.'); await changePassword(first); toast.success(t('Saved')); },
     email: async () => { await addEmail(first, me.login); toast.success(t('Sent. Open the link in your email, then log in again.')); },
-    delete: () => deleteAccount(first, me.login),
+    delete: async () => { if (secret && !first) throw new UserError('Type your password.'); await deleteAccount(first, me.login); },
   }[kind];
   const title = { password: 'Change password', email: 'Add email', delete: 'Delete account' }[kind];
-  return <Modal {...tools} title={t(title)}><form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void save(work, tools.close); }}>
+  return <Modal {...tools} title={t(title)}><form noValidate onInput={clear} className="space-y-4" onSubmit={(event) => { event.preventDefault(); void save(work, tools.close); }}>
     {kind === 'email' && <><p className="text-sm">{t('If you forget your password, we send the reset link here. You still log in with your phone.')}</p><TextField label={t('Email')} type="email" dir="ltr" placeholder="name@gmail.com" value={first} onText={setFirst} required /></>}
     {kind === 'password' && <><PasswordInput label={t('New password')} autoComplete="new-password" value={first} onChange={(event) => setFirst(event.target.value)} required /><PasswordInput label={t('Type it again')} autoComplete="new-password" value={second} onChange={(event) => setSecond(event.target.value)} required /></>}
     {kind === 'delete' && <><p className="text-sm">{t('You will not be able to log in again. Your business records stay for your staff.')}</p>{secret && <PasswordInput label={t('Your password')} autoComplete="current-password" value={first} onChange={(event) => setFirst(event.target.value)} required />}</>}

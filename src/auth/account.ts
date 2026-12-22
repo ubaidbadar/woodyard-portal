@@ -21,10 +21,12 @@ function recentLogin(error: unknown, what: string): never {
 }
 
 export async function createAccount(name: string, phone: string, email: string, password: string) {
+  if (!name.trim()) throw new UserError('Type a name', 'name');
   const id = parseLogin(phone);
   if (!id?.phone) throw new UserError('Type a phone number like 0300 1234567.', 'phone');
   const mail = email.trim() ? parseLogin(email) : null;
   if (email.trim() && (!mail || mail.phone)) throw new UserError('Type an email like name@gmail.com, or leave it empty.', 'email');
+  if (password.length < 6) throw new UserError('At least 6 letters or numbers.', 'password');
   if ((await getDoc(doc(db, 'logins', id.email))).exists()) throw new UserError('This phone already has an account. Log in instead.', 'phone');
   const authEmail = mail?.email ?? id.email;
   let user: User;

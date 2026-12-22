@@ -40,7 +40,7 @@ export default function Directory({ workshops }: { workshops: boolean }) {
   const matched = matchPeople(all, text).filter((p) => workshops || type === 'All' || p.type === type || p.extraTypes.includes(type));
   const shown = workshops ? workshopView(matched, balance, cities, sort) : matched;
   const chosen = everyone.find((p) => p.id === id);
-  const open = chosen ?? shown[0];
+  const open = chosen ?? (id ? undefined : shown[0]);
   const filtered = text !== '' || balance !== 'All' || cities.length > 0 || type !== 'All';
   const allCities = [...new Set(all.map((p) => p.city).filter(Boolean))].sort();
   const advance = sum(all, (p) => Math.max(0, advanceLeft(p)));
@@ -85,7 +85,7 @@ export default function Directory({ workshops }: { workshops: boolean }) {
     actions={can('EditPeople') && <Link to={`${base}/new`} className={`btn btn-outline btn-icon shrink-0 ${chosen ? 'max-tab:hidden' : ''}`} aria-label={addLabel} title={addLabel}><Plus aria-hidden="true" /></Link>}>
     <div className="grid items-start gap-4 tab:grid-cols-[15rem_minmax(0,1fr)] desk:grid-cols-[22rem_minmax(0,1fr)]">
       {list}
-      <div className={chosen ? '' : 'max-tab:hidden'}>{open && <PersonDetail key={open.id} person={open} />}</div>
+      <div className={chosen || id ? '' : 'max-tab:hidden'}>{id && !chosen ? <Panel><Empty icon={Users} title={t('Not found')} text={t('It may have been removed, or you do not have access.')}><Link to={base} className="btn btn-outline">{t('Show all')}</Link></Empty></Panel> : open && <PersonDetail key={open.id} person={open} />}</div>
     </div>
   </Page>;
 }
