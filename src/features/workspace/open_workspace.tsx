@@ -9,6 +9,7 @@ import useDocument from '../../hooks/useDocument';
 import { useLanguage } from '../../i18n/language';
 import { Card } from '../../ui';
 import KeepLogo from '../start/splash';
+import Opening from './opening';
 import { WorkspaceContext, type Workspace } from './workspace';
 
 interface Props {
@@ -48,7 +49,7 @@ export default function OpenWorkspace({ bid, user, profile, switchBusiness, isNe
     {switchBusiness && <button className="btn btn-ghost" onClick={switchBusiness}>{t('Switch business')}</button>}
   </Card>;
   const [everybody, makers, places] = [people, workshops, warehouses].map((query) => query.data ?? (isNew ? [] : undefined)) as [Person[]?, Person[]?, Warehouse[]?];
-  if (!staff.data || !business.data || !everybody || !makers || !places) return isNew ? null : <KeepLogo />;
+  if (!staff.data || !business.data || !everybody || !makers || !places) return isNew ? null : <KeepLogo><Opening /></KeepLogo>;
 
   const { role, permissions, cities, warehouseIds } = staff.data;
   const owner = role === 'Owner';

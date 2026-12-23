@@ -46,7 +46,7 @@ export default function Reports() {
   ]}>
     <div className="flex flex-wrap justify-between gap-3">
       <Chips label={t('Period')} options={[['0', month(0)], ['1', month(1)], ['custom', t('Custom')]] as const} value={choice} onChange={setChoice} />
-      <Chips label={t('Warehouse')} options={[['', t('All warehouses')] as const, ...warehouses.map((w) => [w.id, w.city || w.name] as const)]} value={warehouseId} onChange={setWarehouse} />
+      {warehouses.length > 1 && <Chips label={t('Warehouse')} options={[['', t('All warehouses')] as const, ...warehouses.map((w) => [w.id, w.city || w.name] as const)]} value={warehouseId} onChange={setWarehouse} />}
     </div>
     {choice === 'custom' && <div className="grid max-w-md grid-cols-2 gap-3"><DateField label={t('From')} value={dates.from} onText={(day) => day && setDates({ ...dates, from: day })} /><DateField label={t('To')} value={dates.to} onText={(day) => day && setDates({ ...dates, to: day })} /></div>}
     {error ? <Notice tone="bad">{error}</Notice> : !r ? <Loading shape="cards" /> : <>
@@ -93,7 +93,7 @@ export default function Reports() {
           {can('Export') && <Link className="chip" to="/reports/business">{t('Business report')}</Link>}
           <Figures title="Purchase by workshop" rows={r.byWorkshop.map((w) => [w.name, `${munn(w.kg)} ${t('munn')} · ${total(w.bill)}`])} />
           <Figures title="Sales by buyer" rows={r.byBuyer.map(([name, amount]) => [name, total(amount)])} />
-          <Figures title="Stock by warehouse" rows={warehouses.map((w) => [w.name, `${munn(w.stockKg)} ${t('munn')}`])} />
+          {warehouses.length > 1 && <Figures title="Stock by warehouse" rows={warehouses.map((w) => [w.name, `${munn(w.stockKg)} ${t('munn')}`])} />}
           <Figures title="Expenses by type" rows={r.byType.map(([name, amount]) => [t(name), total(amount)])} />
           {(can('SeeBuyerBalances') || can('SeeAdvance')) && <Link className="chip" to="/balances">{t('Balances')}</Link>}
           <Link className="chip" to="/slips">{t('Slips and photos')}</Link>

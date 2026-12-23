@@ -34,6 +34,12 @@ export function stamp(date: Date) {
   return `${name} ${format(date, 'h:mm a')}`;
 }
 
+/** What a number box takes: digits with commas and one dot, also Urdu digits and a pasted "Rs". Null for anything else, such as a minus or letters. */
+export function numberText(text: string): string | null {
+  const plain = text.replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x6f0)).replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660))
+    .replace(/\u066b/g, '.').replace(/[\u066c\u060c]/g, ',').replace(/^\s*rs\.?/i, '').replace(/\s/g, '');
+  return /^[\d,]{0,14}(\.\d{0,3})?$/.test(plain) ? plain : null;
+}
 /** Reads what a person types in a number box: "1,200" is 1200, anything unreadable is 0. */
 export const typed = (text: string) => { const value = Number(text.replace(/[,\s]/g, '')); return Number.isFinite(value) ? value : 0; };
 /** Whole rupees from a money box. */

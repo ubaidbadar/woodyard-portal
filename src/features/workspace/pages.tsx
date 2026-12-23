@@ -16,6 +16,7 @@ function page<Props extends object>(source: () => Promise<{ default: ComponentTy
   return made;
 }
 
+const More = page(() => import('./more'));
 const Home = page(() => import('../home/home'));
 const Setup = page(() => import('../start/setup'));
 const Warehouses = page(() => import('../stock/warehouses'));
@@ -49,8 +50,12 @@ void Setup.load();
 
 /** A form starts fresh for each record it edits. */
 function Edit({ of: Form }: { of: ComponentType }) {
-  const { id } = useParams();
-  return <Form key={id ?? 'new'} />;
+  const { id = '' } = useParams();
+  const { pathname } = useLocation();
+  const { byId, everyWarehouse } = useWorkspace();
+  // Gone in the meantime: the list says so, instead of an empty form that would add someone new.
+  if (!byId.has(id) && !everyWarehouse.some((w) => w.id === id)) return <Navigate to={pathname.replace(/\/edit$/, '')} replace />;
+  return <Form key={id} />;
 }
 
 export default function Pages() {
@@ -70,6 +75,7 @@ export default function Pages() {
           <Route path="warehouses/new" element={<WarehouseForm key="new" />} />
           <Route path="warehouses/:id/edit" element={<Edit of={WarehouseForm} />} />
         </Route>
+        <Route path="more" element={<More />} />
         <Route path="warehouses/:id?" element={<Warehouses />} />
         <Route element={<Allowed any={['MoveStock']} />}>
           <Route path="move-stock" element={<MoveStock />} />

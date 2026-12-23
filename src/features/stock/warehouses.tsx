@@ -31,12 +31,12 @@ export default function Warehouses() {
       {can('ManageStaff') && <Link to="/warehouses/new" className="btn btn-primary mt-2">{t('Add warehouse')}</Link>}
     </Empty></Panel> : <>
       <div className="grid gap-3 tab:grid-cols-3">
-        {warehouses.map((w) => <Link key={w.id} to={`/warehouses/${w.id}`} replace aria-current={w === open || undefined}
+        {warehouses.map((w) => <Link key={w.id} to={`/warehouses/${w.id}`} replace aria-current={(warehouses.length > 1 && w === open) || undefined}
           className="grid grid-cols-[1fr_auto] gap-x-3 rounded-card border-2 border-transparent bg-surface p-4 shadow-card transition-colors hover:border-soft aria-[current=true]:border-action tab:block">
           <span className="min-w-0"><span className="block truncate font-semibold text-ink">{w.name || w.city}</span><span className="sub truncate">{w.inCharge ? `${t('In charge')}: ${w.inCharge}` : w.city}</span></span>
           <span className="my-1 whitespace-nowrap text-ink"><span className="amount text-2xl font-extrabold">{munn(w.stockKg)}</span> <span className="text-sm font-semibold text-muted">{t('munn')}</span></span>
-          <span className="col-span-2 mt-1"><Bar part={total ? w.stockKg / total : 0} /></span>
-          <span className="sub mt-1.5 hidden tab:block">{total ? Math.round((Math.max(0, w.stockKg) / total) * 100) : 0}% {t('of all stock')}</span>
+          {warehouses.length > 1 && <span className="col-span-2 mt-1"><Bar part={total ? w.stockKg / total : 0} /></span>}
+          {warehouses.length > 1 && <span className="sub mt-1.5 hidden tab:block">{total ? Math.round((Math.max(0, w.stockKg) / total) * 100) : 0}% {t('of all stock')}</span>}
         </Link>)}
       </div>
       <Detail key={open.id} warehouse={open} />
@@ -47,7 +47,7 @@ export default function Warehouses() {
 function Detail({ warehouse: w }: { warehouse: Warehouse }) {
   const { t } = useLanguage();
   const workspace = useWorkspace();
-  const { can, base } = workspace;
+  const { can, base, everyWarehouse } = workspace;
   const month = today().slice(0, 7);
   const [shown, setShown] = useState(20);
   const counters = useDocument(`${base}/warehouseMonths/${w.id}_${month}`, (d) => d as { id: string; inKg?: number; outKg?: number });
@@ -63,7 +63,7 @@ function Detail({ warehouse: w }: { warehouse: Warehouse }) {
     </div>
     <Panel title={`${t('Stock movements')} · ${w.name || w.city}`} action={<div className="flex gap-2 max-tab:w-full">
       {w.pin && <a className="btn btn-outline btn-icon" href={`https://www.google.com/maps?q=${encodeURIComponent(w.pin)}`} target="_blank" rel="noreferrer" aria-label={t('Open map')}><MapPin aria-hidden="true" /></a>}
-      {can('MoveStock') && <><Link className="btn btn-outline max-tab:flex-1 max-tab:px-2 max-tab:text-sm" to={`/move-stock?from=${w.id}`}><ArrowLeftRight aria-hidden="true" />{t('Move stock')}</Link>
+      {can('MoveStock') && <>{everyWarehouse.length > 1 && <Link className="btn btn-outline max-tab:flex-1 max-tab:px-2 max-tab:text-sm" to={`/move-stock?from=${w.id}`}><ArrowLeftRight aria-hidden="true" />{t('Move stock')}</Link>}
         <Link className="btn btn-outline max-tab:flex-1 max-tab:px-2 max-tab:text-sm" to={`/correct-stock?warehouse=${w.id}`}><Scale aria-hidden="true" />{t('Correct')}</Link></>}
     </div>}>
       <QueryState query={own} shape="table">{(mine) => {

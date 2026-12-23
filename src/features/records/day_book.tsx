@@ -49,6 +49,7 @@ export default function DayBook() {
     && (!filter.kinds.length || filter.kinds.includes(e.kind)) && (!filter.person || e.personIds.includes(filter.person))
     && (!filter.warehouse || e.warehouseId === filter.warehouse || e.toWarehouseId === filter.warehouse) && (!filter.by || e.by === filter.by) && (filter.cancelled || e.status !== 'Cancelled');
   const shown = all.filter(fits);
+  const paidBy = new Set(all.map((e) => e.method).filter(Boolean));
   const adders = [...new Set(all.map((e) => e.by).filter(Boolean))].sort();
   const flip = (kind: EntryKind) => setFilter({ ...filter, kinds: filter.kinds.includes(kind) ? filter.kinds.filter((k) => k !== kind) : [...filter.kinds, kind] });
   const clear = () => { setFilter(noFilters); setMethod('All'); };
@@ -76,17 +77,17 @@ export default function DayBook() {
         <span className="chip cursor-default max-tab:flex-1 max-tab:justify-center" aria-current="date" data-on><bdi>{oneDay ? dayMonth(from) : `${dayMonth(from)} – ${dayMonth(to)}`}</bdi></span>
         <button type="button" className="chip max-tab:flex-1 max-tab:justify-center" aria-label={t('Next day')} disabled={to >= now} onClick={() => go(shiftDay(to, 1))}><bdi>{dayMonth(shiftDay(to, 1))}</bdi><ChevronRight aria-hidden="true" className="flip" /></button>
       </div>
-      <div className="flex items-start gap-2 max-tab:w-full max-tab:justify-between">
-        <Chips label={t('Paid by')} options={[['All', t('All')] as const, ...methods.map((m) => [m, t(m)] as const)]} value={method} onChange={setMethod} />
+      <div className="flex items-start gap-2 max-tab:ms-auto">
+        {(paidBy.size > 1 || method !== 'All') && <Chips label={t('Paid by')} options={[['All', t('All')] as const, ...methods.map((m) => [m, t(m)] as const)]} value={method} onChange={setMethod} />}
         <Filters title="Filter day book" show={`${t('Show')} ${shown.length} ${t(plural(shown.length, 'entry', 'entries'))}`} onClear={() => { clear(); go(now); setPicking(false); }} component={({ open: show }) => <FilterButton count={active.length} onClick={show} />}>
           <Group label={t('Date')}><Chips label={t('Date')} options={(['Today', 'Yesterday', '7 days', 'This month', 'Pick dates'] as const).map((r) => [r, t(r)] as const)} value={picking ? 'Pick dates' : range}
             onChange={(r) => { setPicking(r === 'Pick dates'); if (r === 'Today') go(now); if (r === 'Yesterday') go(yesterday); if (r === '7 days') go(week, now); if (r === 'This month') go(month, now); }} /></Group>
           {(picking || range === 'Pick dates') && <div className="grid grid-cols-2 gap-3"><DateField label={t('From')} value={from} onText={(d) => d && go(d, d > to ? d : to)} /><DateField label={t('To')} value={to} onText={(d) => d && go(d < from ? d : from, d)} /></div>}
-          <Group label={t('Type')}><Chips label={t('Type')} options={kinds.map(([k, label]) => [k, t(label)] as const)} value={filter.kinds as string[]} onChange={(k) => flip(k as EntryKind)} /></Group>
-          <Select label={t('Person')} value={filter.person} options={[{ value: '', label: t('Any person') }, ...people.map((p) => ({ value: p.id, label: p.name }))]} onChange={(event) => setFilter({ ...filter, person: event.target.value })} />
+          {(new Set(all.map((e) => e.kind)).size > 1 || filter.kinds.length > 0) && <Group label={t('Type')}><Chips label={t('Type')} options={kinds.filter(([k]) => filter.kinds.includes(k) || all.some((e) => e.kind === k)).map(([k, label]) => [k, t(label)] as const)} value={filter.kinds as string[]} onChange={(k) => flip(k as EntryKind)} /></Group>}
+          {people.length > 1 && <Select label={t('Person')} value={filter.person} options={[{ value: '', label: t('Any person') }, ...people.map((p) => ({ value: p.id, label: p.name }))]} onChange={(event) => setFilter({ ...filter, person: event.target.value })} />}
           {warehouses.length > 1 && <Select label={t('Warehouse')} value={filter.warehouse} options={[{ value: '', label: t('Any warehouse') }, ...warehouses.map((w) => ({ value: w.id, label: w.name }))]} onChange={(event) => setFilter({ ...filter, warehouse: event.target.value })} />}
           {adders.length > 1 && <Group label={t('Added by')}><Chips label={t('Added by')} options={[['', t('Everyone')] as const, ...adders.map((name) => [name, name] as const)]} value={filter.by} onChange={(by) => setFilter({ ...filter, by })} /></Group>}
-          <Group label={t('Status')}><Chips label={t('Status')} options={[['yes', t('With cancelled')], ['no', t('Without cancelled')]] as const} value={filter.cancelled ? 'yes' : 'no'} onChange={(v) => setFilter({ ...filter, cancelled: v === 'yes' })} /></Group>
+          {(all.some((e) => e.status === 'Cancelled') || !filter.cancelled) && <Group label={t('Status')}><Chips label={t('Status')} options={[['yes', t('With cancelled')], ['no', t('Without cancelled')]] as const} value={filter.cancelled ? 'yes' : 'no'} onChange={(v) => setFilter({ ...filter, cancelled: v === 'yes' })} /></Group>}
         </Filters>
       </div>
     </div>

@@ -71,7 +71,7 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
         <TextField label={t(isWorkshop ? 'Owner name' : "Father's name")} {...text('fatherName')} />
         <TextField label={t('Second phone')} type="tel" dir="ltr" {...text('phone2')} />
         <TextField label={t(isWorkshop ? 'Workshop address' : 'Address')} placeholder={t('Street, market or area')} {...text('area')} />
-        <NumberField label={t('CNIC')} placeholder="35202-XXXXXXX-X" {...text('cnic')} />
+        <TextField inputMode="numeric" dir="ltr" autoComplete="off" label={t('CNIC')} placeholder="35202-XXXXXXX-X" {...text('cnic')} />
       </div>
       {!existing && <Group label={t('Balance before using the app')}>
         <Chips label={t('Balance before using the app')} options={openings.map((o) => [o, t(o)] as const)} value={opening} onChange={setOpening} />

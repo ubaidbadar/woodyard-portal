@@ -19,6 +19,8 @@ function Screen() {
   const resetting = useLocation().pathname === '/new-password';
   // Fetched while a visitor types, so logging in changes the page once.
   useEffect(() => { if (!loading && !user) void SignedIn.load(); }, [loading, user]);
+  // And the login while someone works, so logging out is one change too.
+  useEffect(() => { if (user) { const timer = window.setTimeout(() => void AuthPages.load(), 4000); return () => window.clearTimeout(timer); } }, [user]);
   if (loading) return <KeepLogo />;
   return <Suspense fallback={<KeepLogo />}>{user && !resetting ? <SignedIn key={user.uid} user={user} /> : <AuthPages />}</Suspense>;
 }

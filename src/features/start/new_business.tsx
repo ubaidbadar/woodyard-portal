@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { createBusiness } from '../../auth/account';
 import { initials } from '../../data/format';
-import { UserError } from '../../data/model';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { FaceField, TextField } from '../shared/fields';
@@ -22,12 +21,10 @@ export default function NewBusiness({ me, onMaking }: NewBusinessProps) {
   const [form, setForm] = useState({ name: '', phone: me.login.includes('@') ? '' : me.login, city: '', officeAddress: '' });
   const [logo, setLogo] = useState<string | null>(null);
   const set = (field: keyof typeof form) => (text: string) => setForm({ ...form, [field]: text });
-  const { busy, error, errorOf, save, clear } = useSave();
+  const { busy, error, errorOf, save, clear } = useSave({ name: !form.name.trim() && 'Type a name', city: !form.city.trim() && 'Choose the city' });
   return <AuthFrame title={t('Your business')} hint={t('This shows on the app and on every PDF.')} action={<LogOutButton />}><form noValidate onInput={clear} className="auth-form" onSubmit={(event) => {
     event.preventDefault();
     void save(async () => {
-      if (!form.name.trim()) throw new UserError('Type a name', 'name');
-      if (!form.city.trim()) throw new UserError('Choose the city', 'city');
       onMaking('saving');
       try {
         await createBusiness({ ...form, logoPhotoId: logo }, me);

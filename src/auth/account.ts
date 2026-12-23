@@ -6,7 +6,7 @@ import { requireAuth } from '../config/firebase';
 import { db } from '../config/firestore';
 import { UserError, type Role } from '../data/model';
 import { putPhotos } from '../data/photos';
-import { showLogin, parseLogin } from './login_id';
+import { parseLogin, showLogin, signUpMistakes } from './login_id';
 import { asOneStep, rememberProfile } from './session';
 import { firebaseErrorCode } from './firebase_error';
 
@@ -23,12 +23,8 @@ function recentLogin(error: unknown, what: string): never {
 
 /** With a phone number or with an email. */
 export async function createAccount({ name, phone, email, password }: { name: string; phone?: string; email?: string; password: string }) {
-  if (!name.trim()) throw new UserError('Type a name', 'name');
-  const id = parseLogin(phone ?? email ?? '');
-  if (phone !== undefined && !id?.phone) throw new UserError('Type a phone number like 0300 1234567.', 'phone');
-  if (phone === undefined && (!id || id.phone)) throw new UserError('Type an email like name@gmail.com.', 'email');
-  if (password.length < 6) throw new UserError('At least 6 letters or numbers.', 'password');
-  await asOneStep(() => makeAccount(name.trim(), id!, password));
+  for (const [field, mistake] of Object.entries(signUpMistakes({ name, phone, email, password }))) if (mistake) throw new UserError(mistake, field);
+  await asOneStep(() => makeAccount(name.trim(), parseLogin(phone ?? email ?? '')!, password));
 }
 
 /** The login, then its profile; a phone also gets its own line, which keeps it to one account. */

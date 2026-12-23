@@ -75,7 +75,7 @@ export default function SendTruck() {
     bar={profit ? { label: t(money.profit >= 0 ? 'Profit' : 'Loss'), value: rs(money.profit), tone: money.profit >= 0 ? 'good' : 'bad' } : { label: t('Sale'), value: rates ? rs(money.sale) : HIDDEN }}>
       <Panel title={`1. ${t('Truck')}`}>
         <div className="space-y-4">
-          <Group label={t('From warehouse')} error={errorOf('warehouse')}><Chips label={t('From warehouse')} options={warehouses.map((w) => [w.id, `${w.name || w.city} · ${munn(w.stockKg)}`] as const)} value={box.warehouseId} onChange={set('warehouseId')} /></Group>
+          {warehouses.length > 1 && <Group label={t('From warehouse')} error={errorOf('warehouse')}><Chips label={t('From warehouse')} options={warehouses.map((w) => [w.id, `${w.name || w.city} · ${munn(w.stockKg)}`] as const)} value={box.warehouseId} onChange={set('warehouseId')} /></Group>}
           <div className="grid grid-cols-2 items-start gap-3 tab:grid-cols-3">
             <TextField className="uppercase" label={t('Truck number')} placeholder="LES-4521" value={box.number} onText={set('number')} error={errorOf('number')} required />
             <TextField label={t('Driver')} value={box.driver} onText={set('driver')} />

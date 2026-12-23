@@ -46,6 +46,7 @@ export default function Slips() {
   const [text, setText] = useState('');
   const { busy, error, save } = useSave();
   const all = useSlips();
+  const used = [...new Set((all ?? []).map((s) => s.kind))] as string[];
   const words = text.trim().toLowerCase();
   const shown = (all ?? []).filter((s) => (kind === 'All' || s.kind === kind) && (!words || s.title.toLowerCase().includes(words) || (s.day !== null && dayMonth(s.day).toLowerCase().includes(words))));
   return <Page title={t('Slips and photos')} subtitle={all && `${all.length} ${t(plural(all.length, 'photo'))}`} back="/" plain>
@@ -54,7 +55,7 @@ export default function Slips() {
       <PhotosField label={t(busy ? 'Saving…' : 'Add photo')} ids={[]} onChange={(ids) => save(async () => { for (const id of ids) await repo.addSlip(id, kind === 'All' || kind === 'Person' || kind === 'Cnic' ? 'Receipt' : kind, text.trim() || 'Photo'); }, () => toast.success(t('Saved')))} />
     </div>
     {error && <Notice tone="bad">{error}</Notice>}
-    <Chips label={t('Type')} options={kinds.map(([key, label]) => [key, t(label)] as const)} value={kind} onChange={setKind} />
+    {used.length > 1 && <Chips label={t('Type')} options={kinds.filter(([key]) => key === 'All' || used.includes(key)).map(([key, label]) => [key, t(label)] as const)} value={kind} onChange={setKind} />}
     {!all ? <Loading shape="photos" /> : shown.length === 0 ? <Panel><Empty icon={Camera} title={t(all.length ? 'Nothing found' : 'No photos')} text={t(all.length ? 'Try fewer filters or another name.' : 'Slips you add to entries show here.')} /></Panel>
       : <ul className="grid grid-cols-3 gap-3 tab:grid-cols-4 desk:grid-cols-6">{shown.slice(0, 120).map((s) => <li key={s.id + s.kind} className="min-w-0"><SlipPhoto slip={s} /></li>)}</ul>}
   </Page>;

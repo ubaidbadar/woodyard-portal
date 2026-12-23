@@ -1,15 +1,14 @@
 import { useEffect, useEffectEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useNavigationType } from 'react-router';
-import { Menu, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { pendingStore } from '../../data/sync';
 import { useLanguage } from '../../i18n/language';
 import useOnline from '../../hooks/useOnline';
-import { DropdownMenu } from '../../ui';
 import { useStore } from '../../utils/store';
 import { Face } from '../shared/parts';
 import Photo from '../shared/photo';
 import { initials, plural } from '../../data/format';
-import { allowed, destinations, isOpen } from './navigation';
+import { allowed, destinations, homePages, isOpen, tabs, under } from './navigation';
 import NewEntry from './new_entry';
 import useWaitingEntries from './waiting_entries';
 import { useWorkspace } from './workspace';
@@ -61,26 +60,16 @@ function Sidebar() {
   </>;
 }
 
-/** Phone: Home, Reports, the page you are on, the full menu, and a round button for a new entry. */
+/** Phone: Home, People and More, as in the app. Everything else is inside More and keeps it marked. */
 function Dock() {
   const { t } = useLanguage();
-  const { can } = useWorkspace();
   const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const links = allowed(destinations, can);
-  const open = links.find((item) => isOpen(item, pathname));
-  // The open page sits last, after Home and Reports.
-  const main = links.filter((item) => item.to === '/' || item.to === '/reports');
-  const shown = open && !main.includes(open) ? [...main, open] : main;
-  return <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-center gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] *:pointer-events-auto tab:hidden">
-    <nav aria-label={t('Menu')} className="flex min-w-0 flex-1 items-center justify-between rounded-pill bg-surface p-1 shadow-lg">
-      {shown.map((item) => <Link key={item.to} to={item.to} className="dock-link" aria-label={t(item.label)} aria-current={item === open ? 'page' : undefined}>
-        <item.icon aria-hidden="true" />{item === open && <span className="truncate">{t(item.label)}</span>}
-      </Link>)}
-      <DropdownMenu trigger={<button type="button" className="dock-link" aria-label={t('Menu')}><Menu aria-hidden="true" /></button>}
-        items={links.map((item) => ({ label: t(item.label), icon: item.icon, onClick: () => void navigate(item.to) }))} />
+  const open = tabs.find((tab) => under(pathname, tab.to)) ?? ([...homePages, '/day-book', '/reminders'].some((path) => under(pathname, path)) ? tabs[0] : tabs[2]);
+  return <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 px-4 pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.5rem))] *:pointer-events-auto tab:hidden">
+    <nav aria-label={t('Menu')} className="dock">
+      {tabs.map((tab) => <Link key={tab.to} to={tab.to} className="dock-link" aria-label={t(tab.label)} aria-current={tab === open ? 'page' : undefined}><tab.icon aria-hidden="true" />{tab === open && <span className="truncate">{t(tab.label)}</span>}</Link>)}
     </nav>
-    <NewEntry trigger={<button type="button" className="btn btn-primary btn-icon size-14 shrink-0 text-lg shadow-lg" aria-label={t('New entry')}><Plus aria-hidden="true" /></button>} />
+    <NewEntry button={(props) => <button type="button" className="btn btn-primary btn-icon size-16 shrink-0 shadow-dock [&_.lucide]:size-7" aria-label={t('New entry')} {...props}><Plus aria-hidden="true" /></button>} />
   </div>;
 }
 
@@ -111,7 +100,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   if (pathname.startsWith('/setup')) return children;
   return <div className="flex min-h-dvh">
     {!settingUp && <Sidebar />}
-    <main className={`min-w-0 flex-1 px-3 pt-3 tab:px-5 tab:py-5 desk:px-8 desk:py-6 ${form ? 'pb-32' : 'pb-28'}`}>
+    <main className={`min-w-0 flex-1 px-4 pt-1 tab:px-5 tab:py-5 desk:px-8 desk:py-6 ${form ? 'pb-32' : 'pb-30'}`}>
       <div className="mx-auto max-w-6xl">{children}</div>
     </main>
     {!form && !settingUp && <Dock />}
