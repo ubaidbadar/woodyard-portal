@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
+import { TriangleAlert } from 'lucide-react';
 import { rs, rupees } from '../../data/format';
 import { advanceLeft, owedByMe, wagesDue, type Person } from '../../data/model';
 import useSave from '../../hooks/useSave';
@@ -7,7 +8,7 @@ import { useLanguage } from '../../i18n/language';
 import { Chips, toast } from '../../ui';
 import { Group, NumberField } from '../shared/fields';
 import FormLayout, { Result } from '../shared/form_layout';
-import { Line, Panel } from '../shared/parts';
+import { Line, Notice, Panel } from '../shared/parts';
 import { PersonField } from '../shared/pick_people';
 import { moneyFor, useWorkspace } from '../workspace/workspace';
 
@@ -37,6 +38,7 @@ function WagesForm({ person: p, onPerson }: { person?: Person; onPerson: (id: st
   const money = (amount: number) => moneyFor(workspace, 'SeeAdvance', amount);
   const form = useSave({ person: !p && 'Choose a labourer.', ways: p && fromAdvance + inCash <= 0 && 'Type how much you are giving.' });
   const { save, errorOf } = form;
+  const tooMuch = p ? inCash - Math.max(0, owedByMe(p)) : 0;
   const after = Math.max(0, due - fromAdvance - inCash);
   return <FormLayout title={t('Pay wages')} subtitle={t('Labourers who are still owed')} form={form} boxes={['person', 'ways', 'fromAdvance', 'cash']} action={t('Save')}
     bar={{ label: t('Paying'), value: rs(fromAdvance + inCash) }}
@@ -63,6 +65,7 @@ function WagesForm({ person: p, onPerson }: { person?: Person; onPerson: (id: st
           {ways.includes('advance') && <NumberField label={t('Cut from advance')} placeholder="Rs 0" value={cut} onText={setCut} error={errorOf('fromAdvance')} />}
           {ways.includes('cash') && <NumberField label={t('Pay in cash')} placeholder="Rs 0" value={cash} onText={setCash} error={errorOf('cash')} />}
         </div>
+        {tooMuch > 0 && <Notice tone="wait" icon={TriangleAlert} title={`${rs(tooMuch)} ${t('more than you owe him.')}`}>{t('You can still save it. He will then owe you this much.')}</Notice>}
         <p className="text-[0.8125rem] text-muted">{t('Cut from advance uses the money he already has from you.')}</p>
       </>}
     </div></Panel>

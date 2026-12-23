@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { Plus, Truck as TruckIcon, X } from 'lucide-react';
+import { Plus, Truck as TruckIcon, X, TriangleAlert } from 'lucide-react';
 import { int, munn, rs, rupees, today, typed } from '../../data/format';
 import { KG_PER_MUNN, pickupBill, ratePerMunn, rentLabel, rentShare, sum, truckMoney, type Cost, type RentBy, type TruckDrop } from '../../data/model';
 import useSave, { type Problems } from '../../hooks/useSave';
@@ -10,7 +10,7 @@ import { FieldError } from '../../ui/field';
 import Costs from '../shared/add_cost';
 import { DateField, Group, NumberField, PhotosField, TextField } from '../shared/fields';
 import FormLayout, { Result } from '../shared/form_layout';
-import { Face, Line, Panel } from '../shared/parts';
+import { Face, Line, Notice, Panel } from '../shared/parts';
 import PickPeople from '../shared/pick_people';
 import { HIDDEN, useWorkspace } from '../workspace/workspace';
 
@@ -75,7 +75,7 @@ export default function SendTruck() {
     bar={profit ? { label: t(money.profit >= 0 ? 'Profit' : 'Loss'), value: rs(money.profit), tone: money.profit >= 0 ? 'good' : 'bad' } : { label: t('Sale'), value: rates ? rs(money.sale) : HIDDEN }}>
       <Panel title={`1. ${t('Truck')}`}>
         <div className="space-y-4">
-          <Group label={t('From warehouse')} error={errorOf('warehouse')}><Chips label={t('From warehouse')} options={warehouses.map((w) => [w.id, `${w.name || w.city} · ${munn(w.stockKg)}`] as const)} value={box.warehouseId} onChange={set('warehouseId')} /></Group>
+          {warehouses.length > 1 && <Group label={t('From warehouse')} error={errorOf('warehouse')}><Chips label={t('From warehouse')} options={warehouses.map((w) => [w.id, `${w.name || w.city} · ${munn(w.stockKg)}`] as const)} value={box.warehouseId} onChange={set('warehouseId')} /></Group>}
           <div className="grid grid-cols-2 items-start gap-3 tab:grid-cols-3">
             <TextField className="uppercase" label={t('Truck number')} placeholder="LES-4521" value={box.number} onText={set('number')} error={errorOf('number')} required />
             <TextField label={t('Driver')} value={box.driver} onText={set('driver')} />
@@ -103,6 +103,7 @@ export default function SendTruck() {
         </div>}
         <FieldError id="">{errorOf('drops')}</FieldError>
         <div className="pt-3">
+          {drops.length > 0 && kg - placed > 0.01 && <Notice tone="wait" icon={TriangleAlert} title={`${munn(kg - placed)} ${t('munn has no buyer yet.')}`}>{t('It still leaves the warehouse with the truck. Give it to a buyer, or lower the weight.')}</Notice>}
           <PickPeople title={t('Buyers')} people={buyers.filter((b) => !rows.some((r) => r.buyerId === b.id))} chosen={[]} onChange={([id]) => id && setRows([...rows, { ...rowFor(id), munn: kg > placed ? munn(kg - placed) : '' }])}
             detail={(p) => p.city} add="Buyer"
             component={({ open }) => <button type="button" className="btn btn-outline" onClick={open}><Plus aria-hidden="true" />{t(rows.length ? 'Another buyer' : 'Add buyer')}</button>} />

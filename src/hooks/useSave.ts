@@ -3,6 +3,9 @@ import { firebaseMessage } from '../auth/firebase_error';
 import { UserError } from '../data/model';
 import { useLanguage } from '../i18n/language';
 
+/** The longest time between the two clicks of a double click. */
+const SECOND_CLICK = 500;
+
 /** What is still wrong in each box, or false. Worked out on every render, so a message goes away when its box is right. */
 export type Problems = Record<string, string | false | null | undefined>;
 
@@ -23,11 +26,13 @@ export default function useSave(problems: Problems = {}) {
   const [state, setState] = useState<{ busy: boolean; error?: string; field?: string }>({ busy: false });
   const [tried, setTried] = useState(false);
   const running = useRef(false);
+  const last = useRef<{ button: Element | null; at: number }>({ button: null, at: 0 });
   const { t } = useLanguage();
   const wrong = Object.entries(problems).filter((entry): entry is [string, string] => !!entry[1]);
 
   async function save(work: () => Promise<unknown>, onDone?: () => void) {
-    if (running.current) return;
+    const button = document.activeElement;
+    if (running.current || (last.current.button === button && Date.now() - last.current.at < SECOND_CLICK)) return;
     if (wrong.length) {
       setTried(true);
       return showMistake();
@@ -36,6 +41,8 @@ export default function useSave(problems: Problems = {}) {
     setState({ busy: true });
     try {
       await work();
+      // Done before the second click of a double click: that click must not save it again.
+      last.current = { button, at: Date.now() };
       setState({ busy: false });
       setTried(false);
       onDone?.();
@@ -51,7 +58,7 @@ export default function useSave(problems: Problems = {}) {
   /** The mistake under one box. Anything without a box is shown above the button. */
   const errorOf = (field: string) => (tried && problems[field] ? t(problems[field]) : state.field === field ? message : undefined);
   /** Typing or choosing again takes the old message away. */
-  const clear = () => { if (state.error) setState({ busy: false }); };
+  const clear = () => { last.current.button = null; if (state.error) setState({ busy: false }); };
   return { busy: state.busy, error: message, errorOf, save, clear, mistakes: tried ? wrong.length : 0 };
 }
 export type Save = ReturnType<typeof useSave>;

@@ -11,6 +11,8 @@ import './index.css';
 
 // After a release, files of the version that is still open here are gone: load the new version, once.
 window.addEventListener('vite:preloadError', () => {
+  // Without internet a reload would lose the whole page; it says so itself (page_error.tsx).
+  if (!navigator.onLine) return;
   const last = Number(sessionStorage.getItem('woodyard-reloaded') ?? 0);
   if (Date.now() - last < 60_000) return;
   sessionStorage.setItem('woodyard-reloaded', String(Date.now()));

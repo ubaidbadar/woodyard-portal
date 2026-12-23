@@ -12,6 +12,7 @@ import ChooseBusiness, { type MyBusiness } from '../start/choose_business';
 import NewBusiness from '../start/new_business';
 import KeepLogo from '../start/splash';
 import OpenWorkspace from './open_workspace';
+import Opening from './opening';
 import Pages from './pages';
 
 interface Profile { name: string; login: string; businesses: MyBusiness[] }
@@ -47,7 +48,7 @@ export default function SignedIn({ user }: { user: User }) {
   const at = (path: string) => (pathname === path ? null : <Navigate to={path} replace state={{ next: AWAY.test(pathname) ? undefined : pathname + search }} />);
   const next = (state as { next?: string } | null)?.next ?? '/';
 
-  if (missing) return <KeepLogo />;
+  if (missing) return <KeepLogo><Opening /></KeepLogo>;
   if (query.error && !data) return <AuthFrame title={t('Something went wrong')}>
     <Notice tone="bad">{t(query.error)}</Notice>
     <button className="btn btn-primary btn-large" onClick={query.refetch}>{t('Try again')}</button>
@@ -57,7 +58,7 @@ export default function SignedIn({ user }: { user: User }) {
   if (!open && !setup) return <>{at('/choose-business')}<ChooseBusiness list={list} onChoose={(id) => { remember(id); setChosen(id); }} /></>;
   return <>
     {setup && at('/setup')}
-    {open && !(setup && pathname !== '/setup') && (AWAY.test(pathname) ? <><Navigate to={next} replace /><KeepLogo /></> : <OpenWorkspace key={open.id} bid={open.id} user={user} profile={profile} isNew={making !== null} onReady={() => { if (making) setMaking('done'); }}
+    {open && !(setup && pathname !== '/setup') && (AWAY.test(pathname) ? <><Navigate to={next} replace /><KeepLogo><Opening /></KeepLogo></> : <OpenWorkspace key={open.id} bid={open.id} user={user} profile={profile} isNew={making !== null} onReady={() => { if (making) setMaking('done'); }}
       switchBusiness={list.length > 1 ? () => { remember(''); setChosen(''); } : undefined}>
       <Pages />
     </OpenWorkspace>)}

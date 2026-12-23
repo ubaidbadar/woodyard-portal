@@ -48,7 +48,7 @@ export function History() {
   const [kind, setKind] = useState<'All' | 'Edited' | 'Cancelled'>('All');
   const changes = useRecords('changes', toChange, { order: 'createdAt', descending: true, count: 100 });
   return <SettingsFrame title={t('Change history')} subtitle={t('Every edit and cancel')}>
-    <Chips label={t('Type')} options={(['All', 'Edited', 'Cancelled'] as const).map((k) => [k, t(k)] as const)} value={kind} onChange={setKind} />
+    {new Set(changes.data?.map((c) => c.kind)).size > 1 && <Chips label={t('Type')} options={(['All', 'Edited', 'Cancelled'] as const).map((k) => [k, t(k)] as const)} value={kind} onChange={setKind} />}
     <Panel><QueryState query={changes}>{(all) => {
       const list = all.filter((c) => kind === 'All' || c.kind === kind);
       return list.length ? <>{list.map((c) => <div key={c.id} className="row"><span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{c.what}</span><span className="sub">{c.who} · {c.when}</span>

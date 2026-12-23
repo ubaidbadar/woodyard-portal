@@ -32,10 +32,10 @@ export default function BusinessReport() {
         return businessPrint(from, to, found.docs.map((d) => toEntry({ ...d.data(), id: d.id })), warehouses, ids, money && mayMoney, stockNow, words);
       }}>
         <Group label={t('Days')}><PeriodPicker options={['This month', 'Last month', '3 months']} {...range} onChange={(period, a, b) => setRange({ period, from: a, to: b })} /></Group>
-        <Group label={t('Warehouses')}><div className="flex flex-wrap gap-2">
+        {warehouses.length > 1 && <Group label={t('Warehouses')}><div className="flex flex-wrap gap-2">
           <button type="button" className="chip" aria-pressed={!ids.length} onClick={() => setIds([])}>{t('All')}</button>
           <Chips label={t('Warehouses')} className="contents" options={warehouses.map((w) => [w.id, w.name] as const)} value={ids} onChange={(id) => setIds(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])} />
-        </div></Group>
+        </div></Group>}
         <Ticks always={['Stock bought and sold']} ticks={mayMoney ? [{ key: 'money', label: 'Money in and out', hint: 'Totals and an amount on each entry', on: money }] : []} onToggle={() => setMoney(!money)} />
   </PrintPage>;
 }

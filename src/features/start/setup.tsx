@@ -30,7 +30,8 @@ const steps: [Step, Step, Step] = [
 ];
 
 interface Item { id: string; name: string; photo: string | null; detail: string; edit: string }
-const line = (...parts: (string | null | false)[]) => parts.filter(Boolean).join(' · ');
+/** "Rs 80,000" stays on one line. */
+const line = (...parts: (string | null | false)[]) => parts.filter(Boolean).join(' · ').replace(/Rs (?=\d)/g, 'Rs\u00a0');
 
 /** What each step already has. */
 function useAdded(): Record<StepKey, Item[]> {

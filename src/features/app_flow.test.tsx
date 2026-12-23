@@ -128,6 +128,7 @@ describe('the portal, page by page', () => {
     await type.click(screen.getByRole('button', { name: 'Back' }));
     expect(await screen.findByRole('link', { name: 'Edit Bilal' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 550)));
     await type.click(screen.getByRole('button', { name: 'Next' }));
     await type.type(await screen.findByLabelText(/Warehouse name/), 'Main warehouse');
     expect(screen.queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument();
@@ -156,9 +157,8 @@ describe('the portal, page by page', () => {
     const type = userEvent.setup();
     seedFake('businesses/demo', { ...readFake('businesses/demo'), onboardingSkipped: false });
     open('/setup/labourers');
-    await type.click(await screen.findByRole('button', { name: 'Next' }));
-    await type.click(await screen.findByRole('button', { name: 'Next' }));
-    await type.click(await screen.findByRole('button', { name: 'Finish' }));
+    // A second press right after the first counts as a double click.
+    for (const name of ['Next', 'Next', 'Finish']) { await type.click(await screen.findByRole('button', { name })); await act(() => new Promise((resolve) => setTimeout(resolve, 550))); }
     expect(await screen.findByText('You are ready.')).toBeInTheDocument();
     expect(readFake('businesses/demo')?.onboardingSkipped).toBe(true);
   });

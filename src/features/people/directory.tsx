@@ -54,8 +54,8 @@ export default function Directory({ workshops }: { workshops: boolean }) {
     <div className="space-y-3">
       <div className="flex gap-2">
         <TextField type="search" icon={Search} aria-label={t('Search')} placeholder={t(narrow ? 'Search' : 'Name, phone or city')} value={text} onText={setText} />
-        <Filters show={`${t('Show')} ${shown.length} ${noun(shown.length)}`} onClear={clear} component={({ open: show }) => <FilterButton count={active.length} onClick={show} />}>
-          <Group label={t('City')}><Chips label={t('City')} options={allCities.map((city) => [city, `${city} ${all.filter((p) => p.city === city).length}`] as const)} value={cities} onChange={flipCity} /></Group>
+        {(allCities.length > 1 || (workshops ? can('SeeAdvance') : seesMoney)) && <Filters show={`${t('Show')} ${shown.length} ${noun(shown.length)}`} onClear={clear} component={({ open: show }) => <FilterButton count={active.length} onClick={show} />}>
+          {allCities.length > 1 && <Group label={t('City')}><Chips label={t('City')} options={allCities.map((city) => [city, `${city} ${all.filter((p) => p.city === city).length}`] as const)} value={cities} onChange={flipCity} /></Group>}
           {workshops ? can('SeeAdvance') && <>
             <Group label={t('Balance')}><Chips label={t('Balance')} options={balanceFilters.map((f) => [f, t(f)] as const)} value={balance} onChange={setBalance} /></Group>
             <Group label={t('Sort by')}><Chips label={t('Sort by')} options={workshopSorts.map((s) => [s, t(s)] as const)} value={sort} onChange={setSort} /></Group>
@@ -63,10 +63,10 @@ export default function Directory({ workshops }: { workshops: boolean }) {
             <Group label={t('Balance')}><Chips label={t('Balance')} options={peopleBalances.map((f) => [f, t(f)] as const)} value={owes} onChange={setOwes} /></Group>
             <Group label={t('Sort by')}><Chips label={t('Sort by')} options={peopleSorts.map((s) => [s, t(s)] as const)} value={order} onChange={setOrder} /></Group>
           </>}
-        </Filters>
+        </Filters>}
       </div>
-      {workshops ? can('SeeAdvance') && <Chips label={t('Balance')} options={balanceFilters.map((f) => [f, t(f)] as const)} value={balance} onChange={setBalance} />
-        : <Chips label={t('Type')} options={[['All', `${t('All')} ${all.length}`] as const, ...types.map((k) => [k, `${t(typePlural[k])} ${all.filter((p) => p.type === k || p.extraTypes.includes(k)).length}`] as const)]} value={type} onChange={setType} />}
+      {workshops ? can('SeeAdvance') && all.length > 1 && <Chips label={t('Balance')} options={balanceFilters.map((f) => [f, t(f)] as const)} value={balance} onChange={setBalance} />
+        : types.length > 1 && <Chips label={t('Type')} options={[['All', `${t('All')} ${all.length}`] as const, ...types.map((k) => [k, `${t(typePlural[k])} ${all.filter((p) => p.type === k || p.extraTypes.includes(k)).length}`] as const)]} value={type} onChange={setType} />}
       <ActiveFilters filters={active} onClear={clear} />
       <p className="text-[0.8125rem] text-muted">{shown.length} {noun(shown.length)}</p>
       <div className="max-tab:rounded-card max-tab:bg-surface max-tab:px-4 max-tab:py-1.5 max-tab:shadow-card tab:-mx-3 tab:px-3 desk:max-h-[70dvh] desk:overflow-y-auto">

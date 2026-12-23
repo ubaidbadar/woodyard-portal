@@ -63,6 +63,8 @@
 
   /* Elevation */
   --shadow-card: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
+  /* The floating bar lies over cards of its own colour, so it has an edge. */
+  --shadow-dock: 0 0 0 1px rgb(16 24 40 / 7%), 0 8px 24px rgb(16 24 40 / 16%);
   --shadow-lg: 0 12px 32px rgb(16 24 40 / 12%);
   --shadow-sheet: 0 -8px 30px rgb(0 0 0 / 0.12);
 
@@ -130,6 +132,7 @@
     --color-credit: #4ade80;
     --color-debit: #f97066;
     --color-danger-600: var(--color-debit);
+    --shadow-dock: 0 0 0 1px rgb(255 255 255 / 14%), 0 8px 28px rgb(0 0 0 / 60%);
     --color-hero-start: #2f5a1c;
     --color-hero-mid: #264e16;
     --color-hero-end: #1a3d0f;
@@ -306,11 +309,11 @@
 }
 
 @layer components {
-  .view { @apply space-y-4 motion-safe:animate-arrive; }
+  .view { @apply space-y-3 tab:space-y-4 motion-safe:animate-arrive; }
   .auth-form { @apply space-y-3.5; }
   /* The dark green panel of the app: stock, advance, profit. */
   .banner {
-    @apply rounded-card p-5 text-on-accent shadow-card;
+    @apply rounded-panel p-5 text-on-accent shadow-card;
     background: linear-gradient(120deg, var(--color-hero-start), var(--color-hero-mid) 55%, var(--color-hero-end));
   }
   .bar { @apply block h-2 overflow-hidden rounded-pill bg-soft; }
@@ -353,7 +356,7 @@
 
   .table { @apply w-full border-separate border-spacing-0 text-sm; }
   .table :is(th, td) { @apply border-b border-line px-2 py-3 text-start align-middle; }
-  .table thead th { @apply pt-1 pb-2 text-[0.8125rem] font-semibold text-muted; }
+  .table thead th { overflow-wrap: normal; @apply pt-1 pb-2 whitespace-nowrap text-[0.8125rem] font-semibold text-muted; }
   .table tbody tr:last-child > * { @apply border-b-0; }
   .table tfoot > tr > * { @apply border-t border-b-0 border-border font-bold text-ink; }
   .table .end { @apply text-end; }
@@ -382,9 +385,14 @@
   .rail-link[aria-current="page"] { @apply text-ink; }
   .rail-link[aria-current="page"] > span:first-child { @apply bg-action text-on-accent; }
   /* Phone: floating bar; the open page shows its name. */
-  .dock-link { @apply inline-flex h-13 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-pill px-2.5 text-[0.9375rem] font-bold text-body; }
-  .dock-link .lucide { @apply size-5; }
-  .dock-link[aria-current="page"] { @apply bg-action px-4 text-on-accent; }
+  .dock { @apply flex h-16 min-w-0 flex-1 items-stretch gap-0.5 rounded-pill bg-surface p-1.5 shadow-dock; }
+  .dock-link { @apply inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-pill text-[0.9375rem] font-bold text-muted transition-[flex-grow] duration-200 motion-reduce:transition-none; }
+  .dock-link .lucide { @apply size-6; }
+  .dock-link[aria-current="page"] { flex-grow: 1.8; color: var(--color-on-accent); background: linear-gradient(120deg, var(--color-hero-start), var(--color-hero-mid) 55%, var(--color-hero-end)); }
+  /* Buttons beside a page title: plain icons on a phone, round outlined ones elsewhere. */
+  .head-icon { @apply shrink-0 text-ink tab:border tab:border-border tab:bg-surface tab:hover:border-action tab:hover:bg-tint; }
+  .head-icon:last-child { @apply max-tab:-me-3; }
+  .head-icon .lucide { @apply max-tab:size-6; }
 }
 
 /* The login boxes are a little taller than the ones inside the app. */

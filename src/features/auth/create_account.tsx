@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Lock, UserRound } from 'lucide-react';
+import { signUpMistakes } from '../../auth/login_id';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { PasswordInput } from '../../ui';
@@ -17,8 +18,9 @@ export default function CreateAccount() {
   const [name, setName] = useState('');
   const [id, setId] = useState('');
   const [password, setPassword] = useState('');
-  const { busy, error, errorOf, save, clear } = useSave();
-  const create = async () => (await import('../../auth/account')).createAccount({ name, [by]: id, password });
+  const account = { name, [by]: id, password };
+  const { busy, error, errorOf, save, clear } = useSave(signUpMistakes(account));
+  const create = async () => (await import('../../auth/account')).createAccount(account);
   return <AuthFrame title={t('Create account')} back="/welcome">
     <form noValidate onInput={clear} className="auth-form" onSubmit={(event) => { event.preventDefault(); void save(create); }}>
       <GoogleButton label="Sign up with Google" disabled={busy} />

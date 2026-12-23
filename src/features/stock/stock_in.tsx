@@ -99,7 +99,7 @@ function StockInForm({ onAgain }: { onAgain: () => void }) {
     bar={rates ? { label: t('Total cost'), value: rs(total) } : { label: t('Total weight'), value: weight }}>
       <Panel title={`1. ${t('Where and who')}`}>
         <div className="space-y-4">
-          <Group label={t('To warehouse')} error={errorOf('warehouse')}><Chips label={t('To warehouse')} options={warehouses.map((w) => [w.id, w.name || w.city] as const)} value={warehouseId} onChange={setWarehouse} /></Group>
+          {warehouses.length > 1 && <Group label={t('To warehouse')} error={errorOf('warehouse')}><Chips label={t('To warehouse')} options={warehouses.map((w) => [w.id, w.name || w.city] as const)} value={warehouseId} onChange={setWarehouse} /></Group>}
           <Group label={t('Labourers who collected')} error={errorOf('labourers')}>
             <Chips label={t('Labourers who collected')} options={labourerIds.map((id) => [id, byId.get(id)?.name ?? ''] as const)} value={labourerIds} onChange={(id) => setLabourers(labourerIds.filter((other) => other !== id))}>
               <PickPeople title={t('Labourers')} several people={labourers} chosen={labourerIds} onChange={setLabourers} detail={(p) => rateLabel(p) || p.city} add="Labourer"

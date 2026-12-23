@@ -64,6 +64,7 @@ export default function Reminders() {
   const { t } = useLanguage();
   const [kind, setKind] = useState<ReminderKind | 'All'>('All');
   const query = useRecords('reminders', toReminder, { order: 'day' });
+  const used = (['ToTake', 'ToPay', 'Wages'] as const).filter((k) => query.data?.some((r) => r.kind === k));
   const now = today();
   const week = shiftDay(now, 7);
   const list = (query.data ?? []).filter((r) => kind === 'All' || r.kind === kind);
@@ -72,7 +73,7 @@ export default function Reminders() {
   const count = (from: string, to: string) => (query.data ?? []).filter((r) => !r.done && r.day >= from && r.day <= to).length;
   return <AddReminder component={({ open: add }) => <Page title={t('Reminders')} subtitle={query.data && `${count('', now)} ${t('today')} · ${count(shiftDay(now, 1), week)} ${t('this week')}`} menu={[{ label: t('Add reminder'), icon: Plus, onClick: add }]}>
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <Chips label={t('Type')} options={[['All', t('All')] as const, ...(['ToTake', 'ToPay', 'Wages'] as const).map((k) => [k, t(reminderLabel[k])] as const)]} value={kind} onChange={setKind} />
+      {used.length > 1 && <Chips label={t('Type')} options={[['All', t('All')] as const, ...used.map((k) => [k, t(reminderLabel[k])] as const)]} value={kind} onChange={setKind} />}
       <button type="button" className="btn btn-outline max-tab:w-full" onClick={add}><Plus aria-hidden="true" />{t('Add reminder')}</button>
     </div>
     <QueryState query={query}>{() => (groups.length ? <div className="grid items-start gap-4 *:min-w-0 desk:grid-cols-2">{groups.map(([title, items]) => <Panel key={title} title={t(title)}>{items.map((r) => <ReminderRow key={r.id} reminder={r} />)}</Panel>)}</div>

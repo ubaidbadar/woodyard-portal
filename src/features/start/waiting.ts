@@ -25,3 +25,4 @@ export function useKeepLogoAtStart() {
 
 export const useWaiting = () => useStore(waiting) > 0;
 export const markStarted = () => { started = true; };
+export const hasStarted = () => started;
