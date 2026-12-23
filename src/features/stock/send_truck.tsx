@@ -95,7 +95,7 @@ export default function SendTruck() {
               <div className="flex min-w-0 items-center gap-3 max-tab:col-span-2"><Face name={buyer.name} photo={buyer.photo} /><span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{buyer.name}</span><span className="sub">{can('SeeBuyerBalances') && buyer.balance > 0 ? `${t('Owes you')} ${rs(buyer.balance)}` : buyer.city}</span></span><span className="tab:hidden">{remove(row)}</span></div>
               <NumberField className="tab:text-end" label={t('Weight (munn)')} value={row.munn} onText={(text) => setRow(i, { munn: text })} error={errorOf('kg ' + row.buyerId)} />
               {rates && <NumberField className="tab:text-end" label={t('Rate')} value={row.rate} onText={(text) => setRow(i, { rate: text })} error={errorOf('rate ' + row.buyerId)} />}
-              {rates && <p className="max-tab:col-span-2 tab:text-end"><span className="amount text-ink">{rs(pickupBill(drops[i]!))}</span></p>}
+              {rates && <p className="flex items-baseline justify-between max-tab:col-span-2 tab:block tab:text-end"><span className="text-[0.8125rem] text-muted tab:hidden">{t('Amount')}</span><span className="amount text-ink">{rs(pickupBill(drops[i]!))}</span></p>}
               <span className="hidden tab:block">{remove(row)}</span>
             </div>;
           })}

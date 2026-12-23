@@ -66,6 +66,18 @@ describe('the portal, page by page', () => {
     expect(main().queryByText('Rs 156,000')).not.toBeInTheDocument();
   });
 
+  it('shows a staff member only the warehouses the owner ticked, but lets him move stock to another one', async () => {
+    seedFake('businesses/demo/staff/owner', { name: 'Imran', role: 'Assistant', permissions: ['AddStockIn', 'MoveStock'], warehouseIds: ['lhr'] });
+    const page = open('/');
+    expect(await screen.findByText('Sawdust in Lahore')).toBeInTheDocument();
+    expect(main().queryByText('Faisalabad')).not.toBeInTheDocument();
+    page.unmount();
+    open('/move-stock');
+    expect(within(await screen.findByLabelText('From warehouse')).getAllByRole('option')).toHaveLength(1);
+    expect(within(screen.getByLabelText('To warehouse')).queryByRole('option', { name: /Lahore/ })).not.toBeInTheDocument();
+    expect(within(screen.getByLabelText('To warehouse')).getByRole('option', { name: /Faisalabad/ })).toBeInTheDocument();
+  });
+
   it('keeps a staff member out of pages he may not use, also by address, and hides what stock cost', async () => {
     seedFake('businesses/demo/staff/owner', { name: 'Imran', role: 'Assistant', permissions: ['AddStockIn', 'SeeProfit'] });
     for (const path of ['/warehouses/new', '/warehouses/lhr/edit', '/people/new', '/workshops/ali/edit', '/move-stock', '/correct-stock', '/send-truck', '/money-in', '/money-out', '/wages/bilal', '/expense', '/balances', '/reports/business']) {

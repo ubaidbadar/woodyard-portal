@@ -13,9 +13,9 @@ import { HIDDEN, useWorkspace } from '../workspace/workspace';
 /** One entry in full. */
 function EntryPanel({ entry, ...tools }: OverlayProps & { entry: Entry }) {
   const { t } = useLanguage();
-  const { can, byId, warehouses, base } = useWorkspace();
+  const { can, byId, everyWarehouse, base } = useWorkspace();
   const navigate = useNavigate();
-  const place = warehouses.find((w) => w.id === entry.warehouseId)?.name;
+  const place = everyWarehouse.find((w) => w.id === entry.warehouseId)?.name;
   const rates = can('SeeRates');
   return <Modal {...tools} title={t('Entry')}>
     <div className="space-y-4">

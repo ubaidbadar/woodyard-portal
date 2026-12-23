@@ -64,7 +64,8 @@ export default function Pages() {
     <ErrorBoundary resetKey={pathname} fallback={({ error, reset }) => <PageError error={error} reset={reset} />}><Suspense fallback={<Loading shape="page" />}>
       <Routes>
         <Route index element={settingUp ? <Navigate to="/setup" replace /> : <Home />} />
-        <Route path="setup/:step?" element={settingUp ? <Setup /> : <Navigate to="/" replace state={{ justSetUp: true }} />} />
+        {/* The last step stays on screen until Home is ready to take its place. */}
+        <Route path="setup/:step?" element={<>{!settingUp && <Navigate to="/" replace state={{ justSetUp: true }} />}<Setup /></>} />
         <Route element={<Allowed any={['ManageStaff']} />}>
           <Route path="warehouses/new" element={<WarehouseForm key="new" />} />
           <Route path="warehouses/:id/edit" element={<Edit of={WarehouseForm} />} />

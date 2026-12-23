@@ -93,7 +93,7 @@ export default function DatePicker({
         className={`${formInputBaseClasses} flex h-12 cursor-pointer items-center justify-between gap-2 text-start ${className}`}
       >
         <span className={validDate ? '' : 'text-subtle'}>
-          {validDate ? format(validDate, 'd MMM yyyy') : placeholder}
+          {validDate ? <bdi>{format(validDate, 'd MMM yyyy')}</bdi> : placeholder}
         </span>
         <CalendarIcon className="text-muted" aria-hidden="true" />
       </button>

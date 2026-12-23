@@ -70,7 +70,7 @@ export default function Home() {
   const online = useOnline();
   const waiting = useWaitingEntries().length;
   const workspace = useWorkspace();
-  const { business, warehouses, people, everyone, me, can } = workspace;
+  const { business, warehouses, people, everyone, me, can, mine } = workspace;
   const day = today();
   const entries = useRecords('entries', toEntry, { where: [['day', '==', day]] });
   const justSetUp = (useLocation().state as { justSetUp?: boolean } | null)?.justSetUp;
@@ -97,7 +97,7 @@ export default function Home() {
     {me.role !== 'Owner' && !money && <Notice title={t('Some things are hidden for your role.')}>{t('The owner decides who can see money, balances and other warehouses.')}</Notice>}
     <div className={`grid items-start gap-4 *:min-w-0 ${can('SeeBuyerBalances') ? 'desk:grid-cols-[1.35fr_1fr]' : ''}`}>
       <Panel title={t('Today')} action={more('/day-book', 'Day book')}>
-        <QueryState query={entries} shape="lines">{(list) => list.length ? <EntryTable entries={[...list].sort((a, b) => minutes(b.time) - minutes(a.time)).slice(0, 8)} /> : <Empty icon={FileText} title={t('No entries')} text={t('Nothing was added on this day.')} />}</QueryState>
+        <QueryState query={entries} shape="lines">{(all) => all.some(mine) ? <EntryTable entries={all.filter(mine).sort((a, b) => minutes(b.time) - minutes(a.time)).slice(0, 8)} /> : <Empty icon={FileText} title={t('No entries')} text={t('Nothing was added on this day.')} />}</QueryState>
       </Panel>
       {can('SeeBuyerBalances') && <Panel title={t('Buyers who owe you')} action={more('/balances', 'All balances')}>
         {buyers.length === 0 ? <Empty icon={Check} title={t('Nobody owes you')} text={t('When you send a truck, the buyer shows here until they pay.')} /> : <table className="table">

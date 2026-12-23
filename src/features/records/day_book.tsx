@@ -26,7 +26,7 @@ export default function DayBook() {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const { business, can, people, warehouses } = useWorkspace();
+  const { business, can, people, warehouses, mine } = useWorkspace();
   const now = today();
   const from = dayPattern(params.get('day'), now);
   const until = dayPattern(params.get('to'), from);
@@ -44,7 +44,7 @@ export default function DayBook() {
   const came = sum(these, (d) => d.in);
   const went = sum(these, (d) => d.out);
   const closing = business.cash - sum((days.data ?? []).filter((d) => d.id > to), (d) => d.in - d.out);
-  const all = [...(query.data ?? [])].sort((a, b) => a.day.localeCompare(b.day) || minutes(a.time) - minutes(b.time));
+  const all = (query.data ?? []).filter(mine).sort((a, b) => a.day.localeCompare(b.day) || minutes(a.time) - minutes(b.time));
   const fits = (e: Entry) => (method === 'All' || e.method === method || e.detail.toLowerCase().includes(method.toLowerCase()))
     && (!filter.kinds.length || filter.kinds.includes(e.kind)) && (!filter.person || e.personIds.includes(filter.person))
     && (!filter.warehouse || e.warehouseId === filter.warehouse || e.toWarehouseId === filter.warehouse) && (!filter.by || e.by === filter.by) && (filter.cancelled || e.status !== 'Cancelled');

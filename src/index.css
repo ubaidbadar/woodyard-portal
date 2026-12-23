@@ -348,6 +348,9 @@
   .good { @apply text-credit; }
   .bad { @apply text-debit; }
 
+  /* Names and addresses in English keep their own order in an Urdu page. */
+  [dir="rtl"] :is(input, textarea):not([dir]) { unicode-bidi: plaintext; text-align: right; }
+
   .table { @apply w-full border-separate border-spacing-0 text-sm; }
   .table :is(th, td) { @apply border-b border-line px-2 py-3 text-start align-middle; }
   .table thead th { @apply pt-1 pb-2 text-[0.8125rem] font-semibold text-muted; }

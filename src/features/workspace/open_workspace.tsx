@@ -50,13 +50,17 @@ export default function OpenWorkspace({ bid, user, profile, switchBusiness, isNe
   const [everybody, makers, places] = [people, workshops, warehouses].map((query) => query.data ?? (isNew ? [] : undefined)) as [Person[]?, Person[]?, Warehouse[]?];
   if (!staff.data || !business.data || !everybody || !makers || !places) return isNew ? null : <KeepLogo />;
 
-  const { role, permissions, cities } = staff.data;
+  const { role, permissions, cities, warehouseIds } = staff.data;
   const owner = role === 'Owner';
   const everyone = [...everybody.filter((p) => p.type !== 'Workshop'), ...makers].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
   const me = { uid: user.uid, name: staff.data.name || profile.name, login: profile.login, role };
+  // None ticked, or none of them left: all of them.
+  const own = owner || !places.some((w) => warehouseIds.includes(w.id)) ? null : warehouseIds;
+  const sees = (id: string) => !own || own.includes(id);
   const workspace: Workspace = {
     base, business: business.data, settingUp: owner && !business.data.setupDone, me, can: (permission) => owner || permissions.includes(permission), everyone,
-    people: owner ? everyone : inCities(everyone, cities), byId: new Map(everyone.map((p) => [p.id, p])), warehouses: places, switchBusiness,
+    people: owner ? everyone : inCities(everyone, cities), byId: new Map(everyone.map((p) => [p.id, p])), warehouses: places.filter((w) => sees(w.id)), everyWarehouse: places,
+    mine: (entry) => !entry.warehouseId || sees(entry.warehouseId) || (entry.toWarehouseId !== null && sees(entry.toWarehouseId)), switchBusiness,
     repo: createRepo({ bid, me, kgPerMunn: business.data.kgPerMunn, people: everyone, warehouses: places }),
   };
   return <WorkspaceContext value={workspace}><Ready onReady={onReady} />{children}</WorkspaceContext>;

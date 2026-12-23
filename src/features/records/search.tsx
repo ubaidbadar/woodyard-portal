@@ -21,7 +21,7 @@ function saveRecent(words: string[]) { try { localStorage.setItem(KEY, JSON.stri
 /** People, the last 300 entries and photos at once; amounts can be typed too. */
 export default function SearchPage() {
   const { t } = useLanguage();
-  const { people, can } = useWorkspace();
+  const { people, can, mine } = useWorkspace();
   const [params, setParams] = useSearchParams();
   const text = params.get('q') ?? '';
   const words = text.trim().toLowerCase();
@@ -31,7 +31,7 @@ export default function SearchPage() {
   const remember = () => saveRecent([text.trim(), ...recentList]);
   const amount = words.replace(/[,\s]|rs/g, '');
   const found = words ? matchPeople(people, words) : [];
-  const entries = words ? (recent.data ?? []).filter((e) => (text.trim().length > 2 && found.some((p) => e.personIds.includes(p.id) || e.pickups.some((x) => x.workshopId === p.id))) || (e.title + ' ' + e.detail).toLowerCase().includes(words) || (/^\d{2,}$/.test(amount) && String(Math.abs(e.amount)).includes(amount))) : [];
+  const entries = words ? (recent.data ?? []).filter(mine).filter((e) => (text.trim().length > 2 && found.some((p) => e.personIds.includes(p.id) || e.pickups.some((x) => x.workshopId === p.id))) || (e.title + ' ' + e.detail).toLowerCase().includes(words) || (/^\d{2,}$/.test(amount) && String(Math.abs(e.amount)).includes(amount))) : [];
   const photos = words ? (slips ?? []).filter((s) => s.title.toLowerCase().includes(words)) : [];
   const recentWords = [...new Set(recentList)].slice(0, 6);
   return <Page title={t('Search')} subtitle={words ? `${t('Results for')} "${text.trim()}"` : undefined} back plain>

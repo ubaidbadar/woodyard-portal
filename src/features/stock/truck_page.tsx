@@ -38,12 +38,12 @@ const stepOf = (truck: Truck) => steps.findIndex(([step]) => step === truck.step
 
 function Detail({ truck, cancelled }: { truck: Truck; cancelled: boolean }) {
   const { t } = useLanguage();
-  const { byId, warehouses, can, repo, base } = useWorkspace();
+  const { byId, everyWarehouse, can, repo, base } = useWorkspace();
   const money = truckMoney(truck);
   const { busy, error, save } = useSave();
   const at = stepOf(truck);
   const rates = can('SeeRates');
-  const from = warehouses.find((w) => w.id === truck.warehouseId);
+  const from = everyWarehouse.find((w) => w.id === truck.warehouseId);
   const cities = [...new Set(truck.drops.map((d) => byId.get(d.buyerId)?.city).filter(Boolean))].join(', ');
   return <div className="grid items-start gap-4 *:min-w-0 desk:grid-cols-[1.55fr_1fr]">
     <div className="space-y-4">

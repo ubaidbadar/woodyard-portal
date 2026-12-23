@@ -19,7 +19,8 @@ function FiltersPanel({ title = 'Filters', show, onClear, children, state, close
   const phone = useBreakpoints().width < 700;
   return <OverlayPanel state={state} close={close} from={phone ? 'bottom' : 'right'} aria-modal="true" aria-label={t(title)}
     className={`flex w-full flex-col overflow-hidden bg-surface shadow-lg ${phone ? 'max-h-[88dvh] rounded-t-panel' : 'h-dvh max-w-md rounded-s-panel'}`}>
-    <div className="flex shrink-0 items-center gap-2 px-5 pt-4 pb-2">
+    {phone && <span aria-hidden="true" className="mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-border" />}
+    <div className={`flex shrink-0 items-center gap-2 px-5 pb-2 ${phone ? 'pt-1.5' : 'pt-4'}`}>
       <h2 className="h4 flex-1">{t(title)}</h2>
       <button type="button" className="btn btn-text text-sm text-accent" onClick={onClear}>{t('Clear all')}</button>
       <button type="button" className="btn btn-ghost btn-icon -me-2" aria-label={t('Close')} onClick={close}><X aria-hidden="true" /></button>
