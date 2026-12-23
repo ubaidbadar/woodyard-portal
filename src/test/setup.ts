@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach } from 'vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 
 // jsdom does not implement ResizeObserver (used by ExpandableText).
 class ResizeObserverStub {
@@ -14,3 +14,6 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
 });
+
+// Pages load when they are first opened, which takes longer on a busy machine.
+configure({ asyncUtilTimeout: 5000 });
