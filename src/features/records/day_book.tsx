@@ -1,17 +1,16 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { Camera, ChevronLeft, ChevronRight, FileText, Printer, Share2 } from 'lucide-react';
+import { Camera, ChevronLeft, ChevronRight, FileText, Printer } from 'lucide-react';
 import { dayMonth, isDay, minutes, plural, rs, rsMinus, shiftDay, today } from '../../data/format';
 import { sum, type Entry, type EntryKind, type PayMethod } from '../../data/model';
-import { dayBookText, monthRange, rangeTitle } from '../../data/reports';
+import { monthRange, rangeTitle } from '../../data/reports';
 import { ID } from '../../hooks/useCollection';
 import { useLanguage } from '../../i18n/language';
-import { Chips, Modal, Select } from '../../ui';
+import { Chips, Select } from '../../ui';
 import { DateField, Group } from '../shared/fields';
 import Filters, { ActiveFilters, FilterButton } from '../shared/filters';
 import Page from '../shared/page';
 import { Empty, Metric, Panel, QueryState } from '../shared/parts';
-import { Ticks, WhatsAppText } from '../shared/share_parts';
 import { useEntries, useRecords, useWorkspace } from '../workspace/workspace';
 import { EntryTable } from './entry_parts';
 import { flip } from '../../utils/flip';
@@ -35,7 +34,6 @@ export default function DayBook() {
   const go = (first: string, last = first) => setParams({ ...(first === now && last === now ? {} : { day: first }), ...(first === last ? {} : { to: last }) }, { replace: true });
   const [method, setMethod] = useState<PayMethod | 'All'>('All');
   const [filter, setFilter] = useState(noFilters);
-  const [withMoney, setWithMoney] = useState(false);
   const query = useEntries({ where: [['day', '>=', from], ['day', '<=', to]] });
   const days = useRecords('days', (d) => { const x = d as { id: string; moneyIn?: number; moneyOut?: number }; return { id: x.id, in: x.moneyIn ?? 0, out: x.moneyOut ?? 0 }; }, { where: [[ID, '>=', from]] });
   const money = can('SeeMoneyTotals');
@@ -66,8 +64,7 @@ export default function DayBook() {
   const range = oneDay ? (from === now ? 'Today' : from === yesterday ? 'Yesterday' : 'Pick dates') : to === now && from === week ? '7 days' : to === now && from === month ? 'This month' : 'Pick dates';
   const [picking, setPicking] = useState(false);
 
-  return <Modal title={t('Share day book')} component={({ open }) => <Page title={t('Day book')} subtitle={rangeTitle(from, to)} menu={[
-    { label: t('Share day book'), icon: Share2, onClick: open },
+  return <Page title={t('Day book')} subtitle={rangeTitle(from, to)} menu={[
     can('Export') && { label: t('Print or save PDF'), icon: Printer, onClick: () => void navigate(`/reports/business?from=${from}&to=${to}`) },
     { label: t('Slips and photos'), icon: Camera, onClick: () => void navigate('/slips') },
   ]}>
@@ -100,10 +97,5 @@ export default function DayBook() {
     </div>}
     <QueryState query={query} shape="table">{() => <Panel>{shown.length ? <EntryTable entries={shown} full dates={!oneDay} /> : all.length ? <Empty icon={FileText} title={t('No entry matches')} text={t('Try fewer filters.')}><button type="button" className="btn btn-outline" onClick={clear}>{t('Clear filters')}</button></Empty>
       : <Empty icon={FileText} title={t('No entries')} text={t('Nothing was added on this day.')} />}</Panel>}</QueryState>
-  </Page>}>
-    <div className="space-y-5">
-      <Ticks always={['Stock']} ticks={money ? [{ key: 'money', label: 'Money', hint: 'Amount paid or received on each entry', on: withMoney }] : []} onToggle={() => setWithMoney(!withMoney)} />
-      <WhatsAppText text={dayBookText(from, all, withMoney && money, to)} />
-    </div>
-  </Modal>;
+  </Page>;
 }

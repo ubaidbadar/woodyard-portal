@@ -1,19 +1,21 @@
 import { Link, useNavigate } from 'react-router';
-import { Bell, Check, Share2 } from 'lucide-react';
-import { fullDay, int, rs, rsMinus, today } from '../../data/format';
+import { Bell, Check, Printer } from 'lucide-react';
+import { int, rs, rsMinus, today } from '../../data/format';
 import { advanceLeft, owedByMe, sum, typeLabel, type Person } from '../../data/model';
+import { balancesPrint } from '../../data/print';
+import { peopleIn } from '../../data/words';
 import { useLanguage } from '../../i18n/language';
 import { Modal } from '../../ui';
 import Page from '../shared/page';
 import { Bar, Empty, Face, Metric, Panel, RowText } from '../shared/parts';
-import { WhatsAppText } from '../shared/share_parts';
+import { PrintButton } from '../shared/share_parts';
 import { useWorkspace } from '../workspace/workspace';
 
 /** Who owes whom: buyers to collect from, people to pay, and advances still out. */
 export default function Balances() {
   const { t } = useLanguage();
   const navigate = useNavigate();
-  const { people, warehouses, can } = useWorkspace();
+  const { people, byId, warehouses, can } = useWorkspace();
   const seeBuyers = can('SeeBuyerBalances');
   const seeAdvance = can('SeeAdvance');
   const buyers = people.filter((p) => p.type === 'Buyer' && p.balance > 0).sort((a, b) => b.balance - a.balance);
@@ -23,10 +25,8 @@ export default function Balances() {
   // What a buyer owed before the app, so sold minus received still adds up.
   const earlier = sum(buyers, (p) => p.balance - (p.sold - p.received));
   const link = (p: Person) => `/${p.type === 'Workshop' ? 'workshops' : 'people'}/${p.id}`;
-  const text = [`Balances ${fullDay(today())}`, ...(seeBuyers ? ['', `To take: ${rs(sum(buyers, (p) => p.balance))}`, ...buyers.map((p) => `• ${p.name} · ${rs(p.balance)}`)] : []),
-    ...(seeAdvance ? ['', `To give: ${rs(sum(toGive, owedByMe))}`, ...toGive.map((p) => `• ${p.name} · ${rs(owedByMe(p))}`), '', `Advance out: ${rs(sum(advances, advanceLeft))}`, ...advances.map((p) => `• ${p.name} · ${rs(advanceLeft(p))}`)] : [])].join('\n');
-  return <Modal title={t('Share balances')} component={({ open }) => <Page title={t('Balances')} subtitle={t('Who owes you and whom you owe')} menu={[
-    { label: t('Reminders'), icon: Bell, onClick: () => void navigate('/reminders') }, { label: t('Share on WhatsApp'), icon: Share2, onClick: open }]}>
+  return <Modal title={t('Print or save PDF')} component={({ open }) => <Page title={t('Balances')} subtitle={t('Who owes you and whom you owe')} menu={[
+    { label: t('Reminders'), icon: Bell, onClick: () => void navigate('/reminders') }, can('Export') && { label: t('Print or save PDF'), icon: Printer, onClick: open }]}>
     <div className="grid grid-cols-2 gap-3 tab:grid-cols-3">
       {seeBuyers && <div className="max-tab:col-span-2"><Metric label={t('To take from buyers')} value={rs(sum(buyers, (p) => p.balance))} tone="good" note={`${t('Sold')} ${rs(sum(buyers, (p) => p.sold))} · ${t('Received')} ${rs(sum(buyers, (p) => p.received))}${earlier ? ` · ${t('Earlier balance')} ${rsMinus(earlier)}` : ''}`} /></div>}
       {seeAdvance && <><Metric label={t('Advance out')} value={rs(sum(advances, advanceLeft))} /><Metric label={t('To give')} value={rs(sum(toGive, owedByMe))} tone="bad" /></>}
@@ -55,7 +55,11 @@ export default function Balances() {
           : <Owed head={['With', 'Left']} rows={advances.map((p) => ({ id: p.id, to: link(p), name: p.name, note: p.type === 'Labourer' ? t('Cut when you pay wages') : p.city, amount: advanceLeft(p), tone: 'text-ink' }))} />}
       </Panel>}
     </div>
-  </Page>}><WhatsAppText text={text} /></Modal>;
+  </Page>}><PrintButton start="Phone page" fileName={`Balances-${today()}`} build={(words) => {
+    const named = peopleIn(byId, words !== null);
+    const inWords = (list: Person[]) => list.map((p) => named.get(p.id) ?? p);
+    return balancesPrint({ toTake: seeBuyers ? inWords(buyers) : null, toGive: seeAdvance ? inWords(toGive) : null, advances: seeAdvance ? inWords(advances) : null }, words);
+  }} /></Modal>;
 }
 
 function Owed({ head, rows }: { head: [string, string]; rows: { id: string; to: string; name: string; note: string; amount: number; tone: string }[] }) {

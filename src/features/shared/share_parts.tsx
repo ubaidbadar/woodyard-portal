@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { RowText, SaveButton } from './basics';
-import { FileText, MessageCircle } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import type { Business } from '../../data/model';
 import { photoUrl } from '../../data/photos';
 import type { PrintReport, PrintWords } from '../../data/print';
@@ -72,14 +72,6 @@ export function PrintButton({ build, fileName, start = 'Statement' }: { build: (
   return <div className="space-y-4">
     <PaperChoices {...choices} />
     <PrintNow form={saving} onClick={() => void save(async () => printReport(await build(await printWords(choices.language)), await printBusiness(business, base), choices.look, fileName))} />
-  </div>;
-}
-
-export function WhatsAppText({ text }: { text: string }) {
-  const { t } = useLanguage();
-  return <div className="space-y-3">
-    <Group label={t('Preview')}><p className="max-h-72 overflow-y-auto rounded-control bg-canvas p-3 text-sm whitespace-pre-wrap" dir="ltr">{text}</p></Group>
-    <a className="btn btn-primary btn-large" href={'https://wa.me/?text=' + encodeURIComponent(text)} target="_blank" rel="noreferrer"><MessageCircle aria-hidden="true" />{t('Share on WhatsApp')}</a>
   </div>;
 }
 

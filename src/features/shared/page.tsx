@@ -12,6 +12,7 @@ import { tabs } from '../workspace/navigation';
 import { useWorkspace } from '../workspace/workspace';
 import ActionMenu from './action_menu';
 import LanguageTabs from './language_tabs';
+import ThemeButton from './theme_button';
 
 /** Search in the header; the results are their own page, with the words in the address. */
 function SearchBox() {
@@ -79,7 +80,7 @@ export default function Page({ title, subtitle, phoneTitle, phoneSubtitle, back,
       </div>
       <SearchBox />
       <span className="hidden flex-1 tab:block desk:hidden" />
-      <span className="hidden tab:block"><LanguageTabs /></span>
+      <span className="hidden items-center gap-2 tab:flex"><LanguageTabs /><ThemeButton /></span>
       {!plain && <span className="hidden tab:block"><NewEntry button={(props) => <button type="button" className="btn btn-primary" {...props}><Plus aria-hidden="true" />{t('New entry')}</button>} /></span>}
       {(!back || phoneBack && !phoneTitle) && <Link to="/search" className="btn btn-icon head-icon tab:hidden" aria-label={t('Search')}><Search aria-hidden="true" /></Link>}
       {home && <Link to="/reminders" className="btn btn-icon head-icon tab:hidden" aria-label={t('Reminders')}><Bell aria-hidden="true" /></Link>}

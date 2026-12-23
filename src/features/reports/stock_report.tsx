@@ -7,7 +7,7 @@ import { munn, rs, rsMinus, shiftDay, today } from '../../data/format';
 import { isDirect, rateLabel, type LedgerLine } from '../../data/model';
 import { stockPrint } from '../../data/print';
 import { toLedger } from '../../data/read';
-import { rangeTitle, sellerCounts, stockReport, stockReportText, type StockReport as Report } from '../../data/reports';
+import { rangeTitle, sellerCounts, stockReport, type StockReport as Report } from '../../data/reports';
 import { peopleIn } from '../../data/words';
 import { useLanguage } from '../../i18n/language';
 import { Chips, Modal } from '../../ui';
@@ -16,7 +16,7 @@ import ChooseBox from '../shared/choose_box';
 import Page from '../shared/page';
 import { Empty, Face, Line, Metric, Panel, QueryState } from '../shared/parts';
 import PickPeople from '../shared/pick_people';
-import { PrintButton, Ticks, WhatsAppText } from '../shared/share_parts';
+import { PrintButton, Ticks } from '../shared/share_parts';
 import { moneyFor, useEntries, useWorkspace } from '../workspace/workspace';
 
 type Days = 'Today' | 'Yesterday' | 'Day' | 'Range';
@@ -49,7 +49,7 @@ export default function StockReport() {
   const labourers = people.filter((p) => p.type === 'Labourer');
 
   const labourerNames = only.length ? only.map((id) => byId.get(id)?.name).filter(Boolean).join(', ') : `${t('All labourers')} · ${labourers.length}`;
-  return <Modal title={t('Share report')} component={({ open }) => <Page title={t('Stock report')} subtitle={t('What was collected')} back="/reports" menu={[{ label: t('Share report'), icon: Share2, onClick: open }]} plain>
+  return <Modal title={t('Share report')} component={({ open }) => <Page title={t('Stock report')} subtitle={t('What was collected')} back="/reports" menu={[can('Export') && { label: t('Share report'), icon: Share2, onClick: open }]} plain>
     <Chips label={t('Period')} options={[['Today', t('Today')], ['Yesterday', t('Yesterday')], ['Day', t('Pick day')], ['Range', t('Range')]] as const} value={days} onChange={setDays} />
     {days === 'Day' && <div className="max-w-xs"><DateField label={t('Date')} value={dates.from} onText={(d) => d && setDates({ from: d, to: d })} /></div>}
     {days === 'Range' && <div className="grid max-w-md grid-cols-2 gap-3"><DateField label={t('From')} value={dates.from} onText={(d) => d && setDates({ ...dates, from: d })} /><DateField label={t('To')} value={dates.to} onText={(d) => d && setDates({ ...dates, to: d })} /></div>}
@@ -78,11 +78,9 @@ export default function StockReport() {
 
 /** `report` gives it with the names in the language of the paper, which can be another one than the page's. */
 function Share({ report }: { report: (urdu: boolean) => Report }) {
-  const { t, urdu } = useLanguage();
   const { can } = useWorkspace();
   const mayMoney = can('SeeRates') && can('SeeMoneyTotals');
   const mayAdvance = can('SeeAdvance');
-  const [as, setAs] = useState<'text' | 'pdf'>('text');
   const [o, setO] = useState({ money: mayMoney, advance: mayAdvance, who: true });
   const ticks = [
     ...(mayMoney ? [{ key: 'money', label: 'Money charged and rate', hint: 'What each workshop charged, and Rs per munn', on: o.money }] : []),
@@ -90,8 +88,7 @@ function Share({ report }: { report: (urdu: boolean) => Report }) {
     { key: 'who', label: 'Who collected from which workshop', hint: 'Each labourer next to the workshop', on: o.who },
   ];
   return <div className="space-y-5">
-    {can('Export') && <Chips label={t('Send as')} options={[['text', t('WhatsApp text')], ['pdf', t('PDF')]] as const} value={as} onChange={setAs} />}
     <Ticks always={['Munn collected']} ticks={ticks} onToggle={(key) => setO({ ...o, [key]: !o[key as keyof typeof o] })} />
-    {as === 'text' ? <WhatsAppText text={stockReportText(report(urdu), o)} /> : <PrintButton start="Phone page" fileName={`Stock-report-${report(urdu).from}`} build={(words) => stockPrint(report(words !== null), o, words)} />}
+    <PrintButton start="Phone page" fileName={`Stock-report-${report(false).from}`} build={(words) => stockPrint(report(words !== null), o, words)} />
   </div>;
 }

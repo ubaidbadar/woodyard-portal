@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { toEntry, toPerson, toTruck } from './read';
-import { ledgerReport, stockPrint } from './print';
-import { dayBookText, monthRange, periodRange, profitReport, sellerCounts, stockReport, stockReportText } from './reports';
+import { balancesPrint, ledgerReport, stockPrint } from './print';
+import { monthRange, periodRange, profitReport, sellerCounts, stockReport } from './reports';
 import { column, workbook } from './xlsx';
 
 const day = '2026-12-22';
@@ -20,11 +20,6 @@ describe('reports', () => {
     const r = stockReport(day, day, [stock], people, new Map(), []);
     expect(r.workshops[0]).toMatchObject({ kg: 4000, bill: 35000, rate: 350, advanceLeftAfter: null });
     expect(stockReport(day, day, [stock], people, new Map(), ['bilal'])).toMatchObject({ kg: 2000, bill: 17500 });
-    expect(stockReportText(r, { money: false, advance: false, who: true })).toBe('Stock report Tuesday, 22 Dec 2026\nCollected: 100 munn\n\nAli Workshop · 100 munn\nbilal 50, imran 50 munn\n\nBy labourer\nbilal · 50 munn\nimran · 50 munn');
-  });
-  it('never puts rupees in a day book text without the money tick', () => {
-    expect(dayBookText(day, [stock, rent], false)).not.toContain('Rs');
-    expect(dayBookText(day, [stock, rent], true)).toContain('Money out: Rs 35,500');
   });
   it('profit is truck profit minus expenses, without cancelled trucks', () => {
     const truck = (id: string) => toTruck({ id, warehouseId: 'w', day, kg: 400, avgCostPerMunn: 300, drops: [{ buyerId: 'b', kg: 400, rate: 500 }], loadingLabour: 100 });
@@ -45,6 +40,14 @@ describe('reports', () => {
     const paper = ledgerReport(people.get('b')!, [line('two', '2026-12-02', -40, 60), line('one', '2026-12-01', 100, 100)], null, { details: false, balance: true }, null);
     expect(paper.rows.map((row) => row[1]!.text)).toEqual(['one', 'two']);
     expect(paper.figures.map((f) => f.value)).toEqual(['Rs 0', '+Rs 100', '\u2212Rs 40', 'Rs 60']);
+  });
+  it('puts everyone on one line of the balances, and leaves out a list that may not be seen', () => {
+    const buyer = { ...people.get('b')!, balance: 900 };
+    const labourer = { ...people.get('imran')!, balance: 0 };
+    const paper = balancesPrint({ toTake: [buyer], toGive: [labourer], advances: [labourer] }, null);
+    expect(paper.rows.map((row) => row[0]!.text)).toEqual(['Madina', 'imran']);
+    expect(paper.rows[0]!.map((cell) => cell.text)).toEqual(['Madina', 'Rs 900', '', '']);
+    expect(balancesPrint({ toTake: [buyer], toGive: null, advances: null }, null)).toMatchObject({ header: ['Name', 'To take'], totals: ['Totals', 'Rs 900'] });
   });
   it('lists cash sellers by name, beside the workshops, also when they have no id', () => {
     const cash = toEntry({ id: 'c', kind: 'StockIn', day, weightKg: 1200, pickups: [{ kg: 400, rate: 350, seller: 'Akram', paidCash: true }, { kg: 400, rate: 350, seller: 'akram ', paidCash: true }, { kg: 400, rate: 300, seller: '', paidCash: true }] });

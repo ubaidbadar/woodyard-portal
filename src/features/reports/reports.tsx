@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { format, parseISO } from 'date-fns';
-import { BarChart3, Printer, Share2 } from 'lucide-react';
+import { BarChart3, Printer } from 'lucide-react';
 import { dayMonth, int, munn, rs, rsMinus, today } from '../../data/format';
 import { sum, wageFor } from '../../data/model';
 import { toExpenseType, toTruck } from '../../data/read';
@@ -38,10 +38,8 @@ export default function Reports() {
   const error = entries.error ?? trucks.error;
   const place = (t2: { warehouseId: string; drops: { buyerId: string }[] }) => `${warehouses.find((w) => w.id === t2.warehouseId)?.city ?? ''} → ${[...new Set(t2.drops.map((d) => byId.get(d.buyerId)?.city).filter(Boolean))].join(', ')}`;
 
-  const text = r && [`Report ${rangeTitle(from, to)}`, '', ...(profit ? [`Sales: ${rs(r.sales)}`, `Profit: ${rsMinus(r.profit)}`, `Expenses: ${rs(r.expenses)}`, `Wages: ${rs(r.wages)}`] : []), `Bought: ${munn(r.boughtKg)} munn`, `Sold: ${munn(r.soldKg)} munn`].join('\n');
   return <Page title={t('Reports')} subtitle={rangeTitle(from, to)} menu={[
     can('Export') && { label: t('Print or save PDF'), icon: Printer, onClick: () => void navigate(`/reports/business?from=${from}&to=${to}`) },
-    text ? { label: t('Share on WhatsApp'), icon: Share2, onClick: () => window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener') } : null,
     { label: t('Stock report'), icon: BarChart3, onClick: () => void navigate('/reports/stock') },
   ]}>
     <div className="flex flex-wrap justify-between gap-3">

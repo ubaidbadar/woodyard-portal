@@ -1,5 +1,5 @@
 import { fullDay, dayMonth, dayTitle, munn, rs, signedRs, rsMinus, today, MINUS } from './format';
-import { sum, typeLabel, type Entry, type LedgerLine, type Person, type Warehouse } from './model';
+import { advanceLeft, owedByMe, sum, typeLabel, type Entry, type LedgerLine, type Person, type Warehouse } from './model';
 import { moneyIn, moneyOut, sellerCounts, type StockReport, type StockShareOptions } from './reports';
 
 export type PrintTone = 'good' | 'bad' | undefined;
@@ -108,5 +108,24 @@ export function businessPrint(from: string, to: string, all: Entry[], warehouses
       ...(money ? [{ text: e.amount > 0 ? rs(e.amount) : '', tone: 'good' as const }, { text: e.amount < 0 ? rs(e.amount) : '', tone: 'bad' as const }] : []),
     ]),
     totals: money ? [t('Totals'), '', rs(came), rs(went)] : undefined,
+  };
+}
+
+/** Who owes whom today. A list that is null may not be seen, so it has no column. */
+export function balancesPrint(lists: { toTake: Person[] | null; toGive: Person[] | null; advances: Person[] | null }, words: PrintWords): PrintReport {
+  const { t, period, common, count } = language(words);
+  const columns = [
+    { label: 'To take', people: lists.toTake, amount: (p: Person) => p.balance, tone: 'good' as const },
+    { label: 'To give', people: lists.toGive, amount: owedByMe, tone: 'bad' as const },
+    { label: 'Advance out', people: lists.advances, amount: advanceLeft, tone: undefined },
+  ].flatMap((column) => (column.people ? [{ ...column, people: column.people, total: sum(column.people, column.amount) }] : []));
+  // Someone can be in two lists, such as a labourer with an advance and unpaid wages; they get one line.
+  const people = [...new Map(columns.flatMap((column) => column.people).map((p) => [p.id, p])).values()];
+  return {
+    ...common, kind: t('BALANCES'), title: t('Balances'), details: join([period(today(), today()), count(people.length, 'person', 'people')]),
+    figures: columns.map((column) => ({ label: t(column.label), value: rs(column.total), tone: column.tone, big: true })),
+    header: [t('Name'), ...columns.map((column) => t(column.label))], textColumns: 1,
+    rows: people.map((p) => [{ text: p.name, sub: join([t(typeLabel[p.type]), p.city]) }, ...columns.map((column) => ({ text: column.people.some((other) => other.id === p.id) ? rs(column.amount(p)) : '', tone: column.tone }))]),
+    totals: [t('Totals'), ...columns.map((column) => rs(column.total))],
   };
 }
