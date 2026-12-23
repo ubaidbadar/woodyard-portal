@@ -8,7 +8,7 @@ import useOnline from '../../hooks/useOnline';
 import { useStore } from '../../utils/store';
 import { Face } from '../shared/parts';
 import Photo from '../shared/photo';
-import { initials, plural } from '../../data/format';
+import { plural } from '../../data/format';
 import { allowed, destinations, homePages, isOpen, tabs, under } from './navigation';
 import NewEntry from './new_entry';
 import useWaitingEntries from './waiting_entries';
@@ -26,10 +26,11 @@ export function SyncState({ className = '' }: { className?: string }) {
   return <div role="status">{waiting || !connected ? <Link to="/waiting" className={`${look} hover:underline`}>{inside}</Link> : <p className={look}>{inside}</p>}</div>;
 }
 
+/** The business's logo, or WoodYard's until one is uploaded. */
 export function BusinessMark({ className = 'size-11 text-[0.9375rem]' }: { className?: string }) {
   const { base, business } = useWorkspace();
   return business.logoPhotoId ? <Photo base={base} id={business.logoPhotoId} alt="" className={`shrink-0 rounded-control ${className}`} />
-    : <span aria-hidden="true" className={`inline-flex shrink-0 items-center justify-center rounded-control bg-hero-end font-extrabold text-on-accent ${className}`}>{initials(business.name)}</span>;
+    : <img src="/logo.svg" alt="" className={`shrink-0 rounded-control ${className}`} />;
 }
 
 function Sidebar() {

@@ -1,6 +1,5 @@
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import { initials } from '../../data/format';
 import type { PrintReport } from '../../data/print';
 
 export type PrintLook = 'Statement' | 'Phone page';
@@ -11,7 +10,7 @@ export function Paper({ report: r, business, look }: { report: PrintReport; busi
   const phone = look === 'Phone page';
   return <article className={`paper ${phone ? 'paper-phone' : ''}`} dir={r.urdu ? 'rtl' : 'ltr'} lang={r.urdu ? 'ur' : 'en'}>
     <header>
-      {business.logo ? <img src={business.logo} alt="" /> : <span className="mark">{initials(business.name)}</span>}
+      <img src={business.logo ?? '/logo.svg'} alt="" />
       <div><strong>{business.name}</strong><small><bdi>{[business.phone, business.address].filter(Boolean).join(' · ')}</bdi></small></div>
       <p><b>{r.kind}</b><small>{r.printed}</small></p>
     </header>
