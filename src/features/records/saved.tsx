@@ -5,7 +5,7 @@ import useDocument from '../../hooks/useDocument';
 import { useLanguage } from '../../i18n/language';
 import Page from '../shared/page';
 import { Panel } from '../shared/parts';
-import { useWorkspace } from '../workspace/workspace';
+import { useEntryWords, useWorkspace } from '../workspace/workspace';
 import CancelEntry from './cancel_entry';
 
 interface SavedProps {
@@ -25,7 +25,9 @@ interface SavedProps {
 export default function Saved({ title, text, entryId, children, share, again, onAgain, onDone }: SavedProps) {
   const { t } = useLanguage();
   const { base, can } = useWorkspace();
-  const entry = useDocument(`${base}/entries/${entryId}`, toEntry).data;
+  const words = useEntryWords();
+  const saved = useDocument(`${base}/entries/${entryId}`, toEntry).data;
+  const entry = saved && words(saved);
   return <Page title={title} plain>
     <Panel>
       <div className="mx-auto max-w-120 space-y-5 py-4 tab:py-8">

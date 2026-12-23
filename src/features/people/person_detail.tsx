@@ -3,14 +3,14 @@ import { Link } from 'react-router';
 import { ArrowDownToLine, Banknote, Bell, Camera, FileText, Truck, Users } from 'lucide-react';
 import { dayMonth, munn, rs, rsMinus, signedRs, today, waNumber } from '../../data/format';
 import { advanceLeft, place, sum, typeLabel, wagesDue, type LedgerLine, type Person } from '../../data/model';
-import { toEntry, toLedger } from '../../data/read';
+import { toLedger } from '../../data/read';
 import { useLanguage } from '../../i18n/language';
 import { Card, Chips } from '../../ui';
 import { AddReminder } from '../records/reminders';
 import { EntryTable } from '../records/entry_parts';
 import { Bar, Empty, Face, Metric, Panel, QueryState, signTone } from '../shared/parts';
 import Photo from '../shared/photo';
-import { HIDDEN, useRecords, useWorkspace } from '../workspace/workspace';
+import { HIDDEN, useEntries, useRecords, useWorkspace } from '../workspace/workspace';
 
 /** "Buyer · Kasur · Haji Rafiq · 0321 5550199" */
 export function personLine(p: Person, t: (text: string) => string) {
@@ -105,7 +105,7 @@ function Actions({ p }: { p: Person }) {
 function Purchases({ p }: { p: Person }) {
   const { t } = useLanguage();
   const { can } = useWorkspace();
-  const query = useRecords('entries', toEntry, { where: [['personIds', 'array-contains', p.id]] });
+  const query = useEntries({ where: [['personIds', 'array-contains', p.id]] });
   const mine = (query.data ?? []).filter((e) => e.kind === 'StockIn' && e.status !== 'Cancelled').flatMap((e) => e.pickups.filter((x) => x.workshopId === p.id).map((x) => ({ day: e.day, kg: x.kg })));
   const month = today().slice(0, 7);
   return <div className="grid grid-cols-3 gap-3">
@@ -151,7 +151,7 @@ function Details({ p }: { p: Person }) {
 function Linked({ p, tab }: { p: Person; tab: 'Trucks' | 'Jobs' | 'Photos' }) {
   const { t } = useLanguage();
   const { base } = useWorkspace();
-  const query = useRecords('entries', toEntry, { where: [['personIds', 'array-contains', p.id]] });
+  const query = useEntries({ where: [['personIds', 'array-contains', p.id]] });
   return <QueryState query={query}>{(all) => {
     const entries = [...all].sort((a, b) => b.day.localeCompare(a.day));
     if (tab !== 'Photos') {

@@ -3,17 +3,21 @@ vi.mock('firebase/firestore', () => import('../test/fake_firestore'));
 vi.mock('../config/firestore', () => ({ db: {} }));
 
 import { pathsFake, readFake, resetFake, seedFake } from '../test/fake_firestore';
+import { convertCities } from './convert';
 import { today } from './format';
-import type { Entry, Pickup } from './model';
-import { toEntry, toLedger, toPerson, toWarehouse } from './read';
+import { blankPerson, type Entry, type Pickup } from './model';
+import { toCity, toEntry, toLedger, toPerson, toWarehouse } from './read';
+import { inCities } from './lists';
 import { createRepo } from './repo';
+import { cityList, cityNames, entryIn, placePerson, placeWarehouse } from './words';
 
 const B = 'businesses/b1';
 const day = today();
 const raw = (path: string) => ({ ...readFake(path), id: path.split('/').at(-1)! });
+const cities = () => cityNames(pathsFake(`${B}/cities/`).map((p) => toCity(raw(p))));
 const people = () => [...pathsFake(`${B}/workshops/`).filter((p) => p.split('/').length === 4).map((p) => toPerson(raw(p), true)),
-  ...pathsFake(`${B}/people/`).filter((p) => p.split('/').length === 4).map((p) => toPerson(raw(p)))];
-const warehouses = () => pathsFake(`${B}/warehouses/`).map((p) => toWarehouse(raw(p)));
+  ...pathsFake(`${B}/people/`).filter((p) => p.split('/').length === 4).map((p) => toPerson(raw(p)))].map((p) => placePerson(p, cities(), false));
+const warehouses = () => pathsFake(`${B}/warehouses/`).map((p) => placeWarehouse(toWarehouse(raw(p)), cities(), false));
 const repo = () => createRepo({ bid: 'b1', me: { uid: 'u1', name: 'Rehan' }, kgPerMunn: 40, people: people(), warehouses: warehouses() });
 const entry = (id: string): Entry => toEntry(raw(`${B}/entries/${id}`));
 const lastEntry = () => entry(pathsFake(`${B}/entries/`).at(-1)!.split('/').at(-1)!);
@@ -27,12 +31,14 @@ const totals = () => ({
 beforeEach(() => {
   resetFake();
   seedFake(B, { name: 'Yard', cash: 1000, entryCount: 0, photoCount: 0 });
-  seedFake(`${B}/warehouses/w1`, { name: 'Main', city: 'Lahore', stockKg: 4000, avgCostPerMunn: 300 });
-  seedFake(`${B}/warehouses/w2`, { name: 'Second', city: 'Kasur', stockKg: 0, avgCostPerMunn: 0 });
-  seedFake(`${B}/workshops/ali`, { name: 'Ali Workshop', city: 'Lahore', rate: 'Rs 350 per munn', balance: 50000, advanceGiven: 50000 });
-  seedFake(`${B}/people/imran`, { name: 'Imran', type: 'Labourer', city: 'Lahore', rate: 'Rs 20 per munn' });
-  seedFake(`${B}/people/bilal`, { name: 'Bilal', type: 'Labourer', city: 'Lahore', rate: 'Rs 20 per munn' });
-  seedFake(`${B}/people/madina`, { name: 'Al-Madina', type: 'Buyer', city: 'Kasur' });
+  seedFake(`${B}/cities/lhr`, { name: 'Lahore', urdu: 'لاہور', nameLower: 'lahore', hidden: false });
+  seedFake(`${B}/cities/ksr`, { name: 'Kasur', urdu: '', nameLower: 'kasur', hidden: false });
+  seedFake(`${B}/warehouses/w1`, { name: 'Main', cityId: 'lhr', stockKg: 4000, avgCostPerMunn: 300 });
+  seedFake(`${B}/warehouses/w2`, { name: 'Second', cityId: 'ksr', stockKg: 0, avgCostPerMunn: 0 });
+  seedFake(`${B}/workshops/ali`, { name: 'Ali Workshop', cityId: 'lhr', rate: 'Rs 350 per munn', balance: 50000, advanceGiven: 50000 });
+  seedFake(`${B}/people/imran`, { name: 'Imran', type: 'Labourer', cityId: 'lhr', rate: 'Rs 20 per munn' });
+  seedFake(`${B}/people/bilal`, { name: 'Bilal', type: 'Labourer', cityId: 'lhr', rate: 'Rs 20 per munn' });
+  seedFake(`${B}/people/madina`, { name: 'Al-Madina', type: 'Buyer', cityId: 'ksr' });
 });
 
 const stockIn = () => repo().saveStockIn({
@@ -49,7 +55,7 @@ describe('saves write the same records as the Android app', () => {
     expect(imran).toMatchObject({ balance: 1000, wagesEarned: 1000 });
     expect(warehouses()[0]).toMatchObject({ stockKg: 8000, avgCostPerMunn: 325 });
     expect(readFake(B)).toMatchObject({ cash: 500, entryCount: 1 });
-    expect(readFake(`${B}/months/${day.slice(0, 7)}`)).toEqual({ bought: 35000, boughtKg: 4000, wages: 2000, costs: 500, byCity: { Lahore: 4000 } });
+    expect(readFake(`${B}/months/${day.slice(0, 7)}`)).toEqual({ bought: 35000, boughtKg: 4000, wages: 2000, costs: 500, byCity: { lhr: 4000 } });
     expect(readFake(`${B}/days/${day}`)).toEqual({ moneyOut: 500 });
     expect(readFake(`${B}/entries/${id}`)?.effects).toMatchObject({ lines: [`${B}/workshops/ali/lines/${id}_0`, `${B}/people/imran/lines/${id}_1`, `${B}/people/bilal/lines/${id}_2`] });
   });
@@ -142,7 +148,7 @@ describe('saves write the same records as the Android app', () => {
   });
 
   it('a new workshop with an advance is one batch with its own ledger', async () => {
-    const id = await repo().savePerson({ ...people()[0]!, id: '', name: 'Noor Saw Mill', phone: '' }, 0, 5000);
+    const id = await repo().savePerson({ ...people()[0]!, id: '', names: { en: 'Noor Saw Mill', ur: '' }, phone: '' }, 0, 5000);
     const noor = toPerson(raw(`${B}/workshops/${id}`), true);
     expect(noor).toMatchObject({ balance: 5000, advanceGiven: 5000 });
     const lines = pathsFake(`${B}/workshops/${id}/lines/`).map(raw);
@@ -150,10 +156,79 @@ describe('saves write the same records as the Android app', () => {
     await expect(repo().savePerson({ ...noor, id: '' })).rejects.toMatchObject({ field: 'name' });
   });
 
-  it('renaming a city renames it for everyone in it', async () => {
-    const city = { id: null, name: 'Lahore', hidden: false, workshops: 1, people: 2, warehouses: 1 };
-    await repo().renameCity(city, 'Lahore Cantt', [city]);
+  const saved = () => cityList(pathsFake(`${B}/cities/`).map((p) => toCity(raw(p))), people(), warehouses(), false);
+
+  it('new names of a city show on everyone in it, without touching them', async () => {
+    const before = readFake(`${B}/workshops/ali`);
+    await repo().renameCity('lhr', { en: ' Lahore Cantt ', ur: 'لاہور کینٹ' }, saved());
+    expect(readFake(`${B}/cities/lhr`)).toMatchObject({ name: 'Lahore Cantt', urdu: 'لاہور کینٹ', nameLower: 'lahore cantt' });
     expect(people().filter((p) => p.city === 'Lahore Cantt')).toHaveLength(3);
     expect(warehouses()[0]!.city).toBe('Lahore Cantt');
+    expect(readFake(`${B}/workshops/ali`)).toBe(before);
+    // The entries of before say the new name too, in the language asked for.
+    const names = { people: new Map(people().map((p) => [p.id, p])), warehouses: warehouses(), t: (text: string) => (text === 'Payment to {name}' ? '{name} کو ادائیگی' : text) };
+    expect(entryIn(toEntry({ id: 'e', kind: 'StockIn', detail: 'Lahore · 1 workshop · Imran', warehouseId: 'w1' }), names).detail).toBe('Lahore Cantt · 1 workshop · Imran');
+    expect(entryIn(toEntry({ id: 'e', kind: 'MoneyOut', title: 'Payment to Ali', personIds: ['ali'] }), names).title).toBe('\u2068Ali Workshop\u2069 کو ادائیگی');
+  });
+
+  it('a city can have either name or both, once', async () => {
+    const id = await repo().addCity({ en: '', ur: ' ملتان ' }, saved());
+    expect(readFake(`${B}/cities/${id}`)).toMatchObject({ name: '', urdu: 'ملتان', nameLower: 'ملتان', hidden: false });
+    await expect(repo().addCity({ en: '', ur: 'لاهور' }, saved())).rejects.toThrow('You already have this city.');
+    await expect(repo().addCity({ en: 'lahore ', ur: '' }, saved())).rejects.toThrow('You already have this city.');
+    await expect(repo().addCity({ en: ' ', ur: 'م' }, saved())).rejects.toMatchObject({ field: 'name' });
+    await expect(repo().renameCity(id, { en: 'Kasur', ur: '' }, saved())).rejects.toThrow('You already have this city.');
+    // A hidden one comes back, with the name it did not have.
+    await repo().setCityHidden('ksr', true);
+    expect(await repo().addCity({ en: 'Kasur', ur: 'قصور' }, saved())).toBe('ksr');
+    expect(readFake(`${B}/cities/ksr`)).toMatchObject({ name: 'Kasur', urdu: 'قصور', hidden: false });
+  });
+
+  it('a workshop is found twice under either of its names', async () => {
+    const noor = { ...blankPerson, type: 'Workshop' as const, names: { en: '', ur: 'نور آرا' }, cityId: 'lhr' };
+    const id = await repo().savePerson(noor);
+    expect(readFake(`${B}/workshops/${id}`)).toMatchObject({ name: '', urdu: 'نور آرا', nameLower: 'نور آرا', cityId: 'lhr' });
+    await expect(repo().savePerson({ ...noor, names: { en: 'Noor', ur: 'نور آرا' } })).rejects.toMatchObject({ field: 'name' });
+    await repo().savePerson({ ...noor, cityId: 'ksr' });
+  });
+});
+
+describe('old records with the name of a city', () => {
+  it('show it to the staff before the owner has come by', () => {
+    const ali = placePerson(toPerson({ id: 'ali', name: 'Ali', city: 'Lahore' }, true), new Map([['x1', { en: 'Lahore', ur: '' }]]), false);
+    expect(ali.city).toBe('Lahore');
+    expect(inCities([ali], ['Lahore'])).toEqual([ali]);
+    expect(inCities([ali], ['Kasur'])).toEqual([]);
+  });
+
+  it('get its id, in every place, once', async () => {
+    resetFake();
+    const month = { bought: 1, 'byCity.lahore ': 100, 'byCity.Other': 5 };
+    seedFake(B, { name: 'Yard', city: 'Lahore' });
+    seedFake('users/u1', { businesses: { b1: { name: 'Yard' } } });
+    seedFake(`${B}/cities/x1`, { name: 'Lahore', nameLower: 'lahore', hidden: false });
+    seedFake(`${B}/workshops/ali`, { name: 'Ali', city: 'lahore ' });
+    seedFake(`${B}/people/madina`, { name: 'Madina', city: 'Kot Radha Kishan' });
+    // Saved by the staff a moment before: there was only a name to give.
+    seedFake(`${B}/people/noor`, { name: 'Noor', cityId: 'Lahore' });
+    seedFake(`${B}/warehouses/w1`, { name: 'Main', city: 'Lahore' });
+    seedFake(`${B}/staff/s1`, { name: 'Imran', cities: ['Lahore'], warehouses: 'Lahore warehouse', warehouseIds: ['w1'] });
+    seedFake(`${B}/months/2026-12`, { bought: 5, byCity: { Lahore: 60, 'lahore ': 40, Other: 5 } });
+    seedFake(`${B}/entries/e1`, { kind: 'StockIn', effects: { cash: -5, month } });
+    await convertCities('b1', 'u1');
+    expect(readFake(B)).toEqual({ name: 'Yard', cityId: 'x1' });
+    expect(readFake('users/u1')).toEqual({ businesses: { b1: { name: 'Yard', cityId: 'x1', detail: '' } } });
+    expect(readFake(`${B}/people/noor`)).toEqual({ name: 'Noor', cityId: 'x1' });
+    expect(readFake(`${B}/cities/x1`)).toMatchObject({ name: 'Lahore', urdu: 'لاہور' });
+    expect(readFake(`${B}/workshops/ali`)).toEqual({ name: 'Ali', cityId: 'x1' });
+    expect(readFake(`${B}/people/madina`)).toEqual({ name: 'Madina', cityId: 'c-kot-radha-kishan' });
+    expect(readFake(`${B}/cities/c-kot-radha-kishan`)).toMatchObject({ name: 'Kot Radha Kishan', urdu: '', hidden: false });
+    expect(readFake(`${B}/staff/s1`)).toEqual({ name: 'Imran', cities: ['x1'], warehouseIds: ['w1'] });
+    expect(readFake(`${B}/months/2026-12`)).toEqual({ bought: 5, byCity: { x1: 100, Other: 5 } });
+    expect(readFake(`${B}/entries/e1`)).toEqual({ kind: 'StockIn', effects: { cash: -5, month: { bought: 1, 'byCity.x1': 100, 'byCity.Other': 5 } } });
+    // A second time changes nothing.
+    const after = pathsFake(B).map((path) => readFake(path));
+    await convertCities('b1', 'u1');
+    expect(pathsFake(B).map((path) => readFake(path))).toEqual(after);
   });
 });

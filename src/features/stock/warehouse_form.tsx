@@ -19,13 +19,13 @@ export default function WarehouseForm() {
   const leave = useLeave();
   const navigate = useNavigate();
   const { id } = useParams();
-  const { warehouses, repo, base, settingUp } = useWorkspace();
+  const { warehouses, repo, base, business, settingUp } = useWorkspace();
   const existing = warehouses.find((w) => w.id === id);
-  const [w, setW] = useState(existing ?? blankWarehouse);
+  const [w, setW] = useState(existing ?? { ...blankWarehouse, cityId: business.cityId });
   const [rent, setRent] = useState(existing?.rent ? String(existing.rent) : '');
   const [opening, setOpening] = useState('');
   const set = (part: Partial<Warehouse>) => setW({ ...w, ...part });
-  const form = useSave({ name: !w.name.trim() && 'Type a name', city: !w.city && 'Choose the city' });
+  const form = useSave({ name: !w.name.trim() && 'Type a name', city: !w.cityId && 'Choose the city' });
   const { errorOf, save } = form;
   const locate = () => navigator.geolocation.getCurrentPosition((at) => set({ pin: `${at.coords.latitude.toFixed(6)},${at.coords.longitude.toFixed(6)}` }), () => toast.error(t('Could not find where you are.')));
   return <FormLayout title={t(existing ? 'Edit warehouse' : 'Add warehouse')} subtitle={t('Add as many as you need')} form={form} boxes={['name', 'city']} action={t('Save')} bar={{ label: t('Needed'), value: t('Name and city') }}
@@ -38,7 +38,7 @@ export default function WarehouseForm() {
     <Panel><div className="space-y-3.5">
       <TextField label={t('Warehouse name')} placeholder={t('Main warehouse')} value={w.name} onText={(name) => set({ name })} error={errorOf('name')} required autoFocus={!existing} />
       <div className="grid items-start gap-3 tab:grid-cols-2">
-        <CityField value={w.city} onChange={(city) => set({ city })} error={errorOf('city')} />
+        <CityField value={w.cityId} onChange={(cityId) => set({ cityId })} error={errorOf('city')} />
         <NumberField label={t('Monthly rent')} placeholder="Rs 0" value={rent} onText={setRent} />
       </div>
       <InChargeField value={w.inCharge} onChange={(inCharge) => set({ inCharge })} />

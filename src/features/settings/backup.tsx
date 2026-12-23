@@ -11,7 +11,7 @@ import { useLanguage } from '../../i18n/language';
 import { Chips } from '../../ui';
 import { Empty, Notice, Panel, QueryState } from '../shared/parts';
 import { SyncState } from '../workspace/shell';
-import { useRecords, useWorkspace } from '../workspace/workspace';
+import { useEntryWords, useRecords, useWorkspace } from '../workspace/workspace';
 import SettingsFrame from './settings_frame';
 
 const round = (value: number) => Math.round(value * 100) / 100;
@@ -19,17 +19,18 @@ const round = (value: number) => Math.round(value * 100) / 100;
 export function Backup() {
   const { t } = useLanguage();
   const { base, business, everyone, warehouses } = useWorkspace();
+  const words = useEntryWords();
   const { busy, error, save } = useSave();
   const make = () => save(async () => {
     const found = await getDocs(query(collection(db, `${base}/entries`), orderBy('day')));
     const names = new Map(warehouses.map((w) => [w.id, w.name]));
     const per = business.kgPerMunn;
     download(workbook([
-      { name: 'Entries', rows: [['Date', 'Time', 'Type', 'Title', 'Detail', 'Warehouse', 'Munn', 'Kg', 'Amount (Rs)', 'Status', 'By'], ...found.docs.map((d) => toEntry({ ...d.data(), id: d.id })).map((e) =>
+      { name: 'Entries', rows: [['Date', 'Time', 'Type', 'Title', 'Detail', 'Warehouse', 'Munn', 'Kg', 'Amount (Rs)', 'Status', 'By'], ...found.docs.map((d) => words(toEntry({ ...d.data(), id: d.id }))).map((e) =>
         [e.day, e.time, e.kind, e.title, e.detail, names.get(e.warehouseId ?? '') ?? '', round(e.weightKg / per), round(e.weightKg), e.amount, statusLabel[e.status], e.by])] },
-      { name: 'People', rows: [['Name', 'Type', 'City', 'Phone', 'Balance (Rs)', 'Advance given', 'Advance used', 'Wages earned', 'Wages paid', 'Sold', 'Received'],
-        ...everyone.map((p) => [p.name, p.type, p.city, p.phone, p.balance, p.advanceGiven, p.advanceUsed, p.wagesEarned, p.wagesSettled, p.sold, p.received])] },
-      { name: 'Warehouses', rows: [['Warehouse', 'City', 'Stock (munn)', 'Stock (kg)', 'Average cost per munn (Rs)'], ...warehouses.map((w) => [w.name, w.city, round(w.stockKg / per), round(w.stockKg), w.avgCostPerMunn])] },
+      { name: 'People', rows: [['Name', 'Name (Urdu)', 'Type', 'City', 'City (Urdu)', 'Phone', 'Balance (Rs)', 'Advance given', 'Advance used', 'Wages earned', 'Wages paid', 'Sold', 'Received'],
+        ...everyone.map((p) => [p.names.en, p.names.ur, p.type, p.cityNames.en, p.cityNames.ur, p.phone, p.balance, p.advanceGiven, p.advanceUsed, p.wagesEarned, p.wagesSettled, p.sold, p.received])] },
+      { name: 'Warehouses', rows: [['Warehouse', 'City', 'City (Urdu)', 'Stock (munn)', 'Stock (kg)', 'Average cost per munn (Rs)'], ...warehouses.map((w) => [w.name, w.cityNames.en, w.cityNames.ur, round(w.stockKg / per), round(w.stockKg), w.avgCostPerMunn])] },
     ]), `${safeFileName(business.name)}-${today()}.xlsx`);
   });
   return <SettingsFrame title={t('Backup')}>

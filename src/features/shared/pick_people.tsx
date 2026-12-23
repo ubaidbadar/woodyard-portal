@@ -45,7 +45,7 @@ function PickPeoplePanel({ title, people, chosen, several, everyone, onChange, d
   const [adding, setAdding] = useState(false);
   const found = matchPeople(people, text);
   const words = add && addWords[add];
-  if (adding && add && words) return <Modal {...tools} title={t(words.title)}><QuickPerson type={add} action={words.action} onAdded={() => setAdding(false)} /></Modal>;
+  if (adding && add && words) return <Modal {...tools} title={t(words.title)}><QuickPerson type={add} action={words.action} onAdded={(_name, id) => { onChange(several ? [...chosen, id] : [id]); if (several) setAdding(false); else tools.close(); }} /></Modal>;
   return <Modal {...tools} title={title} footer={several ? <div className="flex w-full gap-2.5">{chosen.length > 0 && <button type="button" className="btn btn-outline" onClick={() => onChange([])}>{t('Clear')}</button>}<button type="button" className="btn btn-primary flex-1" onClick={tools.close}>{t('Done')}{chosen.length > 0 && ` · ${chosen.length}`}</button></div> : undefined}>
     <div className="space-y-2">
       {people.length > 3 && <TextField type="search" icon={Search} aria-label={t('Search')} placeholder={t('Name, phone or city')} value={text} onText={setText} autoFocus />}

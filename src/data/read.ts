@@ -1,6 +1,7 @@
 import type { DocumentData } from 'firebase/firestore';
 import { stamp, today } from './format';
-import { allPermissions, defaultPermissions, type Business, type Change, type Cost, type Entry, type ExpenseType, type LedgerLine, type Measure,
+import { noNames, toNames as namesOf, type Names } from './names';
+import { allPermissions, defaultPermissions, type Business, type Change, type City, type Cost, type Entry, type ExpenseType, type LedgerLine, type Measure,
   type MeasureUnit, type Permission, type Person, type Pickup, type Reminder, type Role, type Slip, type StaffMember, type Truck,
   type TruckDrop, type Warehouse, advanceLeft, isDirect, wagesDue } from './model';
 
@@ -13,15 +14,18 @@ const strings = (v: unknown) => (Array.isArray(v) ? v.filter((item): item is str
 const maps = (v: unknown) => (Array.isArray(v) ? v.filter((item): item is DocumentData => typeof item === 'object' && item !== null) : []);
 const millis = (v: unknown) => (typeof v === 'object' && v !== null && 'toDate' in v ? (v as { toDate: () => Date }).toDate() : null);
 
+/** Until the owner's visit has changed the old records (see convertCities), a city's name stands in for its id, also in a staff member's cities. */
+const cityOf = (d: DocumentData) => ({ cityId: str(d.cityId) || str(d.city), cityNames: d.cityId ? noNames : namesOf(str(d.city)) });
+const toNames = (d: DocumentData): Names => ({ en: str(d.name), ur: str(d.urdu) });
 export const toPerson = (d: Raw, workshop = false): Person => ({
-  id: d.id, name: str(d.name), type: workshop ? 'Workshop' : d.type ?? 'Other', extraTypes: workshop ? [] : strings(d.extraTypes) as Person['extraTypes'],
-  city: str(d.city), area: str(d.area), phone: str(d.phone), phone2: str(d.phone2), fatherName: str(d.fatherName), rate: text(d.rate),
+  id: d.id, name: str(d.name) || str(d.urdu), names: toNames(d), type: workshop ? 'Workshop' : d.type ?? 'Other', extraTypes: workshop ? [] : strings(d.extraTypes) as Person['extraTypes'],
+  city: '', ...cityOf(d), area: str(d.area), phone: str(d.phone), phone2: str(d.phone2), fatherName: str(d.fatherName), rate: text(d.rate),
   cnic: str(d.cnic), whatsapp: d.whatsapp !== false, photo: text(d.photo), cnicPhoto: text(d.cnicPhoto), note: str(d.note),
   balance: number(d.balance), advanceGiven: number(d.advanceGiven), advanceUsed: number(d.advanceUsed), wagesEarned: number(d.wagesEarned),
   wagesSettled: number(d.wagesSettled), sold: number(d.sold), received: number(d.received),
 });
 export const toWarehouse = (d: Raw): Warehouse => ({
-  id: d.id, name: str(d.name), city: str(d.city), address: str(d.address), stockKg: number(d.stockKg), inCharge: text(d.inCharge),
+  id: d.id, name: str(d.name), city: '', ...cityOf(d), address: str(d.address), stockKg: number(d.stockKg), inCharge: text(d.inCharge),
   rent: number(d.rent), capacityKg: number(d.capacityKg), avgCostPerMunn: number(d.avgCostPerMunn), active: d.active !== false, pin: str(d.pin), photo: text(d.photo),
 });
 const toCosts = (v: unknown): Cost[] => maps(v).map((c) => ({ label: str(c.label), amount: number(c.amount) }));
@@ -45,6 +49,7 @@ export const toTruck = (d: Raw): Truck => ({
 export const toReminder = (d: Raw): Reminder => ({
   id: d.id, title: str(d.title), detail: str(d.detail), amount: number(d.amount), kind: d.kind ?? 'ToTake', day: str(d.day) || today(), personId: text(d.personId), done: d.done === true,
 });
+export const toCity = (d: Raw): Pick<City, 'id' | 'names' | 'hidden'> => ({ id: d.id, names: toNames(d), hidden: d.hidden === true });
 export const toExpenseType = (d: Raw): ExpenseType => ({ id: d.id, name: str(d.name), urdu: str(d.urdu), shown: d.shown !== false, order: number(d.order) });
 export const toUnit = (d: Raw): MeasureUnit => ({ id: d.id, name: str(d.name), kg: number(d.kg), main: d.main === true });
 export const toSlip = (d: Raw): Slip => ({ id: str(d.photo), kind: d.kind ?? 'Receipt', title: str(d.title), day: text(d.day) });
@@ -55,12 +60,12 @@ export const toChange = (d: Raw): Change => {
 export const toStaff = (d: Raw): StaffMember => {
   const role: Role = d.role ?? 'Assistant';
   return {
-    id: d.id, name: str(d.name), login: str(d.login), role, warehouses: str(d.warehouses), warehouseIds: strings(d.warehouseIds), cities: strings(d.cities),
+    id: d.id, name: str(d.name), login: str(d.login), role, warehouseIds: strings(d.warehouseIds), cities: strings(d.cities),
     permissions: Array.isArray(d.permissions) ? strings(d.permissions).filter((p): p is Permission => allPermissions.includes(p as Permission)) : defaultPermissions(role),
   };
 };
 export const toBusiness = (d: Raw): Business => ({
-  id: d.id, name: str(d.name), phone: str(d.phone), officeAddress: str(d.officeAddress), city: str(d.city), ownerUid: str(d.ownerUid),
+  id: d.id, name: str(d.name), phone: str(d.phone), officeAddress: str(d.officeAddress), cityId: cityOf(d).cityId, ownerUid: str(d.ownerUid),
   kgPerMunn: number(d.kgPerMunn) > 0 ? number(d.kgPerMunn) : 40, cash: number(d.cash), entryCount: number(d.entryCount), photoCount: number(d.photoCount),
   logoPhotoId: text(d.logoPhotoId), 
   // The owner is past the last setup step. Businesses made before this field was always written count once they have entries.

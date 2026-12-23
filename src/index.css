@@ -412,7 +412,7 @@
 }
 
 /* The login boxes are a little taller than the ones inside the app. */
-.auth-form input:not([type="checkbox"], [type="radio"]) { height: 3.375rem; border-radius: 1rem; }
+.auth-form :is(input:not([type="checkbox"], [type="radio"]), .pick-box) { height: 3.375rem; border-radius: 1rem; }
 
 /* Urdu: Nastaliq needs taller lines, and no squeezed letters. */
 :root[lang="ur"] {

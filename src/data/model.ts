@@ -1,4 +1,6 @@
 /** The same records as the Android app (Models.kt). Money is whole rupees, weight is kg, days are "yyyy-MM-dd". */
+import { noNames, type Names } from './names';
+
 export type Role = 'Owner' | 'Manager' | 'Assistant';
 export type PersonType = 'Workshop' | 'Buyer' | 'Labourer' | 'TruckOwner' | 'Driver' | 'Staff' | 'Other';
 export type EntryKind = 'StockIn' | 'Truck' | 'MoneyIn' | 'MoneyOut' | 'Advance' | 'Wages' | 'Expense' | 'Move' | 'Correction';
@@ -26,13 +28,14 @@ export const payMethods: PayMethod[] = ['Cash', 'Bank', 'JazzCash', 'Easypaisa',
 export const rentLabel: Record<RentBy, string> = { Me: 'I pay rent', Buyer: 'Buyer pays', Shared: 'Shared' };
 export const measureLabel: Record<Measure, string> = { Balance: 'Bal', AdvanceLeft: 'Advance left', WagesDue: 'Wages due' };
 
+/** `name` and `city` are in the chosen language (data/words.ts); what is saved is `names` and `cityId`. */
 export interface Person {
-  id: string; name: string; type: PersonType; extraTypes: PersonType[]; city: string; area: string; phone: string; phone2: string;
+  id: string; name: string; names: Names; type: PersonType; extraTypes: PersonType[]; city: string; cityId: string; cityNames: Names; area: string; phone: string; phone2: string;
   fatherName: string; rate: string | null; cnic: string; whatsapp: boolean; photo: string | null; cnicPhoto: string | null; note: string;
   balance: number; advanceGiven: number; advanceUsed: number; wagesEarned: number; wagesSettled: number; sold: number; received: number;
 }
 export interface Warehouse {
-  id: string; name: string; city: string; address: string; stockKg: number; inCharge: string | null; rent: number; capacityKg: number;
+  id: string; name: string; city: string; cityId: string; cityNames: Names; address: string; stockKg: number; inCharge: string | null; rent: number; capacityKg: number;
   avgCostPerMunn: number; active: boolean; pin: string; photo: string | null;
 }
 /** One purchase of sawdust in a stock in: from a workshop, or a cash purchase from anyone else. */
@@ -66,14 +69,16 @@ export interface Slip { id: string; kind: SlipKind; title: string; day: string |
 export interface Reminder { id: string; title: string; detail: string; amount: number; kind: ReminderKind; day: string; personId: string | null; done: boolean }
 export interface ExpenseType { id: string; name: string; urdu: string; shown: boolean; order: number }
 export interface MeasureUnit { id: string; name: string; kg: number; main: boolean }
-export interface City { id: string | null; name: string; hidden: boolean; workshops: number; people: number; warehouses: number }
+export interface City { id: string; name: string; names: Names; hidden: boolean; workshops: number; people: number; warehouses: number }
 export interface Change { id: string; what: string; kind: 'Edited' | 'Cancelled' | 'Deleted'; who: string; when: string; from: string | null; to: string | null; reason: string | null }
 export interface Business {
-  id: string; name: string; phone: string; officeAddress: string; city: string; ownerUid: string; kgPerMunn: number; cash: number;
+  id: string; name: string; phone: string; officeAddress: string; cityId: string; ownerUid: string; kgPerMunn: number; cash: number;
   entryCount: number; photoCount: number; logoPhotoId: string | null; setupDone: boolean;
 }
 export interface StaffMember {
-  id: string; name: string; login: string; role: Role; warehouses: string; warehouseIds: string[]; permissions: Permission[]; cities: string[];
+  id: string; name: string; login: string; role: Role; warehouseIds: string[]; permissions: Permission[];
+  /** Ids of the cities whose people they see; none = all. */
+  cities: string[];
 }
 
 export const permissionGroups = [
@@ -167,7 +172,7 @@ export function blendAverage(stockKg: number, average: number, addKg: number, ad
 
 /** New records before anything is typed. */
 export const blankPerson: Person = {
-  id: '', name: '', type: 'Buyer', extraTypes: [], city: '', area: '', phone: '', phone2: '', fatherName: '', rate: null, cnic: '', whatsapp: true, photo: null,
+  id: '', name: '', names: noNames, type: 'Buyer', extraTypes: [], city: '', cityId: '', cityNames: noNames, area: '', phone: '', phone2: '', fatherName: '', rate: null, cnic: '', whatsapp: true, photo: null,
   cnicPhoto: null, note: '', balance: 0, advanceGiven: 0, advanceUsed: 0, wagesEarned: 0, wagesSettled: 0, sold: 0, received: 0,
 };
-export const blankWarehouse: Warehouse = { id: '', name: '', city: '', address: '', stockKg: 0, inCharge: null, rent: 0, capacityKg: 0, avgCostPerMunn: 0, active: true, pin: '', photo: null };
+export const blankWarehouse: Warehouse = { id: '', name: '', city: '', cityId: '', cityNames: noNames, address: '', stockKg: 0, inCharge: null, rent: 0, capacityKg: 0, avgCostPerMunn: 0, active: true, pin: '', photo: null };

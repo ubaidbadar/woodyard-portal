@@ -5,7 +5,7 @@ import { fullDay, munn, timeNow, today } from './format';
 import * as rules from './postings';
 import type { ExpenseDraft, PaymentDraft, PersonDelta, Posting, StockInDraft, TruckDraft } from './postings';
 import { putPhotos } from './photos';
-import { sameCity } from './lists';
+import { fold, sameNames, tidy, type Names } from './names';
 import { confirmSave } from './sync';
 import { UserError, type City, type Entry, type ExpenseType, type MeasureUnit, type Permission, type Person, type ReminderKind, type SlipKind,
   type Truck, type Warehouse } from './model';
@@ -14,15 +14,22 @@ export interface Actor { uid: string; name: string }
 /** What a save needs to know about the open business; the lists are the live ones on screen. */
 export interface RepoContext { bid: string; me: Actor; kgPerMunn: number; people: Person[]; warehouses: Warehouse[] }
 
+function checkCity(names: Names) {
+  if (Math.max(names.en.length, names.ur.length) < 2) throw new UserError('Type the city name.', 'name');
+}
+/** Lists are read in this order, so it is never missing. */
+const sortName = (names: Names) => (names.en || names.ur).trim().toLowerCase();
+const cityFields = (names: Names) => ({ name: names.en, urdu: names.ur, nameLower: sortName(names) });
+
 const clean = (delta: PersonDelta) => Object.fromEntries(Object.entries(delta).filter(([, value]) => value));
 
 /** What the person form saves; the totals are never written here. */
 const personFields = (p: Person) => ({
-  name: p.name.trim(), type: p.type, extraTypes: p.extraTypes, city: p.city.trim(), area: p.area.trim(), phone: p.phone.trim(), fatherName: p.fatherName.trim(),
-  rate: p.rate, note: p.note, cnic: p.cnic, phone2: p.phone2, whatsapp: p.whatsapp, photo: p.photo, cnicPhoto: p.cnicPhoto, nameLower: p.name.trim().toLowerCase(),
+  name: p.names.en.trim(), urdu: p.names.ur.trim(), type: p.type, extraTypes: p.extraTypes, cityId: p.cityId, area: p.area.trim(), phone: p.phone.trim(), fatherName: p.fatherName.trim(),
+  rate: p.rate, note: p.note, cnic: p.cnic, phone2: p.phone2, whatsapp: p.whatsapp, photo: p.photo, cnicPhoto: p.cnicPhoto, nameLower: sortName(p.names),
 });
 
-/** {"byCity.Lahore": x} becomes {byCity: {Lahore: x}}, so a merge adds to nested counters. */
+/** {"byCity.x": 5} becomes {byCity: {x: 5}}, so a merge adds to nested counters. */
 function nested(flat: Record<string, unknown>) {
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(flat)) {
@@ -113,17 +120,13 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
     return id;
   }
 
-  const staffScope = (ids: string[]) => {
-    const names = warehouses.filter((w) => ids.includes(w.id)).map((w) => w.city).join(', ');
-    return { warehouseIds: ids, warehouses: ids.length === 1 ? `${names} warehouse` : names };
-  };
   const one = async (write: (batch: WriteBatch) => void) => { const batch = writeBatch(db); write(batch); await commit(batch); };
 
   return {
     base,
     async saveStockIn(typed: StockInDraft) {
       const into = warehouse(typed.warehouseId);
-      const { draft, added } = rules.resolveSellers(typed, people, into.city, () => fresh('people').id);
+      const { draft, added } = rules.resolveSellers(typed, people, into, () => fresh('people').id);
       const posting = rules.stockIn(draft, new Map([...byId, ...added.map((p) => [p.id, p] as const)]), into, kgPerMunn);
       // A new seller is saved in the same batch, so the two arrive together even offline.
       const batch = writeBatch(db);
@@ -196,7 +199,7 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
     },
 
     async savePerson(p: Person, openingBalance = 0, advanceNow = 0): Promise<string> {
-      if (!p.name.trim()) throw new UserError('Type a name', 'name');
+      if (!sortName(p.names)) throw new UserError('Type a name', 'name');
       rules.checkDuplicate(p, people);
       const fields = personFields(p);
       const batch = writeBatch(db);
@@ -224,7 +227,7 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
       await one((batch) => {
         putPhotos(batch, base, [w.photo]);
         batch.set(ref, {
-          pin: w.pin, photo: w.photo, name: w.name.trim(), city: w.city.trim(), address: w.address, inCharge: w.inCharge, rent: w.rent, capacityKg: w.capacityKg,
+          pin: w.pin, photo: w.photo, name: w.name.trim(), cityId: w.cityId, address: w.address, inCharge: w.inCharge, rent: w.rent, capacityKg: w.capacityKg,
           active: w.active, ...(w.id ? {} : { stockKg: openingKg, avgCostPerMunn: 0 }),
         }, { merge: true });
       });
@@ -257,7 +260,7 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
 
     async addExpenseType(name: string, urdu: string, all: ExpenseType[]) {
       if (!name.trim()) throw new UserError('Type a name', 'name');
-      if (all.some((item) => sameCity(item.name, name))) throw new UserError('There is already a type with this name.', 'name');
+      if (all.some((item) => fold(item.name) === fold(name))) throw new UserError('There is already a type with this name.', 'name');
       await one((batch) => batch.set(fresh('expenseTypes'), { name: name.trim(), urdu: urdu.trim(), icon: 'receipt', shown: true, order: all.length }));
     },
     setExpenseTypeShown: (id: string, shown: boolean) => one((batch) => batch.update(at(`expenseTypes/${id}`), { shown })),
@@ -265,44 +268,38 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
     async saveUnit(id: string | null, name: string, kg: number, all: MeasureUnit[]) {
       if (!name.trim()) throw new UserError('Type a name', 'name');
       if (kg <= 0) throw new UserError('Type the weight', 'kg');
-      if (all.some((item) => item.id !== id && sameCity(item.name, name))) throw new UserError('You already have this unit.', 'name');
+      if (all.some((item) => item.id !== id && fold(item.name) === fold(name))) throw new UserError('You already have this unit.', 'name');
       await one((batch) => batch.set(id ? at(`units/${id}`) : fresh('units'), { name: name.trim(), kg }, { merge: true }));
     },
 
-    async addCity(name: string, all: City[]): Promise<string> {
-      const typed = name.trim();
-      if (typed.length < 2) throw new UserError('Type the city name.', 'name');
-      const same = all.find((city) => sameCity(city.name, typed));
+    /** A city with this name that was hidden comes back instead. Gives its id. */
+    async addCity(typed: Names, all: City[]): Promise<string> {
+      const names = tidy(typed);
+      checkCity(names);
+      const same = all.find((city) => sameNames(city.names, names));
       if (same && !same.hidden) throw new UserError('You already have this city.', 'name');
-      const saved = same?.name ?? typed;
+      const ref = same ? at(`cities/${same.id}`) : fresh('cities');
       await one((batch) => {
-        if (same?.id) batch.update(at(`cities/${same.id}`), { hidden: false });
-        else batch.set(fresh('cities'), { name: saved, nameLower: saved.toLowerCase(), hidden: false, createdAt: serverTimestamp() });
+        if (same) batch.update(ref, { ...cityFields({ en: same.names.en || names.en, ur: same.names.ur || names.ur }), hidden: false });
+        else batch.set(ref, { ...cityFields(names), hidden: false, createdAt: serverTimestamp() });
       });
-      return saved;
+      return ref.id;
     },
-    /** One batch: the list, then every person, workshop and warehouse in that city. */
-    async renameCity(city: City, name: string, all: City[]) {
-      const typed = name.trim();
-      if (typed.length < 2) throw new UserError('Type the city name.', 'name');
-      if (all.some((c) => !sameCity(c.name, city.name) && sameCity(c.name, typed))) throw new UserError('You already have this city.', 'name');
-      await one((batch) => {
-        batch.set(city.id ? at(`cities/${city.id}`) : fresh('cities'), { name: typed, nameLower: typed.toLowerCase(), hidden: city.hidden }, { merge: true });
-        for (const p of people) if (sameCity(p.city, city.name)) batch.update(personDoc(p.id), { city: typed });
-        for (const w of warehouses) if (sameCity(w.city, city.name)) batch.update(at(`warehouses/${w.id}`), { city: typed });
-      });
+    /** People, workshops and warehouses keep the city's id, so the new names show everywhere at once. */
+    async renameCity(id: string, typed: Names, all: City[]) {
+      const names = tidy(typed);
+      checkCity(names);
+      if (all.some((city) => city.id !== id && sameNames(city.names, names))) throw new UserError('You already have this city.', 'name');
+      await one((batch) => batch.update(at(`cities/${id}`), cityFields(names)));
     },
-    setCityHidden: (city: City, hidden: boolean) => one((batch) => batch.set(city.id ? at(`cities/${city.id}`) : fresh('cities'),
-      { name: city.name, nameLower: city.name.toLowerCase(), hidden }, { merge: true })),
+    setCityHidden: (id: string, hidden: boolean) => one((batch) => batch.update(at(`cities/${id}`), { hidden })),
 
     addStaffDocument: (uid: string, member: { name: string; login: string; role: string; permissions: Permission[] }, warehouseIds: string[]) =>
-      one((batch) => batch.set(at(`staff/${uid}`), { ...member, ...staffScope(warehouseIds) })),
+      one((batch) => batch.set(at(`staff/${uid}`), { ...member, warehouseIds })),
     setPermission: (id: string, permission: Permission, on: boolean) =>
       one((batch) => batch.update(at(`staff/${id}`), { permissions: on ? arrayUnion(permission) : arrayRemove(permission) })),
     setPermissions: (id: string, permissions: Permission[]) => one((batch) => batch.update(at(`staff/${id}`), { permissions })),
-    setStaffScope: (id: string, scope: { warehouseIds?: string[]; cities?: string[] }) => one((batch) => batch.update(at(`staff/${id}`), {
-      ...(scope.warehouseIds ? staffScope(scope.warehouseIds) : {}), ...(scope.cities ? { cities: scope.cities } : {}),
-    })),
+    setStaffScope: (id: string, scope: { warehouseIds?: string[]; cities?: string[] }) => one((batch) => batch.update(at(`staff/${id}`), scope)),
   };
 }
 export type Repo = ReturnType<typeof createRepo>;

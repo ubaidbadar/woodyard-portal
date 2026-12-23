@@ -1,7 +1,10 @@
 import { createContext, use } from 'react';
 import useCollection, { type CollectionOptions } from '../../hooks/useCollection';
+import { useLanguage } from '../../i18n/language';
 import { rs } from '../../data/format';
-import type { Business, Entry, Permission, Person, Role, Warehouse } from '../../data/model';
+import type { Business, City, Entry, Permission, Person, Role, Warehouse } from '../../data/model';
+import { toEntry } from '../../data/read';
+import { entryIn } from '../../data/words';
 import type { Repo } from '../../data/repo';
 
 /** The open business: who is looking, what they may see, and the lists almost every page needs. */
@@ -19,6 +22,8 @@ export interface Workspace {
   /** The warehouses this person works with; `everyWarehouse` is for names and for sending stock to another one. */
   warehouses: Warehouse[];
   everyWarehouse: Warehouse[];
+  /** Every saved city, also the hidden ones. */
+  cities: City[];
   /** Leaves out what happened only in warehouses this person does not work with. */
   mine: (entry: Entry) => boolean;
   repo: Repo;
@@ -41,4 +46,18 @@ export const moneyFor = (workspace: Workspace, permission: Permission, amount: n
 export function useRecords<T>(name: string | null, map: (doc: { id: string }) => T, options?: CollectionOptions) {
   const { base } = useWorkspace();
   return useCollection(name === null ? null : `${base}/${name}`, map, options);
+}
+
+/** Turns saved entries into the words of the chosen language, with everyone's name as it is now. */
+export function useEntryWords() {
+  const { t } = useLanguage();
+  const { byId, everyWarehouse } = useWorkspace();
+  return (entry: Entry) => entryIn(entry, { people: byId, warehouses: everyWarehouse, t });
+}
+
+/** Live entries. With `wait` nothing is read yet. */
+export function useEntries(options: CollectionOptions, wait = false) {
+  const words = useEntryWords();
+  const query = useRecords(wait ? null : 'entries', toEntry, options);
+  return { ...query, data: query.data?.map(words) };
 }

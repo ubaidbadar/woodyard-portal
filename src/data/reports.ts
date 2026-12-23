@@ -37,7 +37,8 @@ export function profitReport(all: Entry[], allTrucks: Truck[], people: Map<strin
   const stockIns = entries.filter((e) => e.kind === 'StockIn');
   const spent = entries.filter((e) => e.kind === 'Expense');
   const pickups = stockIns.flatMap((e) => e.pickups);
-  const cityOf = (id: string) => people.get(id)?.city || 'Other';
+  const cityOf = (id: string) => people.get(id)?.cityId || '';
+  const cityNamed = new Map([...people.values()].map((p) => [p.cityId, p.city]));
   const weekOf = (day: string) => Math.min(3, Math.floor((Number(day.slice(8)) - 1) / 7));
   const expenses = -sum(spent, (e) => e.amount);
   const sales = sum(trucks, (t) => t.sale);
@@ -48,7 +49,7 @@ export function profitReport(all: Entry[], allTrucks: Truck[], people: Map<strin
     wages: sum(stockIns, (e) => sum(e.labourerIds, (id) => wageOf(id, e.weightKg / e.labourerIds.length))),
     labourers: new Set(stockIns.flatMap((e) => e.labourerIds)).size,
     weekly: [0, 1, 2, 3].map((week) => sum(trucks.filter((t) => weekOf(t.day) === week), (t) => t.profit)),
-    byCity: grouped(pickups, (p) => cityOf(p.workshopId), (p) => p.kg).map(([city, kg]) => ({ city, kg, bill: cityBills.get(city) ?? 0 })),
+    byCity: grouped(pickups, (p) => cityOf(p.workshopId), (p) => p.kg).map(([id, kg]) => ({ city: (id && cityNamed.get(id)) || 'Other', kg, bill: cityBills.get(id) ?? 0 })),
     byWorkshop: grouped(pickups, sourceKey, (p) => p.kg).map(([id, kg]) => {
       const mine = pickups.filter((p) => sourceKey(p) === id);
       return { id, name: sourceName(mine[0]!, people), kg, bill: sum(mine, pickupBill) };

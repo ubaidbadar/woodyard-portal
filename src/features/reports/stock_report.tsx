@@ -6,8 +6,9 @@ import { db } from '../../config/firestore';
 import { munn, rs, rsMinus, shiftDay, today } from '../../data/format';
 import { isDirect, rateLabel, type LedgerLine } from '../../data/model';
 import { stockPrint } from '../../data/print';
-import { toEntry, toLedger } from '../../data/read';
+import { toLedger } from '../../data/read';
 import { rangeTitle, sellerCounts, stockReport, stockReportText, type StockReport as Report } from '../../data/reports';
+import { peopleIn } from '../../data/words';
 import { useLanguage } from '../../i18n/language';
 import { Chips, Modal } from '../../ui';
 import { formInputBaseClasses } from '../../utils/styles';
@@ -16,7 +17,7 @@ import Page from '../shared/page';
 import { Empty, Face, Line, Metric, Panel, QueryState } from '../shared/parts';
 import PickPeople from '../shared/pick_people';
 import { PrintButton, Ticks, WhatsAppText } from '../shared/share_parts';
-import { moneyFor, useRecords, useWorkspace } from '../workspace/workspace';
+import { moneyFor, useEntries, useWorkspace } from '../workspace/workspace';
 
 type Days = 'Today' | 'Yesterday' | 'Day' | 'Range';
 
@@ -30,7 +31,7 @@ export default function StockReport() {
   const [only, setOnly] = useState<string[]>([]);
   const day = days === 'Yesterday' ? shiftDay(today(), -1) : days === 'Day' ? dates.from : today();
   const [from, to] = days !== 'Range' ? [day, day] : dates.from <= dates.to ? [dates.from, dates.to] : [dates.to, dates.from];
-  const entries = useRecords('entries', toEntry, { where: [['day', '>=', from], ['day', '<=', to]] });
+  const entries = useEntries({ where: [['day', '>=', from], ['day', '<=', to]] });
   const ids = [...new Set((entries.data ?? []).flatMap((e) => e.pickups.filter((p) => !isDirect(p)).map((p) => p.workshopId)))].sort().join();
   const [ledgers, setLedgers] = useState<Map<string, LedgerLine[]>>(new Map());
   useEffect(() => {
@@ -72,11 +73,12 @@ export default function StockReport() {
         </section>
       </div>}
     </>}</QueryState>
-  </Page>}><Share report={r} /></Modal>;
+  </Page>}><Share report={(urdu) => stockReport(from, to, entries.data ?? [], peopleIn(byId, urdu), ledgers, only)} /></Modal>;
 }
 
-function Share({ report }: { report: Report }) {
-  const { t } = useLanguage();
+/** `report` gives it with the names in the language of the paper, which can be another one than the page's. */
+function Share({ report }: { report: (urdu: boolean) => Report }) {
+  const { t, urdu } = useLanguage();
   const { can } = useWorkspace();
   const mayMoney = can('SeeRates') && can('SeeMoneyTotals');
   const mayAdvance = can('SeeAdvance');
@@ -90,6 +92,6 @@ function Share({ report }: { report: Report }) {
   return <div className="space-y-5">
     {can('Export') && <Chips label={t('Send as')} options={[['text', t('WhatsApp text')], ['pdf', t('PDF')]] as const} value={as} onChange={setAs} />}
     <Ticks always={['Munn collected']} ticks={ticks} onToggle={(key) => setO({ ...o, [key]: !o[key as keyof typeof o] })} />
-    {as === 'text' ? <WhatsAppText text={stockReportText(report, o)} /> : <PrintButton start="Phone page" fileName={`Stock-report-${report.from}`} build={(words) => stockPrint(report, o, words)} />}
+    {as === 'text' ? <WhatsAppText text={stockReportText(report(urdu), o)} /> : <PrintButton start="Phone page" fileName={`Stock-report-${report(urdu).from}`} build={(words) => stockPrint(report(words !== null), o, words)} />}
   </div>;
 }

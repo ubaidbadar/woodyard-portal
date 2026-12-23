@@ -3,14 +3,14 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { ArrowDownToLine, ArrowLeftRight, Banknote, Bell, Camera, Check, FileText, ReceiptText, Truck, type LucideIcon } from 'lucide-react';
 import { dayTitle, int, minutes, munn, rs, rsMinus, today } from '../../data/format';
 import { advanceLeft, owedByMe, sum, type Entry, type Permission } from '../../data/model';
-import { seenFrom, toEntry } from '../../data/read';
+import { seenFrom } from '../../data/read';
 import useOnline from '../../hooks/useOnline';
 import { useLanguage } from '../../i18n/language';
 import { EntryTable } from '../records/entry_parts';
 import Page from '../shared/page';
 import { Empty, Face, Metric, Notice, Panel, QueryState } from '../shared/parts';
 import useWaitingEntries from '../workspace/waiting_entries';
-import { moneyFor, useRecords, useWorkspace } from '../workspace/workspace';
+import { moneyFor, useEntries, useWorkspace } from '../workspace/workspace';
 
 const actions: { to: string; label: string; icon: LucideIcon; needs: Permission }[] = [
   { to: '/stock-in', label: 'Stock in', icon: ArrowDownToLine, needs: 'AddStockIn' },
@@ -72,7 +72,7 @@ export default function Home() {
   const workspace = useWorkspace();
   const { business, warehouses, people, everyone, me, can, mine } = workspace;
   const day = today();
-  const entries = useRecords('entries', toEntry, { where: [['day', '==', day]] });
+  const entries = useEntries({ where: [['day', '==', day]] });
   const arrival = (useLocation().state as { justSetUp?: boolean } | null)?.justSetUp;
   // Said once: the address forgets it, so a reload does not say it again.
   const [justSetUp] = useState(arrival);

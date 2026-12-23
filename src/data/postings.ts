@@ -1,4 +1,5 @@
 import { fullDay, munn, rs, today } from './format';
+import { sameNames } from './names';
 import { advanceLeft, blankPerson, blendAverage, cashPaid, isDirect, KG_PER_MUNN, onAccount, pickupBill, sum, typeLabel, truckMoney, UserError, wageFor, weOweMore } from './model';
 import type { Cost, EntryKind, EntryStatus, Measure, PayMethod, Person, Pickup, RentBy, Truck, TruckDrop, Warehouse } from './model';
 
@@ -18,7 +19,7 @@ export interface Posting {
   /** Warehouse id: its new average cost per munn, written as a value. */
   average: Record<string, number>;
   cash: number;
-  /** Counters of months/{yyyy-MM}; a dot makes a nested map ("byCity.Lahore"). */
+  /** Counters of months/{yyyy-MM}; a dot makes a nested map ("byCity.{city id}"). */
   month: Record<string, number>;
   payload: Record<string, unknown>;
 }
@@ -46,11 +47,10 @@ function addDelta(all: Record<string, PersonDelta>, id: string, more: PersonDelt
 
 export function checkDuplicate(person: Person, others: Person[]) {
   const last10 = (phone: string) => phone.replace(/\D/g, '').slice(-10);
-  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
   const phone = last10(person.phone);
   for (const other of others) {
     if (other.id === person.id) continue;
-    if (same(other.name, person.name) && same(other.city, person.city)) throw new UserError(`${other.name} in ${other.city} is already added. Open them from People.`, 'name');
+    if (sameNames(other.names, person.names) && other.cityId === person.cityId) throw new UserError(`${other.name} in ${other.city} is already added. Open them from People.`, 'name');
     if (phone.length === 10 && last10(other.phone) === phone) throw new UserError(`This phone is already saved for ${other.name}.`, 'phone');
   }
 }
@@ -61,21 +61,21 @@ export interface StockInDraft { warehouseId: string; day: string; labourerIds: s
  * A cash purchase that is not fully paid needs a saved person to owe. Finds that seller among "Others" by name or
  * phone, or makes a new one. Gives the draft pointing at them, and the people still to be saved.
  */
-export function resolveSellers(d: StockInDraft, people: Person[], city: string, newId: () => string): { draft: StockInDraft; added: Person[] } {
+export function resolveSellers(d: StockInDraft, people: Person[], into: Warehouse, newId: () => string): { draft: StockInDraft; added: Person[] } {
   const added: Person[] = [];
   const digits = (text: string) => text.replace(/\D/g, '').slice(-10);
-  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
   const pickups = d.pickups.map((p) => {
     if (!isDirect(p) || p.paidCash) return p;
     const name = p.seller!.trim();
     if (!name) throw new UserError("Type the seller's name to pay later.");
     const phone = digits(p.sellerPhone ?? '');
     const all = [...people, ...added];
-    let seller = all.find((o) => o.type === 'Other' && (same(o.name, name) || (phone.length === 10 && digits(o.phone) === phone)));
+    const names = { en: name, ur: '' };
+    let seller = all.find((o) => o.type === 'Other' && (sameNames(o.names, names) || (phone.length === 10 && digits(o.phone) === phone)));
     if (!seller) {
-      const other = all.find((o) => same(o.name, name) && same(o.city, city));
+      const other = all.find((o) => sameNames(o.names, names) && o.cityId === into.cityId);
       if (other) throw new UserError(`${other.name} is already saved as a ${typeLabel[other.type].toLowerCase()}. Add a surname or area to the seller's name.`);
-      seller = { ...blankPerson, id: newId(), name, type: 'Other', city, phone: (p.sellerPhone ?? '').trim() };
+      seller = { ...blankPerson, id: newId(), name, names, type: 'Other', city: into.city, cityId: into.cityId, cityNames: into.cityNames, phone: (p.sellerPhone ?? '').trim() };
       // Without a field, so the message shows above the button.
       try { checkDuplicate(seller, all); } catch (error) { throw new UserError(error instanceof Error ? error.message : ''); }
       added.push(seller);
@@ -125,7 +125,7 @@ export function stockIn(d: StockInDraft, people: Map<string, Person>, warehouse:
   const costs = sum(d.costs, (c) => c.amount);
   const month: Record<string, number> = { bought: bills, boughtKg: kg, wages, costs };
   for (const p of d.pickups) {
-    const key = 'byCity.' + (people.get(p.workshopId)?.city ?? 'Other');
+    const key = 'byCity.' + (people.get(p.workshopId)?.cityId || 'Other');
     month[key] = (month[key] ?? 0) + p.kg;
   }
   const workshops = new Set(d.pickups.filter((p) => !isDirect(p)).map((p) => p.workshopId)).size;

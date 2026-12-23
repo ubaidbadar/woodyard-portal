@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Pencil, Plus } from 'lucide-react';
+import { MapPin, Pencil, Plus } from 'lucide-react';
 import { num, plural, rateText, rupees, typed } from '../../data/format';
 import { dailyWage, ratePerMunn, type City, type MeasureUnit } from '../../data/model';
+import { alsoCalled, completeCity, noNames } from '../../data/names';
 import { toExpenseType, toUnit } from '../../data/read';
 import type { OverlayProps, OverlayTrigger } from '../../hoc/withOverlay';
 import withOverlay from '../../hoc/withOverlay';
@@ -9,9 +10,9 @@ import useSave from '../../hooks/useSave';
 import { languageStore, useLanguage } from '../../i18n/language';
 import { toast, Toggle } from '../../ui';
 import Modal from '../../ui/modal';
-import { useCities } from '../shared/city_field';
 import { NumberField, TextField } from '../shared/fields';
-import { Face, Notice, Panel, QueryState } from '../shared/parts';
+import NameFields from '../shared/name_fields';
+import { Empty, Face, Notice, Panel, QueryState } from '../shared/parts';
 import { useRecords, useWorkspace } from '../workspace/workspace';
 import SettingsFrame from './settings_frame';
 
@@ -61,33 +62,30 @@ export function ExpenseTypes() {
   </Panel></SettingsFrame>;
 }
 
-function CityPanel({ city, ...tools }: OverlayProps & { city: City }) {
+/** Add a city, or change the names of one. */
+function CityPanel({ city, ...tools }: OverlayProps & { city?: City }) {
   const { t } = useLanguage();
-  const { repo } = useWorkspace();
-  const all = useCities();
-  const [name, setName] = useState(city.name);
-  const { busy, error, save, clear } = useSave();
-  return <Modal {...tools} title={t('Edit city')}><div onInput={clear} className="space-y-4">
-    <TextField label={t('City name')} value={name} onText={setName} error={error} />
-    <p className="text-sm text-muted">{t('The new name shows on every person, workshop and warehouse there.')}</p>
-    <button className="btn btn-primary w-full" disabled={busy} aria-busy={busy} onClick={() => save(() => repo.renameCity(city, name, all), tools.close)}>{t('Save')}</button>
-    <button className="btn btn-ghost w-full" disabled={busy} onClick={() => save(() => repo.setCityHidden(city, !city.hidden), tools.close)}>{t(city.hidden ? 'Show in lists' : 'Hide from lists')}</button>
+  const { repo, cities } = useWorkspace();
+  const [names, setNames] = useState(city?.names ?? noNames);
+  const { busy, error, errorOf, save, clear } = useSave();
+  return <Modal {...tools} title={t(city ? 'Edit city' : 'Add city')}><div onInput={clear} className="space-y-4">
+    <NameFields label="City name" value={names} onChange={setNames} error={errorOf('name')} onLeave={() => { if (!city) setNames(completeCity(names)); }} autoFocus />
+    {error && !errorOf('name') && <Notice tone="bad">{error}</Notice>}
+    {city && <p className="text-sm text-muted">{t('The new name shows on every person, workshop and warehouse there.')}</p>}
+    <button className="btn btn-primary w-full" disabled={busy} aria-busy={busy} onClick={() => save(async () => (city ? repo.renameCity(city.id, names, cities) : repo.addCity(names, cities)), tools.close)}>{t(city ? 'Save' : 'Add city')}</button>
+    {city && <button className="btn btn-ghost w-full" disabled={busy} onClick={() => save(() => repo.setCityHidden(city.id, !city.hidden), tools.close)}>{t(city.hidden ? 'Show in lists' : 'Hide from lists')}</button>}
   </div></Modal>;
 }
-const CityModal = withOverlay(CityPanel) as (props: { city: City; component: OverlayTrigger }) => React.ReactNode;
+const CityModal = withOverlay(CityPanel) as (props: { city?: City; component: OverlayTrigger }) => React.ReactNode;
 
 export function Cities() {
-  const { t } = useLanguage();
-  const { can, repo } = useWorkspace();
-  const all = useCities();
-  const [name, setName] = useState('');
-  const { busy, error, save, clear } = useSave();
+  const { t, urdu } = useLanguage();
+  const { can, cities } = useWorkspace();
   const may = can('AddCities');
-  return <SettingsFrame title={t('Cities')} subtitle={t('People and workshops pick from this list')}><Panel>
-    {may && <form onInput={clear} className="mb-3 flex items-end gap-3" onSubmit={(event) => { event.preventDefault(); void save(() => repo.addCity(name, all), () => setName('')); }}>
-      <TextField label={t('City name')} value={name} onText={setName} error={error} /><button className="btn btn-primary shrink-0" disabled={busy} aria-busy={busy}>{t('Add')}</button>
-    </form>}
-    {all.map((city) => <div key={city.name} className="row"><span className="min-w-0 flex-1"><span className={`font-bold ${city.hidden ? 'text-muted' : 'text-ink'}`}>{city.name}{city.hidden && ` · ${t('Hidden')}`}</span>
+  return <SettingsFrame title={t('Cities')} subtitle={t('People and workshops pick from this list')}
+    action={may && <CityModal component={({ open }) => <button className="btn btn-outline" onClick={open}><Plus aria-hidden="true" />{t('Add city')}</button>} />}><Panel>
+    {!cities.length && <Empty icon={MapPin} title={t('No cities yet')} />}
+    {cities.map((city) => <div key={city.id} className="row"><span className="min-w-0 flex-1"><span className="flex flex-wrap items-baseline gap-x-2"><bdi className={`font-bold ${city.hidden ? 'text-muted' : 'text-ink'}`}>{city.name}</bdi><bdi className="text-sm text-muted">{alsoCalled(city.names, urdu)}</bdi>{city.hidden && <span className="text-sm text-muted">· {t('Hidden')}</span>}</span>
       <span className="sub">{city.workshops} {t(plural(city.workshops, 'workshop'))} · {city.people} {t(plural(city.people, 'person', 'people'))} · {city.warehouses} {t(plural(city.warehouses, 'warehouse'))}</span></span>
       {may && <CityModal city={city} component={({ open }) => <button className="btn btn-ghost btn-icon" aria-label={`${t('Edit')}: ${city.name}`} onClick={open}><Pencil aria-hidden="true" /></button>} />}</div>)}
   </Panel></SettingsFrame>;

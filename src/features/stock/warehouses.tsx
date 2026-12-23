@@ -3,13 +3,13 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { ArrowLeftRight, MapPin, Pencil, Plus, Scale, Warehouse as WarehouseIcon } from 'lucide-react';
 import { dayMonth, munn, plural, rs, signedMunn, today } from '../../data/format';
 import { KG_PER_MUNN, sum, type Entry, type Warehouse } from '../../data/model';
-import { seenFrom, toEntry } from '../../data/read';
+import { seenFrom } from '../../data/read';
 import useDocument from '../../hooks/useDocument';
 import { useLanguage } from '../../i18n/language';
 import { EntryLink } from '../records/entry_parts';
 import Page from '../shared/page';
 import { Bar, Empty, Metric, Panel, QueryState } from '../shared/parts';
-import { moneyFor, useRecords, useWorkspace } from '../workspace/workspace';
+import { moneyFor, useEntries, useWorkspace } from '../workspace/workspace';
 
 export default function Warehouses() {
   const { t } = useLanguage();
@@ -51,8 +51,8 @@ function Detail({ warehouse: w }: { warehouse: Warehouse }) {
   const month = today().slice(0, 7);
   const [shown, setShown] = useState(20);
   const counters = useDocument(`${base}/warehouseMonths/${w.id}_${month}`, (d) => d as { id: string; inKg?: number; outKg?: number });
-  const own = useRecords('entries', toEntry, { where: [['warehouseId', '==', w.id]], order: 'createdAt', descending: true, count: 200 });
-  const arrived = useRecords('entries', toEntry, { where: [['toWarehouseId', '==', w.id]], order: 'createdAt', descending: true, count: 50 });
+  const own = useEntries({ where: [['warehouseId', '==', w.id]], order: 'createdAt', descending: true, count: 200 });
+  const arrived = useEntries({ where: [['toWarehouseId', '==', w.id]], order: 'createdAt', descending: true, count: 50 });
   const costs = -sum((own.data ?? []).filter((e) => e.kind === 'Expense' && e.status !== 'Cancelled' && e.day.startsWith(month)), (e) => e.amount);
   return <>
     <div className="grid grid-cols-2 gap-3 desk:grid-cols-4">

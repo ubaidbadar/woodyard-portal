@@ -5,7 +5,6 @@ import { num, plural } from '../../data/format';
 import { typePlural } from '../../data/model';
 import { toExpenseType, toStaff, toUnit } from '../../data/read';
 import { useLanguage } from '../../i18n/language';
-import { useCities } from '../shared/city_field';
 import Page from '../shared/page';
 import { BusinessMark } from '../workspace/shell';
 import { useRecords, useWorkspace } from '../workspace/workspace';
@@ -22,13 +21,13 @@ function Item({ to, icon: Icon, title, detail, open }: { to: string; icon?: Luci
 /** The list of settings, which stays beside the open one on a computer. */
 function SettingsMenu() {
   const { t } = useLanguage();
-  const { me, can, business, warehouses } = useWorkspace();
+  const { me, can, business, warehouses, cities: saved } = useWorkspace();
   const { pathname } = useLocation();
   const owner = can('ManageStaff');
   const units = useRecords('units', toUnit).data;
   const types = useRecords('expenseTypes', toExpenseType).data;
   const staff = useRecords('staff', toStaff).data?.filter((m) => m.role !== 'Owner');
-  const cities = useCities().filter((c) => !c.hidden);
+  const cities = saved.filter((c) => !c.hidden);
   const item = (page: string, icon: LucideIcon | undefined, title: string, detail: string | undefined, first = false) => {
     const to = page.startsWith('/') ? page : `/settings/${page}`;
     return <Item to={to} icon={icon} title={title} detail={detail} open={pathname.startsWith(to) || (first && pathname === '/settings')} />;
