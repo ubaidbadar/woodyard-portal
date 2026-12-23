@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
+import useLeave from '../../hooks/useLeave';
 import { rs, rsMinus, rupees, today } from '../../data/format';
 import { advanceLeft, payMethods, typeLabel, type PayMethod } from '../../data/model';
 import useSave from '../../hooks/useSave';
@@ -14,6 +15,7 @@ import { moneyFor, useWorkspace } from '../workspace/workspace';
 /** Money taken from or given to anyone. "Give advance" opens it with the advance switch on. */
 export default function Money({ direction }: { direction: 'in' | 'out' }) {
   const { t } = useLanguage();
+  const leave = useLeave();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const workspace = useWorkspace();
@@ -36,7 +38,7 @@ export default function Money({ direction }: { direction: 'in' | 'out' }) {
   const submit = () => save(async () => {
     await repo.savePayment({ personId, moneyIn, amount: paid, method, isAdvance, photos, day });
     toast.success(`${person!.name} · ${rs(paid)} · ${t('Saved')}`);
-    void navigate(`/${person!.type === 'Workshop' ? 'workshops' : 'people'}/${person!.id}`, { replace: true });
+    leave(`/${person!.type === 'Workshop' ? 'workshops' : 'people'}/${person!.id}`);
   });
 
   // Buyers and workshops owe us with a plus; for everyone else plus is what we owe them.

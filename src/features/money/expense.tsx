@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
+import useLeave from '../../hooks/useLeave';
 import { rs, rsMinus, rupees, today } from '../../data/format';
 import { typeLabel } from '../../data/model';
 import { toExpenseType, toTruck } from '../../data/read';
@@ -15,7 +16,7 @@ import { moneyFor, useRecords, useWorkspace } from '../workspace/workspace';
 
 export default function Expense() {
   const { t, urdu } = useLanguage();
-  const navigate = useNavigate();
+  const leave = useLeave();
   const [params] = useSearchParams();
   const workspace = useWorkspace();
   const { warehouses, people, repo, business } = workspace;
@@ -38,7 +39,7 @@ export default function Expense() {
     onSubmit={() => save(async () => {
       await repo.saveExpense({ typeId: type!.id, amount, warehouseId: box.warehouseId || null, truckId: box.truckId || null, paidNow, photos, day: box.day }, type!.name, box.paidToId);
       toast.success(`${nameOf(type)} · ${rs(amount)} · ${t('Saved')}`);
-      void navigate('/day-book', { replace: true });
+      leave('/day-book');
     })}
     summary={<>
       <Line label={nameOf(type)} value={rs(amount)} />

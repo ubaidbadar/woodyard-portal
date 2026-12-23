@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { Plus } from 'lucide-react';
 import { munn, rs, typed } from '../../data/format';
 import { blankWarehouse, hasType, KG_PER_MUNN, UserError } from '../../data/model';
+import useLeave from '../../hooks/useLeave';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import CityField from '../shared/city_field';
@@ -13,7 +14,7 @@ import AuthFrame from '../auth/auth_frame';
 import InChargeField from '../stock/in_charge_field';
 import { BusinessMark } from '../workspace/shell';
 import { useWorkspace } from '../workspace/workspace';
-import LogOutButton from './log_out_button';
+import LogOutButton from '../shared/log_out_button';
 import SetupSteps from './setup_steps';
 
 type StepKey = 'labourers' | 'warehouses' | 'workshops';
@@ -63,6 +64,7 @@ function AddedList({ items }: { items: Item[] }) {
 export default function Setup() {
   const { t } = useLanguage();
   const navigate = useNavigate();
+  const leave = useLeave();
   const { business, repo } = useWorkspace();
   const added = useAdded();
   const { step: asking } = useParams();
@@ -86,6 +88,11 @@ export default function Setup() {
     clear();
     void navigate('/setup/' + steps[to]!.key);
   }
+  function goBack() {
+    setForm(empty);
+    clear();
+    leave('/setup/' + steps[index - 1]!.key);
+  }
   async function next() {
     if (index < steps.length - 1) return go(index + 1);
     // Every /setup address leads Home once this is saved (workspace/pages.tsx).
@@ -101,9 +108,9 @@ export default function Setup() {
     fields.current?.querySelector('input')?.focus();
   }
   /** "Next" also saves what is typed but not added yet. */
-  const leave = () => save(async () => { if (written) await add(); await next(); });
+  const finish = () => save(async () => { if (written) await add(); await next(); });
 
-  return <AuthFrame title={t(step.title)} hint={t(step.hint)} back={index > 0 ? () => go(index - 1) : undefined} action={<>
+  return <AuthFrame title={t(step.title)} hint={t(step.hint)} back={index > 0 ? goBack : undefined} action={<>
     {!step.needed && items.length === 0 && <button type="button" className="btn btn-text" disabled={busy} onClick={() => save(next)}>{t('Skip')}</button>}<LogOutButton /></>}
     mark={<span className="flex min-w-0 items-center gap-2.5"><BusinessMark className="size-10 text-sm" /><strong className="min-w-0 truncate text-lg">{business.name}</strong></span>}>
     <SetupSteps step={index + 2} />
@@ -122,6 +129,6 @@ export default function Setup() {
       </Panel>
     </form>
     {items.length > 0 && <AddedList items={items} />}
-    <button type="button" className="btn btn-primary btn-large" disabled={busy || (!written && !items.length)} aria-busy={busy} onClick={leave}>{t(index === 2 ? 'Finish' : 'Next')}</button>
+    <button type="button" className="btn btn-primary btn-large" disabled={busy || (!written && !items.length)} aria-busy={busy} onClick={finish}>{t(index === 2 ? 'Finish' : 'Next')}</button>
   </AuthFrame>;
 }

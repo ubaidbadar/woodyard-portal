@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
+import useLeave from '../../hooks/useLeave';
 import { munn, rs, signedMunn } from '../../data/format';
 import { KG_PER_MUNN } from '../../data/model';
 import useSave from '../../hooks/useSave';
@@ -15,7 +16,7 @@ const reasons = ['Dried', 'Wet', 'Waste', 'Spoiled', 'Theft', 'Recount'] as cons
 /** After weighing: type what you counted and why. The change is kept in history. */
 export default function CorrectStock() {
   const { t } = useLanguage();
-  const navigate = useNavigate();
+  const leave = useLeave();
   const [params] = useSearchParams();
   const { warehouses, repo, can } = useWorkspace();
   const [id, setId] = useState(params.get('warehouse') ?? warehouses[0]?.id ?? '');
@@ -29,7 +30,7 @@ export default function CorrectStock() {
   const { save, errorOf } = form;
   const difference = { label: t('Difference'), value: diff ? signedMunn(diff) : '0', tone: signTone(diff) };
   return <FormLayout title={t('Stock correction')} subtitle={t('After weighing, waste, drying')} form={form} boxes={['weight']} action={t('Save')} bar={{ ...difference, label: `${difference.label} (${t('munn')})` }}
-    onSubmit={() => save(() => repo.correctStock(id, counted, reason, photos), () => { toast.success(`${w?.name} · ${t('Saved')}`); void navigate(`/warehouses/${id}`, { replace: true }); })}
+    onSubmit={() => save(() => repo.correctStock(id, counted, reason, photos), () => { toast.success(`${w?.name} · ${t('Saved')}`); leave(`/warehouses/${id}`, '/warehouses'); })}
     summary={<>
       <Line label={`${t('App says')}${w ? ` · ${w.name}` : ''}`} value={`${munn(w?.stockKg ?? 0)} ${t('munn')}`} />
       <Line label={t('You counted')} value={counted > 0 ? `${munn(counted)} ${t('munn')}` : '—'} />

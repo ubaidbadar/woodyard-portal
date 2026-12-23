@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
+import useLeave from '../../hooks/useLeave';
 import { munn, rupees } from '../../data/format';
 import { sum, type Warehouse } from '../../data/model';
 import useSave from '../../hooks/useSave';
@@ -12,7 +13,7 @@ import { useWorkspace } from '../workspace/workspace';
 
 export default function MoveStock() {
   const { t } = useLanguage();
-  const navigate = useNavigate();
+  const leave = useLeave();
   const [params] = useSearchParams();
   const { warehouses, everyWarehouse, repo } = useWorkspace();
   const first = params.get('from') ?? warehouses[0]?.id ?? '';
@@ -30,7 +31,7 @@ export default function MoveStock() {
   const options = (list: Warehouse[]) => list.map((w) => ({ value: w.id, label: `${w.name} · ${munn(w.stockKg)} ${t('munn')}` }));
   return <FormLayout title={t('Move stock')} subtitle={t('From one warehouse to another')} form={form} boxes={['toId', 'weight']} action={t('Move stock')}
     bar={{ label: t('Weight to move'), value: `${munn(kg)} ${t('munn')}` }}
-    onSubmit={() => save(() => repo.moveStock(fromId, toId, kg, truck.trim(), rupees(cost), photos), () => { toast.success(`${t('Moved')} · ${munn(kg)} ${t('munn')}`); void navigate(`/warehouses/${fromId}`, { replace: true }); })}
+    onSubmit={() => save(() => repo.moveStock(fromId, toId, kg, truck.trim(), rupees(cost), photos), () => { toast.success(`${t('Moved')} · ${munn(kg)} ${t('munn')}`); leave(`/warehouses/${fromId}`, '/warehouses'); })}
     summary={<>
       {from && <Line label={`${from.name} · ${t('after')}`} value={`${munn(from.stockKg)} → ${munn(from.stockKg - kg)}`} tone={kg > from.stockKg ? 'bad' : undefined} />}
       {to && <Line label={`${to.name} · ${t('after')}`} value={`${munn(to.stockKg)} → ${munn(to.stockKg + kg)}`} />}

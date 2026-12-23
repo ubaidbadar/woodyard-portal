@@ -3,7 +3,7 @@ import { initials } from '../../data/format';
 import type { Role } from '../../data/model';
 import { useLanguage } from '../../i18n/language';
 import AuthFrame from '../auth/auth_frame';
-import LogOutButton from './log_out_button';
+import LogOutButton from '../shared/log_out_button';
 
 export interface MyBusiness { id: string; name: string; role: Role; detail: string }
 

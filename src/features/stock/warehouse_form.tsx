@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { MapPin } from 'lucide-react';
+import useLeave from '../../hooks/useLeave';
 import { initials, rupees, typed } from '../../data/format';
 import { blankWarehouse, KG_PER_MUNN, type Warehouse } from '../../data/model';
 import useSave from '../../hooks/useSave';
@@ -15,6 +16,7 @@ import InChargeField from './in_charge_field';
 
 export default function WarehouseForm() {
   const { t } = useLanguage();
+  const leave = useLeave();
   const navigate = useNavigate();
   const { id } = useParams();
   const { warehouses, repo, base, settingUp } = useWorkspace();
@@ -31,7 +33,7 @@ export default function WarehouseForm() {
       const saved = await repo.saveWarehouse({ ...w, rent: rupees(rent) }, typed(opening) * KG_PER_MUNN);
       toast.success(`${w.name.trim()} · ${t('Saved')}`);
       if (settingUp) void navigate(-1);
-      else void navigate(`/warehouses/${saved}`, { replace: true });
+      else leave(`/warehouses/${saved}`, '/warehouses');
     })}>
     <Panel><div className="space-y-3.5">
       <TextField label={t('Warehouse name')} placeholder={t('Main warehouse')} value={w.name} onText={(name) => set({ name })} error={errorOf('name')} required autoFocus={!existing} />

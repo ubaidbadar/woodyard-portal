@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
+import useLeave from '../../hooks/useLeave';
 import { initials, rateText, rupees } from '../../data/format';
 import { blankPerson, ratePerMunn, typeLabel, type Person, type PersonType } from '../../data/model';
 import useSave from '../../hooks/useSave';
@@ -17,6 +18,7 @@ const openings = ['None', 'They owe me', 'I owe them'] as const;
 /** Add or edit a person or a workshop. The main questions come first, the optional ones after them. */
 export default function PersonForm({ workshop = false }: { workshop?: boolean }) {
   const { t } = useLanguage();
+  const leave = useLeave();
   const navigate = useNavigate();
   const { id } = useParams();
   const [params] = useSearchParams();
@@ -42,7 +44,7 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
       type === 'Workshop' || type === 'Buyer' ? amount : -amount, isWorkshop && !existing ? rupees(advance) : 0);
     toast.success(`${p.name.trim()} · ${t('Saved')}`);
     if (settingUp) void navigate(-1);
-    else void navigate(`/${type === 'Workshop' ? 'workshops' : 'people'}/${saved}`, { replace: true });
+    else leave(`/${type === 'Workshop' ? 'workshops' : 'people'}/${saved}`);
   });
 
   const noun = isWorkshop ? 'workshop' : preset === 'Labourer' ? 'labourer' : 'person';

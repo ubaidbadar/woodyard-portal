@@ -349,3 +349,8 @@ describe('Avatar', () => {
     expect(screen.getByRole('img', { name: 'Elena' })).toHaveAttribute('src', '/other.png');
   });
 });
+
+it('SegmentedControl takes a marked-up label, such as a name in another language', () => {
+  render(<SegmentedControl small aria-label="Language" options={[['en', 'English'], ['ur', <span key="ur" lang="ur">اردو</span>]]} />);
+  expect(screen.getByRole('radio', { name: 'اردو' })).not.toBeChecked();
+});

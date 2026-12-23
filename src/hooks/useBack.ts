@@ -1,8 +1,8 @@
-import { useLocation, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
+import { previousPath } from '../utils/trail';
 
-/** Goes to a page, or with `true` to the one before. The first page of a visit has nothing of ours behind it, so it goes Home. */
+/** Goes to the page before. With none of ours behind, the parent page takes this one's place. */
 export default function useBack(back: string | true) {
   const navigate = useNavigate();
-  const arrived = useLocation().key === 'default';
-  return () => { if (back !== true) void navigate(back); else if (arrived) void navigate('/'); else void navigate(-1); };
+  return () => { if (previousPath() !== null) void navigate(-1); else void navigate(back === true ? '/' : back, { replace: true }); };
 }

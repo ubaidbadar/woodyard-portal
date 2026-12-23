@@ -4,6 +4,7 @@ import { useAuth } from './auth';
 import { knownBrowser } from './auth/session';
 import { firebaseConfigured } from './config/firebase';
 import KeepLogo, { Splash } from './features/start/splash';
+import useTrail from './hooks/useTrail';
 import lazyPage from './utils/lazyPage';
 
 const SignedIn = lazyPage(() => import('./features/workspace/signed_in'));
@@ -26,6 +27,7 @@ function Screen() {
 }
 
 export default function App() {
+  useTrail();
   if (!firebaseConfigured) return <main className="mx-auto max-w-md space-y-3 p-8">
     <h1>WoodYard</h1>
     <p role="status">The portal is not connected to Firebase yet. Set the Firebase web app configuration to continue.</p>
