@@ -58,7 +58,7 @@ function AddStaff() {
     </div>
     <Group label={t('Role')}><Chips label={t('Role')} options={[['Assistant', t('Assistant')], ['Manager', t('Manager')]] as const} value={role as 'Assistant' | 'Manager'} onChange={setRole} />
       <p className="text-sm text-muted">{t(role === 'Assistant' ? 'Adds stock, trucks, payments and expenses. Sees no totals.' : 'Sees and does everything except owner tools.')}</p></Group>
-    <Group label={t('Warehouses they can use')} error={errorOf('warehouses')}><Chips wrap label={t('Warehouses they can use')} options={warehouses.map((w) => [w.id, w.name] as const)} value={ids} onChange={(id) => setIds(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])} /></Group>
+    <Group label={t('Warehouses they can use')} error={errorOf('warehouses')}><Chips label={t('Warehouses they can use')} options={warehouses.map((w) => [w.id, w.name] as const)} value={ids} onChange={(id) => setIds(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])} /></Group>
   </FormPage>;
 }
 
@@ -74,8 +74,8 @@ function Member({ member: m }: { member: StaffMember }) {
     <div className="grid items-start gap-4 *:min-w-0 desk:grid-cols-2">
       <Panel title={t('What they see')}><div className="space-y-5">
         <Group label={t('Preset')}><Chips label={t('Preset')} options={[['Assistant', t('Assistant')], ['Manager', t('Manager')], ...(preset ? [] : [['Custom', t('Custom')] as const])] as const} value={preset ?? 'Custom'} onChange={(role) => { if (role === 'Assistant' || role === 'Manager') save(repo.setPermissions(m.id, defaultPermissions(role))); }} /></Group>
-        <Group label={t('Warehouses they can use')}><Chips wrap label={t('Warehouses they can use')} options={warehouses.map((w) => [w.id, w.name] as const)} value={m.warehouseIds} onChange={(id) => save(repo.setStaffScope(m.id, { warehouseIds: flip(m.warehouseIds, id) }))} /></Group>
-        <Group label={t('Cities they see (none chosen = all)')}><Chips wrap label={t('Cities')} options={cities.map((c) => [c.name, c.name] as const)} value={m.cities} onChange={(city) => save(repo.setStaffScope(m.id, { cities: flip(m.cities, city) }))} /></Group>
+        <Group label={t('Warehouses they can use')}><Chips label={t('Warehouses they can use')} options={warehouses.map((w) => [w.id, w.name] as const)} value={m.warehouseIds} onChange={(id) => save(repo.setStaffScope(m.id, { warehouseIds: flip(m.warehouseIds, id) }))} /></Group>
+        <Group label={t('Cities they see (none chosen = all)')}><Chips label={t('Cities')} options={cities.map((c) => [c.name, c.name] as const)} value={m.cities} onChange={(city) => save(repo.setStaffScope(m.id, { cities: flip(m.cities, city) }))} /></Group>
       </div></Panel>
       {permissionGroups.map((group) => <Panel key={group.title} title={t(group.title)}>
         {group.note && <p className="mb-2 text-sm text-muted">{t(group.note)}</p>}

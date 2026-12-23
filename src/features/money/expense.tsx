@@ -30,7 +30,7 @@ export default function Expense() {
     toast.success(`${type.name} · ${rs(rupees(form.amount))} · ${t('Saved')}`);
     void navigate('/day-book', { replace: true });
   })}>
-    <Group label={t('Type')} error={errorOf('typeId')}><Chips wrap label={t('Type')} options={types.filter((item) => item.shown).map((item) => [item.id, (urdu && item.urdu) || item.name] as const)} value={form.typeId} onChange={set('typeId')} /></Group>
+    <Group label={t('Type')} error={errorOf('typeId')}><Chips label={t('Type')} options={types.filter((item) => item.shown).map((item) => [item.id, (urdu && item.urdu) || item.name] as const)} value={form.typeId} onChange={set('typeId')} /></Group>
     <NumberField className="h-16 text-2xl font-extrabold" label={`${t('Amount')} (Rs)`} placeholder="0" value={form.amount} onText={set('amount')} error={errorOf('amount')} required />
     <div className="grid grid-cols-2 gap-4">
       <Select label={t('Warehouse')} value={form.warehouseId} options={[none, ...warehouses.map((w) => ({ value: w.id, label: w.name }))]} onChange={(event) => set('warehouseId')(event.target.value)} />

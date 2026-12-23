@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ArrowLeftRight, MapPin, Pencil, Plus, Scale, Warehouse as WarehouseIcon } from 'lucide-react';
-import { dayMonth, munn, rs, signedMunn, today } from '../../data/format';
+import { dayMonth, munn, plural, rs, signedMunn, today } from '../../data/format';
 import { KG_PER_MUNN, sum, type Entry, type Warehouse } from '../../data/model';
 import { seenFrom, toEntry } from '../../data/read';
 import useDocument from '../../hooks/useDocument';
@@ -21,7 +21,7 @@ export default function Warehouses() {
   const open = warehouses.find((w) => w.id === id) ?? warehouses[0];
   const add = can('ManageStaff') && <Link to="/warehouses/new" className="btn btn-outline btn-icon shrink-0" aria-label={t('Add warehouse')} title={t('Add warehouse')}><Plus aria-hidden="true" /></Link>;
   return <Page title={t('Warehouses')} actions={add}
-    subtitle={`${munn(total)} ${t('munn')}${can('SeeMoneyTotals') ? ` · ${rs(worth)}` : ''} · ${warehouses.length} ${t(warehouses.length === 1 ? 'warehouse' : 'warehouses')}`}>
+    subtitle={`${munn(total)} ${t('munn')}${can('SeeMoneyTotals') ? ` · ${rs(worth)}` : ''} · ${warehouses.length} ${t(plural(warehouses.length, 'warehouse'))}`}>
     {!open ? <Panel><Empty icon={WarehouseIcon} title={t('No warehouses yet')} text={t('City, name, who is in charge')}>
       {can('ManageStaff') && <Link to="/warehouses/new" className="btn btn-primary mt-2">{t('Add warehouse')}</Link>}
     </Empty></Panel> : <>
@@ -78,7 +78,7 @@ function Detail({ warehouse: w }: { warehouse: Warehouse }) {
             <thead><tr><th className="max-tab:hidden">{t('Date')}</th><th>{t('Entry')}</th><th className="end">{t('Munn')}</th><th className="end">{t('Stock after')}</th></tr></thead>
             <tbody>{rows.slice(0, shown).map(({ entry, after }) => <tr key={entry.id} data-cancelled={entry.status === 'Cancelled' || undefined}>
               <td className="whitespace-nowrap max-tab:hidden"><bdi>{dayMonth(entry.day)}</bdi></td>
-              <td><EntryLink entry={entry} /><span className="sub"><span className="tab:hidden">{dayMonth(entry.day)} · </span><bdi>{entry.detail}</bdi></span></td>
+              <td><EntryLink entry={entry} /><span className="sub"><span className="tab:hidden"><bdi>{dayMonth(entry.day)}</bdi> · </span><bdi>{entry.detail}</bdi></span></td>
               <td className="end"><span className={`amount ${entry.weightKg > 0 ? 'good' : 'bad'}`}>{signedMunn(entry.weightKg)}</span></td>
               <td className="end"><span className="amount font-semibold">{munn(after)}</span></td>
             </tr>)}</tbody>

@@ -1,16 +1,18 @@
-import { lazy, Suspense, useEffect, type ComponentType } from 'react';
+import { Suspense, useEffect, type ComponentType } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router';
 import ErrorBoundary from '../../ui/error_boundary';
+import lazyPage from '../../utils/lazyPage';
 import Loading from '../shared/loading';
 import PageError from '../shared/page_error';
+import Allowed from './allowed';
 import Shell from './shell';
 
-const loads: (() => Promise<unknown>)[] = [];
+const loads: (() => Promise<void>)[] = [];
 /** A page in its own file, so the first one opens fast. The others are fetched when the browser has nothing else to do. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the same bound as React.lazy.
-function page<T extends ComponentType<any>>(load: () => Promise<{ default: T }>) {
-  loads.push(load);
-  return lazy(load);
+function page<Props extends object>(source: () => Promise<{ default: ComponentType<Props> }>) {
+  const made = lazyPage(source);
+  loads.push(made.load);
+  return made;
 }
 
 const Home = page(() => import('../home/home'));
@@ -37,8 +39,11 @@ const BusinessReport = page(() => import('../reports/business_report'));
 const Settings = page(() => import('../settings/settings'));
 const SettingsPages = page(() => import('../settings/settings_pages'));
 
+// Most visits start here, and so does the setup.
+void Home.load();
+
 /** A form starts fresh for each record it edits. */
-function Edit({ of: Form }: { of: typeof PersonForm }) {
+function Edit({ of: Form }: { of: ComponentType }) {
   const { id } = useParams();
   return <Form key={id ?? 'new'} />;
 }
@@ -46,37 +51,47 @@ function Edit({ of: Form }: { of: typeof PersonForm }) {
 export default function Pages() {
   const { pathname } = useLocation();
   useEffect(() => {
-    const timer = window.setTimeout(() => loads.forEach((load) => void load().catch(() => { /* Fetched again when opened. */ })), 2500);
+    const timer = window.setTimeout(() => loads.forEach((load) => void load()), 2500);
     return () => window.clearTimeout(timer);
   }, []);
   return <Shell>
-    <ErrorBoundary key={pathname} fallback={({ error, reset }) => <PageError error={error} reset={reset} />}><Suspense fallback={<Loading shape="page" />}>
+    <ErrorBoundary resetKey={pathname} fallback={({ error, reset }) => <PageError error={error} reset={reset} />}><Suspense fallback={<Loading shape="page" />}>
       <Routes>
         <Route index element={<Home />} />
-        <Route path="warehouses/new" element={<WarehouseForm key="new" />} />
-        <Route path="warehouses/:id/edit" element={<Edit of={WarehouseForm} />} />
+        <Route element={<Allowed any={['ManageStaff']} />}>
+          <Route path="warehouses/new" element={<WarehouseForm key="new" />} />
+          <Route path="warehouses/:id/edit" element={<Edit of={WarehouseForm} />} />
+        </Route>
         <Route path="warehouses/:id?" element={<Warehouses />} />
-        <Route path="move-stock" element={<MoveStock />} />
-        <Route path="correct-stock" element={<CorrectStock />} />
-        <Route path="stock-in" element={<StockIn />} />
-        <Route path="send-truck" element={<SendTruck />} />
+        <Route element={<Allowed any={['MoveStock']} />}>
+          <Route path="move-stock" element={<MoveStock />} />
+          <Route path="correct-stock" element={<CorrectStock />} />
+        </Route>
+        <Route element={<Allowed any={['AddStockIn']} />}><Route path="stock-in" element={<StockIn />} /></Route>
+        <Route element={<Allowed any={['SendTrucks']} />}><Route path="send-truck" element={<SendTruck />} /></Route>
         <Route path="trucks/:id" element={<TruckPage />} />
         {(['workshops', 'people'] as const).map((path) => <Route key={path} path={path}>
-          <Route path="new" element={<PersonForm key="new" workshop={path === 'workshops'} />} />
-          <Route path=":id/edit" element={<Edit of={PersonForm} />} />
+          <Route element={<Allowed any={['EditPeople']} />}>
+            <Route path="new" element={<PersonForm key="new" workshop={path === 'workshops'} />} />
+            <Route path=":id/edit" element={<Edit of={PersonForm as ComponentType} />} />
+          </Route>
           <Route path=":id?" element={<Directory key={path} workshops={path === 'workshops'} />} />
         </Route>)}
-        <Route path="payment" element={<Payment />} />
-        <Route path="wages/:id?" element={<Wages />} />
-        <Route path="expense" element={<Expense />} />
-        <Route path="balances" element={<Balances />} />
+        <Route element={<Allowed any={['AddMoney']} />}>
+          <Route path="payment" element={<Payment />} />
+          <Route path="wages/:id?" element={<Wages />} />
+        </Route>
+        <Route element={<Allowed any={['AddExpenses']} />}><Route path="expense" element={<Expense />} /></Route>
+        <Route element={<Allowed any={['SeeBuyerBalances', 'SeeAdvance']} />}><Route path="balances" element={<Balances />} /></Route>
         <Route path="day-book" element={<DayBook />} />
         <Route path="slips" element={<Slips />} />
         <Route path="reminders" element={<Reminders />} />
         <Route path="search" element={<SearchPage />} />
-        <Route path="reports" element={<Reports />} />
-        <Route path="reports/stock" element={<StockReport />} />
-        <Route path="reports/business" element={<BusinessReport />} />
+        <Route element={<Allowed any={['SeeProfit', 'SeeMoneyTotals']} />}>
+          <Route path="reports" element={<Reports />} />
+          <Route path="reports/stock" element={<StockReport />} />
+        </Route>
+        <Route element={<Allowed any={['Export']} />}><Route path="reports/business" element={<BusinessReport />} /></Route>
         <Route path="settings" element={<Settings />} />
         <Route path="settings/:page/:id?" element={<SettingsPages />} />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -30,13 +30,13 @@ export default function CorrectStock() {
     if (counted <= 0) throw new UserError('Type what you counted', 'weight');
     await repo.correctStock(id, counted, reason, photos);
   }, () => void navigate(`/warehouses/${id}`, { replace: true }))}>
-    <Select label={t('Warehouse')} value={id} options={warehouses.map((item) => ({ value: item.id, label: `${item.name} · ${t('App says')} ${munn(item.stockKg)} munn` }))} onChange={(event) => setId(event.target.value)} />
+    <Select label={t('Warehouse')} value={id} options={warehouses.map((item) => ({ value: item.id, label: `${item.name} · ${t('App says')} ${munn(item.stockKg)} ${t('munn')}` }))} onChange={(event) => setId(event.target.value)} />
     <WeightField label={t('You counted')} value={weight} onChange={setWeight} error={errorOf('weight')} />
     {diff !== 0 && w && <div className="space-y-2 rounded-control bg-tint p-3">
-      <Line label={t('Difference')} value={`${signedMunn(diff)} munn`} tone={signTone(diff)} strong />
+      <Line label={`${t('Difference')} (${t('munn')})`} value={signedMunn(diff)} tone={signTone(diff)} strong />
       {can('SeeRates') && <Line label={t('about')} value={rs((Math.abs(diff) / KG_PER_MUNN) * w.avgCostPerMunn)} />}
     </div>}
-    <Group label={t('Reason')}><Chips wrap label={t('Reason')} options={reasons.map((r) => [r, t(r)] as const)} value={reason} onChange={setReason} /></Group>
+    <Group label={t('Reason')}><Chips label={t('Reason')} options={reasons.map((r) => [r, t(r)] as const)} value={reason} onChange={setReason} /></Group>
     <PhotosField label={t('Add photo of weighing')} ids={photos} onChange={setPhotos} />
   </FormPage>;
 }

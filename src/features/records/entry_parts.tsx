@@ -35,7 +35,7 @@ function EntryPanel({ entry, ...tools }: OverlayProps & { entry: Entry }) {
       </div>
       {cancelling ? <>
         <p className="text-sm">{t('The entry stays in the book as Cancelled. Stock and balances go back as before.')}</p>
-        <Group label={t('Why are you cancelling?')}><Chips wrap label={t('Reason')} options={reasons.map((r) => [r, t(r)] as const)} value={reason} onChange={setReason} /></Group>
+        <Group label={t('Why are you cancelling?')}><Chips label={t('Reason')} options={reasons.map((r) => [r, t(r)] as const)} value={reason} onChange={setReason} /></Group>
         <TextField label={t('Note (optional)')} value={note} onText={setNote} />
         {error && <Notice tone="bad">{error}</Notice>}
         <div className="grid grid-cols-2 gap-3">
@@ -47,12 +47,12 @@ function EntryPanel({ entry, ...tools }: OverlayProps & { entry: Entry }) {
           <Line label={t('Date')} value={`${dayMonth(entry.day)}${entry.time ? ` · ${entry.time}` : ''}`} />
           {entry.by && <Line label={t('Added by')} value={entry.by} />}
           {place && <Line label={t('Warehouse')} value={place} />}
-          {entry.weightKg !== 0 && <Line label={t('Weight')} value={`${munn(Math.abs(entry.weightKg))} munn`} />}
+          {entry.weightKg !== 0 && <Line label={t('Weight')} value={`${munn(Math.abs(entry.weightKg))} ${t('munn')}`} />}
           {entry.amount !== 0 && <Line label={t('Amount')} value={can('SeeMoneyTotals') ? signedRs(entry.amount) : HIDDEN} tone={signTone(entry.amount)} />}
           <Line label={t('Status')} value={t(statusLabel[entry.status])} />
         </div>
         {entry.pickups.length > 0 && <div className="space-y-2 rounded-control bg-tint p-3">
-          {entry.pickups.map((p, i) => <Line key={i} label={byId.get(p.workshopId)?.name ?? t('Workshop')} value={`${munn(p.kg)} munn${rates ? ` × ${rs(p.rate)}` : ''}`} />)}
+          {entry.pickups.map((p, i) => <Line key={i} label={byId.get(p.workshopId)?.name ?? t('Workshop')} value={`${munn(p.kg)} ${t('munn')}${rates ? ` × ${rs(p.rate)}` : ''}`} />)}
         </div>}
         {entry.photos.length > 0 && <div className="flex flex-wrap gap-2">{entry.photos.map((id) => <Photo key={id} base={base} id={id} alt={entry.title} className="size-24 rounded-control" />)}</div>}
         <div className="flex flex-wrap gap-3">
@@ -71,8 +71,9 @@ export function EntryLink({ entry }: { entry: Entry }) {
 }
 
 export function EntryAmount({ entry }: { entry: Entry }) {
+  const { t } = useLanguage();
   const { can } = useWorkspace();
-  if (!entry.amount) return entry.weightKg ? <span className="amount">{munn(Math.abs(entry.weightKg))} munn</span> : null;
+  if (!entry.amount) return entry.weightKg ? <span className="amount">{munn(Math.abs(entry.weightKg))} {t('munn')}</span> : null;
   return <span className={`amount ${entry.status === 'Cancelled' ? '' : signTone(entry.amount) ?? ''}`}>{can('SeeMoneyTotals') ? signedRs(entry.amount) : HIDDEN}</span>;
 }
 

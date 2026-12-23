@@ -12,14 +12,15 @@ import { DateField } from '../shared/fields';
 import Loading from '../shared/loading';
 import Page from '../shared/page';
 import { Empty, Line, Notice, Panel } from '../shared/parts';
-import { useRecords, useWorkspace } from '../workspace/workspace';
+import { moneyFor, useRecords, useWorkspace } from '../workspace/workspace';
 
 type Choice = '0' | '1' | '2' | 'custom';
 
 /** Profit of a month or any days, for all or one warehouse, and what it is made of. */
 export default function Reports() {
   const { t } = useLanguage();
-  const { warehouses, byId, business, can } = useWorkspace();
+  const workspace = useWorkspace();
+  const { warehouses, byId, business, can } = workspace;
   const [choice, setChoice] = useState<Choice>('0');
   const [dates, setDates] = useState({ from: monthRange(0, today())[0], to: today() });
   const [warehouseId, setWarehouse] = useState('');
@@ -32,6 +33,7 @@ export default function Reports() {
   const names = new Map((types.data ?? []).map((type) => [type.id, type.name]));
   const r = entries.data && trucks.data ? profitReport(entries.data, trucks.data, byId, warehouseId, names, (id, kg) => wageFor(byId.get(id), kg, business.kgPerMunn)) : null;
   const profit = can('SeeProfit');
+  const total = (amount: number) => moneyFor(workspace, 'SeeMoneyTotals', amount);
   const error = entries.error ?? trucks.error;
   const place = (t2: { warehouseId: string; drops: { buyerId: string }[] }) => `${warehouses.find((w) => w.id === t2.warehouseId)?.city ?? ''} → ${[...new Set(t2.drops.map((d) => byId.get(d.buyerId)?.city).filter(Boolean))].join(', ')}`;
 
@@ -44,7 +46,7 @@ export default function Reports() {
     {error ? <Notice tone="bad">{error}</Notice> : !r ? <Loading shape="cards" /> : <>
       {profit && <div className="grid gap-4 desk:grid-cols-[1.6fr_1fr]">
         <section className="banner flex flex-col">
-          <p className="text-sm">{t(r.profit >= 0 ? 'Profit' : 'Loss')} · {choice === 'custom' ? rangeTitle(from, to) : month(Number(choice))}</p>
+          <p className="text-sm">{t(r.profit >= 0 ? 'Profit' : 'Loss')} · <bdi>{choice === 'custom' ? rangeTitle(from, to) : month(Number(choice))}</bdi></p>
           <p className="amount text-start text-4xl font-extrabold tracking-tight">{rsMinus(r.profit)}</p>
           <Weeks values={r.weekly} />
         </section>
@@ -55,7 +57,7 @@ export default function Reports() {
             <Line label={t('Loading, rent and truck costs')} value={'− ' + int(r.truckCosts)} />
             <Line label={t('Expenses')} value={'− ' + int(r.expenses)} />
             <div className="border-t border-line pt-3"><Line strong label={t(r.profit >= 0 ? 'Profit' : 'Loss')} value={rs(r.profit)} tone={r.profit < 0 ? 'bad' : undefined} /></div>
-            <Line label={t('Bought')} value={`${munn(r.boughtKg)} munn · ${rs(r.bought)}`} />
+            <Line label={t('Bought')} value={`${munn(r.boughtKg)} ${t('munn')} · ${rs(r.bought)}`} />
             <Line label={`${t('Labour wages')} (${r.labourers})`} value={rs(r.wages)} />
           </div>
         </Panel>
@@ -65,7 +67,7 @@ export default function Reports() {
           {r.trucks.length === 0 ? <Empty icon={BarChart3} title={t('No trucks yet')} /> : <table className="table">
             <thead><tr><th>{t('Truck')}</th><th className="max-tab:hidden">{t('Route')}</th><th className="end max-tab:hidden">{t('Sale')}</th><th className="end">{t('Profit')}</th></tr></thead>
             <tbody>{[...r.trucks].sort((a, b) => b.day.localeCompare(a.day)).slice(0, 30).map((x) => <tr key={x.id}>
-              <td><Link className="font-bold text-ink hover:text-accent" to={`/trucks/${x.id}`}>{x.number}</Link><span className="sub">{dayMonth(x.day)}<span className="tab:hidden"> · {t('sale')} {int(x.sale)}</span></span></td>
+              <td><Link className="font-bold text-ink hover:text-accent" to={`/trucks/${x.id}`}>{x.number}</Link><span className="sub"><bdi>{dayMonth(x.day)}</bdi><span className="tab:hidden"> · {t('sale')} {int(x.sale)}</span></span></td>
               <td className="max-tab:hidden">{place(x)}</td><td className="end max-tab:hidden"><span className="amount font-normal">{int(x.sale)}</span></td>
               <td className="end"><span className={`amount ${x.profit >= 0 ? 'good' : 'bad'}`}>{x.profit < 0 && '−'}{int(Math.abs(x.profit))}</span></td>
             </tr>)}</tbody>
@@ -74,8 +76,8 @@ export default function Reports() {
         <Panel title={t('Purchase by city')}>
           {r.byCity.length === 0 ? <Empty icon={BarChart3} title={t('No stock collected')} /> : <table className="table">
             <thead><tr><th>{t('City')}</th><th className="end">{t('Munn')}</th><th className="end">{t('Amount')}</th></tr></thead>
-            <tbody>{r.byCity.map((c) => <tr key={c.city}><td>{c.city}</td><td className="end"><span className="amount font-normal">{munn(c.kg)}</span></td><td className="end whitespace-nowrap"><span className="amount font-normal">{rs(c.bill)}</span></td></tr>)}</tbody>
-            <tfoot><tr><td>{t('Total')}</td><td className="end"><span className="amount">{munn(sum(r.byCity, (c) => c.kg))}</span></td><td className="end whitespace-nowrap"><span className="amount">{rs(sum(r.byCity, (c) => c.bill))}</span></td></tr></tfoot>
+            <tbody>{r.byCity.map((c) => <tr key={c.city}><td>{c.city}</td><td className="end"><span className="amount font-normal">{munn(c.kg)}</span></td><td className="end whitespace-nowrap"><span className="amount font-normal">{total(c.bill)}</span></td></tr>)}</tbody>
+            <tfoot><tr><td>{t('Total')}</td><td className="end"><span className="amount">{munn(sum(r.byCity, (c) => c.kg))}</span></td><td className="end whitespace-nowrap"><span className="amount">{total(sum(r.byCity, (c) => c.bill))}</span></td></tr></tfoot>
           </table>}
         </Panel>
       </div>
@@ -83,11 +85,11 @@ export default function Reports() {
         <div className="flex flex-wrap gap-2">
           <Link className="chip" to="/reports/stock">{t('Stock report')}</Link>
           {can('Export') && <Link className="chip" to="/reports/business">{t('Business report')}</Link>}
-          <Figures title="Purchase by workshop" rows={r.byWorkshop.map((w) => [w.name, `${munn(w.kg)} munn · ${rs(w.bill)}`])} />
-          <Figures title="Sales by buyer" rows={r.byBuyer.map(([name, amount]) => [name, rs(amount)])} />
-          <Figures title="Stock by warehouse" rows={warehouses.map((w) => [w.name, `${munn(w.stockKg)} munn`])} />
-          <Figures title="Expenses by type" rows={r.byType.map(([name, amount]) => [t(name), rs(amount)])} />
-          <Link className="chip" to="/balances">{t('Balances')}</Link>
+          <Figures title="Purchase by workshop" rows={r.byWorkshop.map((w) => [w.name, `${munn(w.kg)} ${t('munn')} · ${total(w.bill)}`])} />
+          <Figures title="Sales by buyer" rows={r.byBuyer.map(([name, amount]) => [name, total(amount)])} />
+          <Figures title="Stock by warehouse" rows={warehouses.map((w) => [w.name, `${munn(w.stockKg)} ${t('munn')}`])} />
+          <Figures title="Expenses by type" rows={r.byType.map(([name, amount]) => [t(name), total(amount)])} />
+          {(can('SeeBuyerBalances') || can('SeeAdvance')) && <Link className="chip" to="/balances">{t('Balances')}</Link>}
           <Link className="chip" to="/slips">{t('Slips and photos')}</Link>
         </div>
       </Panel>

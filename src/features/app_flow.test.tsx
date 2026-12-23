@@ -66,6 +66,19 @@ describe('the portal, page by page', () => {
     expect(main().queryByText('Rs 156,000')).not.toBeInTheDocument();
   });
 
+  it('keeps a staff member out of pages he may not use, also by address, and hides what stock cost', async () => {
+    seedFake('businesses/demo/staff/owner', { name: 'Imran', role: 'Assistant', permissions: ['AddStockIn', 'SeeProfit'] });
+    for (const path of ['/warehouses/new', '/warehouses/lhr/edit', '/people/new', '/workshops/ali/edit', '/move-stock', '/correct-stock', '/send-truck', '/payment', '/wages/bilal', '/expense', '/balances', '/reports/business']) {
+      const page = open(path);
+      expect(await screen.findByRole('heading', { name: 'Not available', level: 1 }), path).toBeInTheDocument();
+      page.unmount();
+    }
+    open('/reports');
+    expect(await screen.findByText('Purchase by city')).toBeInTheDocument();
+    expect(main().queryByText('Rs 117,050')).not.toBeInTheDocument();
+    expect(main().queryByRole('link', { name: 'Balances' })).not.toBeInTheDocument();
+  });
+
   it('turns to Urdu, right to left', async () => {
     open('/balances');
     await screen.findByRole('heading', { name: 'Balances' });
@@ -81,6 +94,8 @@ describe('the portal, page by page', () => {
     seedFake('users/owner', { name: 'Rehan', login: '0300 1234567', businesses: {} });
     open('/');
     await type.type(await screen.findByLabelText(/Business name/), 'Test Yard');
+    // Typed once already, when the account was made.
+    expect(screen.getByLabelText('Phone')).toHaveValue('0300 1234567');
     await type.type(screen.getByLabelText(/City/), 'Lahore');
     await type.click(screen.getByRole('button', { name: 'Next' }));
 

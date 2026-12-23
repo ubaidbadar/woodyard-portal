@@ -5,25 +5,25 @@ import { act, render, screen } from '@testing-library/react';
 import App from './app';
 import { sessionStore } from './auth/session';
 
-const mocks = vi.hoisted(() => ({ configured: true, loggedIn: false }));
+const mocks = vi.hoisted(() => ({ configured: true, place: null as 'app' | 'setup' | null }));
 vi.mock('./config/firebase', () => ({ get firebaseConfigured() { return mocks.configured; }, firebaseAuth: null }));
 vi.mock('./auth/session', async () => {
   const { createStore } = await import('./utils/store');
-  return { sessionStore: createStore({ user: null, loading: false }), wasLoggedIn: () => mocks.loggedIn, logout: vi.fn(), validateSession: async () => {}, login: vi.fn(), loginGoogle: vi.fn(), resetPassword: vi.fn() };
+  return { sessionStore: createStore({ user: null, loading: false }), lastPlace: () => mocks.place, logout: vi.fn(), validateSession: async () => {}, login: vi.fn(), loginGoogle: vi.fn(), resetPassword: vi.fn() };
 });
 
 vi.mock('./features/auth/account_screens', () => ({ default: () => <h1>Log in</h1> }));
 vi.mock('./features/workspace/signed_in', () => ({ default: () => <h1>Home</h1> }));
 
 describe('WoodYard portal', () => {
-  beforeEach(() => { mocks.configured = true; mocks.loggedIn = false; sessionStore.set({ user: null, loading: true }); });
+  beforeEach(() => { mocks.configured = true; mocks.place = null; sessionStore.set({ user: null, loading: true }); });
   it('shows a new visitor the login page, not grey records, while Firebase looks up the session', async () => {
     render(<App />);
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
   });
   it('shows someone who was logged in the app taking shape, never the login page', async () => {
-    mocks.loggedIn = true;
+    mocks.place = 'app';
     render(<App />);
     expect(screen.getByRole('status', { name: 'Loading…' })).toBeInTheDocument();
     expect(screen.queryByText('Log in')).not.toBeInTheDocument();

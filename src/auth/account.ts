@@ -7,6 +7,7 @@ import { db } from '../config/firestore';
 import { UserError, type Role } from '../data/model';
 import { putPhotos } from '../data/photos';
 import { showLogin, parseLogin } from './login_id';
+import { asOneStep, rememberProfile } from './session';
 import { firebaseErrorCode } from './firebase_error';
 
 /** Account changes, written the same way as the Android app's FirebaseAuthRepository. */
@@ -27,20 +28,27 @@ export async function createAccount(name: string, phone: string, email: string, 
   const mail = email.trim() ? parseLogin(email) : null;
   if (email.trim() && (!mail || mail.phone)) throw new UserError('Type an email like name@gmail.com, or leave it empty.', 'email');
   if (password.length < 6) throw new UserError('At least 6 letters or numbers.', 'password');
-  if ((await getDoc(doc(db, 'logins', id.email))).exists()) throw new UserError('This phone already has an account. Log in instead.', 'phone');
-  const authEmail = mail?.email ?? id.email;
+  await asOneStep(() => makeAccount(name.trim(), id.email, mail?.email ?? '', password));
+}
+
+/** The login, then its profile and phone. */
+async function makeAccount(name: string, phoneEmail: string, mail: string, password: string) {
+  if ((await getDoc(doc(db, 'logins', phoneEmail))).exists()) throw new UserError('This phone already has an account. Log in instead.', 'phone');
+  const authEmail = mail || phoneEmail;
   let user: User;
   try { user = (await createUserWithEmailAndPassword(requireAuth(), authEmail, password)).user; }
   catch (error) {
     if (firebaseErrorCode(error) !== 'auth/email-already-in-use') throw error;
     throw new UserError(`This ${mail ? 'email' : 'phone'} already has an account. Log in instead.`, mail ? 'email' : 'phone');
   }
-  await updateProfile(user, { displayName: name.trim() });
-  const shown = showLogin(id.email);
+  await updateProfile(user, { displayName: name });
+  const shown = showLogin(phoneEmail);
+  const profile = { name, login: shown, phone: shown, email: mail, businesses: {} };
   const batch = writeBatch(db);
-  batch.set(doc(db, `users/${user.uid}`), { name: name.trim(), login: shown, phone: shown, email: mail?.email ?? '', businesses: {}, createdAt: serverTimestamp() });
-  batch.set(doc(db, `logins/${id.email}`), { uid: user.uid, authEmail });
+  batch.set(doc(db, `users/${user.uid}`), { ...profile, createdAt: serverTimestamp() });
+  batch.set(doc(db, `logins/${phoneEmail}`), { uid: user.uid, authEmail });
   await batch.commit();
+  rememberProfile(user.uid, profile);
 }
 
 const expenseTypes = [
@@ -120,7 +128,9 @@ export async function addEmail(email: string, login: string) {
 }
 
 export async function connectGoogle() {
-  await linkWithPopup(current(), new GoogleAuthProvider()).catch((error: unknown) => {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  await linkWithPopup(current(), provider).catch((error: unknown) => {
     if (firebaseErrorCode(error) === 'auth/credential-already-in-use') throw new UserError('This Google account already has its own WoodYard account.');
     throw error;
   });

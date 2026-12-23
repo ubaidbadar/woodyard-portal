@@ -54,7 +54,7 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
       <TextField label={t('Phone')} type="tel" dir="ltr" placeholder="0300 1234567" {...text('phone')} error={errorOf('phone')} />
     </div>
     {!isWorkshop && <Group label={t('Type (choose one or more)')} error={errorOf('types')}>
-      <Chips wrap label={t('Type')} options={types.map((k) => [k, t(typeLabel[k])] as const)} value={chosen} onChange={(k) => setChosen(chosen.includes(k) ? chosen.filter((x) => x !== k) : [...chosen, k])} />
+      <Chips label={t('Type')} options={types.map((k) => [k, t(typeLabel[k])] as const)} value={chosen} onChange={(k) => setChosen(chosen.includes(k) ? chosen.filter((x) => x !== k) : [...chosen, k])} />
     </Group>}
     <div className="grid gap-4 tab:grid-cols-2">
       <CityField value={p.city} onChange={(city) => set({ city })} error={errorOf('city')} />
@@ -71,7 +71,7 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
       </div>
       <PhotosField label={t('CNIC photo')} ids={p.cnicPhoto ? [p.cnicPhoto] : []} onChange={(ids) => set({ cnicPhoto: ids.at(-1) ?? null })} />
       {!existing && <Group label={t('Balance before using the app')}>
-        <Chips wrap label={t('Balance before using the app')} options={openings.map((o) => [o, t(o)] as const)} value={opening} onChange={setOpening} />
+        <Chips label={t('Balance before using the app')} options={openings.map((o) => [o, t(o)] as const)} value={opening} onChange={setOpening} />
         {opening !== 'None' && <NumberField label={t('How much')} value={openingAmount} onText={setOpeningAmount} />}
       </Group>}
       <TextField label={t('Note')} {...text('note')} />

@@ -5,6 +5,8 @@ export interface ErrorBoundaryProps {
   fallback?: ReactNode | ((props: { error: Error; reset: () => void }) => ReactNode);
   onError?: (error: Error, info: ErrorInfo) => void;
   onReset?: () => void;
+  /** The error goes away when this changes, such as the address of the page. */
+  resetKey?: string;
 }
 
 interface ErrorBoundaryState {
@@ -18,6 +20,10 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     return { error };
+  }
+
+  override componentDidUpdate(previous: ErrorBoundaryProps): void {
+    if (this.state.error && previous.resetKey !== this.props.resetKey) this.setState({ error: null });
   }
 
   override componentDidCatch(error: Error, info: ErrorInfo): void {

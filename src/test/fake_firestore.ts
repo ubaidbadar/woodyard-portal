@@ -16,7 +16,16 @@ let docs = new Map<string, Data>();
 let clock = 0;
 let ids = 0;
 const listeners = new Set<Listener>();
-export const resetFake = () => { docs = new Map(); listeners.clear(); };
+/** How long the "server" takes, in ms. With a delay the copy also behaves like the real one: see `onSnapshot`. */
+let delay = 0;
+export const slowFake = (ms: number) => { delay = ms; };
+const wait = () => new Promise<void>((resolve) => { if (delay) setTimeout(resolve, delay); else resolve(); });
+/** Businesses saved here but not on the server yet. The rules refuse to read them, because nobody is a member there. */
+const unsaved = new Set<string>();
+const businessOf = (path: string) => /^businesses\/([^/]+)/.exec(path)?.[1];
+/** Documents this browser has already; they are answered at once. */
+const cached = new Set<string>();
+export const resetFake = () => { docs = new Map(); listeners.clear(); delay = 0; unsaved.clear(); cached.clear(); };
 export const seedFake = (path: string, data: Data) => docs.set(path, data);
 export const readFake = (path: string) => docs.get(path);
 export const pathsFake = (prefix: string) => [...docs.keys()].filter((path) => path.startsWith(prefix));
@@ -66,7 +75,8 @@ export const initializeFirestore = () => ({});
 export const getFirestore = () => ({});
 export const persistentLocalCache = () => ({});
 export const persistentMultipleTabManager = () => ({});
-export const doc = (parent: Partial<Ref>, path?: string) => path === undefined ? ref('document', `${parent.path}/new${++ids}`) : ref('document', parent.path ? `${parent.path}/${path}` : path);
+export const doc = (parent: Partial<Ref>, first?: string, ...more: string[]) => docAt(parent, first && [first, ...more].join('/'));
+const docAt = (parent: Partial<Ref>, path?: string) => path === undefined ? ref('document', `${parent.path}/new${++ids}`) : ref('document', parent.path ? `${parent.path}/${path}` : path);
 export const collection = (_db: unknown, path: string) => ref('collection', path);
 export const query = (base: Query, ...rules: Rule[]): Query => ({ ...base, rules: [...(base.rules ?? []), ...rules] });
 export const where = (field: string, op: string, value: unknown): Rule => ({ type: 'where', field, op, value });
@@ -77,13 +87,28 @@ export const increment = (value: number) => new Op('add', value);
 export const arrayUnion = (...items: unknown[]) => new Op('union', items);
 export const arrayRemove = (...items: unknown[]) => new Op('remove', items);
 export const serverTimestamp = () => new Op('time');
-export const getDoc = async (r: Ref) => snap(r.path);
-export const getDocs = async (q: Query) => run(q);
+export const getDoc = async (r: Ref) => { await wait(); cached.add(r.path); return snap(r.path); };
+export const getDocs = async (q: Query) => { await wait(); return run(q); };
+/** Answers from this browser first when it has something, then from the server; refuses what the rules refuse. */
 export function onSnapshot(target: Query, ...args: unknown[]) {
-  const next = args.find((arg) => typeof arg === 'function') as (value: unknown) => void;
-  const send = () => next(target.type === 'document' ? snap(target.path) : run(target));
+  const [next, fail] = args.filter((arg) => typeof arg === 'function') as ((value: unknown) => void)[];
+  let open = false;
+  const answer = () => next!(target.type === 'document' ? snap(target.path) : run(target));
+  const send = () => { if (open) answer(); };
+  const known = () => (target.type === 'document' ? cached.has(target.path) : run(target).docs.some((row) => cached.has(row.ref.path)));
+  const business = businessOf(target.path);
   listeners.add(send);
-  queueMicrotask(() => { if (listeners.has(send)) send(); });
+  queueMicrotask(() => { if (listeners.has(send) && (!delay || known())) { open = true; send(); } });
+  if (delay) {
+    const refused = business && unsaved.has(business);
+    setTimeout(() => {
+      if (!listeners.has(send)) return;
+      if (refused) { listeners.delete(send); fail?.(Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' })); return; }
+      if (target.type === 'document') cached.add(target.path); else run(target).docs.forEach((row) => cached.add(row.ref.path));
+      open = true;
+      send();
+    }, delay);
+  }
   return () => listeners.delete(send);
 }
 export function writeBatch() {
@@ -97,7 +122,16 @@ export function writeBatch() {
       return batch;
     },
     delete(r: Ref) { writes.push(() => docs.delete(r.path)); return batch; },
-    async commit() { checks.forEach((check) => check()); writes.forEach((write) => write()); listeners.forEach((send) => send()); },
+    async commit() {
+      checks.forEach((check) => check());
+      const made = delay ? [...created].filter((path) => path.split('/').length === 2 && businessOf(path)).map((path) => businessOf(path)!) : [];
+      made.forEach((id) => unsaved.add(id));
+      writes.forEach((write) => write());
+      created.forEach((path) => cached.add(path));
+      listeners.forEach((send) => send());
+      await wait();
+      made.forEach((id) => unsaved.delete(id));
+    },
   };
   const created = new Set<string>();
   const set = batch.set;

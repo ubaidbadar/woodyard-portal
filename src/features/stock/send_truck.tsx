@@ -71,11 +71,11 @@ export default function SendTruck() {
       action={<><TruckIcon aria-hidden="true" />{t('Send truck')}</>} busy={busy} error={error} onEdit={clear} onSubmit={submit} summary={summary}>
       <Panel title={`1. ${t('Truck')}`}>
         <div className="space-y-4">
-          <Group label={t('From warehouse')} error={errorOf('warehouse')}><Chips wrap label={t('From warehouse')} options={warehouses.map((w) => [w.id, `${w.name || w.city} · ${munn(w.stockKg)}`] as const)} value={form.warehouseId} onChange={set('warehouseId')} /></Group>
+          <Group label={t('From warehouse')} error={errorOf('warehouse')}><Chips label={t('From warehouse')} options={warehouses.map((w) => [w.id, `${w.name || w.city} · ${munn(w.stockKg)}`] as const)} value={form.warehouseId} onChange={set('warehouseId')} /></Group>
           <div className="grid grid-cols-2 gap-4 tab:grid-cols-3">
             <TextField className="uppercase" label={t('Truck number')} placeholder="LES-4521" value={form.number} onText={set('number')} error={errorOf('number')} required />
             <TextField label={t('Driver')} value={form.driver} onText={set('driver')} />
-            <NumberField label={t('Weight on truck (munn)')} value={form.munn} onText={set('munn')} error={errorOf('kg')} required />
+            <NumberField label={t('Weight (munn)')} value={form.munn} onText={set('munn')} error={errorOf('kg')} required />
             <Select label={t('Truck owner')} value={form.ownerId} options={[{ value: '', label: t('None') }, ...people.filter((p) => p.type === 'TruckOwner').map((p) => ({ value: p.id, label: p.name }))]} onChange={(event) => set('ownerId')(event.target.value)} />
             <DateField label={t('Date')} value={form.day} onText={set('day')} error={errorOf('day')} />
           </div>
@@ -106,7 +106,7 @@ export default function SendTruck() {
             <NumberField label={t('Loading labour')} value={form.loading} onText={set('loading')} />
             <NumberField label={t('Truck rent')} value={form.rent} onText={set('rent')} />
           </div>
-          <Group label={t('Rent paid by')}><Chips wrap label={t('Rent paid by')} options={(['Me', 'Buyer', 'Shared'] as const).map((by) => [by, t(rentLabel[by])] as const)} value={rentBy} onChange={setRentBy} /></Group>
+          <Group label={t('Rent paid by')}><Chips label={t('Rent paid by')} options={(['Me', 'Buyer', 'Shared'] as const).map((by) => [by, t(rentLabel[by])] as const)} value={rentBy} onChange={setRentBy} /></Group>
           <Costs costs={costs} onChange={setCosts} />
         </div>
       </Panel>

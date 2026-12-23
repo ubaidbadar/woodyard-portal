@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { ArrowLeft, LogOut, Plus } from 'lucide-react';
-import { logout } from '../../auth';
+import { ArrowLeft, Plus } from 'lucide-react';
 import { munn, rs, typed } from '../../data/format';
 import { blankWarehouse, hasType, KG_PER_MUNN, UserError } from '../../data/model';
 import useSave from '../../hooks/useSave';
@@ -10,6 +9,7 @@ import CityField from '../shared/city_field';
 import { NumberField, TextField } from '../shared/fields';
 import { Face, Notice, Panel } from '../shared/parts';
 import QuickPersonFields, { blankQuick, saveQuick } from '../shared/quick_person_fields';
+import SetupFrame from '../shared/setup_frame';
 import InChargeField from '../stock/in_charge_field';
 import { BusinessMark } from '../workspace/shell';
 import { useWorkspace } from '../workspace/workspace';
@@ -33,10 +33,11 @@ const line = (...parts: (string | null | false)[]) => parts.filter(Boolean).join
 
 /** What each step already has. */
 function useAdded(): Record<StepKey, Item[]> {
+  const { t } = useLanguage();
   const { everyone, warehouses } = useWorkspace();
   return {
     labourers: everyone.filter((p) => hasType(p, 'Labourer')).map((p) => ({ id: p.id, name: p.name, photo: p.photo, detail: line(p.phone, p.city, p.rate), edit: `/people/${p.id}/edit` })),
-    warehouses: warehouses.map((w) => ({ id: w.id, name: w.name, photo: w.photo, detail: line(w.city, `${munn(w.stockKg)} munn`, w.inCharge), edit: `/warehouses/${w.id}/edit` })),
+    warehouses: warehouses.map((w) => ({ id: w.id, name: w.name, photo: w.photo, detail: line(w.city, `${munn(w.stockKg)} ${t('munn')}`, w.inCharge), edit: `/warehouses/${w.id}/edit` })),
     workshops: everyone.filter((p) => p.type === 'Workshop').map((p) => ({ id: p.id, name: p.name, photo: p.photo, detail: line(p.city, p.rate, p.advanceGiven > 0 && rs(p.advanceGiven)), edit: `/workshops/${p.id}/edit` })),
   };
 }
@@ -47,7 +48,7 @@ function AddedList({ items }: { items: Item[] }) {
   return <Panel title={t('Added')} action={<span className="amount text-muted">{items.length}</span>}>
     {items.map((item) => <div key={item.id} className="row">
       <Face name={item.name} photo={item.photo} />
-      <span className="min-w-0 flex-1"><span className="block truncate font-bold text-ink"><bdi>{item.name}</bdi></span><span className="sub"><bdi>{item.detail}</bdi></span></span>
+      <span className="min-w-0 flex-1"><span className="block font-bold text-ink"><bdi>{item.name}</bdi></span><span className="sub"><bdi>{item.detail}</bdi></span></span>
       <Link to={item.edit} className="btn btn-text" aria-label={`${t('Edit')} ${item.name}`}>{t('Edit')}</Link>
     </div>)}
   </Panel>;
@@ -57,7 +58,7 @@ function AddedList({ items }: { items: Item[] }) {
  * The first visit to a new business: labourers, then warehouses, then workshops. Each step is one small form that empties
  * after "Add", with everything added so far below it. Every "Add" is saved at once, so closing the page loses nothing.
  */
-export default function Setup({ onDone }: { onDone: () => void }) {
+export default function Setup() {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const { business, repo } = useWorkspace();
@@ -87,8 +88,7 @@ export default function Setup({ onDone }: { onDone: () => void }) {
   async function next() {
     if (index < steps.length - 1) return go(index + 1);
     await repo.finishSetup();
-    onDone();
-    void navigate('/', { replace: true });
+    void navigate('/', { replace: true, state: { justSetUp: true } });
   }
   async function add() {
     if (step.key === 'labourers') await saveQuick(repo, 'Labourer', form);
@@ -102,14 +102,11 @@ export default function Setup({ onDone }: { onDone: () => void }) {
   /** "Next" also saves what is typed but not added yet. */
   const leave = () => save(async () => { if (written) await add(); await next(); });
 
-  return <div className="mx-auto max-w-xl space-y-4 pb-6 tab:pt-6">
-    <header className="flex items-center gap-3">
-      {index > 0 && <button type="button" className="btn btn-outline btn-icon shrink-0" aria-label={t('Back')} onClick={() => go(index - 1)}><ArrowLeft aria-hidden="true" className="flip" /></button>}
-      <BusinessMark />
-      <strong className="min-w-0 flex-1 truncate text-lg text-ink">{business.name}</strong>
-      {!step.needed && items.length === 0 && <button type="button" className="btn btn-text" disabled={busy} onClick={() => save(next)}>{t('Skip')}</button>}
-      <button type="button" className="btn btn-ghost btn-icon shrink-0" aria-label={t('Log out')} title={t('Log out')} onClick={() => void logout()}><LogOut aria-hidden="true" className="flip" /></button>
-    </header>
+  const mark = <>
+    {index > 0 && <button type="button" className="btn btn-outline btn-icon shrink-0" aria-label={t('Back')} onClick={() => go(index - 1)}><ArrowLeft aria-hidden="true" className="flip" /></button>}
+    <BusinessMark /><strong className="truncate text-lg">{business.name}</strong>
+  </>;
+  return <SetupFrame mark={mark} action={!step.needed && items.length === 0 && <button type="button" className="btn btn-text" disabled={busy} onClick={() => save(next)}>{t('Skip')}</button>}>
     <SetupTitle step={index + 2} title={step.title} hint={step.hint} />
     <form noValidate onInput={clear} onSubmit={(event) => { event.preventDefault(); void save(add); }}>
       <Panel title={t(step.one)}>
@@ -127,5 +124,5 @@ export default function Setup({ onDone }: { onDone: () => void }) {
     </form>
     {items.length > 0 && <AddedList items={items} />}
     <button type="button" className="btn btn-primary w-full" disabled={busy || (!written && !items.length)} aria-busy={busy} onClick={leave}>{t(index === 2 ? 'Finish' : 'Next')}</button>
-  </div>;
+  </SetupFrame>;
 }

@@ -26,10 +26,10 @@ export default function PersonDetail({ person: p }: { person: Person }) {
   return <div className="space-y-4">
     <Card className="flex flex-wrap items-center gap-x-4 gap-y-3">
       <Face name={p.name} photo={p.photo} className="size-13" />
-      <div className="min-w-0 flex-1"><h2 className="h4 leading-snug">{p.name}</h2>
-        <p className="text-sm text-muted">{[p.type !== 'Workshop' && [p.type, ...p.extraTypes].map((k) => t(typeLabel[k])).join(', '), place(p), p.fatherName].filter(Boolean).join(' · ')} {p.phone && <span className="amount font-normal">· {p.phone}</span>}</p></div>
-      {can('EditPeople') && <Link className="btn btn-outline btn-icon desk:order-last" to={`/${at}/${p.id}/edit`} aria-label={t('Edit')} title={t('Edit')}><Pencil aria-hidden="true" /></Link>}
-      <div className="flex w-full gap-2 *:max-desk:flex-1 *:max-desk:px-1 *:max-desk:text-sm desk:w-auto">
+      <div className="min-w-0 flex-1 desk:min-w-56"><h2 className="h4 leading-snug">{p.name}</h2>
+        <p className="text-sm text-muted">{[p.type !== 'Workshop' && [p.type, ...p.extraTypes].map((k) => t(typeLabel[k])).join(', '), place(p), p.fatherName].filter(Boolean).join(' · ')}{p.phone && <> · <span className="amount font-normal">{p.phone}</span></>}</p></div>
+      {can('EditPeople') && <Link className="btn btn-outline btn-icon" to={`/${at}/${p.id}/edit`} aria-label={t('Edit')} title={t('Edit')}><Pencil aria-hidden="true" /></Link>}
+      <div className="flex w-full gap-2 *:max-desk:flex-auto *:max-desk:px-1 *:max-desk:text-sm desk:w-auto">
         {digits && <a className="btn btn-outline" href={`tel:${p.phone}`}><Phone aria-hidden="true" className="max-desk:hidden" />{t('Call')}</a>}
         {digits && p.whatsapp && <a className="btn btn-outline" href={`https://wa.me/${waNumber(p.phone)}`} target="_blank" rel="noreferrer"><MessageCircle aria-hidden="true" className="max-desk:hidden" />{t('WhatsApp')}</a>}
         {can('Export') && mayMoney && <ShareLedger person={p} lines={lines ?? []} component={({ open }) => <button className="btn btn-outline" onClick={open}><FileText aria-hidden="true" className="max-desk:hidden" />{t('Share PDF')}</button>} />}
@@ -71,8 +71,8 @@ function Owes({ p, lines }: { p: Person; lines?: LedgerLine[] }) {
   return <Card className="flex flex-wrap items-center gap-4">
     <div className="min-w-0 flex-1"><p className="text-sm text-muted">{t(p.balance === 0 ? 'Settled' : theyOwe ? 'They owe you' : 'You owe them')}</p>
       <p className={`amount text-start text-4xl font-extrabold tracking-tight whitespace-nowrap ${p.balance === 0 ? 'text-ink' : theyOwe ? 'good' : 'bad'}`}>{rs(p.balance)}</p>
-      {last && <p className="text-sm text-muted">{t('Last payment')} {dayMonth(last.day)}</p>}</div>
-    <div className="flex w-full gap-2 desk:w-auto">
+      {last && <p className="text-sm text-muted">{t('Last payment')} <bdi>{dayMonth(last.day)}</bdi></p>}</div>
+    <div className="flex w-full flex-wrap gap-2 desk:w-auto">
       {can('AddMoney') && <Link className="btn btn-primary flex-1" to={`/payment?person=${p.id}${p.type === 'Buyer' ? '&in=1' : ''}`}><Banknote aria-hidden="true" />{t(p.type === 'Buyer' ? 'Take payment' : 'Pay')}</Link>}
       <AddReminder personId={p.id} component={({ open }) => <button className="btn btn-outline flex-1" onClick={open}><Bell aria-hidden="true" />{t('Remind')}</button>} />
     </div>
@@ -123,7 +123,7 @@ function Records({ p, lines, loading, error, hidden }: { p: Person; lines?: Ledg
           <thead><tr><th className="max-tab:hidden">{t('Date')}</th><th>{t('Entry')}</th><th className="end">{t('Amount')}</th><th className="end max-tab:hidden">{t(p.type === 'Workshop' ? 'Left' : 'Balance')}</th></tr></thead>
           <tbody>{list.slice(0, shown).map((l) => <tr key={l.id} data-cancelled={l.cancelled || undefined}>
             <td className="whitespace-nowrap max-tab:hidden"><bdi>{dayMonth(l.day)}</bdi></td>
-            <td><span className="font-bold text-ink"><bdi>{t(l.title)}</bdi></span><span className="sub"><span className="tab:hidden">{dayMonth(l.day)}{!hidden && ` · ${t(p.type === 'Workshop' ? 'left' : 'Bal')} `}{!hidden && <span className="amount font-normal">{rsMinus(l.balanceAfter)}</span>}{l.detail && ' · '}</span><bdi>{l.detail}</bdi></span></td>
+            <td><span className="font-bold text-ink"><bdi>{t(l.title)}</bdi></span><span className="sub"><span className="tab:hidden"><bdi>{dayMonth(l.day)}</bdi>{!hidden && ` · ${t(p.type === 'Workshop' ? 'left' : 'Bal')} `}{!hidden && <span className="amount font-normal">{rsMinus(l.balanceAfter)}</span>}{l.detail && ' · '}</span><bdi><bdi>{l.detail}</bdi></bdi></span></td>
             <td className="end whitespace-nowrap"><span className={`amount ${l.cancelled ? '' : signTone(l.change) ?? ''}`}>{hidden ? HIDDEN : l.change === 0 ? '' : signedRs(l.change)}</span></td>
             <td className="end whitespace-nowrap max-tab:hidden"><span className="amount font-semibold text-ink">{hidden ? HIDDEN : rsMinus(l.balanceAfter)}</span></td>
           </tr>)}</tbody>

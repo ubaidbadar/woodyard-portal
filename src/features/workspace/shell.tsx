@@ -7,7 +7,7 @@ import { BottomSheet } from '../../ui';
 import { useStore } from '../../utils/store';
 import { Face } from '../shared/parts';
 import Photo from '../shared/photo';
-import { initials } from '../../data/format';
+import { initials, plural } from '../../data/format';
 import { allowed, destinations, extras, isOpen } from './navigation';
 import NewEntry from './new_entry';
 import { useWorkspace } from './workspace';
@@ -45,7 +45,7 @@ function Sidebar() {
     <aside className="sticky top-0 hidden h-dvh w-62 shrink-0 flex-col gap-6 overflow-y-auto border-e border-line bg-surface px-3.5 py-5 desk:flex">
       <Link to="/" className="flex items-center gap-3 px-1">
         <BusinessMark />
-        <span className="min-w-0"><span className="block font-extrabold text-ink">{business.name}</span><span className="sub">{warehouses.length} {t(warehouses.length === 1 ? 'warehouse' : 'warehouses')}</span></span>
+        <span className="min-w-0"><span className="block font-extrabold text-ink">{business.name}</span><span className="sub">{warehouses.length} {t(plural(warehouses.length, 'warehouse'))}</span></span>
       </Link>
       <nav aria-label={t('Menu')} className="flex flex-col gap-1">
         {links.map((item) => <Link key={item.to} to={item.to} className="nav-link" aria-current={current(item)}><item.icon aria-hidden="true" />{t(item.label)}</Link>)}
@@ -113,6 +113,8 @@ export default function Shell({ children }: { children: ReactNode }) {
   useEffect(() => { toTop(); }, [pathname]);
   // Entry forms have their own save bar at the bottom of a phone, so the floating bar steps aside.
   const form = /^\/(stock-in|send-truck)$/.test(pathname);
+  // The setup steps are a page of their own.
+  if (settingUp && pathname === '/') return children;
   return <div className="flex min-h-dvh">
     {!settingUp && <Sidebar />}
     <main className={`min-w-0 flex-1 px-4 pt-4 tab:px-5 tab:py-5 desk:px-8 desk:py-6 ${form ? 'pb-32' : 'pb-28'}`}>

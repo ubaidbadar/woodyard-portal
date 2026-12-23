@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pencil } from 'lucide-react';
-import { num, rateText, rupees, typed } from '../../data/format';
+import { num, plural, rateText, rupees, typed } from '../../data/format';
 import { dailyWage, ratePerMunn, type City, type MeasureUnit } from '../../data/model';
 import { toExpenseType, toUnit } from '../../data/read';
 import type { OverlayProps, OverlayTrigger } from '../../hoc/withOverlay';
@@ -88,7 +88,7 @@ export function Cities() {
       <TextField label={t('City name')} value={name} onText={setName} error={error} /><button className="btn btn-primary shrink-0" disabled={busy} aria-busy={busy}>{t('Add')}</button>
     </form>}
     {all.map((city) => <div key={city.name} className="row"><span className="min-w-0 flex-1"><span className={`font-bold ${city.hidden ? 'text-muted' : 'text-ink'}`}>{city.name}{city.hidden && ` · ${t('Hidden')}`}</span>
-      <span className="sub">{city.workshops} {t('workshops')} · {city.people} {t('people')} · {city.warehouses} {t('warehouses')}</span></span>
+      <span className="sub">{city.workshops} {t(plural(city.workshops, 'workshop'))} · {city.people} {t(plural(city.people, 'person', 'people'))} · {city.warehouses} {t(plural(city.warehouses, 'warehouse'))}</span></span>
       {may && <CityModal city={city} component={({ open }) => <button className="btn btn-ghost btn-icon" aria-label={`${t('Edit')}: ${city.name}`} onClick={open}><Pencil aria-hidden="true" /></button>} />}</div>)}
   </Panel></div></Page>;
 }
@@ -113,7 +113,7 @@ export function Rates() {
     }); }}>
       <div className="grid items-start gap-4 *:min-w-0 desk:grid-cols-2">{groups.map(([title, list]) => <Panel key={title} title={t(title)}>
         {list.length === 0 && <p className="text-sm text-muted">{t('None added yet.')}</p>}
-        {list.map((p) => <div key={p.id} className="row"><Face name={p.name} photo={p.photo} /><span className="min-w-0 flex-1"><span className="block truncate font-bold text-ink">{p.name}</span><span className="sub">{p.city}</span></span>
+        {list.map((p) => <div key={p.id} className="row"><Face name={p.name} photo={p.photo} /><span className="min-w-0 flex-1"><span className="block font-bold text-ink">{p.name}</span><span className="sub">{p.city}</span></span>
           <span className="w-28"><NumberField aria-label={`${t('Rate')}: ${p.name}`} placeholder="Rs" value={typedRates[p.id] ?? String(ratePerMunn(p) ?? '')} onText={(text) => setTyped({ ...typedRates, [p.id]: text })} /></span></div>)}
       </Panel>)}</div>
       {error && <Notice tone="bad">{error}</Notice>}

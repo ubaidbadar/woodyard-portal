@@ -13,6 +13,8 @@ export const rsMinus = (value: number) => (value < 0 ? MINUS : '') + rs(value);
 export const signedRs = (value: number) => (value >= 0 ? '+' : MINUS) + rs(value);
 export const munn = (kg: number) => num(kg / KG_PER_MUNN);
 export const signedMunn = (kg: number) => (kg >= 0 ? '+' : MINUS) + munn(Math.abs(kg));
+/** "1 workshop", "3 workshops": the word that goes with the number. */
+export const plural = (count: number, one: string, many = one + 's') => (count === 1 ? one : many);
 export const initials = (name: string) =>
   name.split(/[ -]/).filter(Boolean).slice(0, 2).map((word) => [...word][0]?.toUpperCase()).join('');
 

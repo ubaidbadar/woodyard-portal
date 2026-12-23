@@ -60,8 +60,8 @@ export default function Page({ title, phoneTitle, subtitle, back, phoneBack, hom
         {back && <button type="button" className={`btn btn-outline btn-icon shrink-0 ${phoneBack ? 'tab:hidden' : ''}`} aria-label={t('Back')}
           onClick={() => { if (back !== true) void navigate(back); else if (!arrived) void navigate(-1); else void navigate('/'); }}><ArrowLeft aria-hidden="true" className="flip" /></button>}
         <div className="min-w-0">
-          <h1 className="truncate text-xl leading-snug tab:text-[1.625rem]">{phoneTitle ? <><span className="tab:hidden">{phoneTitle}</span><span className="max-tab:hidden">{title}</span></> : title}</h1>
-          {subtitle && <p className="truncate text-[0.8125rem] text-muted tab:text-sm">{subtitle}</p>}
+          <h1 className="text-xl leading-snug tab:text-[1.625rem]">{phoneTitle ? <><span className="tab:hidden">{phoneTitle}</span><span className="max-tab:hidden">{title}</span></> : title}</h1>
+          {subtitle && <p className={`text-[0.8125rem] leading-snug text-muted tab:text-sm ${phoneTitle ? 'max-tab:hidden' : ''}`}><bdi>{subtitle}</bdi></p>}
         </div>
       </div>
       <SearchBox />
