@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { parseISO } from 'date-fns';
-import { Camera, UserRound, X } from 'lucide-react';
+import { Camera, X } from 'lucide-react';
 import { firebaseMessage } from '../../auth/firebase_error';
 import { choosePhoto } from '../../data/photos';
 import { munn, toDay, today, typed } from '../../data/format';
@@ -91,7 +91,7 @@ export function FaceField({ base, id, onChange, label, letters }: { base: string
   const { t } = useLanguage();
   const [error, setError] = useState('');
   return <div className="flex flex-wrap items-center gap-3">
-    {id ? <Photo base={base} id={id} alt="" className="size-16 rounded-control" /> : <span className="inline-flex size-16 items-center justify-center rounded-control bg-hero-end text-xl font-extrabold text-on-accent" aria-hidden="true">{letters || <UserRound />}</span>}
+    {id ? <Photo base={base} id={id} alt="" className="size-16 rounded-control" /> : <span className="inline-flex size-16 items-center justify-center rounded-control bg-hero-end text-xl font-extrabold text-on-accent" aria-hidden="true">{letters || <Camera />}</span>}
     <label className="btn btn-outline has-focus-visible:outline-2">
       <input type="file" accept="image/*" className="sr-only" onChange={async (event) => {
         const file = event.target.files?.[0];
