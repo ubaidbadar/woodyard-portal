@@ -28,8 +28,19 @@ it('puts a mistake the save finds under its box until something changes, and nev
   expect(result.current.busy).toBe(true);
   await act(async () => { finish(); await first; });
   expect(slow).toHaveBeenCalledOnce();
+  act(() => result.current.clear());
   await act(() => result.current.save(async () => { throw new UserError('This phone has an account.', 'phone'); }));
   expect(result.current.errorOf('phone')).toBe('This phone has an account.');
   act(() => result.current.clear());
   expect(result.current.errorOf('phone')).toBeUndefined();
+});
+
+it('does not save again on the second click of a double click, even when the first one is done at once', async () => {
+  const { result } = renderHook(() => useSave());
+  const work = vi.fn().mockResolvedValue(undefined);
+  await act(async () => { await result.current.save(work); await result.current.save(work); });
+  expect(work).toHaveBeenCalledOnce();
+  await act(() => new Promise((resolve) => setTimeout(resolve, 550)));
+  await act(() => result.current.save(work));
+  expect(work).toHaveBeenCalledTimes(2);
 });
