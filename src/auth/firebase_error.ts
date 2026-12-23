@@ -16,6 +16,8 @@ export function firebaseMessage(error: unknown) {
     case 'auth/network-request-failed':
     case 'unavailable': return 'Check your internet connection and try again.';
     case 'auth/weak-password': return 'At least 6 letters or numbers.';
+    case 'auth/expired-action-code':
+    case 'auth/invalid-action-code': return 'This link is too old or was already used. Send a new one.';
     case 'auth/too-many-requests': return 'Too many attempts. Try again later.';
     case 'auth/invalid-email': return 'Type an email like name@gmail.com.';
     case 'auth/requires-recent-login': return 'For safety, log out and log in again first.';

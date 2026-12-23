@@ -9,10 +9,10 @@ import { download, workbook } from '../../data/xlsx';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { Chips } from '../../ui';
-import Page from '../shared/page';
 import { Empty, Notice, Panel, QueryState } from '../shared/parts';
 import { SyncState } from '../workspace/shell';
 import { useRecords, useWorkspace } from '../workspace/workspace';
+import SettingsFrame from './settings_frame';
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
@@ -32,7 +32,7 @@ export function Backup() {
       { name: 'Warehouses', rows: [['Warehouse', 'City', 'Stock (munn)', 'Stock (kg)', 'Average cost per munn (Rs)'], ...warehouses.map((w) => [w.name, w.city, round(w.stockKg / per), round(w.stockKg), w.avgCostPerMunn])] },
     ]), `${safeFileName(business.name)}-${today()}.xlsx`);
   });
-  return <Page title={t('Backup')} back="/settings"><div className="max-w-2xl space-y-4">
+  return <SettingsFrame title={t('Backup')}>
     <section className="banner"><p className="text-lg font-extrabold">{t('Every entry is saved online by itself')}</p>
       <dl className="mt-4 grid grid-cols-3 gap-4">{[['Entries', int(business.entryCount)], ['Photos', int(business.photoCount)], ['Stock (munn)', munn(warehouses.reduce((n, w) => n + w.stockKg, 0))]].map(([label, value]) => <div key={label}><dt className="text-sm">{t(label!)}</dt><dd className="amount text-start text-xl">{value}</dd></div>)}</dl></section>
     <Panel title={t('Your data')} action={<SyncState />}>
@@ -40,20 +40,20 @@ export function Backup() {
       {error && <Notice tone="bad">{error}</Notice>}
       <button className="btn btn-primary" disabled={busy} aria-busy={busy} onClick={make}><Download aria-hidden="true" />{t('Download Excel')}</button>
     </Panel>
-  </div></Page>;
+  </SettingsFrame>;
 }
 
 export function History() {
   const { t } = useLanguage();
   const [kind, setKind] = useState<'All' | 'Edited' | 'Cancelled'>('All');
   const changes = useRecords('changes', toChange, { order: 'createdAt', descending: true, count: 100 });
-  return <Page title={t('Change history')} subtitle={t('Every edit and cancel')} back="/settings"><div className="max-w-3xl space-y-4">
+  return <SettingsFrame title={t('Change history')} subtitle={t('Every edit and cancel')}>
     <Chips label={t('Type')} options={(['All', 'Edited', 'Cancelled'] as const).map((k) => [k, t(k)] as const)} value={kind} onChange={setKind} />
     <Panel><QueryState query={changes}>{(all) => {
       const list = all.filter((c) => kind === 'All' || c.kind === kind);
-      return list.length ? <>{list.map((c) => <div key={c.id} className="row"><span className="min-w-0 flex-1"><span className="block font-bold text-ink">{c.what}</span><span className="sub">{c.who} · {c.when}</span>
+      return list.length ? <>{list.map((c) => <div key={c.id} className="row"><span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{c.what}</span><span className="sub">{c.who} · {c.when}</span>
         {c.from && c.to && <span className="mt-1 block text-sm"><s className="text-muted">{c.from}</s> → <b className="text-ink">{c.to}</b></span>}{c.reason && <span className="mt-1 block text-sm">{c.reason}</span>}</span>
         <span className={`text-[0.8125rem] font-bold ${c.kind === 'Edited' ? 'text-accent' : 'bad'}`}>{t(c.kind)}</span></div>)}</> : <Empty icon={FileText} title={t('Nothing here')} text={t('Edits and cancelled entries show here.')} />;
     }}</QueryState></Panel>
-  </div></Page>;
+  </SettingsFrame>;
 }

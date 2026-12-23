@@ -1,47 +1,65 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
-import { rs, rupees, today } from '../../data/format';
-import { typeLabel, UserError } from '../../data/model';
+import { useNavigate, useSearchParams } from 'react-router';
+import { rs, rsMinus, rupees, today } from '../../data/format';
+import { typeLabel } from '../../data/model';
 import { toExpenseType, toTruck } from '../../data/read';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { Chips, Select, toast } from '../../ui';
 import { DateField, Group, NumberField, PhotosField } from '../shared/fields';
-import FormPage from '../shared/form_page';
+import FormLayout, { Result } from '../shared/form_layout';
+import { Line, Panel } from '../shared/parts';
 import { PersonField } from '../shared/pick_people';
-import { useRecords, useWorkspace } from '../workspace/workspace';
+import { moneyFor, useRecords, useWorkspace } from '../workspace/workspace';
 
 export default function Expense() {
   const { t, urdu } = useLanguage();
   const navigate = useNavigate();
-  const { warehouses, people, repo } = useWorkspace();
+  const [params] = useSearchParams();
+  const workspace = useWorkspace();
+  const { warehouses, people, repo, business } = workspace;
   const types = useRecords('expenseTypes', toExpenseType, { order: 'order' }).data ?? [];
   const trucks = useRecords('trucks', toTruck, { order: 'createdAt', descending: true, count: 50 }).data ?? [];
-  const [form, setForm] = useState({ typeId: '', amount: '', warehouseId: '', truckId: '', paidToId: '', day: today() });
-  const set = (field: keyof typeof form) => (text: string) => setForm({ ...form, [field]: text });
+  const [box, setBox] = useState({ typeId: '', amount: '', warehouseId: params.get('warehouse') ?? '', truckId: '', paidToId: '', day: today() });
+  const set = (field: keyof typeof box) => (text: string) => setBox({ ...box, [field]: text });
   const [paidNow, setPaidNow] = useState(true);
   const [photos, setPhotos] = useState<string[]>([]);
-  const { busy, error, errorOf, save, clear } = useSave();
+  const amount = rupees(box.amount);
+  const type = types.find((item) => item.id === box.typeId);
+  const nameOf = (item?: (typeof types)[number]) => (item ? (urdu && item.urdu) || item.name : t('Expense'));
+  const form = useSave({ typeId: !type && 'Choose what it was for.', amount: amount <= 0 && 'Type how much it was.', paidToId: !paidNow && !box.paidToId && 'Choose who you will pay.' });
+  const { save, errorOf } = form;
   const none = { value: '', label: t('None') };
-  return <FormPage title={t('Expense')} subtitle={t('Rent, diesel, bags, tea, repair')} note={form.truckId ? 'Shown on this truck' : 'Saved with date and time'} busy={busy} error={error} onEdit={clear} onSubmit={() => save(async () => {
-    const type = types.find((item) => item.id === form.typeId);
-    if (!type) throw new UserError('Choose what it was for.', 'typeId');
-    await repo.saveExpense({ typeId: type.id, amount: rupees(form.amount), warehouseId: form.warehouseId || null, truckId: form.truckId || null, paidNow, photos, day: form.day }, type.name, form.paidToId);
-    toast.success(`${type.name} · ${rs(rupees(form.amount))} · ${t('Saved')}`);
-    void navigate('/day-book', { replace: true });
-  })}>
-    <Group label={t('Type')} error={errorOf('typeId')}><Chips label={t('Type')} options={types.filter((item) => item.shown).map((item) => [item.id, (urdu && item.urdu) || item.name] as const)} value={form.typeId} onChange={set('typeId')} /></Group>
-    <NumberField className="h-16 text-2xl font-extrabold" label={`${t('Amount')} (Rs)`} placeholder="0" value={form.amount} onText={set('amount')} error={errorOf('amount')} required />
-    <div className="grid grid-cols-2 gap-4">
-      <Select label={t('Warehouse')} value={form.warehouseId} options={[none, ...warehouses.map((w) => ({ value: w.id, label: w.name }))]} onChange={(event) => set('warehouseId')(event.target.value)} />
-      <Select label={t('Truck')} value={form.truckId} options={[none, ...trucks.map((x) => ({ value: x.id, label: x.number }))]} onChange={(event) => set('truckId')(event.target.value)} />
-    </div>
-    <Group label={t('Payment')}>
-      <Chips label={t('Payment')} options={[['now', t('Paid now')], ['later', t('Pay later')]] as const} value={paidNow ? 'now' : 'later'} onChange={(when) => setPaidNow(when === 'now')} />
-      <p className="text-sm text-muted">{t('Pay later keeps it in "To give" until you pay.')}</p>
-    </Group>
-    <PersonField label={t(paidNow ? 'Paid to (optional)' : 'Pay to')} title={t('Paid to')} placeholder={t('Choose a person')} people={people} chosen={form.paidToId ? [form.paidToId] : []} onChange={([id]) => set('paidToId')(id ?? '')} detail={(p) => t(typeLabel[p.type])} error={errorOf('paidToId')} />
-    <div className="max-w-52"><DateField label={t('Date')} value={form.day} onText={set('day')} error={errorOf('day')} /></div>
-    <PhotosField label={t('Add bill photo')} ids={photos} onChange={setPhotos} />
-  </FormPage>;
+  const warehouse = warehouses.find((w) => w.id === box.warehouseId);
+  const truck = trucks.find((x) => x.id === box.truckId);
+  return <FormLayout title={t('Expense')} subtitle={t('Rent, diesel, bags, tea, repair')} form={form} boxes={['typeId', 'amount', 'paidToId', 'day']} action={t('Save expense')} bar={{ label: nameOf(type), value: rs(amount) }}
+    onSubmit={() => save(async () => {
+      await repo.saveExpense({ typeId: type!.id, amount, warehouseId: box.warehouseId || null, truckId: box.truckId || null, paidNow, photos, day: box.day }, type!.name, box.paidToId);
+      toast.success(`${nameOf(type)} · ${rs(amount)} · ${t('Saved')}`);
+      void navigate('/day-book', { replace: true });
+    })}
+    summary={<>
+      <Line label={nameOf(type)} value={rs(amount)} />
+      {warehouse && <Line label={t('Warehouse')} value={warehouse.name} />}
+      {truck && <Line label={t('Counts in profit of')} value={truck.number} />}
+      {paidNow ? <Result label={t('Cash in hand after')} value={moneyFor(workspace, 'SeeMoneyTotals', business.cash - amount, rsMinus)} /> : <Result label={t('To give')} value={rs(amount)} tone="bad" />}
+    </>}>
+    <Panel><div className="space-y-3.5">
+      <Group label={t('Type')} error={errorOf('typeId')}><Chips label={t('Type')} options={types.filter((item) => item.shown).map((item) => [item.id, nameOf(item)] as const)} value={box.typeId} onChange={set('typeId')} /></Group>
+      <div className="grid gap-3 tab:grid-cols-2">
+        <NumberField label={t('Amount')} placeholder="Rs 0" value={box.amount} onText={set('amount')} error={errorOf('amount')} required />
+        <DateField label={t('Date')} value={box.day} onText={set('day')} error={errorOf('day')} />
+        <Select label={t('Warehouse')} value={box.warehouseId} options={[none, ...warehouses.map((w) => ({ value: w.id, label: w.name }))]} onChange={(event) => set('warehouseId')(event.target.value)} />
+        <Select label={t('Truck (optional)')} value={box.truckId} options={[none, ...trucks.map((x) => ({ value: x.id, label: x.number }))]} onChange={(event) => set('truckId')(event.target.value)} />
+      </div>
+    </div></Panel>
+    <Panel><div className="space-y-3.5">
+      <PersonField label={t(paidNow ? 'Paid to (optional)' : 'Pay to')} title={t('Paid to')} placeholder={t('Choose a person')} people={people} chosen={box.paidToId ? [box.paidToId] : []} onChange={([id]) => set('paidToId')(id ?? '')} detail={(p) => t(typeLabel[p.type])} error={errorOf('paidToId')} />
+      <Group label={t('Payment')}>
+        <Chips label={t('Payment')} options={[['now', t('Paid now')], ['later', t('Pay later')]] as const} value={paidNow ? 'now' : 'later'} onChange={(when) => setPaidNow(when === 'now')} />
+        <p className="text-[0.8125rem] text-muted">{t('Pay later keeps it in "To give" until you pay.')}</p>
+      </Group>
+      <PhotosField label={t('Add bill photo')} ids={photos} onChange={setPhotos} />
+    </div></Panel>
+  </FormLayout>;
 }

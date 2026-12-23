@@ -33,6 +33,19 @@ export function workshopView(list: Person[], filter: BalanceFilter, cities: stri
   return inCities(list.filter((p) => matchesBalance(p, filter)), cities).sort((a, b) => order * (a.balance - b.balance) || byName(a, b));
 }
 
+export const peopleBalances = ['Any', 'Advance left', 'They owe me', 'I owe them', 'Settled'] as const;
+export type PeopleBalance = (typeof peopleBalances)[number];
+/** Workshops and buyers keep "they owe us" as plus, everyone else "we owe them". */
+export const theyOwe = (p: Person) => (p.type === 'Buyer' || p.type === 'Workshop' ? p.balance : -p.balance);
+export const peopleSorts = ['Name', 'Most to take', 'Most to give'] as const;
+export type PeopleSort = (typeof peopleSorts)[number];
+
+export function peopleView(list: Person[], balance: PeopleBalance, cities: string[], sort: PeopleSort) {
+  const fits = (p: Person) => balance === 'Any' || (balance === 'Advance left' ? p.advanceGiven > p.advanceUsed : balance === 'They owe me' ? theyOwe(p) > 0 : balance === 'I owe them' ? theyOwe(p) < 0 : p.balance === 0);
+  const order = sort === 'Name' ? 0 : sort === 'Most to take' ? -1 : 1;
+  return inCities(list.filter(fits), cities).sort((a, b) => order * (theyOwe(a) - theyOwe(b)) || byName(a, b));
+}
+
 /** Name, phone, city or area; digits also match a phone typed with spaces. */
 export function matchPeople(list: Person[], text: string) {
   const words = text.trim().toLowerCase();

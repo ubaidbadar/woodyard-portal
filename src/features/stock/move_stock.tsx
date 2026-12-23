@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { munn, rupees } from '../../data/format';
+import { sum } from '../../data/model';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
-import { Select } from '../../ui';
+import { Select, toast } from '../../ui';
 import { NumberField, noWeight, PhotosField, TextField, WeightField, weightKg } from '../shared/fields';
-import FormPage from '../shared/form_page';
-import { Line } from '../shared/parts';
+import FormLayout, { Result } from '../shared/form_layout';
+import { Line, Panel } from '../shared/parts';
 import { useWorkspace } from '../workspace/workspace';
 
 export default function MoveStock() {
@@ -21,26 +22,34 @@ export default function MoveStock() {
   const [truck, setTruck] = useState('');
   const [cost, setCost] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
-  const { busy, error, errorOf, save, clear } = useSave();
   const kg = weightKg(weight);
   const from = warehouses.find((w) => w.id === fromId);
   const to = warehouses.find((w) => w.id === toId);
+  const form = useSave({ toId: !to && 'Choose another warehouse', weight: kg <= 0 ? 'Type the weight' : from && kg > from.stockKg && 'There is not that much in this warehouse.' });
+  const { save, errorOf } = form;
   const options = warehouses.map((w) => ({ value: w.id, label: `${w.name} · ${munn(w.stockKg)} ${t('munn')}` }));
-  return <FormPage title={t('Move stock')} subtitle={t('From one warehouse to another')} note="Total stock stays same" action="Move" busy={busy} error={error} onEdit={clear}
-    onSubmit={() => save(() => repo.moveStock(fromId, toId, kg, truck.trim(), rupees(cost), photos), () => void navigate(`/warehouses/${fromId}`, { replace: true }))}>
-    <div className="grid gap-4 tab:grid-cols-2">
-      <Select label={t('From warehouse')} value={fromId} options={options} onChange={(event) => { const next = event.target.value; if (next === toId) setTo(fromId); setFrom(next); }} />
-      <Select label={t('To warehouse')} placeholder={t('Choose another warehouse')} value={toId} options={options.filter((o) => o.value !== fromId)} error={errorOf('toId')} onChange={(event) => setTo(event.target.value)} />
-    </div>
-    <WeightField label={t('Weight to move')} value={weight} onChange={setWeight} error={errorOf('weight')} />
-    <div className="grid gap-4 tab:grid-cols-2">
-      <TextField label={t('Truck (optional)')} placeholder="LEA-221" value={truck} onText={setTruck} />
-      <NumberField label={t('Transport cost')} value={cost} onText={setCost} />
-    </div>
-    <PhotosField label={t('Add photo')} ids={photos} onChange={setPhotos} />
-    {from && to && kg > 0 && <div className="space-y-2 rounded-control bg-tint p-3">
-      <Line label={from.name} value={`${munn(from.stockKg)} → ${munn(from.stockKg - kg)}`} />
-      <Line label={to.name} value={`${munn(to.stockKg)} → ${munn(to.stockKg + kg)}`} />
-    </div>}
-  </FormPage>;
+  return <FormLayout title={t('Move stock')} subtitle={t('From one warehouse to another')} form={form} boxes={['toId', 'weight']} action={t('Move stock')}
+    bar={{ label: t('Weight to move'), value: `${munn(kg)} ${t('munn')}` }}
+    onSubmit={() => save(() => repo.moveStock(fromId, toId, kg, truck.trim(), rupees(cost), photos), () => { toast.success(`${t('Moved')} · ${munn(kg)} ${t('munn')}`); void navigate(`/warehouses/${fromId}`, { replace: true }); })}
+    summary={<>
+      {from && <Line label={`${from.name} · ${t('after')}`} value={`${munn(from.stockKg)} → ${munn(from.stockKg - kg)}`} tone={kg > from.stockKg ? 'bad' : undefined} />}
+      {to && <Line label={`${to.name} · ${t('after')}`} value={`${munn(to.stockKg)} → ${munn(to.stockKg + kg)}`} />}
+      <Result label={t('Total stock')} value={`${munn(sum(warehouses, (w) => w.stockKg))} ${t('munn')}`} />
+      <p className="text-[0.8125rem] text-muted">{t('Total stock stays same')}</p>
+    </>}>
+    <Panel><div className="space-y-3.5">
+      <div className="grid gap-3 tab:grid-cols-2">
+        <Select label={t('From warehouse')} value={fromId} options={options} onChange={(event) => { const next = event.target.value; if (next === toId) setTo(fromId); setFrom(next); }} />
+        <Select label={t('To warehouse')} placeholder={t('Choose another warehouse')} value={toId} options={options.filter((o) => o.value !== fromId)} error={errorOf('toId')} onChange={(event) => setTo(event.target.value)} />
+      </div>
+      <WeightField label={t('Weight to move')} value={weight} onChange={setWeight} error={errorOf('weight')} />
+    </div></Panel>
+    <Panel><div className="space-y-3.5">
+      <div className="grid gap-3 tab:grid-cols-2">
+        <TextField label={t('Truck (optional)')} placeholder="LEA-221" value={truck} onText={setTruck} />
+        <NumberField label={t('Transport cost')} placeholder="Rs 0" value={cost} onText={setCost} />
+      </div>
+      <PhotosField label={t('Add photo')} ids={photos} onChange={setPhotos} />
+    </div></Panel>
+  </FormLayout>;
 }

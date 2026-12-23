@@ -12,6 +12,7 @@ export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   options: SelectOption[];
   label?: string;
   error?: string;
+  hint?: string;
   placeholder?: string;
   required?: boolean;
 }
@@ -20,6 +21,7 @@ export default function Select({
   className = '',
   label,
   error,
+  hint,
   options,
   placeholder,
   required,
@@ -30,12 +32,12 @@ export default function Select({
   const { errorId, controlProps } = useFieldControl(id, error, required);
 
   return (
-    <FieldShell controlId={controlProps.id} errorId={errorId} label={label} required={required} error={error}>
+    <FieldShell controlId={controlProps.id} errorId={errorId} label={label} required={required} error={error} hint={hint}>
       <div className="relative">
         <select
           {...controlProps}
           name={name}
-          className={`${formInputBaseClasses} py-2.5 pr-10 appearance-none cursor-pointer ${className}`}
+          className={`${formInputBaseClasses} h-12 pr-10 appearance-none cursor-pointer ${className}`}
           {...props}
         >
           {placeholder && (

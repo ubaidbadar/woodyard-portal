@@ -6,6 +6,7 @@ import Loading from '../shared/loading';
 import PageError from '../shared/page_error';
 import Allowed from './allowed';
 import Shell from './shell';
+import { useWorkspace } from './workspace';
 
 const loads: (() => Promise<void>)[] = [];
 /** A page in its own file, so the first one opens fast. The others are fetched when the browser has nothing else to do. */
@@ -16,6 +17,7 @@ function page<Props extends object>(source: () => Promise<{ default: ComponentTy
 }
 
 const Home = page(() => import('../home/home'));
+const Setup = page(() => import('../start/setup'));
 const Warehouses = page(() => import('../stock/warehouses'));
 const WarehouseForm = page(() => import('../stock/warehouse_form'));
 const MoveStock = page(() => import('../stock/move_stock'));
@@ -25,12 +27,14 @@ const SendTruck = page(() => import('../stock/send_truck'));
 const TruckPage = page(() => import('../stock/truck_page'));
 const Directory = page(() => import('../people/directory'));
 const PersonForm = page(() => import('../people/person_form'));
-const Payment = page(() => import('../money/payment'));
+const Statement = page(() => import('../people/statement'));
+const Money = page(() => import('../money/money'));
 const Wages = page(() => import('../money/wages'));
 const Expense = page(() => import('../money/expense'));
 const Balances = page(() => import('../money/balances'));
 const DayBook = page(() => import('../records/day_book'));
 const Slips = page(() => import('../records/slips'));
+const Waiting = page(() => import('../records/waiting'));
 const Reminders = page(() => import('../records/reminders'));
 const SearchPage = page(() => import('../records/search'));
 const Reports = page(() => import('../reports/reports'));
@@ -39,8 +43,9 @@ const BusinessReport = page(() => import('../reports/business_report'));
 const Settings = page(() => import('../settings/settings'));
 const SettingsPages = page(() => import('../settings/settings_pages'));
 
-// Most visits start here, and so does the setup.
+// Most visits start here.
 void Home.load();
+void Setup.load();
 
 /** A form starts fresh for each record it edits. */
 function Edit({ of: Form }: { of: ComponentType }) {
@@ -50,6 +55,7 @@ function Edit({ of: Form }: { of: ComponentType }) {
 
 export default function Pages() {
   const { pathname } = useLocation();
+  const { settingUp } = useWorkspace();
   useEffect(() => {
     const timer = window.setTimeout(() => loads.forEach((load) => void load()), 2500);
     return () => window.clearTimeout(timer);
@@ -57,7 +63,8 @@ export default function Pages() {
   return <Shell>
     <ErrorBoundary resetKey={pathname} fallback={({ error, reset }) => <PageError error={error} reset={reset} />}><Suspense fallback={<Loading shape="page" />}>
       <Routes>
-        <Route index element={<Home />} />
+        <Route index element={settingUp ? <Navigate to="/setup" replace /> : <Home />} />
+        <Route path="setup/:step?" element={settingUp ? <Setup /> : <Navigate to="/" replace state={{ justSetUp: true }} />} />
         <Route element={<Allowed any={['ManageStaff']} />}>
           <Route path="warehouses/new" element={<WarehouseForm key="new" />} />
           <Route path="warehouses/:id/edit" element={<Edit of={WarehouseForm} />} />
@@ -75,16 +82,19 @@ export default function Pages() {
             <Route path="new" element={<PersonForm key="new" workshop={path === 'workshops'} />} />
             <Route path=":id/edit" element={<Edit of={PersonForm as ComponentType} />} />
           </Route>
+          <Route element={<Allowed any={['Export']} />}><Route path=":id/statement" element={<Statement workshops={path === 'workshops'} />} /></Route>
           <Route path=":id?" element={<Directory key={path} workshops={path === 'workshops'} />} />
         </Route>)}
         <Route element={<Allowed any={['AddMoney']} />}>
-          <Route path="payment" element={<Payment />} />
+          <Route path="money-in" element={<Money key="in" direction="in" />} />
+          <Route path="money-out" element={<Money key="out" direction="out" />} />
           <Route path="wages/:id?" element={<Wages />} />
         </Route>
         <Route element={<Allowed any={['AddExpenses']} />}><Route path="expense" element={<Expense />} /></Route>
         <Route element={<Allowed any={['SeeBuyerBalances', 'SeeAdvance']} />}><Route path="balances" element={<Balances />} /></Route>
         <Route path="day-book" element={<DayBook />} />
         <Route path="slips" element={<Slips />} />
+        <Route path="waiting" element={<Waiting />} />
         <Route path="reminders" element={<Reminders />} />
         <Route path="search" element={<SearchPage />} />
         <Route element={<Allowed any={['SeeProfit', 'SeeMoneyTotals']} />}>

@@ -15,6 +15,8 @@ export const munn = (kg: number) => num(kg / KG_PER_MUNN);
 export const signedMunn = (kg: number) => (kg >= 0 ? '+' : MINUS) + munn(Math.abs(kg));
 /** "1 workshop", "3 workshops": the word that goes with the number. */
 export const plural = (count: number, one: string, many = one + 's') => (count === 1 ? one : many);
+/** 0300 1234567 as WhatsApp wants it. */
+export const waNumber = (phone: string) => { const digits = phone.replace(/\D/g, ''); return digits.startsWith('0') ? '92' + digits.slice(1) : digits; };
 export const initials = (name: string) =>
   name.split(/[ -]/).filter(Boolean).slice(0, 2).map((word) => [...word][0]?.toUpperCase()).join('');
 

@@ -21,6 +21,8 @@ export interface CalendarProps {
   onSelect?: (date: Date) => void;
   /** Past days cannot be picked (scheduling). Set to false for dates such as a birthday. */
   disablePast?: boolean;
+  /** Days after this one cannot be picked. */
+  max?: Date;
   /** Moves focus into the calendar on mount (selected day, else today, else the first control), for popovers. */
   autoFocus?: boolean;
   className?: string;
@@ -30,6 +32,7 @@ export default function Calendar({
   selected,
   onSelect,
   disablePast = true,
+  max,
   autoFocus = false,
   className = '',
 }: CalendarProps) {
@@ -55,7 +58,7 @@ export default function Calendar({
       ref={rootRef}
       role="region"
       aria-label="Calendar"
-      className={`p-4 bg-surface border border-border rounded-control shadow-lg w-fit font-body ${className}`}
+      className={`p-4 bg-surface border border-border rounded-card shadow-lg w-fit font-body ${className}`}
     >
       <div className="flex items-center justify-between mb-4 px-1">
         <h2 className="h5 font-body tracking-tight">{format(month, 'MMMM yyyy')}</h2>
@@ -82,7 +85,7 @@ export default function Calendar({
             isCurrentMonth={isSameMonth(day, month)}
             isSelected={selected ? isSameDay(day, selected) : false}
             isToday={isSameDay(day, today)}
-            isPast={disablePast && isBefore(day, today)}
+            isBlocked={(disablePast && isBefore(day, today)) || (max !== undefined && isBefore(max, day))}
             onSelect={onSelect}
           />
         ))}
@@ -100,7 +103,7 @@ interface MonthButtonProps {
 function MonthButton({ icon: Icon, label, onClick }: MonthButtonProps) {
   return (
     <button type="button" className="btn btn-ghost btn-icon text-xs" onClick={onClick} aria-label={label}>
-      <Icon aria-hidden="true" />
+      <Icon aria-hidden="true" className="flip" />
     </button>
   );
 }
@@ -110,29 +113,28 @@ interface CalendarDayProps {
   isCurrentMonth: boolean;
   isSelected: boolean;
   isToday: boolean;
-  isPast: boolean;
+  isBlocked: boolean;
   onSelect?: (date: Date) => void;
 }
 
-function CalendarDay({ day, isCurrentMonth, isSelected, isToday, isPast, onSelect }: CalendarDayProps) {
+function CalendarDay({ day, isCurrentMonth, isSelected, isToday, isBlocked, onSelect }: CalendarDayProps) {
   return (
     <button
       type="button"
-      disabled={isPast}
+      disabled={isBlocked}
       onClick={() => onSelect?.(day)}
       aria-label={format(day, 'PPPP')}
       aria-pressed={isSelected}
       aria-current={isToday ? 'date' : undefined}
-      className={`size-9 rounded-full text-sm transition-colors ${dayStateClasses(isCurrentMonth, isSelected, isPast)}`}
+      className={`size-10 rounded-full text-sm transition-colors ${dayStateClasses(isCurrentMonth, isSelected, isBlocked)}`}
     >
       {format(day, 'd')}
     </button>
   );
 }
 
-function dayStateClasses(isCurrentMonth: boolean, isSelected: boolean, isPast: boolean) {
-  if (!isCurrentMonth) return 'text-muted/30';
-  if (isSelected) return 'bg-accent text-on-accent font-semibold shadow-md ring-2 ring-accent/30 ring-offset-1 ring-offset-surface';
-  if (isPast) return 'text-muted/30 cursor-not-allowed line-through decoration-muted/20';
-  return 'text-ink hover:bg-accent/10 hover:text-accent font-medium cursor-pointer';
+function dayStateClasses(isCurrentMonth: boolean, isSelected: boolean, isBlocked: boolean) {
+  if (isSelected) return 'bg-action font-bold text-on-accent';
+  if (isBlocked) return 'cursor-not-allowed text-muted/40';
+  return `cursor-pointer font-medium hover:bg-soft hover:text-accent ${isCurrentMonth ? 'text-ink' : 'text-muted/70'}`;
 }

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { Plus } from 'lucide-react';
 import { munn, rs, typed } from '../../data/format';
 import { blankWarehouse, hasType, KG_PER_MUNN, UserError } from '../../data/model';
 import useSave from '../../hooks/useSave';
@@ -9,11 +9,12 @@ import CityField from '../shared/city_field';
 import { NumberField, TextField } from '../shared/fields';
 import { Face, Notice, Panel } from '../shared/parts';
 import QuickPersonFields, { blankQuick, saveQuick } from '../shared/quick_person_fields';
-import SetupFrame from '../shared/setup_frame';
+import AuthFrame from '../auth/auth_frame';
 import InChargeField from '../stock/in_charge_field';
 import { BusinessMark } from '../workspace/shell';
 import { useWorkspace } from '../workspace/workspace';
-import SetupTitle from './setup_title';
+import LogOutButton from './log_out_button';
+import SetupSteps from './setup_steps';
 
 type StepKey = 'labourers' | 'warehouses' | 'workshops';
 interface Step { key: StepKey; title: string; hint: string; one: string; add: string; needed?: boolean }
@@ -63,12 +64,12 @@ export default function Setup() {
   const navigate = useNavigate();
   const { business, repo } = useWorkspace();
   const added = useAdded();
-  const [params, setParams] = useSearchParams();
+  const { step: asking } = useParams();
   // The step is in the address, so the browser's Back works; without one it opens on the last step with something in it.
   const [first] = useState(() => (!added.warehouses.length ? 0 : added.workshops.length ? 2 : 1));
-  const asked = params.get('step');
+  const asked = steps.findIndex((one) => one.key === asking);
   // Typing a later step into the address does not get past the warehouse.
-  const index = asked === null ? first : Math.min(added.warehouses.length ? 2 : 1, Math.max(0, Number(asked) - 2 || 0));
+  const index = asked < 0 ? first : Math.min(added.warehouses.length ? 2 : 1, asked);
   const step = steps[index] ?? steps[0];
   const items = added[step.key];
 
@@ -82,13 +83,12 @@ export default function Setup() {
   function go(to: number) {
     setForm(empty);
     clear();
-    setParams({ step: String(to + 2) });
-    window.scrollTo(0, 0);
+    void navigate('/setup/' + steps[to]!.key);
   }
   async function next() {
     if (index < steps.length - 1) return go(index + 1);
+    // Every /setup address leads Home once this is saved (workspace/pages.tsx).
     await repo.finishSetup();
-    void navigate('/', { replace: true, state: { justSetUp: true } });
   }
   async function add() {
     if (step.key === 'labourers') await saveQuick(repo, 'Labourer', form);
@@ -102,12 +102,10 @@ export default function Setup() {
   /** "Next" also saves what is typed but not added yet. */
   const leave = () => save(async () => { if (written) await add(); await next(); });
 
-  const mark = <>
-    {index > 0 && <button type="button" className="btn btn-outline btn-icon shrink-0" aria-label={t('Back')} onClick={() => go(index - 1)}><ArrowLeft aria-hidden="true" className="flip" /></button>}
-    <BusinessMark /><strong className="truncate text-lg">{business.name}</strong>
-  </>;
-  return <SetupFrame mark={mark} action={!step.needed && items.length === 0 && <button type="button" className="btn btn-text" disabled={busy} onClick={() => save(next)}>{t('Skip')}</button>}>
-    <SetupTitle step={index + 2} title={step.title} hint={step.hint} />
+  return <AuthFrame title={t(step.title)} hint={t(step.hint)} back={index > 0 ? () => go(index - 1) : undefined} action={<>
+    {!step.needed && items.length === 0 && <button type="button" className="btn btn-text" disabled={busy} onClick={() => save(next)}>{t('Skip')}</button>}<LogOutButton /></>}
+    mark={<span className="flex min-w-0 items-center gap-2.5"><BusinessMark className="size-10 text-sm" /><strong className="min-w-0 truncate text-lg">{business.name}</strong></span>}>
+    <SetupSteps step={index + 2} />
     <form noValidate onInput={clear} onSubmit={(event) => { event.preventDefault(); void save(add); }}>
       <Panel title={t(step.one)}>
         <div ref={fields} className="space-y-4">
@@ -123,6 +121,6 @@ export default function Setup() {
       </Panel>
     </form>
     {items.length > 0 && <AddedList items={items} />}
-    <button type="button" className="btn btn-primary w-full" disabled={busy || (!written && !items.length)} aria-busy={busy} onClick={leave}>{t(index === 2 ? 'Finish' : 'Next')}</button>
-  </SetupFrame>;
+    <button type="button" className="btn btn-primary btn-large" disabled={busy || (!written && !items.length)} aria-busy={busy} onClick={leave}>{t(index === 2 ? 'Finish' : 'Next')}</button>
+  </AuthFrame>;
 }

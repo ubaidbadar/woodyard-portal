@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { format, parseISO } from 'date-fns';
-import { BarChart3 } from 'lucide-react';
+import { BarChart3, Printer, Share2 } from 'lucide-react';
 import { dayMonth, int, munn, rs, rsMinus, today } from '../../data/format';
 import { sum, wageFor } from '../../data/model';
 import { toEntry, toExpenseType, toTruck } from '../../data/read';
@@ -14,11 +14,12 @@ import Page from '../shared/page';
 import { Empty, Line, Notice, Panel } from '../shared/parts';
 import { moneyFor, useRecords, useWorkspace } from '../workspace/workspace';
 
-type Choice = '0' | '1' | '2' | 'custom';
+type Choice = '0' | '1' | 'custom';
 
 /** Profit of a month or any days, for all or one warehouse, and what it is made of. */
 export default function Reports() {
   const { t } = useLanguage();
+  const navigate = useNavigate();
   const workspace = useWorkspace();
   const { warehouses, byId, business, can } = workspace;
   const [choice, setChoice] = useState<Choice>('0');
@@ -37,9 +38,14 @@ export default function Reports() {
   const error = entries.error ?? trucks.error;
   const place = (t2: { warehouseId: string; drops: { buyerId: string }[] }) => `${warehouses.find((w) => w.id === t2.warehouseId)?.city ?? ''} → ${[...new Set(t2.drops.map((d) => byId.get(d.buyerId)?.city).filter(Boolean))].join(', ')}`;
 
-  return <Page title={t('Reports')} subtitle={rangeTitle(from, to)}>
+  const text = r && [`Report ${rangeTitle(from, to)}`, '', ...(profit ? [`Sales: ${rs(r.sales)}`, `Profit: ${rsMinus(r.profit)}`, `Expenses: ${rs(r.expenses)}`, `Wages: ${rs(r.wages)}`] : []), `Bought: ${munn(r.boughtKg)} munn`, `Sold: ${munn(r.soldKg)} munn`].join('\n');
+  return <Page title={t('Reports')} subtitle={rangeTitle(from, to)} menu={[
+    can('Export') && { label: t('Print or save PDF'), icon: Printer, onClick: () => void navigate(`/reports/business?from=${from}&to=${to}`) },
+    text ? { label: t('Share on WhatsApp'), icon: Share2, onClick: () => window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener') } : null,
+    { label: t('Stock report'), icon: BarChart3, onClick: () => void navigate('/reports/stock') },
+  ]}>
     <div className="flex flex-wrap justify-between gap-3">
-      <Chips label={t('Period')} options={[['0', month(0)], ['1', month(1)], ['2', month(2)], ['custom', t('Pick dates')]] as const} value={choice} onChange={setChoice} />
+      <Chips label={t('Period')} options={[['0', month(0)], ['1', month(1)], ['custom', t('Custom')]] as const} value={choice} onChange={setChoice} />
       <Chips label={t('Warehouse')} options={[['', t('All warehouses')] as const, ...warehouses.map((w) => [w.id, w.city || w.name] as const)]} value={warehouseId} onChange={setWarehouse} />
     </div>
     {choice === 'custom' && <div className="grid max-w-md grid-cols-2 gap-3"><DateField label={t('From')} value={dates.from} onText={(day) => day && setDates({ ...dates, from: day })} /><DateField label={t('To')} value={dates.to} onText={(day) => day && setDates({ ...dates, to: day })} /></div>}

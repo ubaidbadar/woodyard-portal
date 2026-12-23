@@ -1,6 +1,6 @@
-export default function Brand({ compact = false }: { compact?: boolean }) {
-  return <span className="inline-flex whitespace-nowrap shrink-0 items-center gap-[0.55em] text-lg font-extrabold tracking-tight">
-    <img src="/woodyard-logo.png" alt="" className="size-[1.95em] rounded-control" />
-    <span className={compact ? "max-sm:sr-only" : undefined}>WoodYard</span>
+/** The WoodYard mark and name. */
+export default function Brand() {
+  return <span className="inline-flex shrink-0 items-center gap-2.5 text-xl font-extrabold whitespace-nowrap">
+    <img src="/logo.svg" alt="" width="40" height="40" className="size-10" />WoodYard
   </span>;
 }

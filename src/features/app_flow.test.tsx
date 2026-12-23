@@ -46,7 +46,7 @@ describe('the portal, page by page', () => {
     await type.click(screen.getByRole('button', { name: 'Choose' }));
     await type.click(await screen.findByRole('button', { name: /Bashir/ }));
     expect(screen.queryByText('Choose at least one labourer')).not.toBeInTheDocument();
-    await type.click(screen.getByRole('button', { name: 'Done' }));
+    await type.click(screen.getByRole('button', { name: /^Done/ }));
     await type.click(screen.getByRole('button', { name: 'Choose workshop' }));
     await type.click(await screen.findByRole('button', { name: /Ali Workshop/ }));
     await type.type(await screen.findByLabelText('Munn'), '10');
@@ -58,7 +58,7 @@ describe('the portal, page by page', () => {
   it('hides money and buttons a staff member has no permission for', async () => {
     seedFake('businesses/demo/staff/owner', { name: 'Imran', role: 'Assistant', permissions: ['AddStockIn'], cities: ['Kasur'] });
     open('/');
-    expect(await screen.findByText(/Some things are hidden for you/)).toBeInTheDocument();
+    expect(await screen.findByText(/Some things are hidden for your role/)).toBeInTheDocument();
     expect(screen.queryByText('Rs 307,100')).not.toBeInTheDocument();
     expect(main().getByRole('link', { name: 'Stock in' })).toBeInTheDocument();
     expect(main().queryByRole('link', { name: 'Send truck' })).not.toBeInTheDocument();
@@ -68,7 +68,7 @@ describe('the portal, page by page', () => {
 
   it('keeps a staff member out of pages he may not use, also by address, and hides what stock cost', async () => {
     seedFake('businesses/demo/staff/owner', { name: 'Imran', role: 'Assistant', permissions: ['AddStockIn', 'SeeProfit'] });
-    for (const path of ['/warehouses/new', '/warehouses/lhr/edit', '/people/new', '/workshops/ali/edit', '/move-stock', '/correct-stock', '/send-truck', '/payment', '/wages/bilal', '/expense', '/balances', '/reports/business']) {
+    for (const path of ['/warehouses/new', '/warehouses/lhr/edit', '/people/new', '/workshops/ali/edit', '/move-stock', '/correct-stock', '/send-truck', '/money-in', '/money-out', '/wages/bilal', '/expense', '/balances', '/reports/business']) {
       const page = open(path);
       expect(await screen.findByRole('heading', { name: 'Not available', level: 1 }), path).toBeInTheDocument();
       page.unmount();
@@ -143,7 +143,7 @@ describe('the portal, page by page', () => {
   it('opens Home after every step is skipped', async () => {
     const type = userEvent.setup();
     seedFake('businesses/demo', { ...readFake('businesses/demo'), onboardingSkipped: false });
-    open('/?step=2');
+    open('/setup/labourers');
     await type.click(await screen.findByRole('button', { name: 'Next' }));
     await type.click(await screen.findByRole('button', { name: 'Next' }));
     await type.click(await screen.findByRole('button', { name: 'Finish' }));
@@ -151,9 +151,9 @@ describe('the portal, page by page', () => {
     expect(readFake('businesses/demo')?.onboardingSkipped).toBe(true);
   });
 
-  it.each(['/warehouses', '/workshops/ali', '/people/madina', '/reports', '/reports/stock', '/reports/business', '/day-book', '/slips', '/reminders', '/search?q=ali', '/send-truck', '/payment',
+  it.each(['/warehouses', '/workshops/ali', '/people/madina', '/reports', '/reports/stock', '/reports/business', '/day-book', '/slips', '/reminders', '/search?q=ali', '/send-truck', '/money-in', '/money-out', '/waiting', '/people/madina/statement', '/workshops/ali/statement',
     '/wages/bilal', '/expense', '/move-stock', '/correct-stock', '/people/new', '/workshops/ali/edit', '/warehouses/lhr/edit', '/settings', '/settings/staff', '/settings/staff/new', '/settings/staff/imran',
-    '/settings/units', '/settings/cities', '/settings/rates', '/settings/expense-types', '/settings/backup', '/settings/history'])('opens %s', async (path) => {
+    '/settings/account', '/settings/business', '/settings/appearance', '/settings/people-types', '/settings/units', '/settings/cities', '/settings/rates', '/settings/expense-types', '/settings/backup', '/settings/history'])('opens %s', async (path) => {
     open(path);
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument());
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();

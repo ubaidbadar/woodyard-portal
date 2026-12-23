@@ -1,32 +1,29 @@
-import { useEffect, useEffectEvent, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { Menu, Plus } from 'lucide-react';
 import { pendingStore } from '../../data/sync';
 import { useLanguage } from '../../i18n/language';
-import { BottomSheet } from '../../ui';
+import useOnline from '../../hooks/useOnline';
+import { DropdownMenu } from '../../ui';
 import { useStore } from '../../utils/store';
 import { Face } from '../shared/parts';
 import Photo from '../shared/photo';
 import { initials, plural } from '../../data/format';
-import { allowed, destinations, extras, isOpen } from './navigation';
+import { allowed, destinations, isOpen } from './navigation';
 import NewEntry from './new_entry';
+import useWaitingEntries from './waiting_entries';
 import { useWorkspace } from './workspace';
-
-const online = (listen: () => void) => {
-  window.addEventListener('online', listen);
-  window.addEventListener('offline', listen);
-  return () => { window.removeEventListener('online', listen); window.removeEventListener('offline', listen); };
-};
 
 /** "All saved", "Sending 2", or "Offline": what the server still has to receive. */
 export function SyncState({ className = '' }: { className?: string }) {
   const { t } = useLanguage();
-  const connected = useSyncExternalStore(online, () => navigator.onLine);
-  const waiting = useStore(pendingStore);
+  const connected = useOnline();
+  const sending = useStore(pendingStore);
+  const waiting = Math.max(sending, useWaitingEntries().length);
   const text = !connected ? `${t('Offline')}${waiting ? ` · ${waiting} ${t('waiting')}` : ''}` : waiting ? `${t('Sending')} ${waiting}` : t('All saved');
-  return <p role="status" className={`flex items-center gap-2 text-[0.8125rem] font-semibold ${connected ? 'good' : 'text-warning-800'} ${className}`}>
-    <span aria-hidden="true" className="size-2 rounded-full bg-current" />{text}
-  </p>;
+  const look = `flex items-center gap-2 text-[0.8125rem] font-semibold ${connected ? 'good' : 'text-warning-800'} ${className}`;
+  const inside = <><span aria-hidden="true" className="size-2 rounded-full bg-current" />{text}</>;
+  return <div role="status">{waiting || !connected ? <Link to="/waiting" className={`${look} hover:underline`}>{inside}</Link> : <p className={look}>{inside}</p>}</div>;
 }
 
 export function BusinessMark({ className = 'size-11 text-[0.9375rem]' }: { className?: string }) {
@@ -69,6 +66,7 @@ function Dock() {
   const { t } = useLanguage();
   const { can } = useWorkspace();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const links = allowed(destinations, can);
   const open = links.find((item) => isOpen(item, pathname));
   // The open page sits last, after Home and Reports.
@@ -79,14 +77,10 @@ function Dock() {
       {shown.map((item) => <Link key={item.to} to={item.to} className="dock-link" aria-label={t(item.label)} aria-current={item === open ? 'page' : undefined}>
         <item.icon aria-hidden="true" />{item === open && <span className="truncate">{t(item.label)}</span>}
       </Link>)}
-      <BottomSheet label={t('Menu')} component={({ open: show }) => <button className="dock-link" aria-label={t('Menu')} onClick={show}><Menu aria-hidden="true" /></button>}>
-        {(close) => <nav className="flex flex-col gap-1 pb-4">
-          {[...links, ...extras].map((item) => <Link key={item.to} to={item.to} onClick={close} className="nav-link" aria-current={item === open ? 'page' : undefined}><item.icon aria-hidden="true" />{t(item.label)}</Link>)}
-          <SyncState className="px-4 pt-3" />
-        </nav>}
-      </BottomSheet>
+      <DropdownMenu trigger={<button type="button" className="dock-link" aria-label={t('Menu')}><Menu aria-hidden="true" /></button>}
+        items={links.map((item) => ({ label: t(item.label), icon: item.icon, onClick: () => void navigate(item.to) }))} />
     </nav>
-    <NewEntry component={({ open: show }) => <button className="btn btn-primary btn-icon size-14 shrink-0 text-lg shadow-lg" aria-label={t('New entry')} onClick={show}><Plus aria-hidden="true" /></button>} />
+    <NewEntry trigger={<button type="button" className="btn btn-primary btn-icon size-14 shrink-0 text-lg shadow-lg" aria-label={t('New entry')}><Plus aria-hidden="true" /></button>} />
   </div>;
 }
 
@@ -112,12 +106,12 @@ export default function Shell({ children }: { children: ReactNode }) {
   const toTop = useEffectEvent(() => { if (!back) window.scrollTo(0, 0); });
   useEffect(() => { toTop(); }, [pathname]);
   // Entry forms have their own save bar at the bottom of a phone, so the floating bar steps aside.
-  const form = /^\/(stock-in|send-truck)$/.test(pathname);
+  const form = /^\/(stock-in|send-truck|money-in|money-out|wages|expense|move-stock|correct-stock)(\/|$)|\/(new|edit)$/.test(pathname);
   // The setup steps are a page of their own.
-  if (settingUp && pathname === '/') return children;
+  if (pathname.startsWith('/setup')) return children;
   return <div className="flex min-h-dvh">
     {!settingUp && <Sidebar />}
-    <main className={`min-w-0 flex-1 px-4 pt-4 tab:px-5 tab:py-5 desk:px-8 desk:py-6 ${form ? 'pb-32' : 'pb-28'}`}>
+    <main className={`min-w-0 flex-1 px-3 pt-3 tab:px-5 tab:py-5 desk:px-8 desk:py-6 ${form ? 'pb-32' : 'pb-28'}`}>
       <div className="mx-auto max-w-6xl">{children}</div>
     </main>
     {!form && !settingUp && <Dock />}

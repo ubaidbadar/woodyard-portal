@@ -1,28 +1,30 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
-import { Camera, X } from 'lucide-react';
+import { parseISO } from 'date-fns';
+import { Camera, UserRound, X } from 'lucide-react';
 import { firebaseMessage } from '../../auth/firebase_error';
 import { choosePhoto } from '../../data/photos';
-import { munn, today, typed } from '../../data/format';
+import { munn, toDay, today, typed } from '../../data/format';
 import { KG_PER_MUNN } from '../../data/model';
 import { useLanguage } from '../../i18n/language';
-import { Chips, Input, type InputProps } from '../../ui';
+import { FieldError } from '../../ui/field';
+import { Chips, DatePicker } from '../../ui';
 import { useWorkspace } from '../workspace/workspace';
 import Photo from './photo';
-import { Notice } from './parts';
+import { Notice, NumberField, TextField } from './basics';
 
-interface TextProps extends Omit<InputProps, 'value' | 'onChange'> { value: string; onText: (text: string) => void }
+export { NumberField, TextField };
 
-export const TextField = ({ onText, ...props }: TextProps) => <Input {...props} onChange={(event) => onText(event.target.value)} />;
-/** Numbers are typed as text ("1,200" is fine) with the number keyboard on phones. */
-export const NumberField = (props: TextProps) => <TextField inputMode="decimal" autoComplete="off" dir="ltr" {...props} />;
-export const DateField = (props: TextProps) => <TextField type="date" max={today()} {...props} />;
+/** A day as yyyy-MM-dd, shown as "19 Dec 2026". Entries cannot be dated after today; `future` is for reminders. */
+export function DateField({ label, value, onText, error, future = false }: { label: string; value: string; onText: (day: string) => void; error?: string; future?: boolean }) {
+  return <DatePicker label={label} error={error} selected={value && parseISO(value).toISOString()} onChange={(date) => onText(toDay(new Date(date)))} disablePast={future} max={future ? undefined : parseISO(today())} />;
+}
 
 /** Title over a group of chips or switches. */
 export function Group({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
   return <div className="space-y-1.5">
-    <p className="text-sm font-medium text-body">{label}</p>
+    <p className="text-[0.8125rem] font-semibold text-body">{label}</p>
     {children}
-    {error && <p role="alert" className="text-sm text-danger-600">{error}</p>}
+    <FieldError id="">{error}</FieldError>
   </div>;
 }
 
@@ -73,7 +75,7 @@ export function PhotosField({ label, ids, onChange, compact }: { label: string; 
     {input}{ids.length ? <span className="amount text-accent">{ids.length}</span> : <Camera aria-hidden="true" className="text-accent" />}
   </label>;
   return <div className="space-y-2" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); void add(event.dataTransfer.files); }}>
-    <label className="btn btn-outline w-full border-dashed has-focus-visible:outline-2">{input}<Camera aria-hidden="true" className="text-accent" />{label}</label>
+    <label className="btn btn-outline has-focus-visible:outline-2">{input}<Camera aria-hidden="true" className="text-accent" />{label}</label>
     {ids.length > 0 && <ul className="flex flex-wrap gap-2">
       {ids.map((id) => <li key={id} className="relative">
         <Photo base={base} id={id} alt={label} className="size-16 rounded-control" />
@@ -89,7 +91,7 @@ export function FaceField({ base, id, onChange, label, letters }: { base: string
   const { t } = useLanguage();
   const [error, setError] = useState('');
   return <div className="flex flex-wrap items-center gap-3">
-    {id ? <Photo base={base} id={id} alt="" className="size-16 rounded-control" /> : <span className="inline-flex size-16 items-center justify-center rounded-control bg-hero-end text-xl font-extrabold text-on-accent" aria-hidden="true">{letters || 'W'}</span>}
+    {id ? <Photo base={base} id={id} alt="" className="size-16 rounded-control" /> : <span className="inline-flex size-16 items-center justify-center rounded-control bg-hero-end text-xl font-extrabold text-on-accent" aria-hidden="true">{letters || <UserRound />}</span>}
     <label className="btn btn-outline has-focus-visible:outline-2">
       <input type="file" accept="image/*" className="sr-only" onChange={async (event) => {
         const file = event.target.files?.[0];

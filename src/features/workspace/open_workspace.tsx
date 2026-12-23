@@ -1,6 +1,5 @@
-import { useEffect, useEffectEvent, useLayoutEffect, type ReactNode } from 'react';
+import { useEffectEvent, useLayoutEffect, type ReactNode } from 'react';
 import type { User } from 'firebase/auth';
-import { rememberPlace, type Place } from '../../auth/session';
 import { inCities } from '../../data/lists';
 import type { Person, Warehouse } from '../../data/model';
 import { toBusiness, toPerson, toStaff, toWarehouse } from '../../data/read';
@@ -9,7 +8,7 @@ import useCollection from '../../hooks/useCollection';
 import useDocument from '../../hooks/useDocument';
 import { useLanguage } from '../../i18n/language';
 import { Card } from '../../ui';
-import AppLoading from '../shared/app_loading';
+import KeepLogo from '../start/splash';
 import { WorkspaceContext, type Workspace } from './workspace';
 
 interface Props {
@@ -24,9 +23,8 @@ interface Props {
   children: ReactNode;
 }
 
-/** Tells the login page of next time what was open, and whoever waits that the business is here. */
-function Ready({ place, onReady }: { place: Place; onReady?: () => void }) {
-  useEffect(() => rememberPlace(place), [place]);
+/** Tells whoever waits that the business is here. */
+function Ready({ onReady }: { onReady?: () => void }) {
   const ready = useEffectEvent(() => onReady?.());
   useLayoutEffect(() => { ready(); }, []);
   return null;
@@ -50,7 +48,7 @@ export default function OpenWorkspace({ bid, user, profile, switchBusiness, isNe
     {switchBusiness && <button className="btn btn-ghost" onClick={switchBusiness}>{t('Switch business')}</button>}
   </Card>;
   const [everybody, makers, places] = [people, workshops, warehouses].map((query) => query.data ?? (isNew ? [] : undefined)) as [Person[]?, Person[]?, Warehouse[]?];
-  if (!staff.data || !business.data || !everybody || !makers || !places) return isNew ? null : <AppLoading />;
+  if (!staff.data || !business.data || !everybody || !makers || !places) return isNew ? null : <KeepLogo />;
 
   const { role, permissions, cities } = staff.data;
   const owner = role === 'Owner';
@@ -61,5 +59,5 @@ export default function OpenWorkspace({ bid, user, profile, switchBusiness, isNe
     people: owner ? everyone : inCities(everyone, cities), byId: new Map(everyone.map((p) => [p.id, p])), warehouses: places, switchBusiness,
     repo: createRepo({ bid, me, kgPerMunn: business.data.kgPerMunn, people: everyone, warehouses: places }),
   };
-  return <WorkspaceContext value={workspace}><Ready place={workspace.settingUp ? 'setup' : 'app'} onReady={onReady} />{children}</WorkspaceContext>;
+  return <WorkspaceContext value={workspace}><Ready onReady={onReady} />{children}</WorkspaceContext>;
 }

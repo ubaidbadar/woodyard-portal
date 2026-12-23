@@ -1,17 +1,18 @@
 import { useState } from 'react';
-import { useAuth } from '../../auth';
+import { ArrowLeftRight, LogOut } from 'lucide-react';
+import { logout, useAuth } from '../../auth';
 import { addEmail, changePassword, connectGoogle, deleteAccount, hasGoogle, hasPassword } from '../../auth/account';
 import { UserError } from '../../data/model';
 import type { OverlayProps, OverlayTrigger } from '../../hoc/withOverlay';
 import withOverlay from '../../hoc/withOverlay';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
-import { PasswordInput, toast } from '../../ui';
+import { ConfirmModal, PasswordInput, toast } from '../../ui';
 import Modal from '../../ui/modal';
 import { TextField } from '../shared/fields';
-import Page from '../shared/page';
 import { Face, Notice, Panel } from '../shared/parts';
 import { useWorkspace } from '../workspace/workspace';
+import SettingsFrame from './settings_frame';
 
 type Kind = 'password' | 'email' | 'delete';
 
@@ -39,15 +40,15 @@ function ChangePanel({ kind, ...tools }: OverlayProps & { kind: Kind }) {
 }
 const Change = withOverlay(ChangePanel) as (props: { kind: Kind; component: OverlayTrigger }) => React.ReactNode;
 
-export default function Account() {
+export default function Account({ list }: { list?: boolean }) {
   const { t } = useLanguage();
-  const { me, business } = useWorkspace();
+  const { me, business, switchBusiness } = useWorkspace();
   const { user } = useAuth();
   const google = useSave();
   if (!user) return null;
   const email = user.email && !user.email.endsWith('@phone.woodyard.app') ? user.email : '';
-  const line = (label: string, value: string, action?: React.ReactNode) => <div className="row"><span className="min-w-0 flex-1"><span className="block font-bold text-ink">{t(label)}</span><span className="sub break-all">{value}</span></span>{action}</div>;
-  return <Page title={t('Account')} back="/settings"><div className="max-w-2xl space-y-4">
+  const line = (label: string, value: string, action?: React.ReactNode) => <div className="row"><span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{t(label)}</span><span className="sub wrap-anywhere">{value}</span></span>{action}</div>;
+  return <SettingsFrame title={t('Account')} list={list}>
     <Panel><div className="flex items-center gap-4"><Face name={me.name} className="size-14 text-lg" /><div><p className="text-lg font-extrabold text-ink">{me.name}</p><p className="text-sm text-muted">{t(me.role)} · {business.name}</p></div></div></Panel>
     <Panel>
       {line('Sign in with', me.login)}
@@ -56,6 +57,10 @@ export default function Account() {
       {line('Google', t(hasGoogle(user) ? 'Connected' : 'Not connected'), !hasGoogle(user) && <button className="btn btn-outline" disabled={google.busy} aria-busy={google.busy} onClick={() => google.save(connectGoogle, () => toast.success(t('Connected')))}>{t('Connect')}</button>)}
       {google.error && <Notice tone="bad">{google.error}</Notice>}
     </Panel>
-    <div className="text-center"><Change kind="delete" component={({ open }) => <button className="btn btn-text bad" onClick={open}>{t('Delete my account')}</button>} /><p className="mt-1 text-sm text-muted">{t('We ask for your password first. Your business records are not removed.')}</p></div>
-  </div></Page>;
+    <Panel><div className="flex flex-wrap gap-2.5">
+      {switchBusiness && <button className="btn btn-outline" onClick={switchBusiness}><ArrowLeftRight aria-hidden="true" />{t('Switch business')}</button>}
+      <ConfirmModal title={t('Log out?')} description={t('You will need to log in again to open your businesses.')} confirmText={t('Log out')} cancelText={t('Cancel')} onConfirm={() => void logout()} component={({ open }) => <button className="btn btn-outline" onClick={open}><LogOut aria-hidden="true" />{t('Log out')}</button>} />
+    </div></Panel>
+    <div><Change kind="delete" component={({ open }) => <button className="btn btn-outline bad" onClick={open}>{t('Delete my account')}</button>} /><p className="mt-1 text-sm text-muted">{t('We ask for your password first. Your business records are not removed.')}</p></div>
+  </SettingsFrame>;
 }

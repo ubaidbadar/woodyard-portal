@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { FileText, MessageCircle } from 'lucide-react';
+import type { Business } from '../../data/model';
 import { photoUrl } from '../../data/photos';
 import type { PrintReport, PrintWords } from '../../data/print';
 import type { Period } from '../../data/reports';
@@ -10,7 +11,7 @@ import { Checkbox, Chips } from '../../ui';
 import { useWorkspace } from '../workspace/workspace';
 import { DateField, Group } from './fields';
 import { Notice } from './parts';
-import { printReport, type PrintLook } from './print_report';
+import { printReport, type PrintBusiness, type PrintLook } from './print_report';
 
 /** Quick ranges, then two dates when "Pick dates" is chosen. */
 export function PeriodPicker({ options, period, from, to, onChange }: { options: Period[]; period: Period; from: string; to: string; onChange: (period: Period, from: string, to: string) => void }) {
@@ -34,26 +35,43 @@ export function Ticks({ always, ticks, onToggle }: { always: [label: string]; ti
   </div></Group>;
 }
 
-/** Look, language and the button that opens the print window ("Save as PDF" is in it). */
-export function PrintButton({ build, fileName, start = 'Statement', children }: { build: (words: PrintWords) => PrintReport | Promise<PrintReport>; fileName: string; start?: PrintLook; children?: ReactNode }) {
-  const { t, urdu } = useLanguage();
-  const { business, base } = useWorkspace();
+type Language = 'en' | 'ur';
+export const printWords = async (language: Language): Promise<PrintWords> => (language === 'ur' ? { ...await loadUrdu(), ...(await import('../../i18n/urdu_print.json')).default } : null);
+export const printBusiness = async (b: Business, base: string): Promise<PrintBusiness> => ({ name: b.name, phone: b.phone, address: b.officeAddress, logo: b.logoPhotoId ? await photoUrl(base, b.logoPhotoId) : null });
+
+export function usePaperChoices(start: PrintLook) {
+  const { urdu } = useLanguage();
   const [look, setLook] = useState<PrintLook>(start);
-  const [language, setLanguage] = useState<'en' | 'ur'>(urdu ? 'ur' : 'en');
+  const [language, setLanguage] = useState<Language>(urdu ? 'ur' : 'en');
+  return { look, setLook, language, setLanguage };
+}
+
+export function PaperChoices({ look, setLook, language, setLanguage }: ReturnType<typeof usePaperChoices>) {
+  const { t } = useLanguage();
+  return <div className="flex flex-wrap gap-4">
+    <Group label={t('Look')}><Chips label={t('Look')} options={[['Statement', t('Statement')], ['Phone page', t('Phone page')]] as const} value={look} onChange={setLook} /></Group>
+    <Group label={t('Language')}><Chips label={t('Language')} options={[['en', 'English'], ['ur', 'اردو']] as const} value={language} onChange={setLanguage} /></Group>
+  </div>;
+}
+
+/** Opens the browser's print window, where "Save as PDF" is one of the printers. */
+export function PrintNow({ busy, disabled = false, onClick }: { busy: boolean; disabled?: boolean; onClick: () => void }) {
+  const { t } = useLanguage();
+  return <div className="space-y-2">
+    <button type="button" className="btn btn-primary btn-large" disabled={busy || disabled} aria-busy={busy} onClick={onClick}><FileText aria-hidden="true" />{t('Print or save PDF')}</button>
+    <p className="text-center text-[0.8125rem] text-muted">{t('For a PDF, choose "Save as PDF" in the print window.')}</p>
+  </div>;
+}
+
+/** Look, language and the print button, for a report inside a pop-up. */
+export function PrintButton({ build, fileName, start = 'Statement' }: { build: (words: PrintWords) => PrintReport | Promise<PrintReport>; fileName: string; start?: PrintLook }) {
+  const { business, base } = useWorkspace();
+  const choices = usePaperChoices(start);
   const { busy, error, save } = useSave();
-  const make = () => save(async () => {
-    const words = language === 'ur' ? { ...await loadUrdu(), ...(await import('../../i18n/urdu_print.json')).default } : null;
-    const logo = business.logoPhotoId ? await photoUrl(base, business.logoPhotoId) : null;
-    await printReport(await build(words), { name: business.name, phone: business.phone, address: business.officeAddress, logo }, look, fileName);
-  });
   return <div className="space-y-4">
-    {children}
-    <div className="grid gap-4 tab:grid-cols-2">
-      <Group label={t('Look')}><Chips label={t('Look')} options={[['Statement', t('Statement')], ['Phone page', t('Phone page')]] as const} value={look} onChange={setLook} /></Group>
-      <Group label={t('Language')}><Chips label={t('Language')} options={[['en', 'English'], ['ur', 'اردو']] as const} value={language} onChange={setLanguage} /></Group>
-    </div>
+    <PaperChoices {...choices} />
     {error && <Notice tone="bad">{error}</Notice>}
-    <button type="button" className="btn btn-primary w-full" disabled={busy} aria-busy={busy} onClick={make}><FileText aria-hidden="true" />{t('Print or save PDF')}</button>
+    <PrintNow busy={busy} onClick={() => void save(async () => printReport(await build(await printWords(choices.language)), await printBusiness(business, base), choices.look, fileName))} />
   </div>;
 }
 
@@ -61,7 +79,7 @@ export function WhatsAppText({ text }: { text: string }) {
   const { t } = useLanguage();
   return <div className="space-y-3">
     <Group label={t('Preview')}><p className="max-h-72 overflow-y-auto rounded-control bg-canvas p-3 text-sm whitespace-pre-wrap" dir="ltr">{text}</p></Group>
-    <a className="btn btn-primary w-full" href={'https://wa.me/?text=' + encodeURIComponent(text)} target="_blank" rel="noreferrer"><MessageCircle aria-hidden="true" />{t('Share on WhatsApp')}</a>
+    <a className="btn btn-primary btn-large" href={'https://wa.me/?text=' + encodeURIComponent(text)} target="_blank" rel="noreferrer"><MessageCircle aria-hidden="true" />{t('Share on WhatsApp')}</a>
   </div>;
 }
 

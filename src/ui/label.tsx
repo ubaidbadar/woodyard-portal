@@ -13,7 +13,7 @@ export default function Label({
 }: LabelProps) {
   return (
     <label
-      className={`block text-sm font-medium text-body mb-1.5 ${className}`}
+      className={`block text-[0.8125rem] font-semibold text-body mb-1.5 ${className}`}
       {...props}
     >
       {children}
