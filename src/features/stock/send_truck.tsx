@@ -87,7 +87,7 @@ export default function SendTruck() {
         </div>
       </Panel>
       <Panel title={`2. ${t('Buyers')}`} action={<span className={`text-sm font-semibold ${placed === kg && kg > 0 ? 'good' : placed > kg ? 'bad' : 'text-muted'}`}><span className="amount">{munn(placed)} / {munn(kg)}</span> {t('munn placed')}</span>}>
-        {rows.length > 0 && <div className={`pick-table pick-table-truck ${rates ? '' : 'pick-table-plain'}`}>
+        {rows.length > 0 && <div className={`pick-table ${rates ? '' : 'pick-table-plain'}`}>
           <div className="pick-head"><span>{t('Buyer')}</span><span className="text-end">{t('Weight (munn)')}</span>{rates && <><span className="text-end">{t('Rate')}</span><span className="text-end">{t('Amount')}</span></>}<span /></div>
           {rows.map((row, i) => {
             const buyer = byId.get(row.buyerId)!;

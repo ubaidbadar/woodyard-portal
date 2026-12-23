@@ -4,11 +4,12 @@ import { Lock, Plus, X } from 'lucide-react';
 import useLeave from '../../hooks/useLeave';
 import { fullDay, munn, num, plural, rs, rupees, today } from '../../data/format';
 import { advanceLeft, cashPaid, isDirect, KG_PER_MUNN, onAccount, pickupBill, rateLabel, ratePerMunn, sourceName, sum, wageFor, type Cost, type Person, type Pickup } from '../../data/model';
+import { flip } from '../../utils/flip';
 import useSave, { type Problems } from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { Chips } from '../../ui';
-import { FieldError } from '../../ui/field';
 import Costs from '../shared/add_cost';
+import ChooseBox from '../shared/choose_box';
 import { DateField, Group, PhotosField, TextField, UnitChips, weightKg, type WeightUnit } from '../shared/fields';
 import FormLayout, { Result } from '../shared/form_layout';
 import { Line, Notice, Panel } from '../shared/parts';
@@ -114,45 +115,35 @@ function StockInForm({ onAgain }: { onAgain: () => void }) {
 
   return <FormLayout title={t('Stock in')} subtitle={t('Sawdust bought and brought to warehouse')} form={form} boxes={Object.keys(problems)} onSubmit={submit} action={t('Save stock in')} summary={summary}
     bar={rates ? { label: t('Total cost'), value: rs(total) } : { label: t('Total weight'), value: weight }}>
-      <Panel title={`1. ${t('Where and who')}`}>
+      {warehouses.length > 1 && <Panel><Group label={t('To warehouse')} error={errorOf('warehouse')}><Chips label={t('To warehouse')} options={warehouses.map((w) => [w.id, w.name || w.city] as const)} value={warehouseId} onChange={setWarehouse} /></Group></Panel>}
+      <Panel title={t('What you bought')} action={rows.length > 0 && <UnitChips unit={unit} onChange={(next) => {
+        // Keep what was typed: 2 munn becomes 80 kg and back.
+        if (next !== 'Mixed') setRows(rows.map((row) => { const all = weightKg({ ...row, unit }); return { ...row, munn: next === 'Munn' && all ? num(all / KG_PER_MUNN) : '', kg: next === 'Kg' && all ? num(all) : '' }; }));
+        setUnit(next);
+      }} />}>
+        {!rates && <div className="mb-4"><Notice icon={Lock} title={t('Price is set by the owner.')}>{t('You only type the weight.')}</Notice></div>}
+        {rows.map((row, i) => <PurchaseRow key={row.id} row={row} pickup={pickups[i]!} unit={unit} onChange={(part) => setRow(row.id, part)} errorOf={errorOf} remove={remove(row)} />)}
+        <div className={rows.length ? 'flex flex-wrap gap-2.5 pt-4' : 'space-y-3'}>
+          {(freeWorkshops.length > 0 || !workshops.length) && <PickPeople title={t('Workshops')} people={freeWorkshops} chosen={[]} onChange={([id]) => { const workshop = byId.get(id ?? ''); if (workshop) setRows([...rows, newRow(workshop)]); }}
+            detail={(p) => [p.city, rates && p.rate].filter(Boolean).join(' · ')} add="Workshop"
+            component={({ open }) => (rows.length ? <button type="button" className="btn btn-outline" onClick={open}><Plus aria-hidden="true" />{t('Another workshop')}</button>
+              : <ChooseBox label={t('Bought from')} text="" placeholder={t('Choose workshop')} required error={errorOf('pickups')} onClick={open} />)} />}
+          {/* It has no usual rate, so only someone who may see rates can type one. */}
+          {rates && <button type="button" className="btn btn-outline" onClick={() => setRows([...rows, newRow()])}><Plus aria-hidden="true" />{t('Cash purchase')}</button>}
+        </div>
+      </Panel>
+      <Panel title={t('Other details')}>
         <div className="space-y-4">
-          {warehouses.length > 1 && <Group label={t('To warehouse')} error={errorOf('warehouse')}><Chips label={t('To warehouse')} options={warehouses.map((w) => [w.id, w.name || w.city] as const)} value={warehouseId} onChange={setWarehouse} /></Group>}
+          <div className="grid gap-3 tab:grid-cols-[13rem_1fr]">
+            <DateField label={t('Date')} value={day} onText={setDay} error={errorOf('day')} />
+            <TextField label={t('Note (optional)')} value={note} onText={setNote} />
+          </div>
           <Group label={t('Labourers who collected (optional)')}>
-            <Chips label={t('Labourers who collected')} options={labourerIds.map((id) => [id, byId.get(id)?.name ?? ''] as const)} value={labourerIds} onChange={(id) => setLabourers(labourerIds.filter((other) => other !== id))}>
+            <Chips label={t('Labourers who collected')} options={labourerIds.map((id) => [id, byId.get(id)?.name ?? ''] as const)} value={labourerIds} onChange={(id) => setLabourers(flip(labourerIds, id))}>
               <PickPeople title={t('Labourers')} several people={labourers} chosen={labourerIds} onChange={setLabourers} detail={(p) => rateLabel(p) || p.city} add="Labourer"
                 component={({ open }) => <button type="button" className="chip" onClick={open}><Plus aria-hidden="true" />{t('Choose')}</button>} />
             </Chips>
           </Group>
-          <div className="grid gap-3 tab:grid-cols-[13rem_1fr]">
-            <DateField label={t('Date')} value={day} onText={setDay} error={errorOf('day')} />
-            <TextField label={t('Note (optional)')} placeholder={t('Add a note')} value={note} onText={setNote} />
-          </div>
-        </div>
-      </Panel>
-      <Panel title={`2. ${t('What you bought')}`} action={labourerIds.length > 1 && <span className="text-[0.8125rem] text-muted">{t('Shared by all')} {labourerIds.length}</span>}>
-        {!rates && <div className="mb-3"><Notice icon={Lock} title={t('Price is set by the owner.')}>{t('You only type the weight.')}</Notice></div>}
-        {rows.length > 0 && <div className={`pick-table ${rates ? '' : 'pick-table-plain'}`}>
-          <div className="pick-head"><span>{t('Bought from')}</span><span className="text-end">{t('Weight (munn)')}</span>{rates && <><span className="text-end">{t('Rate')}</span><span className="text-end">{t('Bill')}</span></>}<span className="text-center">{t('Slip')}</span><span /></div>
-          {rows.map((row, i) => <PurchaseRow key={row.id} row={row} pickup={pickups[i]!} unit={unit} onChange={(part) => setRow(row.id, part)} errorOf={errorOf} remove={remove(row)} />)}
-        </div>}
-        <FieldError id="">{errorOf('pickups')}</FieldError>
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
-          <div className="flex flex-wrap gap-2.5">
-            {(freeWorkshops.length > 0 || !workshops.length) && <PickPeople title={t('Workshops')} people={freeWorkshops} chosen={[]} onChange={([id]) => { const workshop = byId.get(id ?? ''); if (workshop) setRows([...rows, newRow(workshop)]); }}
-              detail={(p) => [p.city, rates && p.rate].filter(Boolean).join(' · ')} add="Workshop"
-              component={({ open }) => <button type="button" className="btn btn-outline" onClick={open}><Plus aria-hidden="true" />{t(shops ? 'Another workshop' : 'Choose workshop')}</button>} />}
-            {/* It has no usual rate, so only someone who may see rates can type one. */}
-            {rates && <button type="button" className="btn btn-outline" onClick={() => setRows([...rows, newRow()])}><Plus aria-hidden="true" />{t('Cash purchase')}</button>}
-          </div>
-          <UnitChips unit={unit} onChange={(next) => {
-            // Keep what was typed: 2 munn becomes 80 kg and back.
-            if (next !== 'Mixed') setRows(rows.map((row) => { const all = weightKg({ ...row, unit }); return { ...row, munn: next === 'Munn' && all ? num(all / KG_PER_MUNN) : '', kg: next === 'Kg' && all ? num(all) : '' }; }));
-            setUnit(next);
-          }} />
-        </div>
-      </Panel>
-      <Panel title={`3. ${t('Wages and costs')}`}>
-        <div className="space-y-4">
           {labourerIds.length > 0 && rates && <div className="space-y-2.5">
             {labourerIds.map((id) => <Line key={id} label={`${byId.get(id)?.name} · ${t(rateLabel(byId.get(id)!) || 'No rate set')}`} value={rs(wage(id))} />)}
             <p className="text-[0.8125rem] text-muted">{t('Wages stay unpaid until you pay them.')}</p>

@@ -46,7 +46,7 @@ describe('the portal, page by page', () => {
     await type.click(screen.getByRole('button', { name: 'Choose' }));
     await type.click(await screen.findByRole('button', { name: /Bashir/ }));
     await type.click(screen.getByRole('button', { name: /^Done/ }));
-    await type.click(screen.getByRole('button', { name: 'Choose workshop' }));
+    await type.click(screen.getByRole('button', { name: 'Bought from: Choose workshop' }));
     await type.click(await screen.findByRole('button', { name: /Ali Workshop/ }));
     expect(screen.queryByText('Choose a workshop or a cash purchase')).not.toBeInTheDocument();
     await type.type(await screen.findByLabelText('Kg'), '400');
