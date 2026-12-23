@@ -6,6 +6,7 @@ import useBack from '../../hooks/useBack';
 import { useLanguage } from '../../i18n/language';
 import Brand from '../shared/brand';
 import LanguageTabs from '../shared/language_tabs';
+import ThemeButton from '../shared/theme_button';
 import { Bar } from '../shared/basics';
 
 interface AuthFrameProps {
@@ -45,7 +46,7 @@ export default function AuthFrame({ title, hint, back, mark = <Brand />, action,
         </Sample></>}
     </div>
 
-    <header className="hidden items-center justify-between gap-3 px-2 py-1 text-ink tab:flex desk:hidden">{mark}<span className="flex items-center gap-2">{action}<LanguageTabs /></span></header>
+    <header className="hidden items-center justify-between gap-3 px-2 py-1 text-ink tab:flex desk:hidden">{mark}<span className="flex items-center gap-2">{action}<LanguageTabs /><ThemeButton /></span></header>
 
     <aside className="banner relative hidden overflow-hidden rounded-panel tab:flex tab:flex-col tab:gap-6 tab:px-10 tab:py-8 desk:order-last desk:flex-1 desk:justify-center desk:gap-8 desk:px-16 desk:py-12">
       <Rings />
@@ -57,7 +58,7 @@ export default function AuthFrame({ title, hint, back, mark = <Brand />, action,
     </aside>
 
     <main className="relative -mt-6 flex flex-1 flex-col rounded-t-panel bg-surface px-5 pt-5.5 pb-6 text-ink tab:mt-0 tab:items-center tab:rounded-none tab:px-4 tab:py-3 desk:w-150 desk:flex-none desk:gap-4 desk:px-10 desk:py-4">
-      <div className="hidden items-center justify-between gap-3 self-stretch desk:flex">{mark}<span className="flex items-center gap-2">{action}<LanguageTabs /></span></div>
+      <div className="hidden items-center justify-between gap-3 self-stretch desk:flex">{mark}<span className="flex items-center gap-2">{action}<LanguageTabs /><ThemeButton /></span></div>
       <div className="flex w-full flex-1 items-start justify-center tab:items-center">
         <div className="view w-full tab:max-w-100">
           <div className="flex items-start gap-2.5 tab:flex-col tab:gap-4.5">

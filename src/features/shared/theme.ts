@@ -15,3 +15,6 @@ export function setTheme(theme: Theme) {
     else localStorage.setItem(KEY, theme.toLowerCase());
   } catch { /* Kept for this tab only. */ }
 }
+
+/** To the other one of what is on screen now, also when that came from the computer's own setting. */
+export const toggleTheme = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'Light' : 'Dark');

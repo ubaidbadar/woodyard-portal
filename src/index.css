@@ -504,10 +504,12 @@
   .figures [data-big] { padding: 13px; }
   .figures [data-big][data-tone="good"] { background: var(--green); }
   .figures [data-big][data-tone="bad"] { background: var(--red); }
-  .figures [data-big] :is(b, small) { color: #fff; }
+  .figures [data-big][data-tone] :is(b, small) { color: #fff; }
   .figures [data-big] b { font-size: 1.4em; }
   :is(th, td) { padding: 8px 6px; }
-  th { font-size: 0.82em; }
+  th { font-size: 0.82em; vertical-align: bottom; }
+  /* Long headings take two lines, so five columns still fit on the page. */
+  th.n { white-space: normal; }
   td { font-size: 0.88em; }
   footer { flex-direction: column; gap: 2px; }
 }

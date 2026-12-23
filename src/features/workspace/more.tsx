@@ -7,6 +7,7 @@ import LanguageTabs from '../shared/language_tabs';
 import LogOutButton from '../shared/log_out_button';
 import Page from '../shared/page';
 import { Panel, RowText } from '../shared/parts';
+import ThemeRow from '../shared/theme_row';
 import { allowed, destinations } from './navigation';
 import { BusinessMark, SyncState } from './shell';
 import { useWorkspace } from './workspace';
@@ -28,11 +29,14 @@ export default function More() {
       <RowText title={business.name} detail={<>{t(me.role)} · {warehouses.length} {t(plural(warehouses.length, 'warehouse'))}</>} />
       <ChevronRight aria-hidden="true" className="flip text-muted" />
     </Link></Rows>
+    <Rows>
+      <div className="row min-h-15"><span className="flex-1 font-semibold text-ink">{t('Language')}</span><LanguageTabs /></div>
+      <ThemeRow />
+    </Rows>
     <Rows>{rows('/warehouses', '/workshops', '/people', '/balances', '/reports')}</Rows>
     <Rows>{rows('/day-book', '/reminders')}<Row to="/slips" icon={Camera} label={t('Slips and photos')} /><Row to="/settings/history" icon={FileText} label={t('Change history')} /></Rows>
     <Rows>
       {rows('/settings')}<Row to="/settings/account" icon={UserRound} label={t('Account')} />
-      <div className="row min-h-15"><span className="flex-1 font-semibold text-ink">{t('Language')}</span><LanguageTabs /></div>
       <div className="row min-h-13"><SyncState /></div>
     </Rows>
     {switchBusiness && <button type="button" className="btn btn-outline btn-large" onClick={switchBusiness}>{t('Switch business')}</button>}

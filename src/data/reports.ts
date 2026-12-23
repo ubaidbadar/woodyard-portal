@@ -1,4 +1,4 @@
-import { dayMonth, dayTitle, int, munn, rs, rsMinus, shiftDay } from './format';
+import { dayMonth, dayTitle, shiftDay } from './format';
 import { isDirect, pickupBill, sourceKey, sourceName, sum, truckMoney, type Entry, type LedgerLine, type Person, type Truck } from './model';
 
 /** Quick day ranges, the same everywhere. */
@@ -104,45 +104,3 @@ export const sellerCounts = (r: StockReport) => {
 };
 
 export const rangeTitle = (from: string, to: string) => (from === to ? dayTitle(from) : `${dayMonth(from)} to ${dayMonth(to)} ${to.slice(0, 4)}`);
-
-export function stockReportText(r: StockReport, o: StockShareOptions) {
-  const lines = [`Stock report ${rangeTitle(r.from, r.to)}`];
-  if (!r.workshops.length) return [...lines, '', 'No stock collected.'].join('\n');
-  lines.push(`Collected: ${munn(r.kg)} munn${o.money ? ` · ${rs(r.bill)}` : ''}`);
-  for (const w of r.workshops) {
-    lines.push('', `${w.name} · ${munn(w.kg)} munn${o.money ? ` · ${rs(w.bill)} · ${rs(w.rate)} per munn` : ''}`);
-    if (o.who) lines.push(w.collectors.map((c) => `${c.name} ${munn(c.kg)}`).join(', ') + ' munn');
-    if (o.advance && w.advanceLeftAfter !== null) lines.push(`Advance left after: ${rsMinus(w.advanceLeftAfter)}`);
-  }
-  if (o.who) lines.push('', 'By labourer', ...r.labourers.map((l) => `${l.name} · ${munn(l.kg)} munn`));
-  return lines.join('\n');
-}
-
-// ---- Day book -----------------------------------------------------------------------------------
-
-/** The WhatsApp text of a day, or of several. Without `money` there is not a single rupee amount in it. */
-export function dayBookText(day: string, all: Entry[], money: boolean, to = day) {
-  const entries = live(all);
-  const stock = entries.filter((e) => ['StockIn', 'Truck', 'Move'].includes(e.kind));
-  const others = money ? entries.filter((e) => ['MoneyIn', 'MoneyOut', 'Advance', 'Wages', 'Expense'].includes(e.kind)) : [];
-  const lines = [`Day book ${rangeTitle(day, to)}`];
-  if (!stock.length && !others.length) return [...lines, '', money ? 'No entries.' : 'No stock in or truck entries.'].join('\n');
-  const kg = sum(stock.filter((e) => e.kind === 'StockIn'), (e) => Math.abs(e.weightKg));
-  if (kg > 0) lines.push(`Stocked in: ${munn(kg)} munn`);
-  const paid = moneyOut(stock.filter((e) => e.kind === 'StockIn'));
-  const received = moneyIn(stock.filter((e) => e.kind === 'Truck'));
-  if (money && paid) lines.push(`Paid for stock: ${rs(paid)}`);
-  if (money && received) lines.push(`Received for trucks: ${rs(received)}`);
-  lines.push('');
-  const head = (e: Entry) => '• ' + [to !== day && dayMonth(e.day), e.time, e.title].filter(Boolean).join(' · ');
-  for (const e of stock) {
-    lines.push(head(e));
-    const second = [e.kind === 'StockIn' ? e.detail : e.detail.split(' · ').at(-1), money && e.amount ? rs(e.amount) : ''].filter(Boolean).join(' · ');
-    if (second) lines.push('  ' + second);
-  }
-  if (others.length) {
-    lines.push('', `Money in: ${rs(moneyIn(entries))}`, `Money out: ${rs(moneyOut(entries))}`, '');
-    for (const e of others) lines.push(`${head(e)} · ${e.amount >= 0 ? '+' : '\u2212'}Rs ${int(Math.abs(e.amount))}`);
-  }
-  return lines.join('\n').replace(/\n+$/, '');
-}
