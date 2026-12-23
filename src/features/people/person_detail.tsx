@@ -129,8 +129,8 @@ function Records({ p, lines, loading, error, hidden }: { p: Person; lines?: Ledg
           <thead><tr><th className="max-tab:hidden">{t('Date')}</th><th>{t('Entry')}</th><th className="end">{t('Amount')}</th><th className="end max-tab:hidden">{t(p.type === 'Workshop' ? 'Left' : 'Balance')}</th></tr></thead>
           <tbody>{list.slice(0, shown).map((l) => <tr key={l.id} data-cancelled={l.cancelled || undefined}>
             <td className="whitespace-nowrap max-tab:hidden"><bdi>{dayMonth(l.day)}</bdi></td>
-            <td><span className="font-bold text-ink"><bdi>{t(l.title)}</bdi></span><span className="sub"><span className="tab:hidden"><bdi>{dayMonth(l.day)}</bdi>{!hidden && ` · ${t(p.type === 'Workshop' ? 'left' : 'Bal')} `}{!hidden && <span className="amount font-normal">{rsMinus(l.balanceAfter)}</span>}{l.detail && ' · '}</span><bdi>{l.detail}</bdi></span></td>
-            <td className="end whitespace-nowrap"><span className={`amount ${l.cancelled ? '' : signTone(l.change) ?? ''}`}>{hidden ? HIDDEN : l.change === 0 ? '' : signedRs(l.change)}</span></td>
+            <td><span className="font-bold text-ink"><bdi>{t(l.title)}</bdi></span><span className="sub"><span className="tab:hidden"><bdi>{dayMonth(l.day)}</bdi>{!hidden && ` · ${t(p.type === 'Workshop' ? 'left' : 'Bal')} `}{!hidden && <span className="amount font-normal">{rsMinus(l.balanceAfter)}</span>}{l.detail && ' · '}</span><bdi>{l.detail}</bdi>{l.paid > 0 && l.change !== 0 && !hidden && <> · <span className="amount font-normal">{rs(l.paid)}</span></>}</span></td>
+            <td className="end whitespace-nowrap"><span className={`amount ${l.cancelled ? '' : signTone(l.change) ?? ''}`}>{hidden ? HIDDEN : l.change !== 0 ? signedRs(l.change) : l.paid > 0 ? rs(l.paid) : ''}</span></td>
             <td className="end whitespace-nowrap max-tab:hidden"><span className="amount font-semibold text-ink">{hidden ? HIDDEN : rsMinus(l.balanceAfter)}</span></td>
           </tr>)}</tbody>
         </table>

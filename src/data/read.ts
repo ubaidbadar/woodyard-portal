@@ -2,7 +2,7 @@ import type { DocumentData } from 'firebase/firestore';
 import { stamp, today } from './format';
 import { allPermissions, defaultPermissions, type Business, type Change, type Cost, type Entry, type ExpenseType, type LedgerLine, type Measure,
   type MeasureUnit, type Permission, type Person, type Pickup, type Reminder, type Role, type Slip, type StaffMember, type Truck,
-  type TruckDrop, type Warehouse, advanceLeft, wagesDue } from './model';
+  type TruckDrop, type Warehouse, advanceLeft, isDirect, wagesDue } from './model';
 
 /** Document to record. A missing or odd field takes its default, so an old document never breaks a page. */
 type Raw = DocumentData & { id: string };
@@ -25,11 +25,15 @@ export const toWarehouse = (d: Raw): Warehouse => ({
   rent: number(d.rent), capacityKg: number(d.capacityKg), avgCostPerMunn: number(d.avgCostPerMunn), active: d.active !== false, pin: str(d.pin), photo: text(d.photo),
 });
 const toCosts = (v: unknown): Cost[] => maps(v).map((c) => ({ label: str(c.label), amount: number(c.amount) }));
+const toPickup = (p: DocumentData): Pickup => ({
+  workshopId: str(p.workshopId), kg: number(p.kg), rate: number(p.rate), photos: strings(p.photos), ...(typeof p.seller === 'string' && { seller: p.seller }),
+  ...(p.paidCash === true && { paidCash: true }), ...(typeof p.paidPart === 'number' && { paidPart: p.paidPart }),
+});
 export const toEntry = (d: Raw): Entry => ({
   id: d.id, kind: d.kind ?? 'Expense', title: str(d.title), detail: str(d.detail), amount: number(d.amount), weightKg: number(d.weightKg),
   day: str(d.day) || today(), time: str(d.time), by: str(d.by), byUid: text(d.byUid), warehouseId: text(d.warehouseId), toWarehouseId: text(d.toWarehouseId),
   status: d.status ?? 'Done', photos: strings(d.photos), refId: text(d.refId), personIds: strings(d.personIds), labourerIds: strings(d.labourerIds),
-  pickups: maps(d.pickups).map((p): Pickup => ({ workshopId: str(p.workshopId), kg: number(p.kg), rate: number(p.rate), photos: strings(p.photos) })).filter((p) => p.workshopId),
+  pickups: maps(d.pickups).map(toPickup).filter((p) => p.workshopId || isDirect(p)),
   method: d.method ?? null, typeId: text(d.typeId),
 });
 export const toTruck = (d: Raw): Truck => ({
@@ -72,7 +76,7 @@ export function toLedger(p: Person, docs: Raw[]): LedgerLine[] {
     const cancelled = d.cancelled === true;
     const balanceAfter = now[measure];
     if (!cancelled) now[measure] = balanceAfter - change;
-    return { id: d.id, title: str(d.title), detail: str(d.detail), change, balanceAfter, day: str(d.day) || today(), hasSlip: d.hasSlip === true, cancelled, measure };
+    return { id: d.id, title: str(d.title), detail: str(d.detail), change, balanceAfter, day: str(d.day) || today(), hasSlip: d.hasSlip === true, cancelled, measure, paid: number(d.paid) };
   });
 }
 

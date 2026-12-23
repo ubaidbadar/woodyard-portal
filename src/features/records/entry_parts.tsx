@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router';
 import { dayMonth, munn, rs, signedMunn, signedRs } from '../../data/format';
-import { statusLabel, type Entry } from '../../data/model';
+import { sourceName, statusLabel, type Entry } from '../../data/model';
 import type { OverlayProps, OverlayTrigger } from '../../hoc/withOverlay';
 import withOverlay from '../../hoc/withOverlay';
 import { useLanguage } from '../../i18n/language';
@@ -33,7 +33,7 @@ function EntryPanel({ entry, ...tools }: OverlayProps & { entry: Entry }) {
           <Line label={t('Status')} value={t(statusLabel[entry.status])} />
         </div>
         {entry.pickups.length > 0 && <div className="space-y-2 rounded-control bg-tint p-3">
-          {entry.pickups.map((p, i) => <Line key={i} label={byId.get(p.workshopId)?.name ?? t('Workshop')} value={`${munn(p.kg)} ${t('munn')}${rates ? ` × ${rs(p.rate)}` : ''}`} />)}
+          {entry.pickups.map((p, i) => <Line key={i} label={t(sourceName(p, byId))} value={`${munn(p.kg)} ${t('munn')}${rates ? ` × ${rs(p.rate)}` : ''}`} />)}
         </div>}
         {entry.photos.length > 0 && <div className="flex flex-wrap gap-2">{entry.photos.map((id) => <Photo key={id} base={base} id={id} alt={entry.title} className="size-24 rounded-control" />)}</div>}
         <div className="flex flex-wrap gap-3">

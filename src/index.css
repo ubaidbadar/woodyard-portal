@@ -323,17 +323,22 @@
 
   /* Pills to pick from: `aria-pressed` marks the chosen one, `data-soft` the ticked look of a multiple choice. */
   /* Workshops of a stock in, buyers of a truck: a table with boxes on wide screens, one block each on a phone. */
-  .pick-table { --cols: minmax(0, 1fr) 7.5rem 6.5rem 6rem 3rem 3rem; }
+  .pick-table { container-type: inline-size; --cols: minmax(0, 1fr) 7.5rem 6.5rem 6rem 3rem 3rem; }
   .pick-table-truck { --cols: minmax(0, 1fr) 7.5rem 6.5rem 6.5rem 3rem; }
   .pick-table-plain { --cols: minmax(0, 1fr) 9rem 3rem 3rem; }
   .pick-table-truck.pick-table-plain { --cols: minmax(0, 1fr) 9rem 3rem; }
-  .pick-head { @apply hidden gap-3 border-b border-line pb-2 text-[0.8125rem] font-semibold text-muted tab:grid; grid-template-columns: var(--cols); }
+  .pick-head { @apply hidden gap-3 whitespace-nowrap border-b border-line pb-2 text-[0.8125rem] font-semibold text-muted tab:grid; grid-template-columns: var(--cols); }
   .pick-row {
     @apply grid grid-cols-2 items-start gap-3 border-b border-line py-3.5 last:border-b-0 tab:items-center tab:py-2.5;
     @variant tab {
       grid-template-columns: var(--cols);
-      /* The column titles say it already; screen readers still get the label. */
-      & label { @apply sr-only; }
+      /* The column titles say it already; screen readers still get the label. Not the photo button, and not the line under the columns. */
+      & > :not(.col-span-full) label:not(.btn) { @apply sr-only; }
+      /* Too narrow for a name beside the numbers (a small laptop): the name goes on a line of its own above them. */
+      @container (width < 38rem) {
+        & > :first-child { grid-column: 1 / -1; }
+        & > :nth-child(2) { grid-column-start: 2; }
+      }
     }
   }
   .chip {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { toEntry, toPerson, toTruck } from './read';
 import { ledgerReport, stockPrint } from './print';
-import { dayBookText, monthRange, periodRange, profitReport, stockReport, stockReportText } from './reports';
+import { dayBookText, monthRange, periodRange, profitReport, sellerCounts, stockReport, stockReportText } from './reports';
 import { column, workbook } from './xlsx';
 
 const day = '2026-12-22';
@@ -41,10 +41,18 @@ describe('reports', () => {
     expect(urdu.header[0]).toBe('ورکشاپ');
   });
   it('a ledger on paper runs oldest first and ends on the balance', () => {
-    const line = (id: string, on: string, change: number, balanceAfter: number) => ({ id, title: id, detail: '', change, balanceAfter, day: on, hasSlip: false, cancelled: false, measure: 'Balance' as const });
+    const line = (id: string, on: string, change: number, balanceAfter: number) => ({ id, title: id, detail: '', change, balanceAfter, day: on, hasSlip: false, cancelled: false, measure: 'Balance' as const, paid: 0 });
     const paper = ledgerReport(people.get('b')!, [line('two', '2026-12-02', -40, 60), line('one', '2026-12-01', 100, 100)], null, { details: false, balance: true }, null);
     expect(paper.rows.map((row) => row[1]!.text)).toEqual(['one', 'two']);
     expect(paper.figures.map((f) => f.value)).toEqual(['Rs 0', '+Rs 100', '\u2212Rs 40', 'Rs 60']);
+  });
+  it('lists cash sellers by name, beside the workshops, also when they have no id', () => {
+    const cash = toEntry({ id: 'c', kind: 'StockIn', day, weightKg: 1200, pickups: [{ kg: 400, rate: 350, seller: 'Akram', paidCash: true }, { kg: 400, rate: 350, seller: 'akram ', paidCash: true }, { kg: 400, rate: 300, seller: '', paidCash: true }] });
+    const r = stockReport(day, day, [stock, cash], people, new Map(), []);
+    expect(r.workshops.map((w) => [w.name, w.kg, w.direct])).toEqual([['Ali Workshop', 4000, false], ['akram', 800, true], ['Cash purchase', 400, true]]);
+    expect(sellerCounts(r)).toEqual([[1, 'workshop'], [2, 'cash sellers']]);
+    expect(stockPrint(r, all, null).header[0]).toBe('Seller');
+    expect(profitReport([stock, cash], [], people, '', new Map(), () => 0)).toMatchObject({ boughtKg: 5200, bought: 45000 });
   });
   it('makes a zip Excel can read', async () => {
     expect(column(27)).toBe('AB');
