@@ -132,7 +132,7 @@
     --color-credit: #4ade80;
     --color-debit: #f97066;
     --color-danger-600: var(--color-debit);
-    --shadow-dock: 0 0 0 1px rgb(255 255 255 / 9%), 0 8px 28px rgb(0 0 0 / 60%);
+    --shadow-dock: 0 0 0 1px rgb(255 255 255 / 14%), 0 8px 28px rgb(0 0 0 / 60%);
     --color-hero-start: #2f5a1c;
     --color-hero-mid: #264e16;
     --color-hero-end: #1a3d0f;

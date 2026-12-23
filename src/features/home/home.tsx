@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { ArrowDownToLine, ArrowLeftRight, Banknote, Bell, Camera, Check, FileText, ReceiptText, Truck, type LucideIcon } from 'lucide-react';
 import { dayTitle, int, minutes, munn, rs, rsMinus, today } from '../../data/format';
@@ -73,7 +73,10 @@ export default function Home() {
   const { business, warehouses, people, everyone, me, can, mine } = workspace;
   const day = today();
   const entries = useRecords('entries', toEntry, { where: [['day', '==', day]] });
-  const justSetUp = (useLocation().state as { justSetUp?: boolean } | null)?.justSetUp;
+  const arrival = (useLocation().state as { justSetUp?: boolean } | null)?.justSetUp;
+  // Said once: the address forgets it, so a reload does not say it again.
+  const [justSetUp] = useState(arrival);
+  useEffect(() => { if (arrival) void navigate('/', { replace: true, state: null }); }, [arrival, navigate]);
 
   const buyers = people.filter((p) => p.type === 'Buyer' && p.balance > 0).sort((a, b) => b.balance - a.balance);
   const money = can('SeeMoneyTotals') || can('SeeAdvance') || can('SeeBuyerBalances');
