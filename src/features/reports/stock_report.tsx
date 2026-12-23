@@ -3,11 +3,11 @@ import { collection, getDocs, limit, orderBy, query as fireQuery } from 'firebas
 import { Link } from 'react-router';
 import { ArrowDownToLine, ChevronDown, Share2, Users } from 'lucide-react';
 import { db } from '../../config/firestore';
-import { munn, plural, rs, rsMinus, shiftDay, today } from '../../data/format';
-import { rateLabel, type LedgerLine } from '../../data/model';
+import { munn, rs, rsMinus, shiftDay, today } from '../../data/format';
+import { isDirect, rateLabel, type LedgerLine } from '../../data/model';
 import { stockPrint } from '../../data/print';
 import { toEntry, toLedger } from '../../data/read';
-import { rangeTitle, stockReport, stockReportText, type StockReport as Report } from '../../data/reports';
+import { rangeTitle, sellerCounts, stockReport, stockReportText, type StockReport as Report } from '../../data/reports';
 import { useLanguage } from '../../i18n/language';
 import { Chips, Modal } from '../../ui';
 import { formInputBaseClasses } from '../../utils/styles';
@@ -31,7 +31,7 @@ export default function StockReport() {
   const day = days === 'Yesterday' ? shiftDay(today(), -1) : days === 'Day' ? dates.from : today();
   const [from, to] = days !== 'Range' ? [day, day] : dates.from <= dates.to ? [dates.from, dates.to] : [dates.to, dates.from];
   const entries = useRecords('entries', toEntry, { where: [['day', '>=', from], ['day', '<=', to]] });
-  const ids = [...new Set((entries.data ?? []).flatMap((e) => e.pickups.map((p) => p.workshopId)))].sort().join();
+  const ids = [...new Set((entries.data ?? []).flatMap((e) => e.pickups.filter((p) => !isDirect(p)).map((p) => p.workshopId)))].sort().join();
   const [ledgers, setLedgers] = useState<Map<string, LedgerLine[]>>(new Map());
   useEffect(() => {
     if (!ids) return;
@@ -44,6 +44,7 @@ export default function StockReport() {
     return () => { active = false; };
   }, [ids, base, byId]);
   const r = stockReport(from, to, entries.data ?? [], byId, ledgers, only);
+  const cash = r.workshops.some((w) => w.direct);
   const labourers = people.filter((p) => p.type === 'Labourer');
 
   const labourerNames = only.length ? only.map((id) => byId.get(id)?.name).filter(Boolean).join(', ') : `${t('All labourers')} · ${labourers.length}`;
@@ -54,11 +55,11 @@ export default function StockReport() {
     <p className="text-sm text-muted"><bdi>{rangeTitle(from, to)}</bdi></p>
     {labourers.length > 1 && <PickPeople several everyone={t('All labourers')} title={t('Choose labourers')} people={labourers} chosen={only} onChange={setOnly} detail={(p) => rateLabel(p) || p.city} component={({ open: pick }) => <button type="button" className={`${formInputBaseClasses} flex h-12 cursor-pointer items-center gap-2.5 text-start tab:max-w-80`} onClick={pick}><Users aria-hidden="true" className="text-muted" /><span className="min-w-0 flex-1 truncate font-semibold text-ink">{labourerNames}</span><ChevronDown aria-hidden="true" className="text-muted" /></button>} />}
     <QueryState query={entries} shape="cards">{() => <>
-      <div className="grid grid-cols-2 gap-3"><Metric label={t('Collected')} value={`${munn(r.kg)} ${t('munn')}`} tone="good" note={`${t('from')} ${r.workshops.length} ${t(plural(r.workshops.length, 'workshop'))}`} /><Metric label={t('Workshops charged')} value={moneyFor(workspace, 'SeeMoneyTotals', r.bill)} note={t('cut from their advance')} /></div>
+      <div className="grid grid-cols-2 gap-3"><Metric label={t('Collected')} value={`${munn(r.kg)} ${t('munn')}`} tone="good" note={`${t('from')} ${sellerCounts(r).map(([n, word]) => `${n} ${t(word)}`).join(' + ')}`} /><Metric label={t(cash ? 'Sawdust bills' : 'Workshops charged')} value={moneyFor(workspace, 'SeeMoneyTotals', r.bill)} note={t('for this stock')} /></div>
       {r.workshops.length === 0 ? <Panel><Empty icon={ArrowDownToLine} title={t('No stock collected')} text={t('Nothing was collected in this period.')} /></Panel> : <div className="grid items-start gap-4 *:min-w-0 desk:grid-cols-[1.6fr_1fr]">
-        <section className="space-y-2.5"><h2 className="px-0.5 text-[0.9375rem] font-bold text-ink">{t('By workshop')}</h2>{r.workshops.map((w) => <Panel key={w.id}>
+        <section className="space-y-2.5"><h2 className="px-0.5 text-[0.9375rem] font-bold text-ink">{t(cash ? 'By seller' : 'By workshop')}</h2>{r.workshops.map((w) => <Panel key={w.id}>
           <div className="space-y-2">
-            <div className="flex items-center gap-3"><Face name={w.name} photo={byId.get(w.id)?.photo} /><Link to={`/workshops/${w.id}`} className="min-w-0 flex-1 font-semibold text-ink hover:text-accent">{w.name}</Link><p className="text-end"><span className="amount good block text-lg">{munn(w.kg)} {t('munn')}</span><span className="amount text-[0.8125rem] font-normal text-muted">{moneyFor(workspace, 'SeeMoneyTotals', w.bill)}</span></p></div>
+            <div className="flex items-center gap-3"><Face name={w.name} photo={byId.get(w.id)?.photo} />{w.direct ? <span className="min-w-0 flex-1 font-semibold text-ink">{t(w.name)}</span> : <Link to={`/workshops/${w.id}`} className="min-w-0 flex-1 font-semibold text-ink hover:text-accent">{w.name}</Link>}<p className="text-end"><span className="amount good block text-lg">{munn(w.kg)} {t('munn')}</span><span className="amount text-[0.8125rem] font-normal text-muted">{moneyFor(workspace, 'SeeMoneyTotals', w.bill)}</span></p></div>
             {can('SeeRates') && <Line label={t('Rate charged')} value={`${rs(w.rate)} ${t('per munn')}`} />}
             {can('SeeAdvance') && w.advanceLeftAfter !== null && <Line label={t('Advance left after')} value={rsMinus(w.advanceLeftAfter)} tone={w.advanceLeftAfter < 0 ? 'bad' : undefined} />}
             <p className="text-[0.8125rem] text-muted">{t('Collected by')}</p>

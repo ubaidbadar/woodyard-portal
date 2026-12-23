@@ -1,10 +1,10 @@
 import { fullDay, munn, rs, today } from './format';
-import { advanceLeft, blendAverage, KG_PER_MUNN, pickupBill, sum, truckMoney, UserError, wageFor, weOweMore } from './model';
+import { advanceLeft, blankPerson, blendAverage, cashPaid, isDirect, KG_PER_MUNN, onAccount, pickupBill, sum, typeLabel, truckMoney, UserError, wageFor, weOweMore } from './model';
 import type { Cost, EntryKind, EntryStatus, Measure, PayMethod, Person, Pickup, RentBy, Truck, TruckDrop, Warehouse } from './model';
 
 /** Changes to one person's running totals; every field is added. */
 export type PersonDelta = Partial<Record<'balance' | 'advanceGiven' | 'advanceUsed' | 'wagesEarned' | 'wagesSettled' | 'sold' | 'received', number>>;
-export interface LedgerPost { personId: string; title: string; detail: string; change: number; measure: Measure; hasSlip: boolean }
+export interface LedgerPost { personId: string; title: string; detail: string; change: number; measure: Measure; hasSlip: boolean; /** Cash given on the spot; the balance does not move. */ paid?: number }
 
 /**
  * Everything one save changes, worked out once from what was typed. Line for line the same rules as the
@@ -57,25 +57,65 @@ export function checkDuplicate(person: Person, others: Person[]) {
 
 export interface StockInDraft { warehouseId: string; day: string; labourerIds: string[]; pickups: Pickup[]; costs: Cost[]; slipPhotos: string[]; note: string }
 
+/**
+ * A cash purchase that is not fully paid needs a saved person to owe. Finds that seller among "Others" by name or
+ * phone, or makes a new one. Gives the draft pointing at them, and the people still to be saved.
+ */
+export function resolveSellers(d: StockInDraft, people: Person[], city: string, newId: () => string): { draft: StockInDraft; added: Person[] } {
+  const added: Person[] = [];
+  const digits = (text: string) => text.replace(/\D/g, '').slice(-10);
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const pickups = d.pickups.map((p) => {
+    if (!isDirect(p) || p.paidCash) return p;
+    const name = p.seller!.trim();
+    if (!name) throw new UserError("Type the seller's name to pay later.");
+    const phone = digits(p.sellerPhone ?? '');
+    const all = [...people, ...added];
+    let seller = all.find((o) => o.type === 'Other' && (same(o.name, name) || (phone.length === 10 && digits(o.phone) === phone)));
+    if (!seller) {
+      const other = all.find((o) => same(o.name, name) && same(o.city, city));
+      if (other) throw new UserError(`${other.name} is already saved as a ${typeLabel[other.type].toLowerCase()}. Add a surname or area to the seller's name.`);
+      seller = { ...blankPerson, id: newId(), name, type: 'Other', city, phone: (p.sellerPhone ?? '').trim() };
+      // Without a field, so the message shows above the button.
+      try { checkDuplicate(seller, all); } catch (error) { throw new UserError(error instanceof Error ? error.message : ''); }
+      added.push(seller);
+    }
+    return { ...p, workshopId: seller.id };
+  });
+  return { draft: { ...d, pickups }, added };
+}
+
+/** The saved fields. A cash seller paid on the spot has no id: the key is left out, exactly as the app does. */
+const pickupFields = (p: Pickup) => ({
+  ...(p.workshopId && { workshopId: p.workshopId }), kg: p.kg, rate: p.rate, photos: p.photos, ...(isDirect(p) && { seller: p.seller!.trim() }),
+  ...(p.sellerPhone?.trim() && { sellerPhone: p.sellerPhone.trim() }), ...(p.paidCash && { paidCash: true }), ...(p.paidPart !== undefined && { paidPart: p.paidPart }),
+});
+
 export function stockIn(d: StockInDraft, people: Map<string, Person>, warehouse: Warehouse, kgPerMunn: number): Posting {
   if (!d.pickups.length) throw new UserError('Add at least one pick-up.', 'pickups');
-  if (!d.labourerIds.length) throw new UserError('Choose at least one labourer', 'labourers');
+  if (d.pickups.some((p) => !p.paidCash && !p.workshopId)) throw new UserError("Type the seller's name to pay later.");
+  if (d.pickups.some((p) => p.paidPart !== undefined && (p.paidPart <= 0 || p.paidPart >= pickupBill(p)))) throw new UserError('The part paid now must be less than the bill.');
   notFuture(d.day);
   const kg = sum(d.pickups, (p) => p.kg);
   const deltas: Record<string, PersonDelta> = {};
   const lines: LedgerPost[] = [];
-  const workshops = [...new Set(d.pickups.map((p) => p.workshopId))];
-  for (const id of workshops) {
+  const collectors = d.labourerIds.length ? plural(d.labourerIds.length, 'labourer') : '';
+  for (const id of new Set(d.pickups.map((p) => p.workshopId).filter(Boolean))) {
     const mine = d.pickups.filter((p) => p.workshopId === id);
-    const bill = sum(mine, pickupBill);
-    addDelta(deltas, id, { balance: -bill, advanceUsed: bill });
-    lines.push(line(id, `Stock in · ${munn(sum(mine, (p) => p.kg))} munn`, plural(d.labourerIds.length, 'labourer'), -bill, 'AdvanceLeft',
-      d.slipPhotos.length > 0 || mine.some((p) => p.photos.length > 0)));
+    const workshop = (people.get(id)?.type ?? 'Workshop') === 'Workshop';
+    const owed = sum(mine, onAccount);
+    const paid = sum(mine, cashPaid);
+    // A workshop's balance is its advance with us; anyone else's is what we owe them.
+    const change = workshop ? 0 - owed : owed;
+    addDelta(deltas, id, workshop ? { balance: change, advanceUsed: owed } : { balance: change });
+    const detail = [collectors, paid > 0 && (owed > 0 ? 'part paid in cash' : 'paid in cash')].filter(Boolean).join(' · ');
+    lines.push({ ...line(id, `Stock in · ${munn(sum(mine, (p) => p.kg))} munn`, detail, change, workshop ? 'AdvanceLeft' : 'Balance',
+      d.slipPhotos.length > 0 || mine.some((p) => p.photos.length > 0)), ...(paid > 0 && { paid }) });
   }
   // Labourers of one stock in collect together, so each is paid for an equal share.
-  const share = kg / d.labourerIds.length;
   let wages = 0;
   for (const id of d.labourerIds) {
+    const share = kg / d.labourerIds.length;
     const wage = wageFor(people.get(id), share, kgPerMunn);
     wages += wage;
     addDelta(deltas, id, { balance: wage, wagesEarned: wage });
@@ -88,13 +128,16 @@ export function stockIn(d: StockInDraft, people: Map<string, Person>, warehouse:
     const key = 'byCity.' + (people.get(p.workshopId)?.city ?? 'Other');
     month[key] = (month[key] ?? 0) + p.kg;
   }
+  const workshops = new Set(d.pickups.filter((p) => !isDirect(p)).map((p) => p.workshopId)).size;
+  const direct = d.pickups.filter(isDirect).length;
   return posting({
     kind: 'StockIn', title: `Stock in · ${munn(kg)} munn`,
-    detail: `${warehouse.city} · ${plural(workshops.length, 'workshop')} · ${d.labourerIds.map((id) => people.get(id)?.name ?? 'Labourer').join(', ')}`,
+    detail: [warehouse.city, workshops > 0 && plural(workshops, 'workshop'), direct > 0 && plural(direct, 'cash purchase'),
+      d.labourerIds.map((id) => people.get(id)?.name ?? 'Labourer').join(', ')].filter(Boolean).join(' · '),
     amount: -(bills + costs), weightKg: kg, day: d.day, warehouseId: warehouse.id, photos: [...d.slipPhotos, ...d.pickups.flatMap((p) => p.photos)],
     people: deltas, ledger: lines, stock: { [warehouse.id]: kg },
-    average: { [warehouse.id]: blendAverage(warehouse.stockKg, warehouse.avgCostPerMunn, kg, bills) }, cash: -costs, month,
-    payload: { pickups: d.pickups, costs: d.costs, labourerIds: d.labourerIds, note: d.note },
+    average: { [warehouse.id]: blendAverage(warehouse.stockKg, warehouse.avgCostPerMunn, kg, bills) }, cash: -(costs + sum(d.pickups, cashPaid)), month,
+    payload: { pickups: d.pickups.map(pickupFields), costs: d.costs, labourerIds: d.labourerIds, note: d.note },
   });
 }
 

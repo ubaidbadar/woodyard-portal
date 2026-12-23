@@ -35,7 +35,17 @@ export interface Warehouse {
   id: string; name: string; city: string; address: string; stockKg: number; inCharge: string | null; rent: number; capacityKg: number;
   avgCostPerMunn: number; active: boolean; pin: string; photo: string | null;
 }
-export interface Pickup { workshopId: string; kg: number; rate: number; photos: string[] }
+/** One purchase of sawdust in a stock in: from a workshop, or a cash purchase from anyone else. */
+export interface Pickup {
+  /** Blank for a cash purchase paid on the spot; the saved seller when something is still owed. */
+  workshopId: string; kg: number; rate: number; photos: string[];
+  /** Only on a cash purchase: the seller's name, '' when not given. */
+  seller?: string; sellerPhone?: string;
+  /** All of it paid in cash now. */
+  paidCash?: boolean;
+  /** Part payment: the cash given now, the rest goes on the account. */
+  paidPart?: number;
+}
 export interface Cost { label: string; amount: number }
 export interface Entry {
   id: string; kind: EntryKind; title: string; detail: string; amount: number; weightKg: number; day: string; time: string; by: string;
@@ -49,6 +59,8 @@ export interface Truck {
 }
 export interface LedgerLine {
   id: string; title: string; detail: string; change: number; balanceAfter: number; day: string; hasSlip: boolean; cancelled: boolean; measure: Measure;
+  /** Cash given for this line on the spot; it does not move the balance. */
+  paid: number;
 }
 export interface Slip { id: string; kind: SlipKind; title: string; day: string | null }
 export interface Reminder { id: string; title: string; detail: string; amount: number; kind: ReminderKind; day: string; personId: string | null; done: boolean }
@@ -129,6 +141,13 @@ export const hasType = (p: Person, type: PersonType) => p.type === type || p.ext
 
 export const KG_PER_MUNN = 40;
 export const pickupBill = (p: { kg: number; rate: number }) => Math.round((p.kg / KG_PER_MUNN) * p.rate);
+/** Cash given on the spot, and the rest: cut from the advance, or owed. */
+export const cashPaid = (p: Pickup) => (p.paidCash ? pickupBill(p) : Math.min(Math.max(p.paidPart ?? 0, 0), pickupBill(p)));
+export const onAccount = (p: Pickup) => pickupBill(p) - cashPaid(p);
+export const isDirect = (p: Pickup) => p.seller !== undefined;
+/** Where a purchase came from; cash purchases under the same name count as one seller. */
+export const sourceKey = (p: Pickup) => (isDirect(p) ? 'cash:' + p.seller!.trim().toLowerCase() : p.workshopId);
+export const sourceName = (p: Pickup, people: Map<string, Person>) => (isDirect(p) ? p.seller!.trim() || 'Cash purchase' : people.get(p.workshopId)?.name ?? 'Workshop');
 export const rentShare = (rent: number, by: RentBy) => (by === 'Me' ? rent : by === 'Buyer' ? 0 : Math.trunc(rent / 2));
 export const sum = <T>(list: T[], of: (item: T) => number) => list.reduce((total, item) => total + of(item), 0);
 

@@ -4,7 +4,7 @@ vi.mock('../config/firestore', () => ({ db: {} }));
 
 import { pathsFake, readFake, resetFake, seedFake } from '../test/fake_firestore';
 import { today } from './format';
-import type { Entry } from './model';
+import type { Entry, Pickup } from './model';
 import { toEntry, toLedger, toPerson, toWarehouse } from './read';
 import { createRepo } from './repo';
 
@@ -52,6 +52,45 @@ describe('saves write the same records as the Android app', () => {
     expect(readFake(`${B}/months/${day.slice(0, 7)}`)).toEqual({ bought: 35000, boughtKg: 4000, wages: 2000, costs: 500, byCity: { Lahore: 4000 } });
     expect(readFake(`${B}/days/${day}`)).toEqual({ moneyOut: 500 });
     expect(readFake(`${B}/entries/${id}`)?.effects).toMatchObject({ lines: [`${B}/workshops/ali/lines/${id}_0`, `${B}/people/imran/lines/${id}_1`, `${B}/people/bilal/lines/${id}_2`] });
+  });
+
+  const buy = (pickup: Pickup) => repo().saveStockIn({ warehouseId: 'w1', day, labourerIds: [], pickups: [pickup], costs: [], slipPhotos: [], note: '' });
+  const sawdust = { workshopId: '', kg: 4000, rate: 400, photos: [] };
+
+  it('a cash purchase paid now takes the cash and owes nobody', async () => {
+    const before = people();
+    const id = await buy({ ...sawdust, seller: 'Akram', paidCash: true });
+    expect(entry(id)).toMatchObject({ detail: 'Lahore · 1 cash purchase', amount: -40000, pickups: [{ seller: 'Akram', paidCash: true }] });
+    // The same fields as the app writes: no empty workshop id.
+    expect((readFake(`${B}/entries/${id}`)?.pickups as object[])[0]).toEqual({ kg: 4000, rate: 400, photos: [], seller: 'Akram', paidCash: true });
+    expect(readFake(B)?.cash).toBe(1000 - 40000);
+    expect(warehouses()[0]!.stockKg).toBe(8000);
+    expect(people()).toEqual(before);
+  });
+
+  it('a cash seller paid later is saved once, and owed', async () => {
+    await buy({ ...sawdust, seller: 'Akram' });
+    await buy({ ...sawdust, seller: ' akram', paidPart: 10000 });
+    const sellers = people().filter((p) => p.type === 'Other');
+    expect(sellers).toMatchObject([{ name: 'Akram', city: 'Lahore', balance: 70000, advanceUsed: 0 }]);
+    expect(readFake(B)?.cash).toBe(1000 - 10000);
+    const lines = toLedger(sellers[0]!, pathsFake(`${B}/people/${sellers[0]!.id}/lines/`).map(raw).reverse());
+    expect(lines).toMatchObject([{ detail: 'part paid in cash', change: 30000, paid: 10000, balanceAfter: 70000 }, { change: 40000, paid: 0, balanceAfter: 40000 }]);
+    await expect(buy({ ...sawdust, seller: ' ' })).rejects.toThrow("Type the seller's name");
+    await expect(buy({ ...sawdust, seller: 'Akram', paidPart: 40000 })).rejects.toThrow('less than the bill');
+    // Ali Workshop is a workshop in this city: the money must not go to a second Ali.
+    await expect(buy({ ...sawdust, seller: 'Ali Workshop' })).rejects.toThrow('already saved as a workshop');
+  });
+
+  it('cash given to a workshop leaves its advance alone, and cancelling gives it back', async () => {
+    const before = totals();
+    await buy({ ...sawdust, workshopId: 'ali', paidPart: 10000 });
+    expect(people()[0]).toMatchObject({ balance: 20000, advanceUsed: 30000 });
+    expect(readFake(B)?.cash).toBe(1000 - 10000);
+    await repo().cancelEntry(lastEntry(), 'Wrong amount');
+    expect(totals()).toEqual(before);
+    await buy({ ...sawdust, workshopId: 'ali', paidCash: true });
+    expect(people()[0]).toMatchObject({ balance: 50000, advanceUsed: 0 });
   });
 
   it('cancelling any entry puts every total back', async () => {

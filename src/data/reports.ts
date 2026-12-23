@@ -1,5 +1,5 @@
 import { dayMonth, dayTitle, int, munn, rs, rsMinus, shiftDay } from './format';
-import { pickupBill, sum, truckMoney, type Entry, type LedgerLine, type Person, type Truck } from './model';
+import { isDirect, pickupBill, sourceKey, sourceName, sum, truckMoney, type Entry, type LedgerLine, type Person, type Truck } from './model';
 
 /** Quick day ranges, the same everywhere. */
 export type Period = 'All' | 'This month' | 'Last month' | '3 months' | 'Pick dates';
@@ -49,7 +49,10 @@ export function profitReport(all: Entry[], allTrucks: Truck[], people: Map<strin
     labourers: new Set(stockIns.flatMap((e) => e.labourerIds)).size,
     weekly: [0, 1, 2, 3].map((week) => sum(trucks.filter((t) => weekOf(t.day) === week), (t) => t.profit)),
     byCity: grouped(pickups, (p) => cityOf(p.workshopId), (p) => p.kg).map(([city, kg]) => ({ city, kg, bill: cityBills.get(city) ?? 0 })),
-    byWorkshop: grouped(pickups, (p) => p.workshopId, (p) => p.kg).map(([id, kg]) => ({ id, name: people.get(id)?.name ?? 'Workshop', kg, bill: sum(pickups.filter((p) => p.workshopId === id), pickupBill) })),
+    byWorkshop: grouped(pickups, sourceKey, (p) => p.kg).map(([id, kg]) => {
+      const mine = pickups.filter((p) => sourceKey(p) === id);
+      return { id, name: sourceName(mine[0]!, people), kg, bill: sum(mine, pickupBill) };
+    }),
     byBuyer: grouped(trucks.flatMap((t) => t.drops), (d) => people.get(d.buyerId)?.name ?? 'Buyer', pickupBill),
     byType: grouped(spent, (e) => typeNames.get(e.typeId ?? '') ?? (e.title.split(' · ')[0] || 'Other'), (e) => -e.amount),
   };
@@ -58,7 +61,7 @@ export function profitReport(all: Entry[], allTrucks: Truck[], people: Map<strin
 // ---- Stock report -------------------------------------------------------------------------------
 
 export interface Collected { id: string; name: string; kg: number }
-export interface WorkshopStock { id: string; name: string; kg: number; bill: number; rate: number; advanceLeftAfter: number | null; collectors: Collected[] }
+export interface WorkshopStock { id: string; name: string; kg: number; bill: number; rate: number; advanceLeftAfter: number | null; collectors: Collected[]; /** A cash purchase, not a workshop. */ direct: boolean }
 export interface StockReport { from: string; to: string; kg: number; bill: number; workshops: WorkshopStock[]; labourers: Collected[] }
 export interface StockShareOptions { money: boolean; advance: boolean; who: boolean }
 
@@ -66,14 +69,17 @@ export interface StockShareOptions { money: boolean; advance: boolean; who: bool
 export function stockReport(from: string, to: string, all: Entry[], people: Map<string, Person>, ledgers: Map<string, LedgerLine[]>, only: string[]): StockReport {
   const kgBy = new Map<string, Map<string, number>>();
   const billBy = new Map<string, number>();
+  const sources = new Map<string, { name: string; direct: boolean }>();
   for (const entry of live(all).filter((e) => e.kind === 'StockIn' && e.day >= from && e.day <= to)) {
     const ids = entry.labourerIds.length ? [...new Set(entry.labourerIds)] : [''];
     const chosen = ids.filter((id) => !only.length || only.includes(id));
     for (const p of chosen.length ? entry.pickups : []) {
-      const mine = kgBy.get(p.workshopId) ?? new Map<string, number>();
+      const source = sourceKey(p);
+      const mine = kgBy.get(source) ?? new Map<string, number>();
       for (const id of chosen) mine.set(id, (mine.get(id) ?? 0) + p.kg / ids.length);
-      kgBy.set(p.workshopId, mine);
-      billBy.set(p.workshopId, (billBy.get(p.workshopId) ?? 0) + (pickupBill(p) * chosen.length) / ids.length);
+      kgBy.set(source, mine);
+      billBy.set(source, (billBy.get(source) ?? 0) + (pickupBill(p) * chosen.length) / ids.length);
+      sources.set(source, { name: sourceName(p, people), direct: isDirect(p) });
     }
   }
   const nameOf = (id: string) => (id ? people.get(id)?.name ?? 'Labourer' : 'Not recorded');
@@ -82,12 +88,19 @@ export function stockReport(from: string, to: string, all: Entry[], people: Map<
     const kg = sum([...mine.values()], (v) => v);
     const bill = Math.round(billBy.get(id) ?? 0);
     const last = ledgers.get(id)?.find((l) => !l.cancelled && l.title.startsWith('Stock in') && l.day >= from && l.day <= to);
-    return { id, name: people.get(id)?.name ?? 'Workshop', kg, bill, rate: kg > 0 ? Math.round(bill / (kg / 40)) : 0, advanceLeftAfter: last?.balanceAfter ?? null,
+    return { id, ...sources.get(id)!, kg, bill, rate: kg > 0 ? Math.round(bill / (kg / 40)) : 0, advanceLeftAfter: last?.balanceAfter ?? null,
       collectors: [...mine].map(([l, v]) => ({ id: l, name: nameOf(l), kg: v })).sort((a, b) => a.name.localeCompare(b.name)) };
   }).sort(byKg);
   const labourers = grouped([...kgBy.values()].flatMap((mine) => [...mine]), ([id]) => id, ([, v]) => v).map(([id, kg]) => ({ id, name: nameOf(id), kg })).sort(byKg);
   return { from, to, kg: sum(workshops, (w) => w.kg), bill: sum(workshops, (w) => w.bill), workshops, labourers };
 }
+
+/** How many of each a stock report has: "2 workshops", "1 cash seller". */
+export const sellerCounts = (r: StockReport) => {
+  const cash = r.workshops.filter((w) => w.direct).length;
+  const shops = r.workshops.length - cash;
+  return [...(shops || !cash ? [[shops, shops === 1 ? 'workshop' : 'workshops'] as const] : []), ...(cash ? [[cash, cash === 1 ? 'cash seller' : 'cash sellers'] as const] : [])];
+};
 
 export const rangeTitle = (from: string, to: string) => (from === to ? dayTitle(from) : `${dayMonth(from)} to ${dayMonth(to)} ${to.slice(0, 4)}`);
 

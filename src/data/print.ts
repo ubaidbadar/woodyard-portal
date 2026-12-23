@@ -1,6 +1,6 @@
 import { fullDay, dayMonth, dayTitle, munn, rs, signedRs, rsMinus, today, MINUS } from './format';
 import { sum, typeLabel, type Entry, type LedgerLine, type Person, type Warehouse } from './model';
-import { moneyIn, moneyOut, type StockReport, type StockShareOptions } from './reports';
+import { moneyIn, moneyOut, sellerCounts, type StockReport, type StockShareOptions } from './reports';
 
 export type PrintTone = 'good' | 'bad' | undefined;
 /** One printed report, the same content as the app's PDFs. All words are already in the language of the paper. */
@@ -55,7 +55,7 @@ export function ledgerReport(p: Person, all: LedgerLine[], range: [string, strin
     ],
     header: [t('Date'), t('Description'), t('Added'), t('Reduced'), ...(options.balance ? [t('Balance')] : [])], textColumns: 2,
     rows: lines.map((l) => [
-      { text: short(l.day) }, { text: t(l.title) + (l.cancelled ? ` ${t('(cancelled)')}` : ''), sub: options.details ? l.detail : undefined },
+      { text: short(l.day) }, { text: t(l.title) + (l.cancelled ? ` ${t('(cancelled)')}` : ''), sub: options.details ? join([l.detail, l.paid > 0 && rs(l.paid)]) : undefined },
       { text: l.change > 0 ? rs(l.change) : '', tone: 'good' }, { text: l.change < 0 ? rs(l.change) : '', tone: 'bad' }, ...(options.balance ? [{ text: rsMinus(l.balanceAfter) }] : []),
     ]),
     totals: [t('Totals'), '', rs(added), rs(reduced), ...(options.balance ? [rsMinus(closing)] : [])],
@@ -68,15 +68,15 @@ export function stockPrint(r: StockReport, o: StockShareOptions, words: PrintWor
   const advance = sum(advances, (w) => w.advanceLeftAfter ?? 0);
   return {
     ...common, kind: t('STOCK REPORT'), title: t('Stock report'),
-    details: join([period(r.from, r.to), count(r.workshops.length, 'workshop', 'workshops'), o.who && count(r.labourers.length, 'labourer', 'labourers')]),
+    details: join([period(r.from, r.to), ...sellerCounts(r).map(([n, word]) => `${n} ${t(word)}`), o.who && count(r.labourers.length, 'labourer', 'labourers')]),
     figures: [
       { label: t('Munn collected'), value: `${munn(r.kg)} ${t('munn')}`, tone: 'good', big: true },
       ...(o.money ? [{ label: t('Charged'), value: MINUS + rs(r.bill), tone: 'bad' as const, big: true }] : []),
       ...(o.advance && advances.length ? [{ label: t('Advance left'), value: rsMinus(advance), tone: advance < 0 ? 'bad' as const : 'good' as const }] : []),
     ],
-    header: [t('Workshop'), t('Munn'), ...(o.money ? [t('Rate per munn'), t('Charged')] : []), ...(o.advance ? [t('Advance left')] : [])], textColumns: 1,
+    header: [t(r.workshops.some((w) => w.direct) ? 'Seller' : 'Workshop'), t('Munn'), ...(o.money ? [t('Rate per munn'), t('Charged')] : []), ...(o.advance ? [t('Advance left')] : [])], textColumns: 1,
     rows: r.workshops.map((w) => [
-      { text: w.name, sub: o.who ? w.collectors.map((c) => `${t(c.name)} ${munn(c.kg)}`).join(', ') : undefined }, { text: munn(w.kg) },
+      { text: w.direct ? t(w.name) : w.name, sub: o.who ? w.collectors.map((c) => `${t(c.name)} ${munn(c.kg)}`).join(', ') : undefined }, { text: munn(w.kg) },
       ...(o.money ? [{ text: rs(w.rate) }, { text: rs(w.bill), tone: 'bad' as const }] : []),
       ...(o.advance ? [{ text: w.advanceLeftAfter === null ? '—' : rsMinus(w.advanceLeftAfter), tone: (w.advanceLeftAfter ?? 0) < 0 ? 'bad' as const : 'good' as const }] : []),
     ]),

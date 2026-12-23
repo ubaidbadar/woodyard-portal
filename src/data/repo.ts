@@ -16,6 +16,12 @@ export interface RepoContext { bid: string; me: Actor; kgPerMunn: number; people
 
 const clean = (delta: PersonDelta) => Object.fromEntries(Object.entries(delta).filter(([, value]) => value));
 
+/** What the person form saves; the totals are never written here. */
+const personFields = (p: Person) => ({
+  name: p.name.trim(), type: p.type, extraTypes: p.extraTypes, city: p.city.trim(), area: p.area.trim(), phone: p.phone.trim(), fatherName: p.fatherName.trim(),
+  rate: p.rate, note: p.note, cnic: p.cnic, phone2: p.phone2, whatsapp: p.whatsapp, photo: p.photo, cnicPhoto: p.cnicPhoto, nameLower: p.name.trim().toLowerCase(),
+});
+
 /** {"byCity.Lahore": x} becomes {byCity: {Lahore: x}}, so a merge adds to nested counters. */
 function nested(flat: Record<string, unknown>) {
   const out: Record<string, unknown> = {};
@@ -115,7 +121,18 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
 
   return {
     base,
-    saveStockIn: async (draft: StockInDraft) => post(rules.stockIn(draft, byId, warehouse(draft.warehouseId), kgPerMunn)),
+    async saveStockIn(typed: StockInDraft) {
+      const into = warehouse(typed.warehouseId);
+      const { draft, added } = rules.resolveSellers(typed, people, into.city, () => fresh('people').id);
+      const posting = rules.stockIn(draft, new Map([...byId, ...added.map((p) => [p.id, p] as const)]), into, kgPerMunn);
+      // A new seller is saved in the same batch, so the two arrive together even offline.
+      const batch = writeBatch(db);
+      const refs = new Map(added.map((p) => [p.id, at(`people/${p.id}`)]));
+      for (const p of added) batch.set(refs.get(p.id)!, { ...personFields(p), balance: 0, createdAt: serverTimestamp() });
+      const id = addPosting(batch, posting, refs);
+      await commit(batch);
+      return id;
+    },
 
     async sendTruck(draft: TruckDraft): Promise<Truck> {
       const from = warehouse(draft.warehouseId);
@@ -181,10 +198,7 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
     async savePerson(p: Person, openingBalance = 0, advanceNow = 0): Promise<string> {
       if (!p.name.trim()) throw new UserError('Type a name', 'name');
       rules.checkDuplicate(p, people);
-      const fields = {
-        name: p.name.trim(), type: p.type, extraTypes: p.extraTypes, city: p.city.trim(), area: p.area.trim(), phone: p.phone.trim(), fatherName: p.fatherName.trim(),
-        rate: p.rate, note: p.note, cnic: p.cnic, phone2: p.phone2, whatsapp: p.whatsapp, photo: p.photo, cnicPhoto: p.cnicPhoto, nameLower: p.name.trim().toLowerCase(),
-      };
+      const fields = personFields(p);
       const batch = writeBatch(db);
       putPhotos(batch, base, [p.photo, p.cnicPhoto]);
       if (p.id) {
