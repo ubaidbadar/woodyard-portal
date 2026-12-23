@@ -1,7 +1,7 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useControllableState } from '../hooks/useControllableState';
 
-type Option<T extends string> = T | readonly [value: T, label: string];
+type Option<T extends string> = T | readonly [value: T, label: ReactNode];
 
 export interface SegmentedControlProps<T extends string = string> {
   /** Values, or [value, label] pairs. */
@@ -11,6 +11,8 @@ export interface SegmentedControlProps<T extends string = string> {
   onChange?: (value: T) => void;
   /** 'soft': white pill on grey. 'solid': green pill on white, for a choice that changes the page. */
   tone?: 'soft' | 'solid';
+  /** For a switch in a header. */
+  small?: boolean;
   className?: string;
   'aria-label'?: string;
 }
@@ -21,7 +23,7 @@ const tones = {
 };
 
 /** A native radio group: the browser provides arrow-key navigation, checked state and form semantics. */
-export default function SegmentedControl<T extends string>({ options, value, defaultValue, onChange, tone = 'soft', className = '', 'aria-label': ariaLabel }: SegmentedControlProps<T>) {
+export default function SegmentedControl<T extends string>({ options, value, defaultValue, onChange, tone = 'soft', small = false, className = '', 'aria-label': ariaLabel }: SegmentedControlProps<T>) {
   const name = useId();
   const pairs = options.map((option) => (typeof option === 'string' ? [option, option] as const : option));
   const [selected, setSelected] = useControllableState<T>(value, defaultValue ?? pairs[0]?.[0] ?? ('' as T), onChange);
@@ -30,13 +32,13 @@ export default function SegmentedControl<T extends string>({ options, value, def
   const activeIndex = Math.max(0, pairs.findIndex(([key]) => key === selected));
   const { track, pill, text } = tones[tone];
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className={`flex rounded-pill ${track} ${className}`}>
+    <div role="radiogroup" aria-label={ariaLabel} className={`flex rounded-pill ${track} ${small ? 'p-px!' : ''} ${className}`}>
       <div className="relative grid w-full grid-flow-col auto-cols-fr">
         {/* The pill slides from the start side, so it also works right to left. */}
         <div aria-hidden="true" className={`pointer-events-none absolute inset-y-0 rounded-pill transition-[inset-inline-start] duration-300 ease-emphasized motion-reduce:transition-none ${pill}`}
           style={{ width: `${100 / pairs.length}%`, insetInlineStart: `${(activeIndex * 100) / pairs.length}%` }} />
         {pairs.map(([key, label]) => (
-          <label key={key} className={`relative flex min-h-11 cursor-pointer items-center justify-center rounded-pill px-4 text-center text-sm font-bold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-accent ${text}`}>
+          <label key={key} className={`relative flex min-h-11 cursor-pointer items-center justify-center rounded-pill text-center font-bold ${small ? 'px-3.5 text-[0.8125rem]' : 'px-4 text-sm'} transition-colors has-focus-visible:outline-2 has-focus-visible:outline-accent ${text}`}>
             <input type="radio" name={name} value={key} checked={key === selected} onChange={() => setSelected(key)} className="sr-only" />
             {label}
           </label>

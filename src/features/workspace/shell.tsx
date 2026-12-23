@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, type ReactNode, type CSSProperties } from 'react';
 import { Link, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { Plus } from 'lucide-react';
 import useMenuLink from '../../hooks/useMenuLink';
@@ -69,7 +69,7 @@ function Dock() {
   const { pathname } = useLocation();
   const open = tabs.find((tab) => under(pathname, tab.to)) ?? ([...homePages, '/day-book', '/reminders'].some((path) => under(pathname, path)) ? tabs[0] : tabs[2]);
   return <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 px-4 pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.5rem))] *:pointer-events-auto tab:hidden">
-    <nav aria-label={t('Menu')} className="dock">
+    <nav aria-label={t('Menu')} className="dock" style={{ '--at': tabs.indexOf(open) } as CSSProperties}>
       {tabs.map((tab) => <Link key={tab.to} to={tab.to} onClick={menu(tab.to)} className="dock-link" aria-label={t(tab.label)} aria-current={tab === open ? 'page' : undefined}><tab.icon aria-hidden="true" /><span className="dock-label" aria-hidden="true"><span>{t(tab.label)}</span></span></Link>)}
     </nav>
     <NewEntry button={(props) => <button type="button" className="btn btn-primary btn-icon size-16 shrink-0 shadow-dock [&_.lucide]:size-7" aria-label={t('New entry')} {...props}><Plus aria-hidden="true" /></button>} />

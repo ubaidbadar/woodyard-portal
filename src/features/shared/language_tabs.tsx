@@ -1,11 +1,11 @@
 import { setLanguage, useLanguage } from '../../i18n/language';
+import { SegmentedControl } from '../../ui';
 
-/** English | اردو. The whole page turns right to left for Urdu. */
+/** English | اردو. The whole page turns right to left for Urdu; the switch keeps its order, so its pill can slide. */
 export default function LanguageTabs() {
   const { urdu } = useLanguage();
-  const tab = 'min-h-11 cursor-pointer rounded-pill px-3.5 text-[0.8125rem] font-bold text-body transition-colors aria-pressed:bg-action aria-pressed:text-on-accent';
-  return <div role="group" aria-label="Language" className="inline-flex shrink-0 rounded-pill border border-border gap-1 bg-surface p-px">
-    <button type="button" className={tab} aria-pressed={!urdu} onClick={() => void setLanguage(false)}>English</button>
-    <button type="button" className={tab} aria-pressed={urdu} onClick={() => void setLanguage(true)} lang="ur">اردو</button>
+  return <div dir="ltr" className="shrink-0">
+    <SegmentedControl tone="solid" small aria-label="Language" value={urdu ? 'ur' : 'en'} onChange={(next) => void setLanguage(next === 'ur')}
+      options={[['en', 'English'], ['ur', <span key="ur" lang="ur">اردو</span>]]} />
   </div>;
 }
