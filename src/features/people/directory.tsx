@@ -72,7 +72,7 @@ export default function Directory({ workshops }: { workshops: boolean }) {
       <div className="max-tab:rounded-card max-tab:bg-surface max-tab:px-4 max-tab:py-1.5 max-tab:shadow-card tab:-mx-3 tab:px-3 desk:max-h-[70dvh] desk:overflow-y-auto">
         {shown.map((p) => {
           const standing = standingOf(p, can);
-          return <Link key={p.id} to={`${base}/${p.id}`} className="row tab:aria-[current=true]:bg-tint max-tab:aria-[current=true]:bg-transparent" aria-current={p === open || undefined}>
+          return <Link key={p.id} to={`${base}/${p.id}`} replace={Boolean(id)} className="row tab:aria-[current=true]:bg-tint max-tab:aria-[current=true]:bg-transparent" aria-current={p === open || undefined}>
             <Face name={p.name} photo={p.photo} className="tab:max-desk:hidden" />
             <span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{p.name}</span><span className="sub">{workshops ? p.city : [t(typeLabel[p.type]), p.city].filter(Boolean).join(' · ')}</span>
               {standing && <span className={`hidden text-[0.8125rem] font-bold tab:max-desk:block ${standing.tone ?? 'text-ink'}`}>{t(standing.label)} <span className="amount">{standing.value}</span></span>}</span>

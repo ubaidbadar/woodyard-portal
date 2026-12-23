@@ -14,6 +14,7 @@ import KeepLogo from '../start/splash';
 import OpenWorkspace from './open_workspace';
 import Opening from './opening';
 import Pages from './pages';
+import PastLogin from './past_login';
 
 interface Profile { name: string; login: string; businesses: MyBusiness[] }
 const toProfile = (d: Record<string, unknown>): Profile => ({
@@ -58,7 +59,7 @@ export default function SignedIn({ user }: { user: User }) {
   if (!open && !setup) return <>{at('/choose-business')}<ChooseBusiness list={list} onChoose={(id) => { remember(id); setChosen(id); }} /></>;
   return <>
     {setup && at('/setup')}
-    {open && !(setup && pathname !== '/setup') && (AWAY.test(pathname) ? <><Navigate to={next} replace /><KeepLogo><Opening /></KeepLogo></> : <OpenWorkspace key={open.id} bid={open.id} user={user} profile={profile} isNew={making !== null} onReady={() => { if (making) setMaking('done'); }}
+    {open && !(setup && pathname !== '/setup') && (AWAY.test(pathname) ? <><PastLogin to={next} /><KeepLogo><Opening /></KeepLogo></> : <OpenWorkspace key={open.id} bid={open.id} user={user} profile={profile} isNew={making !== null} onReady={() => { if (making) setMaking('done'); }}
       switchBusiness={list.length > 1 ? () => { remember(''); setChosen(''); } : undefined}>
       <Pages />
     </OpenWorkspace>)}

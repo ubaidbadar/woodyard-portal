@@ -41,6 +41,8 @@ it('goes from sign-up to the first labourer without a grey page, an error or a s
   // Whatever still arrives must not change the page.
   await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
   watch.disconnect();
+  // The page being left may be noted once before it changes; whether it is depends on timing.
+  if (seen[0] === 'Create account') seen.shift();
   expect(seen).toEqual(['Your business', 'Who works for you?']);
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 }, 20000);

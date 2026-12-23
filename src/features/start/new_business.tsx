@@ -6,7 +6,7 @@ import { useLanguage } from '../../i18n/language';
 import { FaceField, TextField } from '../shared/fields';
 import AuthFrame from '../auth/auth_frame';
 import { Notice } from '../shared/parts';
-import LogOutButton from './log_out_button';
+import LogOutButton from '../shared/log_out_button';
 import SetupSteps from './setup_steps';
 
 /** Setup step 1, with the same questions as the app. Labourers, warehouses and workshops come next (setup.tsx). */

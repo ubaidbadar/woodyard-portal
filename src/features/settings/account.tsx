@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { ArrowLeftRight, LogOut } from 'lucide-react';
-import { logout, useAuth } from '../../auth';
+import { ArrowLeftRight } from 'lucide-react';
+import { useAuth } from '../../auth';
 import { addEmail, changePassword, connectGoogle, deleteAccount, hasGoogle, hasPassword } from '../../auth/account';
 import { UserError } from '../../data/model';
 import type { OverlayProps, OverlayTrigger } from '../../hoc/withOverlay';
 import withOverlay from '../../hoc/withOverlay';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
-import { ConfirmModal, PasswordInput, toast } from '../../ui';
+import { PasswordInput, toast } from '../../ui';
 import Modal from '../../ui/modal';
 import { TextField } from '../shared/fields';
+import LogOutButton from '../shared/log_out_button';
 import { Face, Notice, Panel } from '../shared/parts';
 import { useWorkspace } from '../workspace/workspace';
 import SettingsFrame from './settings_frame';
@@ -57,10 +58,8 @@ export default function Account({ list }: { list?: boolean }) {
       {line('Google', t(hasGoogle(user) ? 'Connected' : 'Not connected'), !hasGoogle(user) && <button className="btn btn-outline" disabled={google.busy} aria-busy={google.busy} onClick={() => google.save(connectGoogle, () => toast.success(t('Connected')))}>{t('Connect')}</button>)}
       {google.error && <Notice tone="bad">{google.error}</Notice>}
     </Panel>
-    <Panel><div className="flex flex-wrap gap-2.5">
-      {switchBusiness && <button className="btn btn-outline" onClick={switchBusiness}><ArrowLeftRight aria-hidden="true" />{t('Switch business')}</button>}
-      <ConfirmModal title={t('Log out?')} description={t('You will need to log in again to open your businesses.')} confirmText={t('Log out')} cancelText={t('Cancel')} onConfirm={() => void logout()} component={({ open }) => <button className="btn btn-outline" onClick={open}><LogOut aria-hidden="true" />{t('Log out')}</button>} />
-    </div></Panel>
+    {switchBusiness && <Panel><button className="btn btn-outline" onClick={switchBusiness}><ArrowLeftRight aria-hidden="true" />{t('Switch business')}</button></Panel>}
+    <div className="pt-4"><LogOutButton /></div>
     <div><Change kind="delete" component={({ open }) => <button className="btn btn-outline bad" onClick={open}>{t('Delete my account')}</button>} /><p className="mt-1 text-sm text-muted">{t('We ask for your password first. Your business records are not removed.')}</p></div>
   </SettingsFrame>;
 }

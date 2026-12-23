@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { ChevronLeft, Truck, Warehouse } from 'lucide-react';
-import { useNavigate } from 'react-router';
 import { munn, num, rs } from '../../data/format';
 import { KG_PER_MUNN } from '../../data/model';
+import useBack from '../../hooks/useBack';
 import { useLanguage } from '../../i18n/language';
 import Brand from '../shared/brand';
 import LanguageTabs from '../shared/language_tabs';
@@ -30,9 +30,9 @@ const PROMISE: [string, string] = ['Your sawdust stock and money, in one place.'
  */
 export default function AuthFrame({ title, hint, back, mark = <Brand />, action, promise = PROMISE, children }: AuthFrameProps) {
   const { t } = useLanguage();
-  const navigate = useNavigate();
+  const goBack = useBack(typeof back === 'string' ? back : true);
   const arrow = back && <button type="button" className="btn btn-outline btn-icon size-11 min-h-0 shrink-0 bg-surface" aria-label={t('Back')}
-    onClick={() => (typeof back === 'string' ? void navigate(back) : back())}><ChevronLeft aria-hidden="true" className="flip" /></button>;
+    onClick={() => (typeof back === 'string' ? goBack() : back())}><ChevronLeft aria-hidden="true" className="flip" /></button>;
   return <div className="flex min-h-dvh flex-col bg-surface tab:gap-4 tab:p-4 desk:flex-row">
     <div className="banner relative overflow-hidden rounded-none px-5 pt-4 pb-11 tab:hidden">
       <Rings />
@@ -66,7 +66,7 @@ export default function AuthFrame({ title, hint, back, mark = <Brand />, action,
               <h1 className={`text-[1.625rem] leading-tight tab:text-[2.125rem] rtl:leading-relaxed ${back ? 'mt-1.5 tab:mt-0' : ''}`}>{title}</h1>
               {hint && <p className="mt-2 text-[0.9375rem] leading-normal text-muted">{hint}</p>}
             </div>
-            {action && <span className="tab:hidden">{action}</span>}
+            {action && <span className="flex shrink-0 items-center gap-1 tab:hidden">{action}</span>}
           </div>
           {children}
         </div>

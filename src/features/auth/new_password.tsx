@@ -27,7 +27,7 @@ export default function NewPassword() {
   if (!link) return <KeepLogo />;
   if (!link.ok || done) return <AuthFrame title={t(done ? 'Password changed' : 'This link does not work')} back="/login">
     <Notice tone={done ? 'info' : 'bad'}>{t(done ? 'Log in with your new password.' : link.problem ?? '')}</Notice>
-    <Link to={done ? '/login' : '/forgot-password'} className="btn btn-primary btn-large">{t(done ? 'Log in' : 'Send a new link')}</Link>
+    <Link to={done ? '/login' : '/forgot-password'} replace className="btn btn-primary btn-large">{t(done ? 'Log in' : 'Send a new link')}</Link>
   </AuthFrame>;
   return <AuthFrame title={t('New password')} back="/login">
     <form noValidate onInput={clear} className="auth-form" onSubmit={(event) => { event.preventDefault(); void save(async () => {

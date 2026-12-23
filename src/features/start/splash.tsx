@@ -22,7 +22,7 @@ export function TakingLong() {
     <p className="text-sm text-muted">{t('This is taking long. Check your internet connection and try again.')}</p>
     <div className="flex justify-center gap-2">
       <button className="btn btn-outline" onClick={() => window.location.reload()}>{t('Try again')}</button>
-      <button className="btn btn-ghost" onClick={() => void logout()}>{t('Log out')}</button>
+      <button className="btn btn-ghost bad hover:text-debit" onClick={() => void logout()}>{t('Log out')}</button>
     </div>
   </div>;
 }

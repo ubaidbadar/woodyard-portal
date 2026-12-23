@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { Lock, Plus, X } from 'lucide-react';
+import useLeave from '../../hooks/useLeave';
 import { fullDay, munn, num, plural, rs, rupees, today } from '../../data/format';
 import { advanceLeft, KG_PER_MUNN, pickupBill, rateLabel, ratePerMunn, sum, wageFor, type Cost, type Person, type Pickup } from '../../data/model';
 import useSave, { type Problems } from '../../hooks/useSave';
@@ -26,7 +27,7 @@ export default function StockIn() {
 
 function StockInForm({ onAgain }: { onAgain: () => void }) {
   const { t } = useLanguage();
-  const navigate = useNavigate();
+  const leave = useLeave();
   const [params] = useSearchParams();
   const { warehouses, people, byId, business, repo, can } = useWorkspace();
   const rates = can('SeeRates');
@@ -72,7 +73,7 @@ function StockInForm({ onAgain }: { onAgain: () => void }) {
   };
   const weight = `${munn(kg)} ${t('munn')}`;
   const shops = `${pickups.length} ${t(plural(pickups.length, 'workshop'))}`;
-  if (saved) return <Saved title={t('Stock in')} text={`${t('Added to')} ${warehouse?.name ?? ''}. ${t('The balances are updated.')}`} entryId={saved} again={t('Add another stock in')} onAgain={onAgain} onDone={() => void navigate(`/warehouses/${warehouseId}`, { replace: true })}
+  if (saved) return <Saved title={t('Stock in')} text={`${t('Added to')} ${warehouse?.name ?? ''}. ${t('The balances are updated.')}`} entryId={saved} again={t('Add another stock in')} onAgain={onAgain} onDone={() => leave(`/warehouses/${warehouseId}`, '/warehouses')}
     share={[`Stock in · ${fullDay(day)}`, ...pickups.map((p) => `${byId.get(p.workshopId)?.name}: ${munn(p.kg)} munn`), `Total: ${munn(kg)} munn → ${warehouse?.name ?? ''}`, `Collected by: ${labourerIds.map((id) => byId.get(id)?.name).join(', ')}`].join('\n')}>
     <Line label={t('What')} value={`${t('Stock in')} · ${shops}`} /><Line label={t('Weight')} value={weight} /><Line label={t('Warehouse')} value={warehouse?.name ?? ''} />
     <Result label={t('Total cost')} value={money(total)} />

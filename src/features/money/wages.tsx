@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { TriangleAlert } from 'lucide-react';
+import useLeave from '../../hooks/useLeave';
 import { rs, rupees } from '../../data/format';
 import { advanceLeft, owedByMe, wagesDue, type Person } from '../../data/model';
 import useSave from '../../hooks/useSave';
@@ -24,7 +25,7 @@ type With = 'advance' | 'cash';
 
 function WagesForm({ person: p, onPerson }: { person?: Person; onPerson: (id: string) => void }) {
   const { t } = useLanguage();
-  const navigate = useNavigate();
+  const leave = useLeave();
   const workspace = useWorkspace();
   const { people, repo } = workspace;
   const due = p ? wagesDue(p) : 0;
@@ -45,7 +46,7 @@ function WagesForm({ person: p, onPerson }: { person?: Person; onPerson: (id: st
     onSubmit={() => save(async () => {
       await repo.payWages(p!.id, fromAdvance, inCash);
       toast.success(`${p!.name} · ${rs(fromAdvance + inCash)} · ${t('Saved')}`);
-      void navigate(`/people/${p!.id}`, { replace: true });
+      leave(`/people/${p!.id}`);
     })}
     summary={<>
       <Line label={t('Wages due')} value={money(due)} />

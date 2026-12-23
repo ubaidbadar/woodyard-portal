@@ -5,6 +5,7 @@ import lazyPage from '../../utils/lazyPage';
 import Loading from '../shared/loading';
 import PageError from '../shared/page_error';
 import Allowed from './allowed';
+import SetupDone from './setup_done';
 import Shell from './shell';
 import { useWorkspace } from './workspace';
 
@@ -70,7 +71,7 @@ export default function Pages() {
       <Routes>
         <Route index element={settingUp ? <Navigate to="/setup" replace /> : <Home />} />
         {/* The last step stays on screen until Home is ready to take its place. */}
-        <Route path="setup/:step?" element={<>{!settingUp && <Navigate to="/" replace state={{ justSetUp: true }} />}<Setup /></>} />
+        <Route path="setup/:step?" element={<><SetupDone settingUp={settingUp} /><Setup /></>} />
         <Route element={<Allowed any={['ManageStaff']} />}>
           <Route path="warehouses/new" element={<WarehouseForm key="new" />} />
           <Route path="warehouses/:id/edit" element={<Edit of={WarehouseForm} />} />

@@ -384,11 +384,16 @@
   .rail-link .lucide { @apply size-5; }
   .rail-link[aria-current="page"] { @apply text-ink; }
   .rail-link[aria-current="page"] > span:first-child { @apply bg-action text-on-accent; }
-  /* Phone: floating bar; the open page shows its name. */
+  /* Phone: floating bar; the open page shows its name. The name and the green are always there, closed, so they can open smoothly. */
   .dock { @apply flex h-16 min-w-0 flex-1 items-stretch gap-0.5 rounded-pill bg-surface p-1.5 shadow-dock; }
-  .dock-link { @apply inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-pill text-[0.9375rem] font-bold text-muted transition-[flex-grow] duration-200 motion-reduce:transition-none; }
+  .dock-link { @apply relative isolate inline-flex min-w-0 flex-1 items-center justify-center rounded-pill text-[0.9375rem] font-bold text-muted transition-[flex-grow,color] duration-300 ease-emphasized motion-reduce:transition-none; }
+  .dock-link::before { content: ""; @apply absolute inset-0 -z-10 rounded-pill opacity-0 transition-opacity duration-300 ease-emphasized motion-reduce:transition-none; background: linear-gradient(120deg, var(--color-hero-start), var(--color-hero-mid) 55%, var(--color-hero-end)); }
   .dock-link .lucide { @apply size-6; }
-  .dock-link[aria-current="page"] { flex-grow: 1.8; color: var(--color-on-accent); background: linear-gradient(120deg, var(--color-hero-start), var(--color-hero-mid) 55%, var(--color-hero-end)); }
+  .dock-label { @apply grid grid-cols-[0fr] opacity-0 transition-[grid-template-columns,margin,opacity] duration-300 ease-emphasized motion-reduce:transition-none; }
+  .dock-label > span { @apply min-w-0 overflow-x-clip whitespace-nowrap; }
+  .dock-link[aria-current="page"] { flex-grow: 1.8; color: var(--color-on-accent); }
+  .dock-link[aria-current="page"]::before { opacity: 1; }
+  .dock-link[aria-current="page"] .dock-label { @apply ms-1.5 grid-cols-[1fr] opacity-100; }
   /* Buttons beside a page title: plain icons on a phone, round outlined ones elsewhere. */
   .head-icon { @apply shrink-0 text-ink tab:border tab:border-border tab:bg-surface tab:hover:border-action tab:hover:bg-tint; }
   .head-icon:last-child { @apply max-tab:-me-3; }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Lock } from 'lucide-react';
+import useSwapLink from '../../hooks/useSwapLink';
 import { login } from '../../auth';
 import { parseLogin } from '../../auth/login_id';
 import useSave from '../../hooks/useSave';
@@ -13,6 +14,7 @@ import LoginField, { type LoginBy } from './login_field';
 
 export default function Login() {
   const { t } = useLanguage();
+  const swap = useSwapLink();
   const [by, setBy] = useState<LoginBy>('phone');
   const [id, setId] = useState('');
   const [password, setPassword] = useState('');
@@ -30,7 +32,7 @@ export default function Login() {
       <button className="btn btn-primary btn-large" disabled={busy} aria-busy={busy}>{t('Log in')}</button>
       <Or />
       <GoogleButton disabled={busy} />
-      <p className="text-center text-sm text-muted">{t('New to WoodYard?')} <Link to="/create-account" className="inline-flex min-h-11 items-center font-bold text-accent">{t('Create account')}</Link></p>
+      <p className="text-center text-sm text-muted">{t('New to WoodYard?')} <Link to="/create-account" {...swap('/create-account')} className="inline-flex min-h-11 items-center font-bold text-accent">{t('Create account')}</Link></p>
     </form>
   </AuthFrame>;
 }

@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Camera, ChevronRight, FileText, LogOut, UserRound, type LucideIcon } from 'lucide-react';
-import { logout } from '../../auth';
+import { Camera, ChevronRight, FileText, UserRound, type LucideIcon } from 'lucide-react';
 import { plural } from '../../data/format';
 import { useLanguage } from '../../i18n/language';
-import { ConfirmModal } from '../../ui';
 import LanguageTabs from '../shared/language_tabs';
+import LogOutButton from '../shared/log_out_button';
 import Page from '../shared/page';
 import { Panel } from '../shared/parts';
 import { allowed, destinations } from './navigation';
@@ -37,6 +36,6 @@ export default function More() {
       <div className="row min-h-13"><SyncState /></div>
     </Rows>
     {switchBusiness && <button type="button" className="btn btn-outline btn-large" onClick={switchBusiness}>{t('Switch business')}</button>}
-    <ConfirmModal title={t('Log out?')} description={t('You will need to log in again to open your businesses.')} confirmText={t('Log out')} cancelText={t('Cancel')} onConfirm={() => void logout()} component={({ open }) => <button type="button" className="btn btn-outline btn-large" onClick={open}><LogOut aria-hidden="true" />{t('Log out')}</button>} />
+    <div className="flex justify-center pt-4"><LogOutButton /></div>
   </Page>;
 }

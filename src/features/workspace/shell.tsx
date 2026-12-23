@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { Plus } from 'lucide-react';
+import useMenuLink from '../../hooks/useMenuLink';
 import { pendingStore } from '../../data/sync';
 import { useLanguage } from '../../i18n/language';
 import useOnline from '../../hooks/useOnline';
@@ -36,15 +37,16 @@ function Sidebar() {
   const { business, warehouses, me, can } = useWorkspace();
   const { pathname } = useLocation();
   const links = allowed(destinations, can);
+  const menu = useMenuLink();
   const current = (item: (typeof links)[number]) => (isOpen(item, pathname) ? 'page' as const : undefined);
   return <>
     <aside className="sticky top-0 hidden h-dvh w-62 shrink-0 flex-col gap-6 overflow-y-auto border-e border-line bg-surface px-3.5 py-5 desk:flex">
-      <Link to="/" className="flex items-center gap-3 px-1">
+      <Link to="/" onClick={menu('/')} className="flex items-center gap-3 px-1">
         <BusinessMark />
         <span className="min-w-0"><span className="block font-extrabold text-ink">{business.name}</span><span className="sub">{warehouses.length} {t(plural(warehouses.length, 'warehouse'))}</span></span>
       </Link>
       <nav aria-label={t('Menu')} className="flex flex-col gap-1">
-        {links.map((item) => <Link key={item.to} to={item.to} className="nav-link" aria-current={current(item)}><item.icon aria-hidden="true" />{t(item.label)}</Link>)}
+        {links.map((item) => <Link key={item.to} to={item.to} onClick={menu(item.to)} className="nav-link" aria-current={current(item)}><item.icon aria-hidden="true" />{t(item.label)}</Link>)}
       </nav>
       <div className="mt-auto space-y-3 px-1">
         <SyncState />
@@ -52,9 +54,9 @@ function Sidebar() {
       </div>
     </aside>
     <aside className="sticky top-0 hidden h-dvh w-24 shrink-0 flex-col items-center gap-4 overflow-y-auto border-e border-line bg-surface py-4 tab:flex desk:hidden">
-      <Link to="/" aria-label={business.name}><BusinessMark /></Link>
+      <Link to="/" onClick={menu('/')} aria-label={business.name}><BusinessMark /></Link>
       <nav aria-label={t('Menu')} className="flex w-full flex-col gap-1.5">
-        {links.map((item) => <Link key={item.to} to={item.to} className="rail-link" aria-current={current(item)}><span><item.icon aria-hidden="true" /></span>{t(item.label)}</Link>)}
+        {links.map((item) => <Link key={item.to} to={item.to} onClick={menu(item.to)} className="rail-link" aria-current={current(item)}><span><item.icon aria-hidden="true" /></span>{t(item.label)}</Link>)}
       </nav>
     </aside>
   </>;
@@ -63,11 +65,12 @@ function Sidebar() {
 /** Phone: Home, People and More, as in the app. Everything else is inside More and keeps it marked. */
 function Dock() {
   const { t } = useLanguage();
+  const menu = useMenuLink();
   const { pathname } = useLocation();
   const open = tabs.find((tab) => under(pathname, tab.to)) ?? ([...homePages, '/day-book', '/reminders'].some((path) => under(pathname, path)) ? tabs[0] : tabs[2]);
   return <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 px-4 pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.5rem))] *:pointer-events-auto tab:hidden">
     <nav aria-label={t('Menu')} className="dock">
-      {tabs.map((tab) => <Link key={tab.to} to={tab.to} className="dock-link" aria-label={t(tab.label)} aria-current={tab === open ? 'page' : undefined}><tab.icon aria-hidden="true" />{tab === open && <span className="truncate">{t(tab.label)}</span>}</Link>)}
+      {tabs.map((tab) => <Link key={tab.to} to={tab.to} onClick={menu(tab.to)} className="dock-link" aria-label={t(tab.label)} aria-current={tab === open ? 'page' : undefined}><tab.icon aria-hidden="true" /><span className="dock-label" aria-hidden="true"><span>{t(tab.label)}</span></span></Link>)}
     </nav>
     <NewEntry button={(props) => <button type="button" className="btn btn-primary btn-icon size-16 shrink-0 shadow-dock [&_.lucide]:size-7" aria-label={t('New entry')} {...props}><Plus aria-hidden="true" /></button>} />
   </div>;

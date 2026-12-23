@@ -72,7 +72,7 @@ function Member({ member: m }: { member: StaffMember }) {
   const preset = presetOf(m.permissions);
   const save = (work: Promise<unknown>) => void work.catch(() => toast.error(t('Could not save. Try again.')));
   const flip = (list: string[], item: string) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
-  return <SettingsFrame title={m.name} subtitle={[t(m.role), m.login].join(' · ')} back="/settings/staff" action={<Link to="/settings/staff" className="btn btn-outline max-desk:hidden">{t('All staff')}</Link>}>
+  return <SettingsFrame title={m.name} subtitle={[t(m.role), m.login].join(' · ')} back="/settings/staff" action={<Link to="/settings/staff" replace className="btn btn-outline max-desk:hidden">{t('All staff')}</Link>}>
     <div className="grid items-start gap-4 *:min-w-0 xl:grid-cols-2">
       <Panel title={t('What they see')}><div className="space-y-5">
         <Group label={t('Preset')}><Chips label={t('Preset')} options={[['Assistant', t('Assistant')], ['Manager', t('Manager')], ...(preset ? [] : [['Custom', t('Custom')] as const])] as const} value={preset ?? 'Custom'} onChange={(role) => { if (role === 'Assistant' || role === 'Manager') save(repo.setPermissions(m.id, defaultPermissions(role))); }} /></Group>
