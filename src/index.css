@@ -375,6 +375,19 @@
   .row[aria-current="true"] { @apply bg-tint; }
   .row[aria-current="page"] { @apply desk:bg-tint; }
   .row:is([aria-current="true"], a:hover, button:hover)::before, .row:is([aria-current="true"], a:hover, button:hover) + .row::before { opacity: 0; }
+  /* The list beside the chosen person ends where the window ends and scrolls by itself, so the page has nothing to scroll for it.
+     --above is the page's header and the room around it. A low tablet window has no space for that: there the page scrolls. */
+  .side-list {
+    --above: 11.875rem;
+    @media (width >= 43.75rem) and (height >= 44rem), (width >= 68.75rem) {
+      @apply sticky top-5 flex flex-col;
+      max-height: max(24rem, calc(100dvh - var(--above)));
+      & > div { @apply flex min-h-0 flex-col; }
+      & > div > * { @apply shrink-0; }
+      & .side-list-rows { @apply min-h-0 flex-1 overflow-y-auto overscroll-contain; }
+    }
+    @media (width >= 68.75rem) { --above: 8.875rem; top: 1.5rem; }
+  }
   .skeleton { @apply block rounded-small bg-bone motion-safe:animate-pulse; }
   /* Lists that are here in a blink never flash grey first. */
   .late { animation: arrive 150ms 200ms both; }

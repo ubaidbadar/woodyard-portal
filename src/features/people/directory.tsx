@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { FileText, Pencil, Plus, Search, Users } from 'lucide-react';
 import { plural, rs } from '../../data/format';
@@ -45,13 +45,17 @@ export default function Directory({ workshops }: { workshops: boolean }) {
   const addLabel = t(workshops ? 'Add workshop' : 'Add person');
   const clear = () => { setText(''); setType('All'); setBalance('All'); setCities([]); setSort('Name'); setOwes('Any'); setOrder('Name'); };
 
+  // Coming back from another page, the chosen one may be far down the list.
+  const rows = useRef<HTMLDivElement>(null);
+  useEffect(() => { rows.current?.querySelector('[aria-current]')?.scrollIntoView?.({ block: 'nearest' }); }, []);
+
   const flipCity = (city: string) => setCities(flip(cities, city));
   const seesMoney = can('SeeAdvance') || can('SeeBuyerBalances');
   const active = [...allCities.filter((city) => cities.includes(city.id)).map(({ id: city, name }) => ({ label: name, remove: () => flipCity(city) })), ...(owes === 'Any' ? [] : [{ label: t(owes), remove: () => setOwes('Any') }]),
     ...(sort === 'Name' ? [] : [{ label: t(sort), remove: () => setSort('Name') }]), ...(order === 'Name' ? [] : [{ label: t(order), remove: () => setOrder('Name') }])];
   const noun = (n: number) => t(workshops ? plural(n, 'workshop') : plural(n, 'person', 'people'));
 
-  const list = <section aria-label={t(workshops ? 'Workshops' : 'People')} className={`min-w-0 tab:rounded-card tab:bg-surface tab:p-4 tab:shadow-card ${id ? 'max-tab:hidden' : ''}`}>
+  const list = <section aria-label={t(workshops ? 'Workshops' : 'People')} className={`min-w-0 tab:rounded-card tab:bg-surface tab:p-4 tab:shadow-card side-list ${id ? 'max-tab:hidden' : ''}`}>
     <div className="space-y-3">
       <div className="flex gap-2">
         <TextField type="search" icon={Search} aria-label={t('Search')} placeholder={t(narrow ? 'Search' : 'Name, phone or city')} value={text} onText={setText} />
@@ -70,7 +74,7 @@ export default function Directory({ workshops }: { workshops: boolean }) {
         : types.length > 1 && <Chips label={t('Type')} options={[['All', `${t('All')} ${all.length}`] as const, ...types.map((k) => [k, `${t(typePlural[k])} ${all.filter((p) => p.type === k || p.extraTypes.includes(k)).length}`] as const)]} value={type} onChange={setType} />}
       <ActiveFilters filters={active} onClear={clear} />
       <p className="text-[0.8125rem] text-muted">{shown.length} {noun(shown.length)}</p>
-      <div className="max-tab:rounded-card max-tab:bg-surface max-tab:px-4 max-tab:py-1.5 max-tab:shadow-card tab:-mx-3 tab:px-3 desk:max-h-[70dvh] desk:overflow-y-auto">
+      <div ref={rows} className="side-list-rows max-tab:rounded-card max-tab:bg-surface max-tab:px-4 max-tab:py-1.5 max-tab:shadow-card tab:-mx-3 tab:px-3">
         {shown.map((p) => {
           const standing = standingOf(p, can);
           return <Link key={p.id} to={`${base}/${p.id}`} replace={Boolean(id)} className="row tab:aria-[current=true]:bg-tint max-tab:aria-[current=true]:bg-transparent" aria-current={p === open || undefined}>
