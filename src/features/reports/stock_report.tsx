@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { collection, getDocs, limit, orderBy, query as fireQuery } from 'firebase/firestore';
 import { Link } from 'react-router';
-import { ArrowDownToLine, ChevronDown, Share2, Users } from 'lucide-react';
+import { ArrowDownToLine, Share2, Users } from 'lucide-react';
 import { db } from '../../config/firestore';
 import { munn, rs, rsMinus, shiftDay, today } from '../../data/format';
 import { isDirect, rateLabel, type LedgerLine } from '../../data/model';
@@ -11,8 +11,8 @@ import { rangeTitle, sellerCounts, stockReport, stockReportText, type StockRepor
 import { peopleIn } from '../../data/words';
 import { useLanguage } from '../../i18n/language';
 import { Chips, Modal } from '../../ui';
-import { formInputBaseClasses } from '../../utils/styles';
 import { DateField } from '../shared/fields';
+import ChooseBox from '../shared/choose_box';
 import Page from '../shared/page';
 import { Empty, Face, Line, Metric, Panel, QueryState } from '../shared/parts';
 import PickPeople from '../shared/pick_people';
@@ -54,7 +54,7 @@ export default function StockReport() {
     {days === 'Day' && <div className="max-w-xs"><DateField label={t('Date')} value={dates.from} onText={(d) => d && setDates({ from: d, to: d })} /></div>}
     {days === 'Range' && <div className="grid max-w-md grid-cols-2 gap-3"><DateField label={t('From')} value={dates.from} onText={(d) => d && setDates({ ...dates, from: d })} /><DateField label={t('To')} value={dates.to} onText={(d) => d && setDates({ ...dates, to: d })} /></div>}
     <p className="text-sm text-muted"><bdi>{rangeTitle(from, to)}</bdi></p>
-    {labourers.length > 1 && <PickPeople several everyone={t('All labourers')} title={t('Choose labourers')} people={labourers} chosen={only} onChange={setOnly} detail={(p) => rateLabel(p) || p.city} component={({ open: pick }) => <button type="button" className={`${formInputBaseClasses} flex h-12 cursor-pointer items-center gap-2.5 text-start tab:max-w-80`} onClick={pick}><Users aria-hidden="true" className="text-muted" /><span className="min-w-0 flex-1 truncate font-semibold text-ink">{labourerNames}</span><ChevronDown aria-hidden="true" className="text-muted" /></button>} />}
+    {labourers.length > 1 && <PickPeople several everyone={t('All labourers')} title={t('Choose labourers')} people={labourers} chosen={only} onChange={setOnly} detail={(p) => rateLabel(p) || p.city} component={({ open: pick }) => <ChooseBox bare label={t('Choose labourers')} icon={Users} text={labourerNames} className="font-semibold tab:max-w-80" onClick={pick} />} />}
     <QueryState query={entries} shape="cards">{() => <>
       <div className="grid grid-cols-2 gap-3"><Metric label={t('Collected')} value={`${munn(r.kg)} ${t('munn')}`} tone="good" note={`${t('from')} ${sellerCounts(r).map(([n, word]) => `${n} ${t(word)}`).join(' + ')}`} /><Metric label={t(cash ? 'Sawdust bills' : 'Workshops charged')} value={moneyFor(workspace, 'SeeMoneyTotals', r.bill)} note={t('for this stock')} /></div>
       {r.workshops.length === 0 ? <Panel><Empty icon={ArrowDownToLine} title={t('No stock collected')} text={t('Nothing was collected in this period.')} /></Panel> : <div className="grid items-start gap-4 *:min-w-0 desk:grid-cols-[1.6fr_1fr]">

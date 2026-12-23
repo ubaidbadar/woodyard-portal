@@ -10,9 +10,9 @@ import { FieldError } from '../../ui/field';
 import { Chips, DatePicker } from '../../ui';
 import { useWorkspace } from '../workspace/workspace';
 import Photo from './photo';
-import { Notice, NumberField, TextField } from './basics';
+import { Notice, NumberField, PhoneField, TextField } from './basics';
 
-export { NumberField, TextField };
+export { NumberField, PhoneField, TextField };
 
 /** A day as yyyy-MM-dd, shown as "19 Dec 2026". Entries cannot be dated after today; `future` is for reminders. */
 export function DateField({ label, value, onText, error, future = false }: { label: string; value: string; onText: (day: string) => void; error?: string; future?: boolean }) {

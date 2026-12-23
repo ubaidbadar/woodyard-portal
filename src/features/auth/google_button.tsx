@@ -4,7 +4,7 @@ import { showGoogle } from '../../auth/google';
 import { loginGoogleToken } from '../../auth/session';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
-import { Notice } from '../shared/basics';
+import { SaveButton, SaveError } from '../shared/basics';
 
 /**
  * One button that always works. Once Google is ready its own, invisible button lies on top and takes the click, because
@@ -12,7 +12,8 @@ import { Notice } from '../shared/basics';
  */
 export default function GoogleButton({ label = 'Continue with Google', disabled }: { label?: string; disabled?: boolean }) {
   const { t } = useLanguage();
-  const { busy, error, save } = useSave();
+  const saving = useSave();
+  const { busy, save } = saving;
   const [ready, setReady] = useState(false);
   const place = useRef<HTMLDivElement>(null);
   const chosen = useEffectEvent((idToken: string) => void save(() => loginGoogleToken(idToken)));
@@ -20,12 +21,12 @@ export default function GoogleButton({ label = 'Continue with Google', disabled 
   const off = disabled || busy;
   return <>
     <div className="relative">
-      <button type="button" className="btn btn-outline btn-large" disabled={off} aria-busy={busy} onClick={() => save(loginGoogle)}>
+      <SaveButton form={saving} type="button" className="btn btn-outline btn-large" off={disabled} onClick={() => save(loginGoogle)}>
         <img src="/google.svg" alt="" className="size-5" />{t(label)}
-      </button>
+      </SaveButton>
       <div ref={place} aria-hidden="true" className={`absolute inset-0 origin-top scale-y-130 overflow-hidden opacity-0 ${ready && !off ? 'cursor-pointer' : 'pointer-events-none'}`} />
     </div>
-    {error && <Notice tone="bad">{error}</Notice>}
+    <SaveError form={saving} />
   </>;
 }
 

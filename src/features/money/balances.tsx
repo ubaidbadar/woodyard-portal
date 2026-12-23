@@ -5,7 +5,7 @@ import { advanceLeft, owedByMe, sum, typeLabel, type Person } from '../../data/m
 import { useLanguage } from '../../i18n/language';
 import { Modal } from '../../ui';
 import Page from '../shared/page';
-import { Bar, Empty, Face, Metric, Panel } from '../shared/parts';
+import { Bar, Empty, Face, Metric, Panel, RowText } from '../shared/parts';
 import { WhatsAppText } from '../shared/share_parts';
 import { useWorkspace } from '../workspace/workspace';
 
@@ -36,7 +36,7 @@ export default function Balances() {
         {buyers.length === 0 ? <Empty icon={Check} title={t('Nobody owes you')} text={t('When you send a truck, the buyer shows here until they pay.')} /> : <table className="table">
           <thead><tr><th>{t('Buyer')}</th><th className="end max-tab:hidden">{t('Sold')}</th><th className="end max-tab:hidden">{t('Received')}</th><th className="end">{t('Still to take')}</th></tr></thead>
           <tbody>{buyers.map((p) => <tr key={p.id}>
-            <td><Link to={link(p)} className="flex items-center gap-3"><Face name={p.name} photo={p.photo} /><span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{p.name}</span><span className="sub">{p.city}</span><span className="mt-1 block tab:hidden"><Bar part={p.sold ? p.received / p.sold : 0} /></span></span></Link></td>
+            <td><Link to={link(p)} className="flex items-center gap-3"><Face name={p.name} photo={p.photo} /><RowText title={p.name} detail={p.city}><span className="mt-1 block tab:hidden"><Bar part={p.sold ? p.received / p.sold : 0} /></span></RowText></Link></td>
             <td className="end max-tab:hidden"><span className="amount font-normal">{int(p.sold)}</span></td>
             <td className="end max-tab:hidden"><span className="amount font-normal">{int(p.received)}</span><Bar part={p.sold ? p.received / p.sold : 0} /></td>
             <td className="end whitespace-nowrap"><span className="amount good">{rs(p.balance)}</span></td>

@@ -3,7 +3,7 @@ import { rs } from '../../data/format';
 import useOnline from '../../hooks/useOnline';
 import { useLanguage } from '../../i18n/language';
 import Page from '../shared/page';
-import { Empty, Notice, Panel } from '../shared/parts';
+import { Empty, Notice, Panel, RowText } from '../shared/parts';
 import useWaitingEntries from '../workspace/waiting_entries';
 import { useWorkspace } from '../workspace/workspace';
 
@@ -18,7 +18,7 @@ export default function Waiting() {
       <Notice tone="wait" title={`${entries.length} ${t('entries are not sent yet.')}`}>{t('They are safe here. Nothing is lost. They will be sent when the internet is back.')}</Notice>
       <div className="grid items-start gap-4 *:min-w-0 desk:grid-cols-[1.4fr_1fr]">
         <Panel title={t('Waiting entries')}>{entries.map((e) => <div key={e.id} className="row">
-          <span className="min-w-0 flex-1"><span className="block font-semibold text-ink"><bdi>{e.title}</bdi></span><span className="sub"><bdi>{[e.amount !== 0 && can('SeeMoneyTotals') && rs(e.amount), e.time].filter(Boolean).join(' · ')}</bdi></span></span>
+          <RowText title={<bdi>{e.title}</bdi>} detail={<bdi>{[e.amount !== 0 && can('SeeMoneyTotals') && rs(e.amount), e.time].filter(Boolean).join(' · ')}</bdi>} />
           <span className="tag-wait">{t(online ? 'Sending' : 'No internet')}</span>
         </div>)}</Panel>
         <Panel title={t('What you can do')}><ol className="list-decimal space-y-1.5 ps-5 text-sm">

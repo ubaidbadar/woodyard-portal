@@ -3,16 +3,17 @@ import { useNavigate, useParams, useSearchParams } from 'react-router';
 import useLeave from '../../hooks/useLeave';
 import { initials, rateText, rupees } from '../../data/format';
 import { blankPerson, ratePerMunn, typeLabel, type Person, type PersonType } from '../../data/model';
-import { shown } from '../../data/names';
+import { anyName, shown } from '../../data/names';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { Checkbox, Chips, toast } from '../../ui';
 import CityField from '../shared/city_field';
 import NameFields from '../shared/name_fields';
-import { FaceField, Group, NumberField, PhotosField, TextField } from '../shared/fields';
+import { FaceField, Group, NumberField, PhoneField, PhotosField, TextField } from '../shared/fields';
 import FormLayout from '../shared/form_layout';
 import { Panel } from '../shared/parts';
 import { useWorkspace } from '../workspace/workspace';
+import { flip } from '../../utils/flip';
 
 const types: PersonType[] = ['Buyer', 'Labourer', 'TruckOwner', 'Driver', 'Other'];
 const openings = ['None', 'They owe me', 'I owe them'] as const;
@@ -37,7 +38,7 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
   const set = (part: Partial<Person>) => setP({ ...p, ...part });
   const text = (field: 'phone' | 'phone2' | 'fatherName' | 'cnic' | 'area' | 'note') => ({ value: p[field], onText: (value: string) => set({ [field]: value }) });
 
-  const typedName = (p.names.en || p.names.ur).trim();
+  const typedName = anyName(p.names);
   const [type, ...extraTypes] = chosen;
   const form = useSave({ name: !typedName && 'Type a name', types: !type && 'Choose at least one', city: !p.cityId && 'Choose the city', opening: opening !== 'None' && rupees(openingAmount) <= 0 && 'Type how much.' });
   const { errorOf, save } = form;
@@ -60,11 +61,11 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
       {isWorkshop && <NameFields label="Workshop name" value={p.names} onChange={(names) => set({ names })} error={errorOf('name')} autoFocus={!existing} />}
       <div className="grid items-start gap-3 tab:grid-cols-2">
         {!isWorkshop && <TextField label={t('Name')} placeholder={t('Full name')} value={p.names.en} onText={(en) => set({ names: { en, ur: '' } })} error={errorOf('name')} required autoFocus={!existing} />}
-        <TextField label={t('Phone')} type="tel" dir="ltr" placeholder="0300 1234567" {...text('phone')} error={errorOf('phone')} />
+        <PhoneField {...text('phone')} error={errorOf('phone')} />
       </div>
       <Checkbox label={t('Same number on WhatsApp')} checked={p.whatsapp} onChange={(event) => set({ whatsapp: event.target.checked })} />
       {!isWorkshop && <Group label={t('Type (choose one or more)')} error={errorOf('types')}>
-        <Chips label={t('Type')} options={types.map((k) => [k, t(typeLabel[k])] as const)} value={chosen} onChange={(k) => setChosen(chosen.includes(k) ? chosen.filter((x) => x !== k) : [...chosen, k])} />
+        <Chips label={t('Type')} options={types.map((k) => [k, t(typeLabel[k])] as const)} value={chosen} onChange={(k) => setChosen(flip(chosen, k))} />
       </Group>}
       <CityField value={p.cityId} onChange={(cityId) => set({ cityId })} error={errorOf('city')} />
       {(asksRate || asksAdvance) && <div className="grid items-start gap-3 tab:grid-cols-2">
@@ -75,7 +76,7 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
     <Panel title={t('More details (optional)')}><div className="space-y-3.5">
       <div className="grid items-start gap-3 tab:grid-cols-2">
         <TextField label={t(isWorkshop ? 'Owner name' : "Father's name")} {...text('fatherName')} />
-        <TextField label={t('Second phone')} type="tel" dir="ltr" {...text('phone2')} />
+        <PhoneField label={t('Second phone')} {...text('phone2')} />
         <TextField label={t(isWorkshop ? 'Workshop address' : 'Address')} placeholder={t('Street, market or area')} {...text('area')} />
         <TextField inputMode="numeric" dir="ltr" autoComplete="off" label={t('CNIC')} placeholder="35202-XXXXXXX-X" {...text('cnic')} />
       </div>

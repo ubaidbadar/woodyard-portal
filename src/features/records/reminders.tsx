@@ -12,9 +12,10 @@ import { Chips, toast } from '../../ui';
 import Modal from '../../ui/modal';
 import { DateField, NumberField, TextField } from '../shared/fields';
 import Page from '../shared/page';
-import { Empty, Notice, Panel, QueryState } from '../shared/parts';
+import { Empty, Panel, QueryState, SaveButton, SaveError } from '../shared/parts';
 import { PersonField } from '../shared/pick_people';
 import { useRecords, useWorkspace } from '../workspace/workspace';
+import { saveNow } from '../shared/save_now';
 
 function AddReminderPanel({ personId = '', ...tools }: OverlayProps & { personId?: string }) {
   const { t } = useLanguage();
@@ -23,14 +24,15 @@ function AddReminderPanel({ personId = '', ...tools }: OverlayProps & { personId
   const [amount, setAmount] = useState('');
   const [day, setDay] = useState(shiftDay(today(), 1));
   const [note, setNote] = useState('');
-  const { busy, error, errorOf, save, clear } = useSave();
+  const saving = useSave();
+  const { errorOf, save, clear } = saving;
   return <Modal {...tools} title={t('Add reminder')}>
     <div className="space-y-4" onInput={clear} onClick={(event) => { if (!(event.target as HTMLElement).closest('.btn-primary')) clear(); }}>
       <PersonField label={t('Who')} title={t('Who')} placeholder={t('Choose a person')} people={people} chosen={who ? [who] : []} onChange={([id]) => setWho(id ?? '')} detail={(p) => t(typeLabel[p.type])} error={errorOf('personId')} />
       <div className="grid grid-cols-2 gap-3"><NumberField label={t('Amount')} value={amount} onText={setAmount} /><DateField label={t('Date')} future value={day} onText={setDay} /></div>
       <TextField label={t('Note (optional)')} placeholder={t('Promised on phone')} value={note} onText={setNote} />
-      {error && !errorOf('personId') && <Notice tone="bad">{error}</Notice>}
-      <button className="btn btn-primary w-full" disabled={busy} aria-busy={busy} onClick={() => save(async () => { if (!day) throw new UserError('Choose the date'); await repo.addReminder(who, rupees(amount), day, note); toast.success(t('Reminder added')); }, tools.close)}>{t('Add reminder')}</button>
+      <SaveError form={saving} boxes={['personId']} />
+      <SaveButton form={saving} className="btn btn-primary w-full" onClick={() => save(async () => { if (!day) throw new UserError('Choose the date'); await repo.addReminder(who, rupees(amount), day, note); toast.success(t('Reminder added')); }, tools.close)}>{t('Add reminder')}</SaveButton>
     </div>
   </Modal>;
 }
@@ -55,7 +57,7 @@ function ReminderRow({ reminder: r }: { reminder: Reminder }) {
       {!r.done && person && can('AddMoney') && <Link to={settle.to} className="btn btn-outline text-sm">{t(settle.label)}</Link>}
       {!r.done && r.kind === 'ToTake' && person?.phone && <a className="btn btn-outline text-sm" href={`https://wa.me/${waNumber(person.phone)}?text=${encodeURIComponent(ask)}`} target="_blank" rel="noreferrer">{t('WhatsApp')}</a>}
       <button type="button" className={`btn btn-icon ${r.done ? 'btn-ghost' : 'btn-outline'}`} aria-label={`${t(r.done ? 'Not done' : 'Mark done')}: ${r.title} ${r.detail}`} title={t(r.done ? 'Not done' : 'Mark done')}
-        onClick={() => void repo.setReminderDone(r.id, !r.done).catch(() => toast.error(t('Could not save. Try again.')))}>{r.done ? <Undo2 aria-hidden="true" /> : <Check aria-hidden="true" />}</button>
+        onClick={() => saveNow(repo.setReminderDone(r.id, !r.done))}>{r.done ? <Undo2 aria-hidden="true" /> : <Check aria-hidden="true" />}</button>
     </span>
   </div>;
 }

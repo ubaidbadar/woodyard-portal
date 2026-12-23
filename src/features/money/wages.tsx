@@ -12,6 +12,7 @@ import FormLayout, { Result } from '../shared/form_layout';
 import { Line, Notice, Panel } from '../shared/parts';
 import { PersonField } from '../shared/pick_people';
 import { moneyFor, useWorkspace } from '../workspace/workspace';
+import { flip } from '../../utils/flip';
 
 /** Pay a labourer: from the advance he already has, in cash, or both. */
 export default function Wages() {
@@ -60,7 +61,7 @@ function WagesForm({ person: p, onPerson }: { person?: Person; onPerson: (id: st
         detail={(x) => `${t('You owe')} ${money(owedByMe(x))}`} error={errorOf('person')} />
       {p && <>
         <Group label={t('Pay with')} error={errorOf('ways')}>
-          <Chips label={t('Pay with')} options={[['advance', t('Cut from advance')], ['cash', t('Pay in cash')]] as const} value={ways} onChange={(way) => setWays(ways.includes(way) ? ways.filter((other) => other !== way) : [...ways, way])} />
+          <Chips label={t('Pay with')} options={[['advance', t('Cut from advance')], ['cash', t('Pay in cash')]] as const} value={ways} onChange={(way) => setWays(flip(ways, way))} />
         </Group>
         <div className="grid gap-3 tab:grid-cols-2">
           {ways.includes('advance') && <NumberField label={t('Cut from advance')} placeholder="Rs 0" value={cut} onText={setCut} error={errorOf('fromAdvance')} />}

@@ -1,7 +1,9 @@
 // Parts that need no open business, so the login pages load without the database.
-import type { ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { CircleAlert, Info, WifiOff, type LucideIcon } from 'lucide-react';
 import { numberText } from '../../data/format';
+import type { Save } from '../../hooks/useSave';
+import { useLanguage } from '../../i18n/language';
 import { Input, type InputProps } from '../../ui';
 
 interface TextProps extends Omit<InputProps, 'value' | 'onChange'> { value: string; onText: (text: string) => void }
@@ -9,6 +11,11 @@ interface TextProps extends Omit<InputProps, 'value' | 'onChange'> { value: stri
 export const TextField = ({ onText, ...props }: TextProps) => <Input {...props} onChange={(event) => onText(event.target.value)} />;
 /** Numbers are typed as text ("1,200" is fine) with the number keyboard on phones. A minus or a letter does not go in. */
 export const NumberField = ({ onText, ...props }: TextProps) => <TextField inputMode="decimal" autoComplete="off" dir="ltr" {...props} onText={(text) => { const number = numberText(text); if (number !== null) onText(number); }} />;
+/** Every phone number: the phone's number keys and the same example. */
+export function PhoneField({ label, ...props }: TextProps) {
+  const { t } = useLanguage();
+  return <TextField type="tel" dir="ltr" placeholder="0300 1234567" label={label ?? t('Phone')} {...props} />;
+}
 
 export function Bar({ part }: { part: number }) {
   return <span className="bar" aria-hidden="true"><span style={{ width: `${Math.round(Math.min(1, Math.max(0, part)) * 100)}%` }} /></span>;
@@ -27,4 +34,19 @@ export function Notice({ title, icon, children, tone = 'info' }: { title?: strin
     <Icon aria-hidden="true" className={`mt-0.5 ${strong}`} />
     <div className="min-w-0 flex-1">{title && <b className={`block ${strong}`}>{title}</b>}{children}</div>
   </div>;
+}
+
+/** What went wrong with a save, above its button. A mistake that shows under one of the `boxes` is not said twice. */
+export function SaveError({ form, boxes = [] }: { form: Save; boxes?: string[] }) {
+  return form.error && !boxes.some(form.errorOf) ? <Notice tone="bad">{form.error}</Notice> : null;
+}
+
+/** The button of a useSave: it waits while saving. `off` is any other reason not to press it. */
+export function SaveButton({ form, off = false, ...props }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'form' | 'disabled'> & { form: Save; off?: boolean }) {
+  return <button {...props} disabled={form.busy || off} aria-busy={form.busy} />;
+}
+
+/** A name with a smaller line under it: people, settings and records in every list. */
+export function RowText({ title, detail, children }: { title: ReactNode; detail?: ReactNode; children?: ReactNode }) {
+  return <span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{title}</span><span className="sub">{detail}</span>{children}</span>;
 }

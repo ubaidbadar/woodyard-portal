@@ -9,9 +9,11 @@ import { useLanguage } from '../../i18n/language';
 import { Chips, PasswordInput, toast, Toggle } from '../../ui';
 import { Group, TextField } from '../shared/fields';
 import FormLayout from '../shared/form_layout';
-import { Empty, Face, Notice, Panel, QueryState } from '../shared/parts';
+import { Empty, Face, Notice, Panel, QueryState, RowText } from '../shared/parts';
 import { useRecords, useWorkspace } from '../workspace/workspace';
 import SettingsFrame from './settings_frame';
+import { flip } from '../../utils/flip';
+import { saveNow } from '../shared/save_now';
 
 export default function Staff() {
   const { t } = useLanguage();
@@ -25,7 +27,7 @@ export default function Staff() {
     action={<Link to="/settings/staff/new" className="btn btn-outline"><Plus aria-hidden="true" />{t('Add staff')}</Link>}>
     <Panel><QueryState query={query}>{(list) => <>
       {[...list].sort((a, b) => Number(b.role === 'Owner') - Number(a.role === 'Owner')).map((m) => {
-        const inside = <><Face name={m.name} /><span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{m.name}{m.id === me.uid && ` · ${t('You')}`}</span><span className="sub">{[t(m.role), everyWarehouse.filter((w) => m.warehouseIds.includes(w.id)).map((w) => w.name).join(', '), m.login].filter(Boolean).join(' · ')}</span></span></>;
+        const inside = <><Face name={m.name} /><RowText title={<>{m.name}{m.id === me.uid && ` · ${t('You')}`}</>} detail={[t(m.role), everyWarehouse.filter((w) => m.warehouseIds.includes(w.id)).map((w) => w.name).join(', '), m.login].filter(Boolean).join(' · ')} /></>;
         return m.role === 'Owner' ? <div key={m.id} className="row">{inside}</div> : <Link key={m.id} to={`/settings/staff/${m.id}`} className="row">{inside}<ChevronRight aria-hidden="true" className="flip text-muted" /></Link>;
       })}
       {list.length <= 1 && <Empty icon={UserRound} title={t('No staff yet')} text={t('Add an assistant for a warehouse')}><Link to="/settings/staff/new" className="btn btn-primary">{t('Add staff')}</Link></Empty>}
@@ -57,7 +59,7 @@ function AddStaff() {
     </div></Panel>
     <Panel><div className="space-y-3.5">
       <Group label={t('Start from')}><Chips label={t('Start from')} options={[['Assistant', t('Assistant')], ['Manager', t('Manager')]] as const} value={role as 'Assistant' | 'Manager'} onChange={setRole} /></Group>
-      {warehouses.length > 1 && <Group label={t('Warehouses they can use')} error={errorOf('warehouses')}><Chips label={t('Warehouses they can use')} options={warehouses.map((w) => [w.id, w.name] as const)} value={ids} onChange={(id) => setIds(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])} /></Group>}
+      {warehouses.length > 1 && <Group label={t('Warehouses they can use')} error={errorOf('warehouses')}><Chips label={t('Warehouses they can use')} options={warehouses.map((w) => [w.id, w.name] as const)} value={ids} onChange={(id) => setIds(flip(ids, id))} /></Group>}
       <Notice icon={Lock} title={t('Permissions')}>{t(role === 'Assistant' ? 'Adds stock, trucks, payments and expenses. Sees no totals.' : 'Sees and does everything except owner tools.')} {t('You can change each switch after saving.')}</Notice>
     </div></Panel>
   </FormLayout>;
@@ -69,19 +71,17 @@ function Member({ member: m }: { member: StaffMember }) {
   const { warehouses, cities: saved, repo, me } = useWorkspace();
   const cities = saved.filter((city) => !city.hidden || m.cities.includes(city.id));
   const preset = presetOf(m.permissions);
-  const save = (work: Promise<unknown>) => void work.catch(() => toast.error(t('Could not save. Try again.')));
-  const flip = (list: string[], item: string) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
   return <SettingsFrame title={m.name} subtitle={[t(m.role), m.login].join(' · ')} back="/settings/staff" action={<Link to="/settings/staff" replace className="btn btn-outline max-desk:hidden">{t('All staff')}</Link>}>
     <div className="grid items-start gap-4 *:min-w-0 xl:grid-cols-2">
       <Panel title={t('What they see')}><div className="space-y-5">
-        <Group label={t('Preset')}><Chips label={t('Preset')} options={[['Assistant', t('Assistant')], ['Manager', t('Manager')], ...(preset ? [] : [['Custom', t('Custom')] as const])] as const} value={preset ?? 'Custom'} onChange={(role) => { if (role === 'Assistant' || role === 'Manager') save(repo.setPermissions(m.id, defaultPermissions(role))); }} /></Group>
-        {warehouses.length > 1 && <Group label={t('Warehouses they can use')}><Chips label={t('Warehouses they can use')} options={warehouses.map((w) => [w.id, w.name] as const)} value={m.warehouseIds} onChange={(id) => save(repo.setStaffScope(m.id, { warehouseIds: flip(m.warehouseIds, id) }))} /></Group>}
-        {cities.length > 1 && <Group label={t('Cities they see (none chosen = all)')}><Chips label={t('Cities')} options={cities.map((c) => [c.id, c.name] as const)} value={m.cities} onChange={(city) => save(repo.setStaffScope(m.id, { cities: flip(m.cities, city) }))} /></Group>}
+        <Group label={t('Preset')}><Chips label={t('Preset')} options={[['Assistant', t('Assistant')], ['Manager', t('Manager')], ...(preset ? [] : [['Custom', t('Custom')] as const])] as const} value={preset ?? 'Custom'} onChange={(role) => { if (role === 'Assistant' || role === 'Manager') saveNow(repo.setPermissions(m.id, defaultPermissions(role))); }} /></Group>
+        {warehouses.length > 1 && <Group label={t('Warehouses they can use')}><Chips label={t('Warehouses they can use')} options={warehouses.map((w) => [w.id, w.name] as const)} value={m.warehouseIds} onChange={(id) => saveNow(repo.setStaffScope(m.id, { warehouseIds: flip(m.warehouseIds, id) }))} /></Group>}
+        {cities.length > 1 && <Group label={t('Cities they see (none chosen = all)')}><Chips label={t('Cities')} options={cities.map((c) => [c.id, c.name] as const)} value={m.cities} onChange={(city) => saveNow(repo.setStaffScope(m.id, { cities: flip(m.cities, city) }))} /></Group>}
       </div></Panel>
       {permissionGroups.map((group) => <Panel key={group.title} title={t(group.title)}>
         {group.note && <p className="mb-2 text-sm text-muted">{t(group.note)}</p>}
-        {group.items.map(([key, label, detail]) => <div key={key} className="row"><span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{t(label)}</span><span className="sub">{t(detail)}</span></span>
-          <Toggle aria-label={t(label)} disabled={m.id === me.uid} checked={m.permissions.includes(key)} onChange={(event) => save(repo.setPermission(m.id, key, event.target.checked))} /></div>)}
+        {group.items.map(([key, label, detail]) => <div key={key} className="row"><RowText title={t(label)} detail={t(detail)} />
+          <Toggle aria-label={t(label)} disabled={m.id === me.uid} checked={m.permissions.includes(key)} onChange={(event) => saveNow(repo.setPermission(m.id, key, event.target.checked))} /></div>)}
       </Panel>)}
     </div>
   </SettingsFrame>;

@@ -8,7 +8,7 @@ import useOnline from '../../hooks/useOnline';
 import { useLanguage } from '../../i18n/language';
 import { EntryTable } from '../records/entry_parts';
 import Page from '../shared/page';
-import { Empty, Face, Metric, Notice, Panel, QueryState } from '../shared/parts';
+import { Empty, Face, Metric, Notice, Panel, QueryState, RowText } from '../shared/parts';
 import useWaitingEntries from '../workspace/waiting_entries';
 import { moneyFor, useEntries, useWorkspace } from '../workspace/workspace';
 
@@ -107,7 +107,7 @@ export default function Home() {
         {buyers.length === 0 ? <Empty icon={Check} title={t('Nobody owes you')} text={t('When you send a truck, the buyer shows here until they pay.')} /> : <table className="table">
           <thead><tr><th>{t('Buyer')}</th><th className="end">{t('Still to take')}</th></tr></thead>
           <tbody>{buyers.slice(0, 6).map((p) => <tr key={p.id}>
-            <td><Link to={`/people/${p.id}`} className="flex items-center gap-3"><Face name={p.name} photo={p.photo} /><span className="min-w-0"><span className="block font-semibold text-ink">{p.name}</span><span className="sub">{p.city}</span></span></Link></td>
+            <td><Link to={`/people/${p.id}`} className="flex items-center gap-3"><Face name={p.name} photo={p.photo} /><RowText title={p.name} detail={p.city} /></Link></td>
             <td className="end"><span className="amount good">{rs(p.balance)}</span></td>
           </tr>)}</tbody>
         </table>}

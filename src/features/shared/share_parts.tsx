@@ -1,16 +1,16 @@
 import { useState } from 'react';
+import { RowText, SaveButton } from './basics';
 import { FileText, MessageCircle } from 'lucide-react';
 import type { Business } from '../../data/model';
 import { photoUrl } from '../../data/photos';
 import type { PrintReport, PrintWords } from '../../data/print';
 import type { Period } from '../../data/reports';
 import { today } from '../../data/format';
-import useSave from '../../hooks/useSave';
+import useSave, { type Save } from '../../hooks/useSave';
 import { loadUrdu, useLanguage } from '../../i18n/language';
 import { Checkbox, Chips } from '../../ui';
 import { useWorkspace } from '../workspace/workspace';
 import { DateField, Group } from './fields';
-import { Notice } from './parts';
 import { printReport, type PrintBusiness, type PrintLook } from './print_report';
 
 /** Quick ranges, then two dates when "Pick dates" is chosen. */
@@ -28,7 +28,7 @@ export function PeriodPicker({ options, period, from, to, onChange }: { options:
 export interface Tick { key: string; label: string; hint: string; on: boolean }
 export function Ticks({ always, ticks, onToggle }: { always: [label: string]; ticks: Tick[]; onToggle: (key: string) => void }) {
   const { t } = useLanguage();
-  const line = (label: string, hint: string) => <><span className="block font-semibold text-ink">{t(label)}</span><span className="sub">{t(hint)}</span></>;
+  const line = (label: string, hint: string) => <RowText title={t(label)} detail={t(hint)} />;
   return <Group label={t('Include')}><div className="space-y-3">
     <Checkbox label={line(always[0], 'Always included')} checked disabled readOnly />
     {ticks.map((tick) => <Checkbox key={tick.key} label={line(tick.label, tick.hint)} checked={tick.on} onChange={() => onToggle(tick.key)} />)}
@@ -55,10 +55,10 @@ export function PaperChoices({ look, setLook, language, setLanguage }: ReturnTyp
 }
 
 /** Opens the browser's print window, where "Save as PDF" is one of the printers. */
-export function PrintNow({ busy, disabled = false, onClick }: { busy: boolean; disabled?: boolean; onClick: () => void }) {
+export function PrintNow({ form, off, onClick }: { form: Save; off?: boolean; onClick: () => void }) {
   const { t } = useLanguage();
   return <div className="space-y-2">
-    <button type="button" className="btn btn-primary btn-large" disabled={busy || disabled} aria-busy={busy} onClick={onClick}><FileText aria-hidden="true" />{t('Print or save PDF')}</button>
+    <SaveButton form={form} type="button" className="btn btn-primary btn-large" off={off} onClick={onClick}><FileText aria-hidden="true" />{t('Print or save PDF')}</SaveButton>
     <p className="text-center text-[0.8125rem] text-muted">{t('For a PDF, choose "Save as PDF" in the print window.')}</p>
   </div>;
 }
@@ -67,11 +67,11 @@ export function PrintNow({ busy, disabled = false, onClick }: { busy: boolean; d
 export function PrintButton({ build, fileName, start = 'Statement' }: { build: (words: PrintWords) => PrintReport | Promise<PrintReport>; fileName: string; start?: PrintLook }) {
   const { business, base } = useWorkspace();
   const choices = usePaperChoices(start);
-  const { busy, error, save } = useSave();
+  const saving = useSave();
+  const { save } = saving;
   return <div className="space-y-4">
     <PaperChoices {...choices} />
-    {error && <Notice tone="bad">{error}</Notice>}
-    <PrintNow busy={busy} onClick={() => void save(async () => printReport(await build(await printWords(choices.language)), await printBusiness(business, base), choices.look, fileName))} />
+    <PrintNow form={saving} onClick={() => void save(async () => printReport(await build(await printWords(choices.language)), await printBusiness(business, base), choices.look, fileName))} />
   </div>;
 }
 

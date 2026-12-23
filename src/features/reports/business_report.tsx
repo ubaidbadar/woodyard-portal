@@ -14,6 +14,7 @@ import { Group } from '../shared/fields';
 import PrintPage from '../shared/print_page';
 import { monthStart, PeriodPicker, Ticks } from '../shared/share_parts';
 import { useWorkspace } from '../workspace/workspace';
+import { flip } from '../../utils/flip';
 
 /** Money in and out, stock bought and sold, and every entry of the chosen days, on paper or as a PDF. */
 export default function BusinessReport() {
@@ -38,7 +39,7 @@ export default function BusinessReport() {
         <Group label={t('Days')}><PeriodPicker options={['This month', 'Last month', '3 months']} {...range} onChange={(period, a, b) => setRange({ period, from: a, to: b })} /></Group>
         {warehouses.length > 1 && <Group label={t('Warehouses')}><div className="flex flex-wrap gap-2">
           <button type="button" className="chip" aria-pressed={!ids.length} onClick={() => setIds([])}>{t('All')}</button>
-          <Chips label={t('Warehouses')} className="contents" options={warehouses.map((w) => [w.id, w.name] as const)} value={ids} onChange={(id) => setIds(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])} />
+          <Chips label={t('Warehouses')} className="contents" options={warehouses.map((w) => [w.id, w.name] as const)} value={ids} onChange={(id) => setIds(flip(ids, id))} />
         </div></Group>}
         <Ticks always={['Stock bought and sold']} ticks={mayMoney ? [{ key: 'money', label: 'Money in and out', hint: 'Totals and an amount on each entry', on: money }] : []} onToggle={() => setMoney(!money)} />
   </PrintPage>;

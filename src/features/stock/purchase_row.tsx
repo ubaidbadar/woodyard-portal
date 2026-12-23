@@ -3,8 +3,8 @@ import { rs } from '../../data/format';
 import { advanceLeft, onAccount, pickupBill, type Person, type Pickup } from '../../data/model';
 import { useLanguage } from '../../i18n/language';
 import { Chips } from '../../ui';
-import { NumberField, PhotosField, TextField, type WeightUnit } from '../shared/fields';
-import { Face } from '../shared/parts';
+import { NumberField, PhoneField, PhotosField, TextField, type WeightUnit } from '../shared/fields';
+import { Face, RowText } from '../shared/parts';
 import { useWorkspace } from '../workspace/workspace';
 
 /** All on the account (cut from the advance, or owed), some cash now, or all cash now. */
@@ -41,7 +41,7 @@ export default function PurchaseRow({ row, pickup, unit, onChange, errorOf, remo
     <div className="flex min-w-0 items-center gap-3 max-tab:col-span-2">
       {workshop ? <>
         <Face name={workshop.name} photo={workshop.photo} />
-        <span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{workshop.name}</span><span className="sub">{standing}</span></span>
+        <RowText title={workshop.name} detail={standing} />
       </> : <div className="min-w-0 flex-1"><TextField label={t(row.pay === 'Cash' ? 'Seller name (optional)' : 'Seller name')} placeholder={t('Seller name')} value={row.seller} onText={(seller) => onChange({ seller })} error={errorOf('seller ' + row.id)} /></div>}
       <span className="flex tab:hidden">{slips}{remove}</span>
     </div>
@@ -67,7 +67,7 @@ function Payment({ row, onChange, errorOf }: Pick<Props, 'row' | 'onChange' | 'e
   const part = ['Part', t('Part cash')] as const;
   const cash = ['Cash', t('Cash now')] as const;
   const paid = row.pay === 'Part' && <NumberField label={t('Paid now')} value={row.part} onText={(text) => onChange({ part: text })} error={errorOf('part ' + row.id)} />;
-  const phone = !row.workshop && row.pay !== 'Cash' && <TextField type="tel" dir="ltr" label={t('Phone (optional)')} placeholder="0300 1234567" value={row.phone} onText={(text) => onChange({ phone: text })} />;
+  const phone = !row.workshop && row.pay !== 'Cash' && <PhoneField label={t('Phone (optional)')} value={row.phone} onText={(text) => onChange({ phone: text })} />;
   return <div className="col-span-full space-y-3">
     <Chips label={t('Payment')} options={row.workshop ? [account, part, cash] : [cash, part, account]} value={row.pay} onChange={(pay: Pay) => onChange({ pay })} />
     {(paid || phone) && <div className="grid gap-3 tab:grid-cols-2">{paid}{phone}</div>}

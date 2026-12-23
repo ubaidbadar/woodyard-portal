@@ -6,7 +6,7 @@ import { useLanguage } from '../../i18n/language';
 import LanguageTabs from '../shared/language_tabs';
 import LogOutButton from '../shared/log_out_button';
 import Page from '../shared/page';
-import { Panel } from '../shared/parts';
+import { Panel, RowText } from '../shared/parts';
 import { allowed, destinations } from './navigation';
 import { BusinessMark, SyncState } from './shell';
 import { useWorkspace } from './workspace';
@@ -25,7 +25,7 @@ export default function More() {
   return <Page title={t('More')}>
     <Rows><Link to="/settings" className="row min-h-15">
       <BusinessMark className="size-10 rounded-full text-sm" />
-      <span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{business.name}</span><span className="sub">{t(me.role)} · {warehouses.length} {t(plural(warehouses.length, 'warehouse'))}</span></span>
+      <RowText title={business.name} detail={<>{t(me.role)} · {warehouses.length} {t(plural(warehouses.length, 'warehouse'))}</>} />
       <ChevronRight aria-hidden="true" className="flip text-muted" />
     </Link></Rows>
     <Rows>{rows('/warehouses', '/workshops', '/people', '/balances', '/reports')}</Rows>
