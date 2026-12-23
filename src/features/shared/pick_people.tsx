@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import { Check, ChevronDown, Plus, Search } from 'lucide-react';
+import { Check, Plus, Search } from 'lucide-react';
 import { matchPeople } from '../../data/lists';
 import type { Person, PersonType } from '../../data/model';
 import type { OverlayProps, OverlayTrigger } from '../../hoc/withOverlay';
 import withOverlay from '../../hoc/withOverlay';
 import { useLanguage } from '../../i18n/language';
-import { formInputBaseClasses } from '../../utils/styles';
-import { FieldError } from '../../ui/field';
 import Modal from '../../ui/modal';
+import { flip } from '../../utils/flip';
+import ChooseBox from './choose_box';
 import { TextField } from './fields';
 import { useWorkspace } from '../workspace/workspace';
-import { Face } from './parts';
+import { Face, RowText } from './parts';
 import QuickPerson from './quick_person';
 
 const addWords: Partial<Record<PersonType, { title: string; action: string }>> = {
@@ -54,11 +54,11 @@ function PickPeoplePanel({ title, people, chosen, several, everyone, onChange, d
         {found.map((p) => {
           const on = chosen.includes(p.id);
           return <button key={p.id} type="button" className="row" aria-pressed={on} onClick={() => {
-            if (several) onChange(on ? chosen.filter((id) => id !== p.id) : [...chosen, p.id]);
+            if (several) onChange(flip(chosen, p.id));
             else { onChange([p.id]); tools.close(); }
           }}>
             <Face name={p.name} photo={p.photo} />
-            <span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{p.name}</span><span className="sub">{detail(p)}</span></span>
+            <RowText title={p.name} detail={detail(p)} />
             <Mark on={on} several={several} />
           </button>;
         })}
@@ -75,11 +75,6 @@ export default PickPeople;
 /** A box that shows the chosen person and opens the list. */
 export function PersonField({ label, error, placeholder, ...props }: PickPeopleProps & { label: string; error?: string; placeholder: string }) {
   const person = props.people.find((p) => p.id === props.chosen[0]);
-  return <div className="space-y-1.5">
-    <p className="text-[0.8125rem] font-semibold text-body">{label}</p>
-    <PickPeople {...props} component={({ open }) => <button type="button" aria-label={`${label}: ${person?.name ?? placeholder}`} onClick={open} aria-invalid={Boolean(error)} className={`${formInputBaseClasses} flex h-12 cursor-pointer items-center justify-between gap-2 text-start`}>
-      <span className={`min-w-0 truncate ${person ? '' : 'text-subtle'}`}>{person ? [person.name, props.detail(person)].filter(Boolean).join(' · ') : placeholder}</span><ChevronDown aria-hidden="true" className="text-muted" />
-    </button>} />
-    <FieldError id="">{error}</FieldError>
-  </div>;
+  return <PickPeople {...props} component={({ open }) => <ChooseBox label={label} error={error} placeholder={placeholder} onClick={open}
+    text={person ? [person.name, props.detail(person)].filter(Boolean).join(' · ') : ''} />} />;
 }

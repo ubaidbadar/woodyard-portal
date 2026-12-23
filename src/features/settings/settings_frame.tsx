@@ -8,12 +8,13 @@ import { useLanguage } from '../../i18n/language';
 import Page from '../shared/page';
 import { BusinessMark } from '../workspace/shell';
 import { useRecords, useWorkspace } from '../workspace/workspace';
+import { RowText } from '../shared/basics';
 
 function Item({ to, icon: Icon, title, detail, open }: { to: string; icon?: LucideIcon; title: string; detail?: string; open: boolean }) {
   const { pathname } = useLocation();
   return <Link to={to} replace={pathname.startsWith('/settings/')} className="row min-h-16" aria-current={open ? 'page' : undefined}>
     {Icon ? <span className="icon-tile"><Icon aria-hidden="true" /></span> : <BusinessMark className="size-10 text-sm" />}
-    <span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{title}</span><span className="sub truncate"><bdi>{detail ?? '\u00a0'}</bdi></span></span>
+    <RowText title={title} detail={<span className="block truncate"><bdi>{detail ?? '\u00a0'}</bdi></span>} />
     <ChevronRight aria-hidden="true" className="flip text-muted" />
   </Link>;
 }

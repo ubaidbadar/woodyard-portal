@@ -9,7 +9,7 @@ import { Chips, Modal, toast } from '../../ui';
 import { PhotosField, TextField } from '../shared/fields';
 import Loading from '../shared/loading';
 import Page from '../shared/page';
-import { Empty, Notice, Panel } from '../shared/parts';
+import { Empty, Panel, SaveError } from '../shared/parts';
 import Photo from '../shared/photo';
 import { useEntries, useRecords, useWorkspace } from '../workspace/workspace';
 
@@ -44,7 +44,8 @@ export default function Slips() {
   const { repo } = useWorkspace();
   const [kind, setKind] = useState<Kind>('All');
   const [text, setText] = useState('');
-  const { busy, error, save } = useSave();
+  const saving = useSave();
+  const { busy, save } = saving;
   const all = useSlips();
   const used = [...new Set((all ?? []).map((s) => s.kind))] as string[];
   const words = text.trim().toLowerCase();
@@ -54,7 +55,7 @@ export default function Slips() {
       <div className="w-full tab:max-w-md"><TextField type="search" icon={Search} aria-label={t('Search')} placeholder={t('Person, truck or date')} value={text} onText={setText} /></div>
       <PhotosField label={t(busy ? 'Saving…' : 'Add photo')} ids={[]} onChange={(ids) => save(async () => { for (const id of ids) await repo.addSlip(id, kind === 'All' || kind === 'Person' || kind === 'Cnic' ? 'Receipt' : kind, text.trim() || 'Photo'); }, () => toast.success(t('Saved')))} />
     </div>
-    {error && <Notice tone="bad">{error}</Notice>}
+    <SaveError form={saving} />
     {used.length > 1 && <Chips label={t('Type')} options={kinds.filter(([key]) => key === 'All' || used.includes(key)).map(([key, label]) => [key, t(label)] as const)} value={kind} onChange={setKind} />}
     {!all ? <Loading shape="photos" /> : shown.length === 0 ? <Panel><Empty icon={Camera} title={t(all.length ? 'Nothing found' : 'No photos')} text={t(all.length ? 'Try fewer filters or another name.' : 'Slips you add to entries show here.')} /></Panel>
       : <ul className="grid grid-cols-3 gap-3 tab:grid-cols-4 desk:grid-cols-6">{shown.slice(0, 120).map((s) => <li key={s.id + s.kind} className="min-w-0"><SlipPhoto slip={s} /></li>)}</ul>}

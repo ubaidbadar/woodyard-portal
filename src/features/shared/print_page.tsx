@@ -18,7 +18,8 @@ export default function PrintPage({ title, subtitle, back, fileName, build, chil
   const { look, language } = choices;
   const [made, setMade] = useState<{ report: PrintReport; business: PrintBusiness }>();
   const [failed, setFailed] = useState(false);
-  const { busy, error, save } = useSave();
+  const saving = useSave();
+  const { save } = saving;
   useEffect(() => {
     let active = true;
     void Promise.all([printWords(language).then(build), printBusiness(business, base)])
@@ -30,8 +31,7 @@ export default function PrintPage({ title, subtitle, back, fileName, build, chil
       <Panel><div className="space-y-4">
         {children}
         <PaperChoices {...choices} />
-        {error && <Notice tone="bad">{error}</Notice>}
-        <PrintNow busy={busy} disabled={!made} onClick={() => made && void save(() => printReport(made.report, made.business, look, fileName))} />
+        <PrintNow form={saving} off={!made} onClick={() => made && void save(() => printReport(made.report, made.business, look, fileName))} />
       </div></Panel>
       <section aria-label={t('Preview')} className="overflow-x-auto pb-6">
         {failed && !made ? <Notice tone="bad">{t('Could not load. Check the internet and try again.')}</Notice> : !made ? <Loading shape="table" />

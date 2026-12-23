@@ -9,7 +9,7 @@ import { useWorkspace } from '../workspace/workspace';
 import Loading, { type Shape } from './loading';
 import Photo from './photo';
 
-export { Bar, Notice } from './basics';
+export { Bar, Notice, RowText, SaveButton, SaveError } from './basics';
 
 export type Tone = 'good' | 'bad' | undefined;
 export const signTone = (value: number): Tone => (value > 0 ? 'good' : value < 0 ? 'bad' : undefined);

@@ -1,6 +1,6 @@
 import { collection, deleteField, doc, getDoc, getDocs, query, serverTimestamp, where, writeBatch, type DocumentData, type DocumentReference } from 'firebase/firestore';
 import { db } from '../config/firestore';
-import { completeCity, fold, sameNames, toNames, type Names } from './names';
+import { nameFields, anyName, completeCity, fold, sameNames, toNames, type Names } from './names';
 
 /** Firestore takes 500 writes at once. */
 const PER_BATCH = 400;
@@ -19,14 +19,13 @@ export async function convertCities(bid: string, uid: string) {
   ]);
   const known: { id: string; names: Names }[] = cities.map((d) => ({ id: d.id, names: { en: String(d.data().name ?? ''), ur: String(d.data().urdu ?? '') } }));
   const writes: [ref: DocumentReference, data: DocumentData, isNew?: boolean][] = [];
-  const fields = (names: Names) => ({ name: names.en, urdu: names.ur, nameLower: (names.en || names.ur).toLowerCase() });
 
   // Well-known cities get their other name too.
   for (const city of cities) {
     if (city.data().urdu !== undefined) continue;
     const found = known.find((one) => one.id === city.id)!;
     found.names = completeCity(toNames(found.names.en));
-    writes.push([city.ref, fields(found.names)]);
+    writes.push([city.ref, nameFields(found.names)]);
   }
   /** The id of a city written as a name; '' stays ''. */
   const idOf = (text: unknown) => {
@@ -34,10 +33,10 @@ export async function convertCities(bid: string, uid: string) {
     if (!names.en && !names.ur) return '';
     const saved = known.find((city) => sameNames(city.names, names));
     if (saved) return saved.id;
-    const id = 'c-' + fold(names.en || names.ur).replace(/[^\p{L}\p{N}]+/gu, '-');
+    const id = 'c-' + fold(anyName(names)).replace(/[^\p{L}\p{N}]+/gu, '-');
     const complete = completeCity(names);
     known.push({ id, names: complete });
-    writes.push([doc(db, `${base}/cities/${id}`), { ...fields(complete), hidden: false, createdAt: serverTimestamp() }, true]);
+    writes.push([doc(db, `${base}/cities/${id}`), { ...nameFields(complete), hidden: false, createdAt: serverTimestamp() }, true]);
     return id;
   };
 

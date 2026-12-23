@@ -14,6 +14,7 @@ import { Empty, Metric, Panel, QueryState } from '../shared/parts';
 import { Ticks, WhatsAppText } from '../shared/share_parts';
 import { useEntries, useRecords, useWorkspace } from '../workspace/workspace';
 import { EntryTable } from './entry_parts';
+import { flip } from '../../utils/flip';
 
 const methods: PayMethod[] = ['Cash', 'Bank', 'JazzCash'];
 const kinds = [['StockIn', 'Stock in'], ['Truck', 'Truck sold'], ['MoneyIn', 'Money in'], ['MoneyOut', 'Money out'], ['Wages', 'Wages'], ['Expense', 'Expense'], ['Advance', 'Advance'], ['Move', 'Move stock'], ['Correction', 'Correct stock']] as const satisfies readonly (readonly [EntryKind, string])[];
@@ -50,10 +51,10 @@ export default function DayBook() {
   const shown = all.filter(fits);
   const paidBy = new Set(all.map((e) => e.method).filter(Boolean));
   const adders = [...new Set(all.map((e) => e.by).filter(Boolean))].sort();
-  const flip = (kind: EntryKind) => setFilter({ ...filter, kinds: filter.kinds.includes(kind) ? filter.kinds.filter((k) => k !== kind) : [...filter.kinds, kind] });
+  const flipKind = (kind: EntryKind) => setFilter({ ...filter, kinds: flip(filter.kinds, kind) });
   const clear = () => { setFilter(noFilters); setMethod('All'); };
   const active = [
-    ...filter.kinds.map((kind) => ({ label: t(kinds.find(([k]) => k === kind)![1]), remove: () => flip(kind) })),
+    ...filter.kinds.map((kind) => ({ label: t(kinds.find(([k]) => k === kind)![1]), remove: () => flipKind(kind) })),
     ...(filter.person ? [{ label: people.find((p) => p.id === filter.person)?.name ?? '', remove: () => setFilter({ ...filter, person: '' }) }] : []),
     ...(filter.warehouse ? [{ label: warehouses.find((w) => w.id === filter.warehouse)?.name ?? '', remove: () => setFilter({ ...filter, warehouse: '' }) }] : []),
     ...(filter.by ? [{ label: filter.by, remove: () => setFilter({ ...filter, by: '' }) }] : []),
@@ -82,7 +83,7 @@ export default function DayBook() {
           <Group label={t('Date')}><Chips label={t('Date')} options={(['Today', 'Yesterday', '7 days', 'This month', 'Pick dates'] as const).map((r) => [r, t(r)] as const)} value={picking ? 'Pick dates' : range}
             onChange={(r) => { setPicking(r === 'Pick dates'); if (r === 'Today') go(now); if (r === 'Yesterday') go(yesterday); if (r === '7 days') go(week, now); if (r === 'This month') go(month, now); }} /></Group>
           {(picking || range === 'Pick dates') && <div className="grid grid-cols-2 gap-3"><DateField label={t('From')} value={from} onText={(d) => d && go(d, d > to ? d : to)} /><DateField label={t('To')} value={to} onText={(d) => d && go(d < from ? d : from, d)} /></div>}
-          {(new Set(all.map((e) => e.kind)).size > 1 || filter.kinds.length > 0) && <Group label={t('Type')}><Chips label={t('Type')} options={kinds.filter(([k]) => filter.kinds.includes(k) || all.some((e) => e.kind === k)).map(([k, label]) => [k, t(label)] as const)} value={filter.kinds as string[]} onChange={(k) => flip(k as EntryKind)} /></Group>}
+          {(new Set(all.map((e) => e.kind)).size > 1 || filter.kinds.length > 0) && <Group label={t('Type')}><Chips label={t('Type')} options={kinds.filter(([k]) => filter.kinds.includes(k) || all.some((e) => e.kind === k)).map(([k, label]) => [k, t(label)] as const)} value={filter.kinds as string[]} onChange={(k) => flipKind(k as EntryKind)} /></Group>}
           {people.length > 1 && <Select label={t('Person')} value={filter.person} options={[{ value: '', label: t('Any person') }, ...people.map((p) => ({ value: p.id, label: p.name }))]} onChange={(event) => setFilter({ ...filter, person: event.target.value })} />}
           {warehouses.length > 1 && <Select label={t('Warehouse')} value={filter.warehouse} options={[{ value: '', label: t('Any warehouse') }, ...warehouses.map((w) => ({ value: w.id, label: w.name }))]} onChange={(event) => setFilter({ ...filter, warehouse: event.target.value })} />}
           {adders.length > 1 && <Group label={t('Added by')}><Chips label={t('Added by')} options={[['', t('Everyone')] as const, ...adders.map((name) => [name, name] as const)]} value={filter.by} onChange={(by) => setFilter({ ...filter, by })} /></Group>}

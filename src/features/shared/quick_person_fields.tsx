@@ -1,20 +1,20 @@
 import { ContactRound } from 'lucide-react';
 import { rateText, rupees } from '../../data/format';
 import { blankPerson, UserError, type Person, type PersonType } from '../../data/model';
-import { noNames, toNames, type Names } from '../../data/names';
+import { anyName, noNames, toNames, type Names } from '../../data/names';
 import type { Repo } from '../../data/repo';
 import { useLanguage } from '../../i18n/language';
 import { canPickContact, pickContact } from '../../utils/contacts';
 import { useWorkspace } from '../workspace/workspace';
 import CityField from './city_field';
-import { NumberField, TextField } from './fields';
+import { NumberField, PhoneField, TextField } from './fields';
 import NameFields from './name_fields';
 
 export interface QuickPerson { names: Names; phone: string; cityId: string; rate: string; advance: string }
 export const blankQuick = (cityId: string): QuickPerson => ({ names: noNames, phone: '', cityId, rate: '', advance: '' });
 
 /** What is typed as the name so far, in either language. */
-export const nameOf = (form: QuickPerson) => (form.names.en || form.names.ur).trim();
+export const nameOf = (form: QuickPerson) => anyName(form.names);
 
 /** Saves a labourer, workshop or buyer with the few things asked here; photo, CNIC and the rest are on the full form. */
 export function saveQuick(repo: Repo, type: PersonType, form: QuickPerson) {
@@ -45,7 +45,7 @@ export default function QuickPersonFields({ type, form, onForm, errorOf }: Props
       <TextField label={t('Name')} value={form.names.en} onText={(en) => onForm({ names: { en, ur: '' } })} error={errorOf('name')} required autoFocus />
       {canPickContact() && <button type="button" className="btn btn-outline btn-icon shrink-0" aria-label={t('From contacts')} title={t('From contacts')} onClick={() => fromContacts((en) => ({ en, ur: '' }))}><ContactRound aria-hidden="true" /></button>}
     </div>}
-    <TextField label={t('Phone')} type="tel" dir="ltr" placeholder="0300 1234567" {...text('phone')} error={errorOf('phone')} />
+    <PhoneField {...text('phone')} error={errorOf('phone')} />
     <CityField value={form.cityId} onChange={(cityId) => onForm({ cityId })} error={errorOf('city')} />
     <div className="grid grid-cols-2 gap-3 *:only:col-span-2">
       {can('SeeRates') && <NumberField label={t(rateLabel[type] ?? 'Usual rate per munn')} {...text('rate')} />}

@@ -5,7 +5,7 @@ import { fullDay, munn, timeNow, today } from './format';
 import * as rules from './postings';
 import type { ExpenseDraft, PaymentDraft, PersonDelta, Posting, StockInDraft, TruckDraft } from './postings';
 import { putPhotos } from './photos';
-import { fold, sameNames, tidy, type Names } from './names';
+import { nameFields, anyName, fold, sameNames, tidy, type Names } from './names';
 import { confirmSave } from './sync';
 import { UserError, type City, type Entry, type ExpenseType, type MeasureUnit, type Permission, type Person, type ReminderKind, type SlipKind,
   type Truck, type Warehouse } from './model';
@@ -17,16 +17,12 @@ export interface RepoContext { bid: string; me: Actor; kgPerMunn: number; people
 function checkCity(names: Names) {
   if (Math.max(names.en.length, names.ur.length) < 2) throw new UserError('Type the city name.', 'name');
 }
-/** Lists are read in this order, so it is never missing. */
-const sortName = (names: Names) => (names.en || names.ur).trim().toLowerCase();
-const cityFields = (names: Names) => ({ name: names.en, urdu: names.ur, nameLower: sortName(names) });
-
 const clean = (delta: PersonDelta) => Object.fromEntries(Object.entries(delta).filter(([, value]) => value));
 
 /** What the person form saves; the totals are never written here. */
 const personFields = (p: Person) => ({
-  name: p.names.en.trim(), urdu: p.names.ur.trim(), type: p.type, extraTypes: p.extraTypes, cityId: p.cityId, area: p.area.trim(), phone: p.phone.trim(), fatherName: p.fatherName.trim(),
-  rate: p.rate, note: p.note, cnic: p.cnic, phone2: p.phone2, whatsapp: p.whatsapp, photo: p.photo, cnicPhoto: p.cnicPhoto, nameLower: sortName(p.names),
+  ...nameFields(p.names), type: p.type, extraTypes: p.extraTypes, cityId: p.cityId, area: p.area.trim(), phone: p.phone.trim(), fatherName: p.fatherName.trim(),
+  rate: p.rate, note: p.note, cnic: p.cnic, phone2: p.phone2, whatsapp: p.whatsapp, photo: p.photo, cnicPhoto: p.cnicPhoto,
 });
 
 /** {"byCity.x": 5} becomes {byCity: {x: 5}}, so a merge adds to nested counters. */
@@ -199,7 +195,7 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
     },
 
     async savePerson(p: Person, openingBalance = 0, advanceNow = 0): Promise<string> {
-      if (!sortName(p.names)) throw new UserError('Type a name', 'name');
+      if (!anyName(p.names)) throw new UserError('Type a name', 'name');
       rules.checkDuplicate(p, people);
       const fields = personFields(p);
       const batch = writeBatch(db);
@@ -280,8 +276,8 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
       if (same && !same.hidden) throw new UserError('You already have this city.', 'name');
       const ref = same ? at(`cities/${same.id}`) : fresh('cities');
       await one((batch) => {
-        if (same) batch.update(ref, { ...cityFields({ en: same.names.en || names.en, ur: same.names.ur || names.ur }), hidden: false });
-        else batch.set(ref, { ...cityFields(names), hidden: false, createdAt: serverTimestamp() });
+        if (same) batch.update(ref, { ...nameFields({ en: same.names.en || names.en, ur: same.names.ur || names.ur }), hidden: false });
+        else batch.set(ref, { ...nameFields(names), hidden: false, createdAt: serverTimestamp() });
       });
       return ref.id;
     },
@@ -290,7 +286,7 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
       const names = tidy(typed);
       checkCity(names);
       if (all.some((city) => city.id !== id && sameNames(city.names, names))) throw new UserError('You already have this city.', 'name');
-      await one((batch) => batch.update(at(`cities/${id}`), cityFields(names)));
+      await one((batch) => batch.update(at(`cities/${id}`), nameFields(names)));
     },
     setCityHidden: (id: string, hidden: boolean) => one((batch) => batch.update(at(`cities/${id}`), { hidden })),
 

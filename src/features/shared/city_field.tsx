@@ -1,14 +1,13 @@
 import { useState } from 'react';
-import { ChevronDown, Plus, Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { alsoCalled, cityIdeas, completeCity, fold, namesMatch, noNames, sameNames, shown, tidy, toNames, type Names } from '../../data/names';
 import withOverlay, { type OverlayProps, type OverlayTrigger } from '../../hoc/withOverlay';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
-import { FieldShell, useFieldControl } from '../../ui/field';
 import Modal from '../../ui/modal';
-import { formInputBaseClasses } from '../../utils/styles';
 import { useWorkspace } from '../workspace/workspace';
-import { Notice, TextField } from './basics';
+import { SaveButton, SaveError, TextField } from './basics';
+import ChooseBox from './choose_box';
 import NameFields from './name_fields';
 import { Mark } from './pick_people';
 
@@ -38,7 +37,8 @@ function PickCityPanel({ cities, chosen, onChoose, onAdd, ...tools }: OverlayPro
   const { t } = useLanguage();
   const [text, setText] = useState('');
   const [adding, setAdding] = useState<Names | null>(null);
-  const { busy, error, errorOf, save, clear } = useSave();
+  const saving = useSave();
+  const { busy, errorOf, save, clear } = saving;
   const words = fold(text);
   const own = cities.filter((city) => namesMatch(city.names, words));
   const ideas = onAdd && (words || cities.length < IDEAS) ? cityIdeas.filter((idea) => namesMatch(idea, words) && !cities.some((city) => sameNames(city.names, idea))).slice(0, IDEAS) : [];
@@ -48,9 +48,9 @@ function PickCityPanel({ cities, chosen, onChoose, onAdd, ...tools }: OverlayPro
 
   if (adding && onAdd) return <Modal {...tools} title={t('Add city')}><div className="space-y-4" onInput={clear}>
     <NameFields label="City name" value={adding} onChange={setAdding} error={errorOf('name')} onLeave={() => setAdding(completeCity(adding))} autoFocus />
-    {error && !errorOf('name') && <Notice tone="bad">{error}</Notice>}
+    <SaveError form={saving} boxes={['name']} />
     <div className="flex gap-2.5"><button type="button" className="btn btn-outline" disabled={busy} onClick={() => { clear(); setAdding(null); }}>{t('Back')}</button>
-      <button type="button" className="btn btn-primary flex-1" disabled={busy} aria-busy={busy} onClick={() => add(adding)}>{t('Add city')}</button></div>
+      <SaveButton form={saving} type="button" className="btn btn-primary flex-1" onClick={() => add(adding)}>{t('Add city')}</SaveButton></div>
   </div></Modal>;
   return <Modal {...tools} title={t('Choose city')}>
     <div className="space-y-3" onInput={clear}>
@@ -60,7 +60,7 @@ function PickCityPanel({ cities, chosen, onChoose, onAdd, ...tools }: OverlayPro
         {cities.length > 0 && <p className="pt-1 text-[0.8125rem] font-semibold text-body">{t('Add another city')}</p>}
         {ideas.map((idea) => <CityRow key={idea.en} names={idea} disabled={busy} onClick={() => add(idea)} />)}
       </div>}
-      {error && <Notice tone="bad">{error}</Notice>}
+      <SaveError form={saving} />
       {onAdd && isNew && <button type="button" className="btn btn-outline w-full" onClick={() => setAdding(completeCity(typed))}><Plus aria-hidden="true" />{t('Add city')}: <bdi>{text.trim()}</bdi></button>}
       {!own.length && !ideas.length && !(onAdd && isNew) && <p className="py-4 text-center text-sm text-muted">{t(words ? 'Nothing found' : 'Type the name of the city.')}</p>}
     </div>
@@ -71,13 +71,7 @@ const PickCity = withOverlay(PickCityPanel) as (props: PickCityProps & { compone
 /** The box that shows the chosen city and opens the list. */
 function CityBox({ names, error, ...list }: PickCityProps & { names: Names; error?: string }) {
   const { t, urdu } = useLanguage();
-  const { errorId, controlProps } = useFieldControl(undefined, error);
-  const name = shown(names, urdu);
-  return <FieldShell controlId={controlProps.id} errorId={errorId} label={t('City')} required error={error}>
-    <PickCity {...list} component={({ open }) => <button type="button" {...controlProps} onClick={open} className={`${formInputBaseClasses} flex h-12 cursor-pointer items-center justify-between gap-2 text-start pick-box`}>
-      <bdi className={`truncate ${name ? '' : 'text-subtle'}`}>{name || t('Choose the city')}</bdi><ChevronDown aria-hidden="true" className="shrink-0 text-muted" />
-    </button>} />
-  </FieldShell>;
+  return <PickCity {...list} component={({ open }) => <ChooseBox label={t('City')} required error={error} text={shown(names, urdu)} placeholder={t('Choose the city')} onClick={open} />} />;
 }
 
 /** The city of a person, workshop or warehouse; the value is its id. Hidden ones stay out of the list unless already chosen. */

@@ -4,7 +4,7 @@ import type { Save } from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import type { DropdownMenuItem } from '../../ui';
 import Page from './page';
-import { Notice, Panel, type Tone } from './parts';
+import { Notice, Panel, SaveButton, SaveError, type Tone } from './parts';
 
 interface FormLayoutProps {
   title: string;
@@ -34,9 +34,9 @@ interface FormLayoutProps {
 export default function FormLayout({ title, subtitle, back = true, menu, form, boxes = [], onSubmit, action, summary, summaryTitle = 'Check before you save', bar, top, children }: FormLayoutProps) {
   const { t } = useLanguage();
   const goBack = useBack(back);
-  const { busy, mistakes, error, errorOf, clear } = form;
-  const button = (className: string) => <button data-save className={`btn btn-primary ${className}`} disabled={busy || mistakes > 0} aria-busy={busy}>{action}</button>;
-  const other = error && !boxes.some(errorOf) ? <Notice tone="bad">{error}</Notice> : null;
+  const { mistakes, clear } = form;
+  const button = (className: string) => <SaveButton form={form} data-save className={`btn btn-primary ${className}`} off={mistakes > 0}>{action}</SaveButton>;
+  const other = <SaveError form={form} boxes={boxes} />;
   return <Page title={title} subtitle={subtitle} back={back} plain menu={menu}>
     {mistakes > 0 && <Notice tone="bad" title={mistakes === 1 ? t('1 thing needs fixing') : `${mistakes} ${t('things need fixing')}`}>{t('Check the red fields below.')}</Notice>}
     {top}

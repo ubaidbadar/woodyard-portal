@@ -12,6 +12,10 @@ export const shown = (names: Names, urdu: boolean) => (urdu ? names.ur || names.
 /** The name in the other language, for places that show both. */
 export const alsoCalled = (names: Names, urdu: boolean) => (names.en && names.ur ? (urdu ? names.en : names.ur) : '');
 export const tidy = ({ en, ur }: Names): Names => ({ en: en.trim(), ur: ur.trim() });
+/** What was typed, in whichever language there is; '' when nothing was. */
+export const anyName = ({ en, ur }: Names) => en.trim() || ur.trim();
+/** How a name is saved. Lists are read in the order of `nameLower`, so it is never missing. */
+export const nameFields = (names: Names) => ({ name: names.en.trim(), urdu: names.ur.trim(), nameLower: anyName(names).toLowerCase() });
 /** One word typed in a search box, put in the right language. */
 export const toNames = (typed: string): Names => tidy(hasUrdu(typed) ? { en: '', ur: typed } : { en: typed, ur: '' });
 

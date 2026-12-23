@@ -8,7 +8,7 @@ import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import CityField from '../shared/city_field';
 import { NumberField, TextField } from '../shared/fields';
-import { Face, Notice, Panel } from '../shared/parts';
+import { Face, Panel, SaveButton, SaveError } from '../shared/parts';
 import QuickPersonFields, { blankQuick, nameOf, saveQuick } from '../shared/quick_person_fields';
 import AuthFrame from '../auth/auth_frame';
 import InChargeField from '../stock/in_charge_field';
@@ -79,7 +79,8 @@ export default function Setup() {
   const empty = { ...blankQuick(business.cityId), stock: '', inCharge: null as string | null };
   const [form, setForm] = useState(empty);
   const set = (part: Partial<typeof form>) => setForm({ ...form, ...part });
-  const { busy, error, errorOf, save, clear } = useSave();
+  const saving = useSave();
+  const { busy, errorOf, save, clear } = saving;
   const fields = useRef<HTMLDivElement>(null);
   const written = nameOf(form) !== '';
 
@@ -124,12 +125,12 @@ export default function Setup() {
             <CityField value={form.cityId} onChange={(cityId) => set({ cityId })} error={errorOf('city')} />
             <InChargeField value={form.inCharge} onChange={(inCharge) => set({ inCharge })} />
           </> : <QuickPersonFields key={step.key} type={step.key === 'labourers' ? 'Labourer' : 'Workshop'} form={form} onForm={set} errorOf={errorOf} />}
-          {error && !['name', 'city', 'phone'].some(errorOf) && <Notice tone="bad">{error}</Notice>}
+          <SaveError form={saving} boxes={['name', 'city', 'phone']} />
           <button className="btn btn-outline w-full" disabled={busy}><Plus aria-hidden="true" />{t(step.add)}</button>
         </div>
       </Panel>
     </form>
     {items.length > 0 && <AddedList items={items} />}
-    <button type="button" className="btn btn-primary btn-large" disabled={busy || (!written && !items.length)} aria-busy={busy} onClick={finish}>{t(index === 2 ? 'Finish' : 'Next')}</button>
+    <SaveButton form={saving} type="button" className="btn btn-primary btn-large" off={!written && !items.length} onClick={finish}>{t(index === 2 ? 'Finish' : 'Next')}</SaveButton>
   </AuthFrame>;
 }

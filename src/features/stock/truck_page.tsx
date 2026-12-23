@@ -11,10 +11,9 @@ import CancelEntry from '../records/cancel_entry';
 import { PhotosField } from '../shared/fields';
 import { Result } from '../shared/form_layout';
 import Page from '../shared/page';
-import { Empty, Face, Line, Notice, Panel, QueryState } from '../shared/parts';
+import { Empty, Face, Line, Notice, Panel, QueryState, RowText, SaveButton, SaveError } from '../shared/parts';
 import Photo from '../shared/photo';
 import { HIDDEN, useEntries, useWorkspace } from '../workspace/workspace';
-
 
 const steps = [['Loaded', 'Loaded'], ['OnRoad', 'On road'], ['Delivered', 'Delivered']] as const;
 
@@ -40,7 +39,8 @@ function Detail({ truck, cancelled }: { truck: Truck; cancelled: boolean }) {
   const { t } = useLanguage();
   const { byId, everyWarehouse, can, repo, base } = useWorkspace();
   const money = truckMoney(truck);
-  const { busy, error, save } = useSave();
+  const saving = useSave();
+  const { save } = saving;
   const at = stepOf(truck);
   const rates = can('SeeRates');
   const from = everyWarehouse.find((w) => w.id === truck.warehouseId);
@@ -62,7 +62,7 @@ function Detail({ truck, cancelled }: { truck: Truck; cancelled: boolean }) {
         <table className="table">
           <thead><tr><th>{t('Buyer')}</th><th className="end max-tab:hidden">{t('Munn')}</th>{rates && <th className="end max-tab:hidden">{t('Rate')}</th>}<th className="end">{t('Amount')}</th></tr></thead>
           <tbody>{truck.drops.map((d) => { const buyer = byId.get(d.buyerId); return <tr key={d.buyerId}>
-            <td><Link to={`/people/${d.buyerId}`} className="flex items-center gap-3"><Face name={buyer?.name ?? '?'} photo={buyer?.photo} /><span className="min-w-0"><span className="block font-semibold text-ink">{buyer?.name ?? t('Buyer')}</span><span className="sub">{buyer?.city}<span className="tab:hidden"> · {munn(d.kg)} {t('munn')}{rates && ` × ${rs(d.rate)}`}</span></span></span></Link></td>
+            <td><Link to={`/people/${d.buyerId}`} className="flex items-center gap-3"><Face name={buyer?.name ?? '?'} photo={buyer?.photo} /><RowText title={buyer?.name ?? t('Buyer')} detail={<>{buyer?.city}<span className="tab:hidden"> · {munn(d.kg)} {t('munn')}{rates && ` × ${rs(d.rate)}`}</span></>} /></Link></td>
             <td className="end max-tab:hidden"><span className="amount font-normal">{munn(d.kg)}</span></td>
             {rates && <td className="end max-tab:hidden"><span className="amount font-normal">{rs(d.rate)}</span></td>}
             <td className="end whitespace-nowrap"><span className="amount text-ink">{rates ? rs(pickupBill(d)) : HIDDEN}</span></td>
@@ -71,8 +71,8 @@ function Detail({ truck, cancelled }: { truck: Truck; cancelled: boolean }) {
       </Panel>
     </div>
     <div className="space-y-4">
-      {error && <Notice tone="bad">{error}</Notice>}
-      {truck.step !== 'Delivered' && !cancelled && <button className="btn btn-primary btn-large" disabled={busy} aria-busy={busy} onClick={() => save(() => repo.markDelivered(truck.id), () => toast.success(t('Marked delivered')))}><Check aria-hidden="true" />{t('Mark delivered')}</button>}
+      <SaveError form={saving} />
+      {truck.step !== 'Delivered' && !cancelled && <SaveButton form={saving} className="btn btn-primary btn-large" onClick={() => save(() => repo.markDelivered(truck.id), () => toast.success(t('Marked delivered')))}><Check aria-hidden="true" />{t('Mark delivered')}</SaveButton>}
       <Panel title={t('Costs of this truck')}>
         <div className="space-y-2.5">
           <Line label={t('Sale')} value={rates ? rs(money.sale) : HIDDEN} />

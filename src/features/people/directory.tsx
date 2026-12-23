@@ -10,10 +10,11 @@ import { Chips } from '../../ui';
 import { Group, TextField } from '../shared/fields';
 import Filters, { ActiveFilters, FilterButton } from '../shared/filters';
 import Page from '../shared/page';
-import { Empty, Face, Panel } from '../shared/parts';
+import { Empty, Face, Panel, RowText } from '../shared/parts';
 import { useWorkspace } from '../workspace/workspace';
 import { standingOf } from './standing';
 import PersonDetail, { personLine } from './person_detail';
+import { flip } from '../../utils/flip';
 
 /** Workshops, or everyone else: the list on one side and the chosen person beside it. A phone shows one at a time. */
 export default function Directory({ workshops }: { workshops: boolean }) {
@@ -44,7 +45,7 @@ export default function Directory({ workshops }: { workshops: boolean }) {
   const addLabel = t(workshops ? 'Add workshop' : 'Add person');
   const clear = () => { setText(''); setType('All'); setBalance('All'); setCities([]); setSort('Name'); setOwes('Any'); setOrder('Name'); };
 
-  const flipCity = (city: string) => setCities(cities.includes(city) ? cities.filter((c) => c !== city) : [...cities, city]);
+  const flipCity = (city: string) => setCities(flip(cities, city));
   const seesMoney = can('SeeAdvance') || can('SeeBuyerBalances');
   const active = [...allCities.filter((city) => cities.includes(city.id)).map(({ id: city, name }) => ({ label: name, remove: () => flipCity(city) })), ...(owes === 'Any' ? [] : [{ label: t(owes), remove: () => setOwes('Any') }]),
     ...(sort === 'Name' ? [] : [{ label: t(sort), remove: () => setSort('Name') }]), ...(order === 'Name' ? [] : [{ label: t(order), remove: () => setOrder('Name') }])];
@@ -74,8 +75,8 @@ export default function Directory({ workshops }: { workshops: boolean }) {
           const standing = standingOf(p, can);
           return <Link key={p.id} to={`${base}/${p.id}`} replace={Boolean(id)} className="row tab:aria-[current=true]:bg-tint max-tab:aria-[current=true]:bg-transparent" aria-current={p === open || undefined}>
             <Face name={p.name} photo={p.photo} className="tab:max-desk:hidden" />
-            <span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{p.name}</span><span className="sub">{workshops ? p.city : [t(typeLabel[p.type]), p.city].filter(Boolean).join(' · ')}</span>
-              {standing && <span className={`hidden text-[0.8125rem] font-bold tab:max-desk:block ${standing.tone ?? 'text-ink'}`}>{t(standing.label)} <span className="amount">{standing.value}</span></span>}</span>
+            <RowText title={p.name} detail={workshops ? p.city : [t(typeLabel[p.type]), p.city].filter(Boolean).join(' · ')}>
+              {standing && <span className={`hidden text-[0.8125rem] font-bold tab:max-desk:block ${standing.tone ?? 'text-ink'}`}>{t(standing.label)} <span className="amount">{standing.value}</span></span>}</RowText>
             {standing && <span className="text-end tab:max-desk:hidden"><span className={`amount block text-sm ${standing.tone ?? 'text-ink'}`}>{standing.value}</span><span className="sub text-xs">{t(standing.label)}</span></span>}
           </Link>;
         })}
