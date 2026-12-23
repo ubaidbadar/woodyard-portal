@@ -49,7 +49,7 @@ describe('the portal, page by page', () => {
     await type.click(screen.getByRole('button', { name: 'Choose workshop' }));
     await type.click(await screen.findByRole('button', { name: /Ali Workshop/ }));
     expect(screen.queryByText('Choose a workshop or a cash purchase')).not.toBeInTheDocument();
-    await type.type(await screen.findByLabelText('Munn'), '10');
+    await type.type(await screen.findByLabelText('Kg'), '400');
     expect(main().getAllByText('Rs 3,500').length).toBeGreaterThan(0);
     await type.click(screen.getAllByRole('button', { name: 'Save stock in' })[0]!);
     await waitFor(() => expect(readFake('businesses/demo/warehouses/lhr')!.stockKg).toBe(before + 400));
@@ -60,7 +60,7 @@ describe('the portal, page by page', () => {
     open('/stock-in');
     await type.click(await screen.findByRole('button', { name: 'Cash purchase' }));
     const cash = readFake('businesses/demo')!.cash as number;
-    await type.type(screen.getByLabelText('Munn'), '10');
+    await type.type(screen.getByLabelText('Kg'), '400');
     await type.type(screen.getByLabelText('Rate per munn'), '400');
     await type.click(screen.getByRole('button', { name: 'Part cash' }));
     const save = () => type.click(screen.getAllByRole('button', { name: 'Save stock in' })[0]!);
