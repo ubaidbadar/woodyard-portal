@@ -10,6 +10,7 @@ import { DateField, Group, NumberField, PhotosField } from '../shared/fields';
 import FormLayout, { Result } from '../shared/form_layout';
 import { Line, Panel } from '../shared/parts';
 import { PersonField } from '../shared/pick_people';
+import Loading from '../shared/loading';
 import { moneyFor, useRecords, useWorkspace } from '../workspace/workspace';
 
 export default function Expense() {
@@ -18,7 +19,8 @@ export default function Expense() {
   const [params] = useSearchParams();
   const workspace = useWorkspace();
   const { warehouses, people, repo, business } = workspace;
-  const types = useRecords('expenseTypes', toExpenseType, { order: 'order' }).data ?? [];
+  const typeQuery = useRecords('expenseTypes', toExpenseType, { order: 'order' });
+  const types = typeQuery.data ?? [];
   const trucks = useRecords('trucks', toTruck, { order: 'createdAt', descending: true, count: 50 }).data ?? [];
   const [box, setBox] = useState({ typeId: '', amount: '', warehouseId: params.get('warehouse') ?? '', truckId: '', paidToId: '', day: today() });
   const set = (field: keyof typeof box) => (text: string) => setBox({ ...box, [field]: text });
@@ -45,7 +47,7 @@ export default function Expense() {
       {paidNow ? <Result label={t('Cash in hand after')} value={moneyFor(workspace, 'SeeMoneyTotals', business.cash - amount, rsMinus)} /> : <Result label={t('To give')} value={rs(amount)} tone="bad" />}
     </>}>
     <Panel><div className="space-y-3.5">
-      <Group label={t('Type')} error={errorOf('typeId')}><Chips label={t('Type')} options={types.filter((item) => item.shown).map((item) => [item.id, nameOf(item)] as const)} value={box.typeId} onChange={set('typeId')} /></Group>
+      <Group label={t('Type')} error={errorOf('typeId')}>{typeQuery.loading ? <Loading shape="chips" /> : <Chips label={t('Type')} options={types.filter((item) => item.shown).map((item) => [item.id, nameOf(item)] as const)} value={box.typeId} onChange={set('typeId')} />}</Group>
       <div className="grid gap-3 tab:grid-cols-2">
         <NumberField label={t('Amount')} placeholder="Rs 0" value={box.amount} onText={set('amount')} error={errorOf('amount')} required />
         <DateField label={t('Date')} value={box.day} onText={set('day')} error={errorOf('day')} />

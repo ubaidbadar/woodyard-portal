@@ -10,10 +10,10 @@ import Page from '../shared/page';
 import { BusinessMark } from '../workspace/shell';
 import { useRecords, useWorkspace } from '../workspace/workspace';
 
-function Item({ to, icon: Icon, title, detail, open }: { to: string; icon?: LucideIcon; title: string; detail: string; open: boolean }) {
+function Item({ to, icon: Icon, title, detail, open }: { to: string; icon?: LucideIcon; title: string; detail?: string; open: boolean }) {
   return <Link to={to} className="row min-h-16" aria-current={open ? 'page' : undefined}>
     {Icon ? <span className="icon-tile"><Icon aria-hidden="true" /></span> : <BusinessMark className="size-10 text-sm" />}
-    <span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{title}</span><span className="sub truncate"><bdi>{detail}</bdi></span></span>
+    <span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{title}</span><span className="sub truncate"><bdi>{detail ?? '\u00a0'}</bdi></span></span>
     <ChevronRight aria-hidden="true" className="flip text-muted" />
   </Link>;
 }
@@ -24,11 +24,11 @@ function SettingsMenu() {
   const { me, can, business, warehouses } = useWorkspace();
   const { pathname } = useLocation();
   const owner = can('ManageStaff');
-  const units = useRecords('units', toUnit).data ?? [];
-  const types = useRecords('expenseTypes', toExpenseType).data ?? [];
-  const staff = (useRecords('staff', toStaff).data ?? []).filter((m) => m.role !== 'Owner');
+  const units = useRecords('units', toUnit).data;
+  const types = useRecords('expenseTypes', toExpenseType).data;
+  const staff = useRecords('staff', toStaff).data?.filter((m) => m.role !== 'Owner');
   const cities = useCities().filter((c) => !c.hidden);
-  const item = (page: string, icon: LucideIcon | undefined, title: string, detail: string, first = false) => {
+  const item = (page: string, icon: LucideIcon | undefined, title: string, detail: string | undefined, first = false) => {
     const to = page.startsWith('/') ? page : `/settings/${page}`;
     return <Item to={to} icon={icon} title={title} detail={detail} open={pathname.startsWith(to) || (first && pathname === '/settings')} />;
   };
@@ -41,8 +41,8 @@ function SettingsMenu() {
     {group('', <>{item('account', UserRound, t('Account'), `${me.name} · ${me.login}`, me.role !== 'Owner')}{item('appearance', Moon, t('Language and look'), `${t('English')}, ${t('Urdu')}, ${t('dark mode')}`)}</>)}
     {(owner || (can('SeeRates') && can('EditPeople'))) && group(t('Business setup'), <>
       {owner && <>
-        {item('units', Scale, t('Units'), units.map((u) => (u.kg === 1 ? t(u.name) : `${t(u.name)} = ${num(u.kg)} kg`)).join(' · '))}
-        {item('expense-types', Receipt, t('Expense types'), `${types.length} ${t('types')} · ${t('add your own')}`)}
+        {item('units', Scale, t('Units'), units?.map((u) => (u.kg === 1 ? t(u.name) : `${t(u.name)} = ${num(u.kg)} kg`)).join(' · '))}
+        {item('expense-types', Receipt, t('Expense types'), types && `${types.length} ${t('types')} · ${t('add your own')}`)}
         {item('people-types', Users, t('People types'), Object.values(typePlural).slice(1, 5).map(t).join(', '))}
         {item('/warehouses', Warehouse, t('Warehouses'), warehouses.map((w) => w.city || w.name).join(', '))}
         {item('cities', MapPin, t('Cities'), `${cities.length} ${t('cities')} · ${t('people and workshops pick from this list')}`)}
@@ -50,7 +50,7 @@ function SettingsMenu() {
       {can('SeeRates') && can('EditPeople') && item('rates', Coins, t('Usual rates'), t('What workshops charge and buyers pay'))}
     </>)}
     {group(t('Safety'), <>
-      {owner && item('staff', ShieldCheck, t('Staff'), staff.length ? `${staff.map((m) => m.name).join(', ')} · ${t('who sees what')}` : t('Add an assistant for a warehouse'))}
+      {owner && item('staff', ShieldCheck, t('Staff'), !staff ? undefined : staff.length ? `${staff.map((m) => m.name).join(', ')} · ${t('who sees what')}` : t('Add an assistant for a warehouse'))}
       {can('Export') && item('backup', HardDriveDownload, t('Backup'), t('Download everything as Excel'))}
       {item('history', FileText, t('Change history'), t('Every edit and cancel'))}
     </>)}

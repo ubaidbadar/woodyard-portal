@@ -14,18 +14,18 @@ interface FiltersProps {
 }
 
 /** Every filter list: from the side on wide screens, from the bottom on a phone. Choices work at once; the button closes. */
-function FiltersPanel({ title = 'Filters', show, onClear, children, ...tools }: FiltersProps & OverlayProps) {
+function FiltersPanel({ title = 'Filters', show, onClear, children, state, close }: FiltersProps & OverlayProps) {
   const { t } = useLanguage();
   const phone = useBreakpoints().width < 700;
-  return <OverlayPanel {...tools} from={phone ? 'bottom' : 'right'} aria-modal="true" aria-label={t(title)}
+  return <OverlayPanel state={state} close={close} from={phone ? 'bottom' : 'right'} aria-modal="true" aria-label={t(title)}
     className={`flex w-full flex-col overflow-hidden bg-surface shadow-lg ${phone ? 'max-h-[88dvh] rounded-t-panel' : 'h-dvh max-w-md rounded-s-panel'}`}>
     <div className="flex shrink-0 items-center gap-2 px-5 pt-4 pb-2">
       <h2 className="h4 flex-1">{t(title)}</h2>
       <button type="button" className="btn btn-text text-sm text-accent" onClick={onClear}>{t('Clear all')}</button>
-      <button type="button" className="btn btn-ghost btn-icon -me-2" aria-label={t('Close')} onClick={tools.close}><X aria-hidden="true" /></button>
+      <button type="button" className="btn btn-ghost btn-icon -me-2" aria-label={t('Close')} onClick={close}><X aria-hidden="true" /></button>
     </div>
     <div className="flex-1 space-y-4 overflow-y-auto px-5 pb-4">{children}</div>
-    <div className="shrink-0 border-t border-line px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))]"><button type="button" className="btn btn-primary btn-large" onClick={tools.close}>{show}</button></div>
+    <div className="shrink-0 border-t border-line px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))]"><button type="button" className="btn btn-primary btn-large" onClick={close}>{show}</button></div>
   </OverlayPanel>;
 }
 const Filters = withOverlay(FiltersPanel) as (props: FiltersProps & { component: OverlayTrigger }) => ReactNode;

@@ -98,7 +98,7 @@ function Actions({ p }: { p: Person }) {
   ] : p.type === 'Buyer' ? [can('SendTrucks') && { to: `/send-truck?buyer=${p.id}`, label: 'Send truck', icon: Truck }] : [];
   const shown = links.filter((link) => link !== false);
   return shown.length === 0 ? null : <div className="flex gap-2.5">
-    {shown.map((link) => <Link key={link.to} to={link.to} className={`btn flex-1 desk:flex-none desk:min-w-44 ${['Stock in', 'Pay wages'].includes(link.label) ? 'btn-primary' : 'btn-outline'}`}><link.icon aria-hidden="true" />{t(link.label)}</Link>)}
+    {shown.map((link) => <Link key={link.to} to={link.to} className={`btn flex-1 max-tab:px-2 desk:flex-none desk:min-w-44 ${['Stock in', 'Pay wages'].includes(link.label) ? 'btn-primary' : 'btn-outline'}`}><link.icon aria-hidden="true" />{t(link.label)}</Link>)}
   </div>;
 }
 

@@ -2,7 +2,7 @@ import { useLanguage } from '../../i18n/language';
 import { Card } from '../../ui';
 import { useKeepLogoAtStart } from '../start/waiting';
 
-export type Shape = 'rows' | 'lines' | 'table' | 'cards' | 'details' | 'photos' | 'page';
+export type Shape = 'chips' | 'rows' | 'lines' | 'table' | 'cards' | 'details' | 'photos' | 'page';
 
 const Rows = () => <Card>
   {[1, 2, 3, 4, 5].map(n => <div key={n} className="row">
@@ -25,7 +25,8 @@ const PageShape = () => <div className="space-y-4">
   <div className="mb-5 flex items-center gap-3"><span className="skeleton h-8 w-40" /><span className="flex-1" /><span className="skeleton h-12 w-12 rounded-pill tab:w-56" /><span className="skeleton size-12 rounded-pill" /></div>
   <Cards /><Table />
 </div>;
-const shapes = { rows: Rows, lines: Lines, table: Table, cards: Cards, details: Details, photos: Photos, page: PageShape };
+const ChipRow = () => <div className="flex flex-wrap gap-2">{['w-28', 'w-20', 'w-32', 'w-20'].map((width, n) => <span key={n} className={`skeleton h-11 rounded-pill ${width}`} />)}</div>;
+const shapes = { chips: ChipRow, rows: Rows, lines: Lines, table: Table, cards: Cards, details: Details, photos: Photos, page: PageShape };
 
 /** Grey shapes in the place of what is coming. */
 export default function Loading({ shape = 'rows' }: { shape?: Shape }) {
