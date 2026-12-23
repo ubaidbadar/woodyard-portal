@@ -59,8 +59,9 @@ export default function OpenWorkspace({ bid, user, profile, switchBusiness, isNe
   const workshops = useCollection(path && `${path}/workshops`, (d) => toPerson(d, true), { order: 'nameLower' });
   const warehouses = useCollection(path && `${path}/warehouses`, toWarehouse, { order: 'name' });
   const cityDocs = useCollection(path && `${path}/cities`, toCity);
-  const lacksCity = Boolean(business.data && !business.data.cityId) || [people, workshops, warehouses].some((query) => query.data?.some((item) => !item.cityId));
-  const converting = useConversion(bid, user.uid, staff.data?.role === 'Owner' && !isNew && lacksCity);
+  const isCity = (id: string) => !id || !cityDocs.data || cityDocs.data.some((city) => city.id === id);
+  const oldCity = !isCity(business.data?.cityId ?? '') || [people, workshops, warehouses].some((query) => query.data?.some((item) => !isCity(item.cityId)));
+  const converting = useConversion(bid, user.uid, staff.data?.role === 'Owner' && !isNew && oldCity);
 
   const failed = [staff, business, people, workshops, warehouses, cityDocs].find((query) => query.error);
   if (failed || staff.data === null || business.data === null) return <Card className="mx-auto mt-16 max-w-xl space-y-4">

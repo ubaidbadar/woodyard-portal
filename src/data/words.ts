@@ -1,4 +1,4 @@
-import { hasUrdu, noNames, shown, type Names } from './names';
+import { hasUrdu, shown, type Names } from './names';
 import type { City, Entry, Person, Warehouse } from './model';
 
 /*
@@ -11,10 +11,9 @@ export const warehouseIn = (w: Warehouse, urdu: boolean): Warehouse => ({ ...w, 
 /** The same people for a paper or message in another language than the page. */
 export const peopleIn = (people: Map<string, Person>, urdu: boolean) => new Map([...people].map(([id, p]) => [id, personIn(p, urdu)]));
 
-const cityOf = (names: Map<string, Names>, id: string) => names.get(id) ?? noNames;
 export const cityNames = (cities: { id: string; names: Names }[]) => new Map(cities.map((city) => [city.id, city.names]));
-export const placePerson = (p: Person, names: Map<string, Names>, urdu: boolean) => personIn({ ...p, cityNames: cityOf(names, p.cityId) }, urdu);
-export const placeWarehouse = (w: Warehouse, names: Map<string, Names>, urdu: boolean) => warehouseIn({ ...w, cityNames: cityOf(names, w.cityId) }, urdu);
+export const placePerson = (p: Person, names: Map<string, Names>, urdu: boolean) => personIn({ ...p, cityNames: names.get(p.cityId) ?? p.cityNames }, urdu);
+export const placeWarehouse = (w: Warehouse, names: Map<string, Names>, urdu: boolean) => warehouseIn({ ...w, cityNames: names.get(w.cityId) ?? w.cityNames }, urdu);
 
 /** Saved cities with how many use each, A to Z in the chosen language. */
 export function cityList(saved: Pick<City, 'id' | 'names' | 'hidden'>[], people: Person[], warehouses: Warehouse[], urdu: boolean): City[] {

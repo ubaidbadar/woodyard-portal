@@ -41,11 +41,13 @@ export async function convertCities(bid: string, uid: string) {
     return id;
   };
 
+  const isId = (value: unknown) => known.some((city) => city.id === value);
   for (const item of [business, ...people, ...workshops, ...warehouses]) {
-    const data = item.data();
-    if (typeof data?.city === 'string') writes.push([item.ref, { cityId: data.cityId || idOf(data.city), city: deleteField() }]);
+    const { cityId = '', city } = item.data() ?? {};
+    // An id that no city has is a name, saved by someone on the staff before this ran.
+    if (typeof city !== 'string' && (!cityId || isId(cityId))) continue;
+    writes.push([item.ref, { cityId: isId(cityId) ? cityId : idOf(cityId || city), city: deleteField() }]);
   }
-  const isId = (value: string) => known.some((city) => city.id === value);
   for (const member of staff) {
     const { cities: chosen, warehouses: words } = member.data();
     const old = Array.isArray(chosen) && chosen.some((value) => !isId(value));
@@ -71,9 +73,9 @@ export async function convertCities(bid: string, uid: string) {
     writes.push([entry.ref, { effects: { ...effects, month: next } }]);
   }
 
-  // The app chooses the office city in new forms from the owner's own list of businesses.
+  // The app chooses the office city in new forms from the owner's own list of businesses. First, so a lost connection cannot leave it out.
   const office = business.data()?.city as unknown;
-  if (typeof office === 'string') writes.push([doc(db, `users/${uid}`), { [`businesses.${bid}.cityId`]: business.data()?.cityId || idOf(office), [`businesses.${bid}.detail`]: '' }]);
+  if (typeof office === 'string') writes.unshift([doc(db, `users/${uid}`), { [`businesses.${bid}.cityId`]: business.data()?.cityId || idOf(office), [`businesses.${bid}.detail`]: '' }]);
 
   // New cities go first: nothing may point at a city that is not there yet.
   const order = [...writes.filter((write) => write[2]), ...writes.filter((write) => !write[2])];

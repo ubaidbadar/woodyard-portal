@@ -7,6 +7,7 @@ import { convertCities } from './convert';
 import { today } from './format';
 import { blankPerson, type Entry, type Pickup } from './model';
 import { toCity, toEntry, toLedger, toPerson, toWarehouse } from './read';
+import { inCities } from './lists';
 import { createRepo } from './repo';
 import { cityList, cityNames, entryIn, placePerson, placeWarehouse } from './words';
 
@@ -193,6 +194,13 @@ describe('saves write the same records as the Android app', () => {
 });
 
 describe('old records with the name of a city', () => {
+  it('show it to the staff before the owner has come by', () => {
+    const ali = placePerson(toPerson({ id: 'ali', name: 'Ali', city: 'Lahore' }, true), new Map([['x1', { en: 'Lahore', ur: '' }]]), false);
+    expect(ali.city).toBe('Lahore');
+    expect(inCities([ali], ['Lahore'])).toEqual([ali]);
+    expect(inCities([ali], ['Kasur'])).toEqual([]);
+  });
+
   it('get its id, in every place, once', async () => {
     resetFake();
     const month = { bought: 1, 'byCity.lahore ': 100, 'byCity.Other': 5 };
@@ -201,12 +209,16 @@ describe('old records with the name of a city', () => {
     seedFake(`${B}/cities/x1`, { name: 'Lahore', nameLower: 'lahore', hidden: false });
     seedFake(`${B}/workshops/ali`, { name: 'Ali', city: 'lahore ' });
     seedFake(`${B}/people/madina`, { name: 'Madina', city: 'Kot Radha Kishan' });
+    // Saved by the staff a moment before: there was only a name to give.
+    seedFake(`${B}/people/noor`, { name: 'Noor', cityId: 'Lahore' });
     seedFake(`${B}/warehouses/w1`, { name: 'Main', city: 'Lahore' });
     seedFake(`${B}/staff/s1`, { name: 'Imran', cities: ['Lahore'], warehouses: 'Lahore warehouse', warehouseIds: ['w1'] });
     seedFake(`${B}/months/2026-12`, { bought: 5, byCity: { Lahore: 60, 'lahore ': 40, Other: 5 } });
     seedFake(`${B}/entries/e1`, { kind: 'StockIn', effects: { cash: -5, month } });
     await convertCities('b1', 'u1');
     expect(readFake(B)).toEqual({ name: 'Yard', cityId: 'x1' });
+    expect(readFake('users/u1')).toEqual({ businesses: { b1: { name: 'Yard', cityId: 'x1', detail: '' } } });
+    expect(readFake(`${B}/people/noor`)).toEqual({ name: 'Noor', cityId: 'x1' });
     expect(readFake(`${B}/cities/x1`)).toMatchObject({ name: 'Lahore', urdu: 'لاہور' });
     expect(readFake(`${B}/workshops/ali`)).toEqual({ name: 'Ali', cityId: 'x1' });
     expect(readFake(`${B}/people/madina`)).toEqual({ name: 'Madina', cityId: 'c-kot-radha-kishan' });

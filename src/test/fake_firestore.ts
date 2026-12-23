@@ -115,6 +115,11 @@ export function onSnapshot(target: Query, ...args: unknown[]) {
   }
   return () => listeners.delete(send);
 }
+/** An update's 'a.b' changes one field inside a map and leaves the others. */
+function put(data: Data, [key, ...inside]: string[], value: unknown): Data {
+  const old = data[key!];
+  return kept({ ...data, [key!]: inside.length ? put((old ?? {}) as Data, inside, value) : apply(old, value, false) }) as Data;
+}
 export function writeBatch() {
   const writes: Listener[] = [];
   const checks: Listener[] = [];
@@ -122,7 +127,7 @@ export function writeBatch() {
     set(r: Ref, data: Data, options?: { merge?: boolean }) { writes.push(() => docs.set(r.path, apply(options?.merge ? docs.get(r.path) : undefined, data, Boolean(options?.merge)) as Data)); return batch; },
     update(r: Ref, data: Data) {
       checks.push(() => { if (!docs.has(r.path) && !created.has(r.path)) throw Object.assign(new Error('No document ' + r.path), { code: 'not-found' }); });
-      writes.push(() => { const old = docs.get(r.path) ?? {}; docs.set(r.path, kept({ ...old, ...Object.fromEntries(Object.entries(data).map(([k, v]) => [k, apply(old[k], v, false)])) })); });
+      writes.push(() => { const old = docs.get(r.path) ?? {}; docs.set(r.path, Object.entries(data).reduce((doc, [key, value]) => put(doc, key.split('.'), value), old)); });
       return batch;
     },
     delete(r: Ref) { writes.push(() => docs.delete(r.path)); return batch; },
