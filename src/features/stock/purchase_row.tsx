@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { rs } from '../../data/format';
-import { advanceLeft, onAccount, pickupBill, type Person, type Pickup } from '../../data/model';
+import { Banknote } from 'lucide-react';
+import { munn, rs } from '../../data/format';
+import { advanceLeft, pickupBill, type Person, type Pickup } from '../../data/model';
 import { useLanguage } from '../../i18n/language';
 import { Chips } from '../../ui';
 import { NumberField, PhoneField, PhotosField, TextField, type WeightUnit } from '../shared/fields';
@@ -24,36 +25,32 @@ interface Props {
   remove: ReactNode;
 }
 
-/** A purchase on Stock in: who it is from, weight, rate and bill in one line, and how it is paid under it. */
+/** A purchase on Stock in: who it is from, then weight, rate and bill, then how it is paid. */
 export default function PurchaseRow({ row, pickup, unit, onChange, errorOf, remove }: Props) {
   const { t } = useLanguage();
   const { can } = useWorkspace();
   const rates = can('SeeRates');
   const { workshop } = row;
-  const later = onAccount(pickup);
-  const left = workshop ? advanceLeft(workshop) - later : 0;
-  const slips = <PhotosField compact label={t('Slip photos')} ids={row.photos} onChange={(photos) => onChange({ photos })} />;
   const standing = workshop && (!can('SeeAdvance') ? workshop.city : `${t(advanceLeft(workshop) >= 0 ? 'Advance' : 'You owe')} ${rs(advanceLeft(workshop))}`);
-  /** What the bill leaves, beside it on a phone; a wide screen has it under "Check before you save". */
-  const leaves = row.pay === 'Cash' ? [t('Paid in cash')] : !workshop ? [t('To pay later'), rs(later)] : can('SeeAdvance') ? [t(left >= 0 ? 'Advance left' : 'You owe'), rs(left)] : [];
+  const kgError = errorOf('kg ' + row.id);
 
-  return <div className="pick-row">
-    <div className="flex min-w-0 items-center gap-3 max-tab:col-span-2">
-      {workshop ? <>
-        <Face name={workshop.name} photo={workshop.photo} />
-        <RowText title={workshop.name} detail={standing} />
-      </> : <div className="min-w-0 flex-1"><TextField label={t(row.pay === 'Cash' ? 'Seller name (optional)' : 'Seller name')} placeholder={t('Seller name')} value={row.seller} onText={(seller) => onChange({ seller })} error={errorOf('seller ' + row.id)} /></div>}
-      <span className="flex tab:hidden">{slips}{remove}</span>
+  return <div className="space-y-3 border-b border-line py-4 first:pt-0">
+    <div className="flex items-center gap-3">
+      {workshop ? <Face name={workshop.name} photo={workshop.photo} /> : <span className="icon-tile size-9"><Banknote aria-hidden="true" /></span>}
+      <RowText title={workshop?.name ?? t('Cash purchase')} detail={standing ?? t('Not from a workshop')} />
+      <PhotosField compact label={t('Slip photos')} ids={row.photos} onChange={(photos) => onChange({ photos })} />
+      {remove}
     </div>
-    <div className={unit === 'Mixed' ? 'grid grid-cols-2 gap-1.5' : ''}>
-      {unit !== 'Kg' && <NumberField className="tab:text-end" label={t('Munn')} value={row.munn} onText={(munn) => onChange({ munn })} error={errorOf('kg ' + row.id)} />}
-      {unit !== 'Munn' && <NumberField className="tab:text-end" label={t('Kg')} value={row.kg} onText={(kg) => onChange({ kg })} error={unit === 'Kg' ? errorOf('kg ' + row.id) : undefined} />}
+    <div className="grid grid-cols-2 items-start gap-3 tab:grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))]">
+      {unit !== 'Kg' && <NumberField autoFocus label={t('Munn')} value={row.munn} onText={(munn) => onChange({ munn })} error={kgError} />}
+      {unit !== 'Munn' && <NumberField autoFocus={unit === 'Kg'} label={t('Kg')} value={row.kg} onText={(kg) => onChange({ kg })} error={unit === 'Kg' ? kgError : undefined} hint={pickup.kg > 0 ? `= ${munn(pickup.kg)} ${t('munn')}` : undefined} />}
+      {rates && <NumberField label={t('Rate per munn')} value={row.rate} onText={(rate) => onChange({ rate })} error={errorOf('rate ' + row.id)} />}
+      {rates && <p className="max-tab:col-span-2 max-tab:flex max-tab:items-baseline max-tab:justify-between"><span className="block text-[0.8125rem] leading-normal font-semibold text-body">{t('Bill')}</span><span className="amount block text-start text-lg font-extrabold text-ink tab:pt-3">{rs(pickupBill(pickup))}</span></p>}
     </div>
-    {rates && <NumberField className="tab:text-end" label={t('Rate per munn')} value={row.rate} onText={(rate) => onChange({ rate })} error={errorOf('rate ' + row.id)} />}
-    {rates && <p className="flex items-baseline justify-between max-tab:col-span-2 tab:block tab:text-end"><span className="amount text-ink">{rs(pickupBill(pickup))}</span>
-      {leaves.length > 0 && <span className={`text-[0.8125rem] font-semibold tab:hidden ${row.pay !== 'Cash' && (workshop ? left < 0 : later > 0) ? 'bad' : 'text-ink'}`}>{leaves[0]} <span className="amount">{leaves[1]}</span></span>}</p>}
-    <span className="hidden justify-self-center tab:block">{slips}</span>
-    <span className="hidden tab:block">{remove}</span>
+    {!workshop && <div className="grid gap-3 tab:grid-cols-2">
+      <TextField label={t(row.pay === 'Cash' ? 'Seller name (optional)' : 'Seller name')} value={row.seller} onText={(seller) => onChange({ seller })} error={errorOf('seller ' + row.id)} />
+      {row.pay !== 'Cash' && <PhoneField label={t('Phone (optional)')} value={row.phone} onText={(phone) => onChange({ phone })} />}
+    </div>}
     {rates && <Payment row={row} onChange={onChange} errorOf={errorOf} />}
   </div>;
 }
@@ -67,9 +64,8 @@ function Payment({ row, onChange, errorOf }: Pick<Props, 'row' | 'onChange' | 'e
   const part = ['Part', t('Part cash')] as const;
   const cash = ['Cash', t('Cash now')] as const;
   const paid = row.pay === 'Part' && <NumberField label={t('Paid now')} value={row.part} onText={(text) => onChange({ part: text })} error={errorOf('part ' + row.id)} />;
-  const phone = !row.workshop && row.pay !== 'Cash' && <PhoneField label={t('Phone (optional)')} value={row.phone} onText={(text) => onChange({ phone: text })} />;
-  return <div className="col-span-full space-y-3">
+  return <div className="space-y-3">
     <Chips label={t('Payment')} options={row.workshop ? [account, part, cash] : [cash, part, account]} value={row.pay} onChange={(pay: Pay) => onChange({ pay })} />
-    {(paid || phone) && <div className="grid gap-3 tab:grid-cols-2">{paid}{phone}</div>}
+    {paid && <div className="grid grid-cols-2 gap-3">{paid}</div>}
   </div>;
 }
