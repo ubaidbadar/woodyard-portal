@@ -7,6 +7,7 @@ import { sum } from '../../data/model';
 import { businessPrint } from '../../data/print';
 import { toEntry } from '../../data/read';
 import { periodRange, rangeTitle, type Period } from '../../data/reports';
+import { entryIn, peopleIn, warehouseIn } from '../../data/words';
 import { useLanguage } from '../../i18n/language';
 import { Chips } from '../../ui';
 import { Group } from '../shared/fields';
@@ -17,7 +18,7 @@ import { useWorkspace } from '../workspace/workspace';
 /** Money in and out, stock bought and sold, and every entry of the chosen days, on paper or as a PDF. */
 export default function BusinessReport() {
   const { t } = useLanguage();
-  const { warehouses, business, base, can } = useWorkspace();
+  const { warehouses, everyWarehouse, byId, business, base, can } = useWorkspace();
   const [params] = useSearchParams();
   const asked = [params.get('from') ?? '', params.get('to') ?? ''];
   const [range, setRange] = useState<{ period: Period; from: string; to: string }>(asked.every(isDay) ? { period: 'Pick dates', from: asked[0]!, to: asked[1]! } : { period: 'This month', from: monthStart(), to: today() });
@@ -29,7 +30,10 @@ export default function BusinessReport() {
         const found = await getDocs(query(collection(db, `${base}/entries`), where('day', '>=', from), where('day', '<=', to)));
         // Stock now is only true today, so it is left out of older reports.
         const stockNow = to === today() ? sum(warehouses.filter((w) => !ids.length || ids.includes(w.id)), (w) => w.stockKg) : null;
-        return businessPrint(from, to, found.docs.map((d) => toEntry({ ...d.data(), id: d.id })), warehouses, ids, money && mayMoney, stockNow, words);
+        // The names follow the language of the paper, which can be another one than the page's.
+        const urdu = words !== null;
+        const names = { people: peopleIn(byId, urdu), warehouses: everyWarehouse.map((w) => warehouseIn(w, urdu)), t: (text: string) => words?.[text] ?? text };
+        return businessPrint(from, to, found.docs.map((d) => entryIn(toEntry({ ...d.data(), id: d.id }), names)), warehouses, ids, money && mayMoney, stockNow, words);
       }}>
         <Group label={t('Days')}><PeriodPicker options={['This month', 'Last month', '3 months']} {...range} onChange={(period, a, b) => setRange({ period, from: a, to: b })} /></Group>
         {warehouses.length > 1 && <Group label={t('Warehouses')}><div className="flex flex-wrap gap-2">

@@ -5,6 +5,7 @@ import type { LedgerLine, Person } from '../../data/model';
 import { ledgerReport } from '../../data/print';
 import { toLedger } from '../../data/read';
 import { periodRange, type Period } from '../../data/reports';
+import { personIn } from '../../data/words';
 import { useLanguage } from '../../i18n/language';
 import { Group } from '../shared/fields';
 import Page from '../shared/page';
@@ -31,7 +32,7 @@ function Options({ person, back, lines }: { person: Person; back: string; lines:
   const [range, setRange] = useState<{ period: Period; from: string; to: string }>({ period: 'All', from: monthStart(), to: today() });
   const [show, setShow] = useState({ balance: true, details: false });
   return <PrintPage title={t('Account statement')} subtitle={person.name} back={back} fileName={`${safeFileName(person.name)}-ledger`}
-    build={(words) => ledgerReport(person, lines, periodRange(range.period, today(), range.from, range.to), show, words)}>
+    build={(words) => ledgerReport(personIn(person, words !== null), lines, periodRange(range.period, today(), range.from, range.to), show, words)}>
     <Group label={t('Period')}><PeriodPicker options={['All', 'This month', 'Last month']} {...range} onChange={(period, from, to) => setRange({ period, from, to })} /></Group>
     <Ticks always={['Dates and amounts']} onToggle={(key) => setShow({ ...show, [key]: !show[key as keyof typeof show] })} ticks={[
       { key: 'balance', label: 'Balance after each line', hint: 'A running balance column', on: show.balance },

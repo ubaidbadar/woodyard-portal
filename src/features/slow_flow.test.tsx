@@ -35,7 +35,8 @@ it('goes from sign-up to the first labourer without a grey page, an error or a s
   await type.click(screen.getByRole('button', { name: 'Create account' }));
   await type.type(await screen.findByLabelText(/Business name/), 'Badar Traders');
   expect(screen.getByLabelText('Phone')).toHaveValue('0311 1112223');
-  await type.type(screen.getByLabelText(/City/), 'Lahore');
+  await type.click(screen.getByLabelText(/City/));
+  await type.click(await screen.findByRole('button', { name: /Lahore/ }));
   await type.click(screen.getByRole('button', { name: 'Next' }));
   await waitFor(() => expect(heading()).toBe('Who works for you?'));
   // Whatever still arrives must not change the page.

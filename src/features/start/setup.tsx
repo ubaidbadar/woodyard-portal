@@ -9,7 +9,7 @@ import { useLanguage } from '../../i18n/language';
 import CityField from '../shared/city_field';
 import { NumberField, TextField } from '../shared/fields';
 import { Face, Notice, Panel } from '../shared/parts';
-import QuickPersonFields, { blankQuick, saveQuick } from '../shared/quick_person_fields';
+import QuickPersonFields, { blankQuick, nameOf, saveQuick } from '../shared/quick_person_fields';
 import AuthFrame from '../auth/auth_frame';
 import InChargeField from '../stock/in_charge_field';
 import { BusinessMark } from '../workspace/shell';
@@ -76,12 +76,12 @@ export default function Setup() {
   const step = steps[index] ?? steps[0];
   const items = added[step.key];
 
-  const empty = { ...blankQuick(business.city), stock: '', inCharge: null as string | null };
+  const empty = { ...blankQuick(business.cityId), stock: '', inCharge: null as string | null };
   const [form, setForm] = useState(empty);
   const set = (part: Partial<typeof form>) => setForm({ ...form, ...part });
   const { busy, error, errorOf, save, clear } = useSave();
   const fields = useRef<HTMLDivElement>(null);
-  const written = form.name.trim() !== '';
+  const written = nameOf(form) !== '';
 
   function go(to: number) {
     setForm(empty);
@@ -102,7 +102,8 @@ export default function Setup() {
     if (step.key === 'labourers') await saveQuick(repo, 'Labourer', form);
     else if (step.key === 'workshops') await saveQuick(repo, 'Workshop', form);
     else if (!written) throw new UserError('Type a name', 'name');
-    else await repo.saveWarehouse({ ...blankWarehouse, name: form.name, city: form.city, inCharge: form.inCharge }, typed(form.stock) * KG_PER_MUNN);
+    else if (!form.cityId) throw new UserError('Choose the city', 'city');
+    else await repo.saveWarehouse({ ...blankWarehouse, name: nameOf(form), cityId: form.cityId, inCharge: form.inCharge }, typed(form.stock) * KG_PER_MUNN);
     // Labourers usually earn the same, so the wage stays for the next one.
     setForm({ ...empty, rate: step.key === 'labourers' ? form.rate : '' });
     fields.current?.querySelector('input')?.focus();
@@ -118,12 +119,12 @@ export default function Setup() {
       <Panel title={t(step.one)}>
         <div ref={fields} className="space-y-4">
           {step.key === 'warehouses' ? <>
-            <TextField label={t('Warehouse name')} placeholder={t('Main warehouse')} value={form.name} onText={(name) => set({ name })} error={errorOf('name')} required autoFocus />
+            <TextField label={t('Warehouse name')} placeholder={t('Main warehouse')} value={form.names.en} onText={(en) => set({ names: { en, ur: '' } })} error={errorOf('name')} required autoFocus />
             <NumberField label={t('Stock there now (munn)')} value={form.stock} onText={(stock) => set({ stock })} />
-            <CityField value={form.city} onChange={(city) => set({ city })} />
+            <CityField value={form.cityId} onChange={(cityId) => set({ cityId })} error={errorOf('city')} />
             <InChargeField value={form.inCharge} onChange={(inCharge) => set({ inCharge })} />
           </> : <QuickPersonFields key={step.key} type={step.key === 'labourers' ? 'Labourer' : 'Workshop'} form={form} onForm={set} errorOf={errorOf} />}
-          {error && !errorOf('name') && <Notice tone="bad">{error}</Notice>}
+          {error && !['name', 'city', 'phone'].some(errorOf) && <Notice tone="bad">{error}</Notice>}
           <button className="btn btn-outline w-full" disabled={busy}><Plus aria-hidden="true" />{t(step.add)}</button>
         </div>
       </Panel>

@@ -3,14 +3,13 @@ import { Link, useSearchParams } from 'react-router';
 import { Search as SearchIcon } from 'lucide-react';
 import { matchPeople } from '../../data/lists';
 import { typeLabel } from '../../data/model';
-import { toEntry } from '../../data/read';
 import { useLanguage } from '../../i18n/language';
 import { standingOf } from '../people/standing';
 import { Group, TextField } from '../shared/fields';
 import Loading from '../shared/loading';
 import Page from '../shared/page';
 import { Empty, Face, Panel } from '../shared/parts';
-import { useRecords, useWorkspace } from '../workspace/workspace';
+import { useEntries, useWorkspace } from '../workspace/workspace';
 import { EntryTable } from './entry_parts';
 import { SlipPhoto, useSlips } from './slips';
 
@@ -25,7 +24,7 @@ export default function SearchPage() {
   const [params, setParams] = useSearchParams();
   const text = params.get('q') ?? '';
   const words = text.trim().toLowerCase();
-  const recent = useRecords(words ? 'entries' : null, toEntry, { order: 'createdAt', descending: true, count: 300 });
+  const recent = useEntries({ order: 'createdAt', descending: true, count: 300 }, !words);
   const slips = useSlips();
   const [recentList] = useState(readRecent);
   const remember = () => saveRecent([text.trim(), ...recentList]);

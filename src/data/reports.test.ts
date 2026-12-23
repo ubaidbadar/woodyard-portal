@@ -5,7 +5,7 @@ import { dayBookText, monthRange, periodRange, profitReport, sellerCounts, stock
 import { column, workbook } from './xlsx';
 
 const day = '2026-12-22';
-const people = new Map([toPerson({ id: 'ali', name: 'Ali Workshop', city: 'Lahore' }, true), ...['imran', 'bilal'].map((id) => toPerson({ id, name: id, type: 'Labourer' })), toPerson({ id: 'b', name: 'Madina', type: 'Buyer' })].map((p) => [p.id, p]));
+const people = new Map([toPerson({ id: 'ali', name: 'Ali Workshop', cityId: 'lhr' }, true), ...['imran', 'bilal'].map((id) => toPerson({ id, name: id, type: 'Labourer' })), toPerson({ id: 'b', name: 'Madina', type: 'Buyer' })].map((p) => [p.id, p]));
 const stock = toEntry({ id: 's', kind: 'StockIn', day, title: 'Stock in · 100 munn', detail: 'Lahore', amount: -35000, weightKg: 4000, warehouseId: 'w', labourerIds: ['imran', 'bilal'], pickups: [{ workshopId: 'ali', kg: 4000, rate: 350 }] });
 const rent = toEntry({ id: 'e', kind: 'Expense', day, title: 'Tea', amount: -500, warehouseId: 'w', typeId: 'tea' });
 const all = { money: true, advance: true, who: true };

@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router';
 import { Check, FileText, Truck as TruckIcon } from 'lucide-react';
 import { dayMonth, fullDay, int, munn, plural, rs } from '../../data/format';
 import { pickupBill, rentLabel, truckMoney, type Truck } from '../../data/model';
-import { toEntry, toTruck } from '../../data/read';
+import { toTruck } from '../../data/read';
 import useDocument from '../../hooks/useDocument';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
@@ -13,7 +13,7 @@ import { Result } from '../shared/form_layout';
 import Page from '../shared/page';
 import { Empty, Face, Line, Notice, Panel, QueryState } from '../shared/parts';
 import Photo from '../shared/photo';
-import { HIDDEN, useRecords, useWorkspace } from '../workspace/workspace';
+import { HIDDEN, useEntries, useWorkspace } from '../workspace/workspace';
 
 
 const steps = [['Loaded', 'Loaded'], ['OnRoad', 'On road'], ['Delivered', 'Delivered']] as const;
@@ -23,7 +23,7 @@ export default function TruckPage() {
   const { id } = useParams();
   const { base, can } = useWorkspace();
   const query = useDocument(`${base}/trucks/${id}`, toTruck);
-  const entry = useRecords('entries', toEntry, { where: [['refId', '==', id ?? '']] }).data?.find((e) => e.kind === 'Truck');
+  const entry = useEntries({ where: [['refId', '==', id ?? '']] }).data?.find((e) => e.kind === 'Truck');
   const truck = query.data;
   const cancelled = entry?.status === 'Cancelled';
   const page = (cancel?: () => void) => <Page title={`${t('Truck')} ${truck?.number ?? ''}`} subtitle={truck ? `${fullDay(truck.day)} · ${t(cancelled ? 'Cancelled' : steps[stepOf(truck)]![1]).toLowerCase()}` : undefined} back plain

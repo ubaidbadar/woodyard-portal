@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Camera, Search } from 'lucide-react';
 import { dayMonth, plural } from '../../data/format';
 import { slipLabel, type Slip, type SlipKind } from '../../data/model';
-import { toEntry, toSlip } from '../../data/read';
+import { toSlip } from '../../data/read';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { Chips, Modal, toast } from '../../ui';
@@ -11,7 +11,7 @@ import Loading from '../shared/loading';
 import Page from '../shared/page';
 import { Empty, Notice, Panel } from '../shared/parts';
 import Photo from '../shared/photo';
-import { useRecords, useWorkspace } from '../workspace/workspace';
+import { useEntries, useRecords, useWorkspace } from '../workspace/workspace';
 
 const kinds = [['All', 'All'], ['StockIn', 'Stock in'], ['Weighbridge', 'Weighbridge slip'], ['Receipt', 'Receipts'], ['Person', 'People'], ['Cnic', 'CNIC']] as const;
 type Kind = (typeof kinds)[number][0];
@@ -20,7 +20,7 @@ type Kind = (typeof kinds)[number][0];
 export function useSlips(): Slip[] | undefined {
   const { people } = useWorkspace();
   const loose = useRecords('slips', toSlip, { order: 'createdAt', descending: true, count: 200 });
-  const entries = useRecords('entries', toEntry, { order: 'createdAt', descending: true, count: 300 });
+  const entries = useEntries({ order: 'createdAt', descending: true, count: 300 });
   if (!loose.data || !entries.data) return undefined;
   const kindOf = (kind: string): SlipKind => (kind === 'Truck' ? 'Weighbridge' : kind === 'StockIn' ? 'StockIn' : 'Receipt');
   return [

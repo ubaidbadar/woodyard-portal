@@ -4,7 +4,7 @@ import { format, parseISO } from 'date-fns';
 import { BarChart3, Printer, Share2 } from 'lucide-react';
 import { dayMonth, int, munn, rs, rsMinus, today } from '../../data/format';
 import { sum, wageFor } from '../../data/model';
-import { toEntry, toExpenseType, toTruck } from '../../data/read';
+import { toExpenseType, toTruck } from '../../data/read';
 import { monthRange, profitReport, rangeTitle } from '../../data/reports';
 import { useLanguage } from '../../i18n/language';
 import { Chips, Modal } from '../../ui';
@@ -12,7 +12,7 @@ import { DateField } from '../shared/fields';
 import Loading from '../shared/loading';
 import Page from '../shared/page';
 import { Empty, Line, Notice, Panel } from '../shared/parts';
-import { moneyFor, useRecords, useWorkspace } from '../workspace/workspace';
+import { moneyFor, useEntries, useRecords, useWorkspace } from '../workspace/workspace';
 
 type Choice = '0' | '1' | 'custom';
 
@@ -27,7 +27,7 @@ export default function Reports() {
   const [warehouseId, setWarehouse] = useState('');
   const [from, to] = choice === 'custom' ? (dates.from <= dates.to ? [dates.from, dates.to] : [dates.to, dates.from]) : monthRange(Number(choice), today());
   const days = [['day', '>=', from], ['day', '<=', to]] as ['day', '>=' | '<=', string][];
-  const entries = useRecords('entries', toEntry, { where: days });
+  const entries = useEntries({ where: days });
   const trucks = useRecords('trucks', toTruck, { where: days });
   const types = useRecords('expenseTypes', toExpenseType);
   const month = (back: number) => t(format(parseISO(monthRange(back, today())[0]), 'MMMM'));

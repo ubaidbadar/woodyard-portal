@@ -3,6 +3,8 @@ import { createBusiness } from '../../auth/account';
 import { initials } from '../../data/format';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
+import { noNames } from '../../data/names';
+import { FirstCityField } from '../shared/city_field';
 import { FaceField, TextField } from '../shared/fields';
 import AuthFrame from '../auth/auth_frame';
 import { Notice } from '../shared/parts';
@@ -18,10 +20,10 @@ interface NewBusinessProps {
 
 export default function NewBusiness({ me, onMaking }: NewBusinessProps) {
   const { t } = useLanguage();
-  const [form, setForm] = useState({ name: '', phone: me.login.includes('@') ? '' : me.login, city: '', officeAddress: '' });
+  const [form, setForm] = useState({ name: '', phone: me.login.includes('@') ? '' : me.login, city: noNames, officeAddress: '' });
   const [logo, setLogo] = useState<string | null>(null);
-  const set = (field: keyof typeof form) => (text: string) => setForm({ ...form, [field]: text });
-  const { busy, error, errorOf, save, clear } = useSave({ name: !form.name.trim() && 'Type a name', city: !form.city.trim() && 'Choose the city' });
+  const set = (field: 'name' | 'phone' | 'officeAddress') => (text: string) => setForm({ ...form, [field]: text });
+  const { busy, error, errorOf, save, clear } = useSave({ name: !form.name.trim() && 'Type a name', city: !form.city.en && !form.city.ur && 'Choose the city' });
   return <AuthFrame title={t('Your business')} hint={t('This shows on the app and on every PDF.')} action={<LogOutButton />}><form noValidate onInput={clear} className="auth-form" onSubmit={(event) => {
     event.preventDefault();
     void save(async () => {
@@ -40,7 +42,7 @@ export default function NewBusiness({ me, onMaking }: NewBusinessProps) {
     <TextField label={t('Business name')} value={form.name} onText={set('name')} error={errorOf('name')} required autoFocus />
     <div className="grid grid-cols-2 items-start gap-3">
       <TextField label={t('Phone')} type="tel" dir="ltr" value={form.phone} onText={set('phone')} />
-      <TextField label={t('City')} value={form.city} onText={set('city')} error={errorOf('city')} required />
+      <FirstCityField value={form.city} onChange={(city) => setForm({ ...form, city })} error={errorOf('city')} />
     </div>
     <TextField label={t('Office address')} placeholder={t('Street, area, city')} value={form.officeAddress} onText={set('officeAddress')} />
     {error && !errorOf('name') && !errorOf('city') && <Notice tone="bad">{error}</Notice>}

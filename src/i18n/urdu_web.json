@@ -381,5 +381,18 @@
  "Type the seller's name to pay later.": "بعد میں دینے کے لیے بیچنے والے کا نام لکھیں۔",
  "Type how much you paid now": "لکھیں ابھی کتنا دیا",
  "It must be less than the bill": "یہ بل سے کم ہونا چاہیے",
- "The part paid now must be less than the bill.": "ابھی دی گئی رقم بل سے کم ہونی چاہیے۔"
+ "The part paid now must be less than the bill.": "ابھی دی گئی رقم بل سے کم ہونی چاہیے۔",
+ "City name (English)": "شہر کا نام (انگریزی)",
+ "City name (Urdu)": "شہر کا نام (اردو)",
+ "Workshop name (English)": "آرے کا نام (انگریزی)",
+ "Workshop name (Urdu)": "آرے کا نام (اردو)",
+ "One name is enough.": "ایک نام بھی کافی ہے۔",
+ "Add another city": "اور شہر شامل کریں",
+ "Payment from {name}": "{name} سے وصولی",
+ "Payment to {name}": "{name} کو ادائیگی",
+ "Advance to {name}": "{name} کو پیشگی",
+ "Moved to {name}": "{name} منتقل کیا",
+ "Save workshop": "آرا محفوظ کریں",
+ "Save labourer": "مزدور محفوظ کریں",
+ "Save person": "شخص محفوظ کریں"
 }

@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { Camera, ChevronLeft, ChevronRight, FileText, Printer, Share2 } from 'lucide-react';
 import { dayMonth, isDay, minutes, plural, rs, rsMinus, shiftDay, today } from '../../data/format';
 import { sum, type Entry, type EntryKind, type PayMethod } from '../../data/model';
-import { toEntry } from '../../data/read';
 import { dayBookText, monthRange, rangeTitle } from '../../data/reports';
 import { ID } from '../../hooks/useCollection';
 import { useLanguage } from '../../i18n/language';
@@ -13,7 +12,7 @@ import Filters, { ActiveFilters, FilterButton } from '../shared/filters';
 import Page from '../shared/page';
 import { Empty, Metric, Panel, QueryState } from '../shared/parts';
 import { Ticks, WhatsAppText } from '../shared/share_parts';
-import { useRecords, useWorkspace } from '../workspace/workspace';
+import { useEntries, useRecords, useWorkspace } from '../workspace/workspace';
 import { EntryTable } from './entry_parts';
 
 const methods: PayMethod[] = ['Cash', 'Bank', 'JazzCash'];
@@ -36,7 +35,7 @@ export default function DayBook() {
   const [method, setMethod] = useState<PayMethod | 'All'>('All');
   const [filter, setFilter] = useState(noFilters);
   const [withMoney, setWithMoney] = useState(false);
-  const query = useRecords('entries', toEntry, { where: [['day', '>=', from], ['day', '<=', to]] });
+  const query = useEntries({ where: [['day', '>=', from], ['day', '<=', to]] });
   const days = useRecords('days', (d) => { const x = d as { id: string; moneyIn?: number; moneyOut?: number }; return { id: x.id, in: x.moneyIn ?? 0, out: x.moneyOut ?? 0 }; }, { where: [[ID, '>=', from]] });
   const money = can('SeeMoneyTotals');
   // Closing = cash now, minus what came in and went out after these days.

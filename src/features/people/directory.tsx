@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { FileText, Pencil, Plus, Search, Users } from 'lucide-react';
 import { plural, rs } from '../../data/format';
-import { balanceFilters, matchPeople, peopleBalances, peopleSorts, peopleView, workshopSorts, workshopView, type BalanceFilter, type PeopleBalance, type PeopleSort, type WorkshopSort } from '../../data/lists';
+import { balanceFilters, citiesOf, matchPeople, peopleBalances, peopleSorts, peopleView, workshopSorts, workshopView, type BalanceFilter, type PeopleBalance, type PeopleSort, type WorkshopSort } from '../../data/lists';
 import { advanceLeft, sum, typeLabel, typePlural, type PersonType } from '../../data/model';
 import useBreakpoints from '../../hooks/useBreakpoints';
 import { useLanguage } from '../../i18n/language';
@@ -39,14 +39,14 @@ export default function Directory({ workshops }: { workshops: boolean }) {
   const chosen = everyone.find((p) => p.id === id);
   const open = chosen ?? (id ? undefined : shown[0]);
   const filtered = text !== '' || balance !== 'All' || cities.length > 0 || type !== 'All' || owes !== 'Any';
-  const allCities = [...new Set(all.map((p) => p.city).filter(Boolean))].sort();
+  const allCities = citiesOf(all);
   const advance = sum(all, (p) => Math.max(0, advanceLeft(p)));
   const addLabel = t(workshops ? 'Add workshop' : 'Add person');
   const clear = () => { setText(''); setType('All'); setBalance('All'); setCities([]); setSort('Name'); setOwes('Any'); setOrder('Name'); };
 
   const flipCity = (city: string) => setCities(cities.includes(city) ? cities.filter((c) => c !== city) : [...cities, city]);
   const seesMoney = can('SeeAdvance') || can('SeeBuyerBalances');
-  const active = [...cities.map((city) => ({ label: city, remove: () => flipCity(city) })), ...(owes === 'Any' ? [] : [{ label: t(owes), remove: () => setOwes('Any') }]),
+  const active = [...allCities.filter((city) => cities.includes(city.id)).map(({ id: city, name }) => ({ label: name, remove: () => flipCity(city) })), ...(owes === 'Any' ? [] : [{ label: t(owes), remove: () => setOwes('Any') }]),
     ...(sort === 'Name' ? [] : [{ label: t(sort), remove: () => setSort('Name') }]), ...(order === 'Name' ? [] : [{ label: t(order), remove: () => setOrder('Name') }])];
   const noun = (n: number) => t(workshops ? plural(n, 'workshop') : plural(n, 'person', 'people'));
 
@@ -55,7 +55,7 @@ export default function Directory({ workshops }: { workshops: boolean }) {
       <div className="flex gap-2">
         <TextField type="search" icon={Search} aria-label={t('Search')} placeholder={t(narrow ? 'Search' : 'Name, phone or city')} value={text} onText={setText} />
         {(allCities.length > 1 || (workshops ? can('SeeAdvance') : seesMoney)) && <Filters show={`${t('Show')} ${shown.length} ${noun(shown.length)}`} onClear={clear} component={({ open: show }) => <FilterButton count={active.length} onClick={show} />}>
-          {allCities.length > 1 && <Group label={t('City')}><Chips label={t('City')} options={allCities.map((city) => [city, `${city} ${all.filter((p) => p.city === city).length}`] as const)} value={cities} onChange={flipCity} /></Group>}
+          {allCities.length > 1 && <Group label={t('City')}><Chips label={t('City')} options={allCities.map((city) => [city.id, `${city.name} ${city.count}`] as const)} value={cities} onChange={flipCity} /></Group>}
           {workshops ? can('SeeAdvance') && <>
             <Group label={t('Balance')}><Chips label={t('Balance')} options={balanceFilters.map((f) => [f, t(f)] as const)} value={balance} onChange={setBalance} /></Group>
             <Group label={t('Sort by')}><Chips label={t('Sort by')} options={workshopSorts.map((s) => [s, t(s)] as const)} value={sort} onChange={setSort} /></Group>

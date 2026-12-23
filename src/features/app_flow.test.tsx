@@ -12,7 +12,7 @@ vi.mock('../config/firebase', async () => { const { getAuth } = await import('..
 import type { User } from 'firebase/auth';
 import { setLanguage } from '../i18n/language';
 import { seedDemo } from '../test/demo_data';
-import { readFake, resetFake, seedFake } from '../test/fake_firestore';
+import { pathsFake, readFake, resetFake, seedFake } from '../test/fake_firestore';
 import SignedIn from './workspace/signed_in';
 
 // Pages load when they are first opened, which takes longer on a busy machine.
@@ -75,7 +75,7 @@ describe('the portal, page by page', () => {
   });
 
   it('hides money and buttons a staff member has no permission for', async () => {
-    seedFake('businesses/demo/staff/owner', { name: 'Imran', role: 'Assistant', permissions: ['AddStockIn'], cities: ['Kasur'] });
+    seedFake('businesses/demo/staff/owner', { name: 'Imran', role: 'Assistant', permissions: ['AddStockIn'], cities: ['kasur'] });
     open('/');
     expect(await screen.findByText(/Some things are hidden for your role/)).toBeInTheDocument();
     expect(screen.queryByText('Rs 307,100')).not.toBeInTheDocument();
@@ -127,7 +127,11 @@ describe('the portal, page by page', () => {
     await type.type(await screen.findByLabelText(/Business name/), 'Test Yard');
     // Typed once already, when the account was made.
     expect(screen.getByLabelText('Phone')).toHaveValue('0300 1234567');
-    await type.type(screen.getByLabelText(/City/), 'Lahore');
+    // A well-known city takes one press and brings its Urdu name along.
+    await type.click(screen.getByLabelText(/City/));
+    await type.type(await screen.findByLabelText('Find a city'), 'lah');
+    await type.click(await screen.findByRole('button', { name: /Lahore/ }));
+    await waitFor(() => expect(screen.getByLabelText(/City/)).toHaveTextContent('Lahore'));
     await type.click(screen.getByRole('button', { name: 'Next' }));
 
     expect(await screen.findByRole('heading', { name: 'Who works for you?' })).toBeInTheDocument();
@@ -160,7 +164,7 @@ describe('the portal, page by page', () => {
     await type.type(screen.getByLabelText('Stock there now (munn)'), '200');
     await type.click(screen.getByRole('button', { name: 'Next' }));
 
-    await type.type(await screen.findByLabelText(/Workshop name/), 'Ali Workshop');
+    await type.type(await screen.findByLabelText('Workshop name (English)'), 'Ali Workshop');
     await type.type(screen.getByLabelText('Rate per munn'), '350');
     await type.type(screen.getByLabelText('Advance given now'), '50000');
     await type.click(screen.getByRole('button', { name: 'Add workshop' }));
@@ -188,5 +192,45 @@ describe('the portal, page by page', () => {
     open(path);
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument());
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('names in English and Urdu', () => {
+  it('adds a workshop with an Urdu name in a city typed by hand', async () => {
+    const type = userEvent.setup();
+    open('/workshops/new');
+    await type.click((await screen.findAllByRole('button', { name: 'Save workshop' }))[0]!);
+    expect(await screen.findByText('Type a name')).toBeInTheDocument();
+    await type.type(screen.getByLabelText('Workshop name (Urdu)'), 'بسم اللہ آرا');
+    expect(screen.queryByText('Type a name')).not.toBeInTheDocument();
+    await type.click(screen.getByLabelText(/^City/));
+    // The other cities of the business are found by either name.
+    await type.type(await screen.findByLabelText('Find a city'), 'فیصل');
+    expect(await screen.findByRole('button', { name: /Faisalabad/ })).toBeInTheDocument();
+    await type.clear(screen.getByLabelText('Find a city'));
+    await type.type(screen.getByLabelText('Find a city'), 'Kot Radha');
+    await type.click(await screen.findByRole('button', { name: /Add city: Kot Radha/ }));
+    expect(screen.getByLabelText('City name (English)')).toHaveValue('Kot Radha');
+    await type.type(screen.getByLabelText('City name (Urdu)'), 'کوٹ رادھا');
+    await type.click(screen.getByRole('button', { name: 'Add city' }));
+    await waitFor(() => expect(screen.getByLabelText(/^City/)).toHaveTextContent('Kot Radha'));
+    await type.click(screen.getAllByRole('button', { name: 'Save workshop' })[0]!);
+    await waitFor(() => expect(pathsFake('businesses/demo/workshops/').map(readFake).find((d) => d?.urdu === 'بسم اللہ آرا')).toMatchObject({ name: '' }));
+  });
+
+  it('shows the names of the chosen language, also in old entries', async () => {
+    await act(() => setLanguage(true));
+    open('/day-book');
+    expect(await screen.findByRole('button', { name: /رانا فرنیچر|علی ورکشاپ|Ghazi Bricks/ })).toBeInTheDocument();
+    expect(await screen.findAllByText(/^\u2068لاہور\u2069 · /)).not.toHaveLength(0);
+    await act(() => setLanguage(false));
+    expect(await screen.findAllByText(/^Lahore · /)).not.toHaveLength(0);
+  });
+
+  it('opens old records that still hold the name of a city', async () => {
+    seedFake('businesses/demo/workshops/old', { name: 'Old Saw Mill', nameLower: 'old saw mill', city: 'Lahore', balance: 0 });
+    open('/workshops/old');
+    expect(await screen.findAllByText(/^Lahore/)).not.toHaveLength(0);
+    expect(readFake('businesses/demo/workshops/old')).toMatchObject({ cityId: 'lahore' });
   });
 });

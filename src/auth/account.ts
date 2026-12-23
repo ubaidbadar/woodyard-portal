@@ -1,3 +1,4 @@
+import { tidy, type Names } from '../data/names';
 import { createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, getAuth, GoogleAuthProvider, linkWithPopup, reauthenticateWithCredential,
   signOut, updatePassword, updateProfile, verifyBeforeUpdateEmail, type User } from 'firebase/auth';
 import { deleteApp, initializeApp } from 'firebase/app';
@@ -49,7 +50,7 @@ const expenseTypes = [
   ['tea', 'Tea and food', 'چائے پانی'], ['edit', 'Repair', 'مرمت'], ['trend', 'Electricity', 'بجلی'],
 ] as const;
 
-export interface NewBusiness { name: string; phone: string; city: string; officeAddress: string; logoPhotoId: string | null }
+export interface NewBusiness { name: string; phone: string; city: Names; officeAddress: string; logoPhotoId: string | null }
 
 /** One business per owner. Everything it starts with is one batch, so it is never half made. */
 export async function createBusiness(details: NewBusiness, me: { name: string; login: string }): Promise<string> {
@@ -59,21 +60,21 @@ export async function createBusiness(details: NewBusiness, me: { name: string; l
   const mine = Object.values((profile?.businesses ?? {}) as Record<string, { role?: string }>);
   if (mine.some((business) => business.role === 'Owner')) throw new UserError('You already have a business.');
   const name = details.name.trim();
-  const city = details.city.trim();
+  const city = tidy(details.city);
   const id = crypto.randomUUID().replace(/-/g, '').slice(0, 20);
   const base = `businesses/${id}`;
   const batch = writeBatch(db);
   batch.set(doc(db, base), {
-    name, ownerUid: uid, kgPerMunn: 40, city, phone: details.phone.trim(), officeAddress: details.officeAddress.trim(), cash: 0, entryCount: 0,
+    name, ownerUid: uid, kgPerMunn: 40, cityId: 'first', phone: details.phone.trim(), officeAddress: details.officeAddress.trim(), cash: 0, entryCount: 0,
     photoCount: details.logoPhotoId ? 1 : 0, settings: {}, logoPhotoId: details.logoPhotoId, onboardingSkipped: false, createdAt: serverTimestamp(),
   });
   putPhotos(batch, base, [details.logoPhotoId]);
   batch.set(doc(db, `${base}/staff/${uid}`), { name: me.name, login: me.login, role: 'Owner', warehouseIds: [], permissions: [] });
-  batch.set(doc(db, `${base}/cities/first`), { name: city, nameLower: city.toLowerCase(), hidden: false, createdAt: serverTimestamp() });
+  batch.set(doc(db, `${base}/cities/first`), { name: city.en, urdu: city.ur, nameLower: (city.en || city.ur).toLowerCase(), hidden: false, createdAt: serverTimestamp() });
   expenseTypes.forEach(([key, english, urdu], order) => batch.set(doc(db, `${base}/expenseTypes/${key}`), { name: english, urdu, icon: key, shown: true, order }));
   ([['munn', 'Munn', 40], ['kg', 'Kg', 1], ['sack', 'Sack', 20], ['ton', 'Ton', 1000]] as const)
     .forEach(([key, unit, kg]) => batch.set(doc(db, `${base}/units/${key}`), { name: unit, kg, main: key === 'munn' }));
-  batch.set(doc(db, `users/${uid}`), { businesses: { [id]: { name, role: 'Owner', detail: `Owner · ${city}`, kgPerMunn: 40, logoPhotoId: details.logoPhotoId } } }, { merge: true });
+  batch.set(doc(db, `users/${uid}`), { businesses: { [id]: { name, role: 'Owner', detail: '', cityId: 'first', kgPerMunn: 40, logoPhotoId: details.logoPhotoId } } }, { merge: true });
   await batch.commit();
   return id;
 }

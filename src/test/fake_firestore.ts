@@ -4,7 +4,7 @@
  */
 type Data = Record<string, unknown>;
 type Listener = () => void;
-class Op { constructor(readonly kind: 'add' | 'union' | 'remove' | 'time', readonly value?: unknown) {} }
+class Op { constructor(readonly kind: 'add' | 'union' | 'remove' | 'time' | 'delete', readonly value?: unknown) {} }
 class FakeTime { constructor(readonly ms: number) {} toDate() { return new Date(this.ms); } }
 export class Bytes {
   constructor(private readonly bytes: Uint8Array) {}
@@ -31,10 +31,13 @@ export const readFake = (path: string) => docs.get(path);
 export const pathsFake = (prefix: string) => [...docs.keys()].filter((path) => path.startsWith(prefix));
 
 const isPlain = (v: unknown): v is Data => typeof v === 'object' && v !== null && Object.getPrototypeOf(v) === Object.prototype;
+/** Without the fields that were deleted. */
+const kept = (data: Data): Data => Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined));
 function apply(old: unknown, next: unknown, merge: boolean): unknown {
   if (next instanceof Op) {
     const list = Array.isArray(old) ? old : [];
     if (next.kind === 'add') return (typeof old === 'number' ? old : 0) + (next.value as number);
+    if (next.kind === 'delete') return undefined;
     if (next.kind === 'time') return new FakeTime(Date.now() + ++clock);
     const items = next.value as unknown[];
     return next.kind === 'union' ? [...list, ...items.filter((i) => !list.includes(i))] : list.filter((i) => !items.includes(i));
@@ -42,7 +45,7 @@ function apply(old: unknown, next: unknown, merge: boolean): unknown {
   if (!isPlain(next)) return next;
   const out: Data = merge && isPlain(old) ? { ...old } : {};
   for (const [key, value] of Object.entries(next)) out[key] = apply(isPlain(old) ? old[key] : undefined, value, merge);
-  return out;
+  return kept(out);
 }
 interface Ref { type: 'document' | 'collection'; path: string; id: string }
 interface Rule { field?: string; op?: string; value?: unknown; desc?: boolean; count?: number; type: 'where' | 'orderBy' | 'limit' }
@@ -86,6 +89,7 @@ export const documentId = () => NAME;
 export const increment = (value: number) => new Op('add', value);
 export const arrayUnion = (...items: unknown[]) => new Op('union', items);
 export const arrayRemove = (...items: unknown[]) => new Op('remove', items);
+export const deleteField = () => new Op('delete');
 export const serverTimestamp = () => new Op('time');
 export const getDoc = async (r: Ref) => { await wait(); cached.add(r.path); return snap(r.path); };
 export const getDocs = async (q: Query) => { await wait(); return run(q); };
@@ -118,7 +122,7 @@ export function writeBatch() {
     set(r: Ref, data: Data, options?: { merge?: boolean }) { writes.push(() => docs.set(r.path, apply(options?.merge ? docs.get(r.path) : undefined, data, Boolean(options?.merge)) as Data)); return batch; },
     update(r: Ref, data: Data) {
       checks.push(() => { if (!docs.has(r.path) && !created.has(r.path)) throw Object.assign(new Error('No document ' + r.path), { code: 'not-found' }); });
-      writes.push(() => { const old = docs.get(r.path) ?? {}; docs.set(r.path, { ...old, ...Object.fromEntries(Object.entries(data).map(([k, v]) => [k, apply(old[k], v, false)])) }); });
+      writes.push(() => { const old = docs.get(r.path) ?? {}; docs.set(r.path, kept({ ...old, ...Object.fromEntries(Object.entries(data).map(([k, v]) => [k, apply(old[k], v, false)])) })); });
       return batch;
     },
     delete(r: Ref) { writes.push(() => docs.delete(r.path)); return batch; },
