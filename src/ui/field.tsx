@@ -1,4 +1,5 @@
 import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
+import { CircleAlert } from 'lucide-react';
 import Label from './label';
 
 /** Stable id + aria wiring shared by every form control. */
@@ -24,11 +25,12 @@ interface FieldErrorProps {
   className?: string;
 }
 
-export function FieldError({ id, children, className = 'mt-1.5 text-sm' }: FieldErrorProps) {
+export function FieldError({ id, children, className = 'mt-1.5 text-[0.8125rem]' }: FieldErrorProps) {
   if (!children) return null;
 
   return (
-    <p id={id} className={`${className} text-danger-600`} role="alert">
+    <p id={id} className={`${className} flex items-start gap-1.5 font-semibold text-danger-700`} role="alert">
+      <CircleAlert aria-hidden="true" className="mt-px" />
       {children}
     </p>
   );
@@ -40,11 +42,13 @@ interface FieldShellProps {
   label?: string;
   required?: boolean;
   error?: string;
+  /** A short help line; the error takes its place. */
+  hint?: string;
   children: ReactNode;
 }
 
 /** Label above, error below: the layout of text-like controls (Input, Select, Textarea). */
-export function FieldShell({ controlId, errorId, label, required, error, children }: FieldShellProps) {
+export function FieldShell({ controlId, errorId, label, required, error, hint, children }: FieldShellProps) {
   return (
     <div className="w-full">
       {label && (
@@ -53,6 +57,7 @@ export function FieldShell({ controlId, errorId, label, required, error, childre
         </Label>
       )}
       {children}
+      {hint && !error && <p className="mt-1.5 text-[0.8125rem] text-muted">{hint}</p>}
       <FieldError id={errorId}>{error}</FieldError>
     </div>
   );
@@ -84,8 +89,8 @@ export function ChoiceField({
   const { errorId, controlProps } = useFieldControl(id, error);
 
   return (
-    <label htmlFor={controlProps.id} className={`flex items-start gap-3 cursor-pointer ${className}`}>
-      <span className="relative flex items-center justify-center pt-0.5">
+    <label htmlFor={controlProps.id} className={`flex min-h-11 items-center gap-3 cursor-pointer ${className}`}>
+      <span className="relative flex items-center justify-center">
         <input type={type} {...controlProps} className={inputClassName} {...props} />
         {indicator}
       </span>

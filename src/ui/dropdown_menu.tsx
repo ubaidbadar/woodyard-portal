@@ -39,12 +39,15 @@ export default function DropdownMenu({ trigger, items, align = 'right', classNam
     const opensUp = spaceBelow < menu.height && anchor.top > spaceBelow;
     const rightAligned = anchor.right - menu.width;
     // Flip to the other edge when the preferred alignment would overflow the viewport.
-    const left =
+    const edge =
       align === 'right'
         ? rightAligned < 0 ? anchor.left : rightAligned
         : anchor.left + menu.width > window.innerWidth ? rightAligned : anchor.left;
+    // Never past the screen, however long the menu is.
+    const left = Math.max(GAP, Math.min(edge, window.innerWidth - menu.width - GAP));
+    const top = Math.max(GAP, opensUp ? anchor.top - menu.height - GAP : anchor.bottom + GAP);
 
-    return { top: opensUp ? anchor.top - menu.height - GAP : anchor.bottom + GAP, left };
+    return { top, left };
   };
 
   const { anchorRef, floatingRef, floatingStyle } = useAnchoredPosition<HTMLDivElement>(isOpen, placeMenu);
@@ -110,7 +113,7 @@ export default function DropdownMenu({ trigger, items, align = 'right', classNam
   };
 
   return (
-    <div className={`inline-block text-left ${className}`} ref={anchorRef} onKeyDown={handleKeyDown}>
+    <div className={`inline-block ${className}`} ref={anchorRef} onKeyDown={handleKeyDown}>
       <div onClick={() => (isOpen ? close() : open())} className="cursor-pointer inline-block">
         {trigger || (
           <button
@@ -132,7 +135,7 @@ export default function DropdownMenu({ trigger, items, align = 'right', classNam
             style={floatingStyle}
             role="menu"
             aria-orientation="vertical"
-            className="z-50 w-48 py-1 rounded-control bg-surface shadow-lg ring-1 ring-border animate-pop-in motion-reduce:animate-none"
+            className="z-50 w-62 max-w-[calc(100vw-1.5rem)] rounded-card border border-line bg-surface p-1.5 text-start shadow-lg animate-pop-in motion-reduce:animate-none"
           >
             {items.map((item, index) => (
               <MenuItem
@@ -164,7 +167,7 @@ interface MenuItemProps {
 function MenuItem({ ref, item, isActive, onSelect, onHover }: MenuItemProps) {
   const { label, icon: Icon, danger, className = '', onClick, ...buttonProps } = item;
   // The active item is always the focused one (hover moves focus too), so focus alone drives the highlight.
-  const toneClasses = danger ? 'text-danger-600 focus:bg-danger-50' : 'text-body focus:bg-border focus:text-ink';
+  const toneClasses = danger ? 'text-danger-600 focus:bg-danger-50' : 'text-ink focus:bg-tint';
 
   return (
     <button
@@ -174,12 +177,12 @@ function MenuItem({ ref, item, isActive, onSelect, onHover }: MenuItemProps) {
       onMouseEnter={onHover}
       // Opening from the keyboard activates the first item; focus it as it mounts.
       autoFocus={isActive}
-      className={`flex w-full items-center gap-2 px-4 py-2 text-sm text-left transition-colors outline-hidden cursor-pointer disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) ${toneClasses} ${className}`}
+      className={`flex min-h-12 w-full items-center gap-3 rounded-pill px-3.5 text-start text-[0.9375rem] font-semibold transition-colors outline-hidden cursor-pointer disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) ${toneClasses} ${className}`}
       role="menuitem"
       tabIndex={isActive ? 0 : -1}
       {...buttonProps}
     >
-      {Icon && <Icon aria-hidden="true" />}
+      {Icon && <Icon aria-hidden="true" className="size-4.5" />}
       {label}
     </button>
   );

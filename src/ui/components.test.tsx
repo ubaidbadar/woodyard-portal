@@ -88,6 +88,21 @@ describe('SegmentedControl', () => {
   });
 });
 
+it('SegmentedControl shows the labels of [value, label] pairs and reports the value', async () => {
+  const onChange = vi.fn();
+  render(<SegmentedControl aria-label="Money" options={[['in', 'Money in'], ['out', 'Money out']]} value="in" onChange={onChange} />);
+  await userEvent.click(screen.getByRole('radio', { name: 'Money out' }));
+  expect(onChange).toHaveBeenCalledWith('out');
+});
+
+it('DatePicker is named by its label, says its mistake and stops at the last day', async () => {
+  const onChange = vi.fn();
+  render(<DatePicker label="Date" error="Choose the date" disablePast={false} max={new Date(2026, 11, 19)} selected="2026-12-19" onChange={onChange} />);
+  expect(screen.getByText('Choose the date')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: /Date/ }));
+  expect(screen.getByRole('button', { name: /20.*December|December 20/ })).toBeDisabled();
+});
+
 describe('DropdownMenu', () => {
   const setup = () => {
     const onEdit = vi.fn();

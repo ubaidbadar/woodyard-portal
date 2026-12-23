@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pencil } from 'lucide-react';
+import { Pencil, Plus } from 'lucide-react';
 import { num, plural, rateText, rupees, typed } from '../../data/format';
 import { dailyWage, ratePerMunn, type City, type MeasureUnit } from '../../data/model';
 import { toExpenseType, toUnit } from '../../data/read';
@@ -11,9 +11,9 @@ import { toast, Toggle } from '../../ui';
 import Modal from '../../ui/modal';
 import { useCities } from '../shared/city_field';
 import { NumberField, TextField } from '../shared/fields';
-import Page from '../shared/page';
 import { Face, Notice, Panel, QueryState } from '../shared/parts';
 import { useRecords, useWorkspace } from '../workspace/workspace';
+import SettingsFrame from './settings_frame';
 
 const sayFailed = (promise: Promise<unknown>) => void promise.catch(() => toast.error(languageStore.get().t('Could not save. Try again.')));
 
@@ -35,12 +35,12 @@ const UnitModal = withOverlay(UnitPanel) as (props: { unit?: MeasureUnit; all: M
 export function Units() {
   const { t } = useLanguage();
   const query = useRecords('units', toUnit);
-  return <Page title={t('Units')} back="/settings"><div className="max-w-2xl"><Panel title={t('Units')} action={<UnitModal all={query.data ?? []} component={({ open }) => <button className="btn btn-outline" onClick={open}>{t('Add unit')}</button>} />}>
+  return <SettingsFrame title={t('Units')} action={<UnitModal all={query.data ?? []} component={({ open }) => <button className="btn btn-outline" onClick={open}><Plus aria-hidden="true" />{t('Add unit')}</button>} />}><Panel>
     <QueryState query={query}>{(units) => <>{[...units].sort((a, b) => Number(b.main) - Number(a.main) || a.kg - b.kg).map((u) => <div key={u.id} className="row">
-      <span className="flex-1"><span className="font-bold text-ink">{t(u.name)}</span>{u.main && <span className="sub">{t('Main unit')}</span>}</span><span className="amount">{num(u.kg)} kg</span>
+      <span className="flex-1"><span className="font-semibold text-ink">{t(u.name)}</span>{u.main && <span className="sub">{t('Main unit')}</span>}</span><span className="amount">{num(u.kg)} kg</span>
       {!u.main && u.kg !== 1 && <UnitModal unit={u} all={units} component={({ open }) => <button className="btn btn-ghost btn-icon" aria-label={`${t('Edit')}: ${u.name}`} onClick={open}><Pencil aria-hidden="true" /></button>} />}
     </div>)}<p className="pt-3 text-sm text-muted">{t('Weights are saved in kg, so old records never change.')}</p></>}</QueryState>
-  </Panel></div></Page>;
+  </Panel></SettingsFrame>;
 }
 
 export function ExpenseTypes() {
@@ -50,15 +50,15 @@ export function ExpenseTypes() {
   const [name, setName] = useState('');
   const [urdu, setUrdu] = useState('');
   const { busy, error, save, clear } = useSave();
-  return <Page title={t('Expense types')} back="/settings"><div className="max-w-2xl"><Panel>
+  return <SettingsFrame title={t('Expense types')} subtitle={t('Turn a type off to hide it. Past entries are never lost.')}><Panel>
     <form onInput={clear} className="mb-3 grid items-end gap-3 tab:grid-cols-[1fr_1fr_auto]" onSubmit={(event) => { event.preventDefault(); void save(() => repo.addExpenseType(name, urdu, query.data ?? []), () => { setName(''); setUrdu(''); }); }}>
       <TextField label={t('New type')} value={name} onText={setName} /><TextField label={t('In Urdu (optional)')} dir="rtl" value={urdu} onText={setUrdu} />
       <button className="btn btn-primary" disabled={busy || !name.trim()} aria-busy={busy}>{t('Add')}</button>
     </form>
     {error && <Notice tone="bad">{error}</Notice>}
-    <QueryState query={query}>{(types) => <>{types.map((type) => <div key={type.id} className="row"><span className="flex-1"><span className="font-bold text-ink">{type.name}</span><span className="sub">{type.urdu}</span></span>
+    <QueryState query={query}>{(types) => <>{types.map((type) => <div key={type.id} className="row"><span className="flex-1"><span className="font-semibold text-ink">{type.name}</span><span className="sub">{type.urdu}</span></span>
       <Toggle aria-label={`${t('Show')}: ${type.name}`} checked={type.shown} onChange={(event) => sayFailed(repo.setExpenseTypeShown(type.id, event.target.checked))} /></div>)}</>}</QueryState>
-  </Panel></div></Page>;
+  </Panel></SettingsFrame>;
 }
 
 function CityPanel({ city, ...tools }: OverlayProps & { city: City }) {
@@ -83,14 +83,14 @@ export function Cities() {
   const [name, setName] = useState('');
   const { busy, error, save, clear } = useSave();
   const may = can('AddCities');
-  return <Page title={t('Cities')} back="/settings"><div className="max-w-2xl"><Panel>
+  return <SettingsFrame title={t('Cities')} subtitle={t('People and workshops pick from this list')}><Panel>
     {may && <form onInput={clear} className="mb-3 flex items-end gap-3" onSubmit={(event) => { event.preventDefault(); void save(() => repo.addCity(name, all), () => setName('')); }}>
       <TextField label={t('City name')} value={name} onText={setName} error={error} /><button className="btn btn-primary shrink-0" disabled={busy} aria-busy={busy}>{t('Add')}</button>
     </form>}
     {all.map((city) => <div key={city.name} className="row"><span className="min-w-0 flex-1"><span className={`font-bold ${city.hidden ? 'text-muted' : 'text-ink'}`}>{city.name}{city.hidden && ` · ${t('Hidden')}`}</span>
       <span className="sub">{city.workshops} {t(plural(city.workshops, 'workshop'))} · {city.people} {t(plural(city.people, 'person', 'people'))} · {city.warehouses} {t(plural(city.warehouses, 'warehouse'))}</span></span>
       {may && <CityModal city={city} component={({ open }) => <button className="btn btn-ghost btn-icon" aria-label={`${t('Edit')}: ${city.name}`} onClick={open}><Pencil aria-hidden="true" /></button>} />}</div>)}
-  </Panel></div></Page>;
+  </Panel></SettingsFrame>;
 }
 
 /** Each workshop's and buyer's own rate; Stock in and Send truck fill these in. */
@@ -100,7 +100,7 @@ export function Rates() {
   const [typedRates, setTyped] = useState<Record<string, string>>({});
   const { busy, error, save, clear } = useSave();
   const groups = [['Workshops: what they charge per munn', people.filter((p) => p.type === 'Workshop')], ['Buyers: what they pay per munn', people.filter((p) => p.type === 'Buyer')]] as const;
-  return <Page title={t('Usual rates')} subtitle={t('What workshops charge and buyers pay')} back="/settings">
+  return <SettingsFrame title={t('Usual rates')} subtitle={t('What workshops charge and buyers pay')}>
     <form onInput={clear} className="space-y-4" onSubmit={(event) => { event.preventDefault(); void save(async () => {
       for (const p of people) {
         const text = typedRates[p.id];
@@ -111,13 +111,13 @@ export function Rates() {
       setTyped({});
       toast.success(t('Saved'));
     }); }}>
-      <div className="grid items-start gap-4 *:min-w-0 desk:grid-cols-2">{groups.map(([title, list]) => <Panel key={title} title={t(title)}>
+      <div className="grid items-start gap-4 *:min-w-0 xl:grid-cols-2">{groups.map(([title, list]) => <Panel key={title} title={t(title)}>
         {list.length === 0 && <p className="text-sm text-muted">{t('None added yet.')}</p>}
-        {list.map((p) => <div key={p.id} className="row"><Face name={p.name} photo={p.photo} /><span className="min-w-0 flex-1"><span className="block font-bold text-ink">{p.name}</span><span className="sub">{p.city}</span></span>
+        {list.map((p) => <div key={p.id} className="row"><Face name={p.name} photo={p.photo} /><span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{p.name}</span><span className="sub">{p.city}</span></span>
           <span className="w-28"><NumberField aria-label={`${t('Rate')}: ${p.name}`} placeholder="Rs" value={typedRates[p.id] ?? String(ratePerMunn(p) ?? '')} onText={(text) => setTyped({ ...typedRates, [p.id]: text })} /></span></div>)}
       </Panel>)}</div>
       {error && <Notice tone="bad">{error}</Notice>}
       <button className="btn btn-primary max-tab:w-full" disabled={busy || !Object.keys(typedRates).length} aria-busy={busy}>{t('Save rates')}</button>
     </form>
-  </Page>;
+  </SettingsFrame>;
 }

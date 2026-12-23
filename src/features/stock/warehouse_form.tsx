@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { LocateFixed } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import { initials, rupees, typed } from '../../data/format';
-import { blankWarehouse, KG_PER_MUNN, UserError, type Warehouse } from '../../data/model';
+import { blankWarehouse, KG_PER_MUNN, type Warehouse } from '../../data/model';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { toast, Toggle } from '../../ui';
 import CityField from '../shared/city_field';
 import { FaceField, NumberField, TextField } from '../shared/fields';
-import FormPage from '../shared/form_page';
+import FormLayout from '../shared/form_layout';
+import { Panel } from '../shared/parts';
 import { useWorkspace } from '../workspace/workspace';
 import InChargeField from './in_charge_field';
 
@@ -21,29 +22,34 @@ export default function WarehouseForm() {
   const [w, setW] = useState(existing ?? blankWarehouse);
   const [rent, setRent] = useState(existing?.rent ? String(existing.rent) : '');
   const [opening, setOpening] = useState('');
-  const { busy, error, errorOf, save, clear } = useSave();
   const set = (part: Partial<Warehouse>) => setW({ ...w, ...part });
-  return <FormPage title={t(existing ? 'Edit warehouse' : 'Add warehouse')} note="You can edit later" busy={busy} error={error} onEdit={clear} onSubmit={() => save(async () => {
-    if (!w.name.trim()) throw new UserError('Type a name', 'name');
-    if (!w.city) throw new UserError('Choose the city', 'city');
-    const saved = await repo.saveWarehouse({ ...w, rent: rupees(rent) }, typed(opening) * KG_PER_MUNN);
-    if (settingUp) void navigate(-1);
-    else void navigate(`/warehouses/${saved}`, { replace: true });
-  })}>
-    <FaceField base={base} id={w.photo} onChange={(photo) => set({ photo })} label={t('Add photo')} letters={initials(w.name)} />
-    <TextField label={t('Warehouse name')} placeholder={t('Multan warehouse')} value={w.name} onText={(name) => set({ name })} error={errorOf('name')} required />
-    <div className="grid gap-4 tab:grid-cols-2">
-      <CityField value={w.city} onChange={(city) => set({ city })} error={errorOf('city')} />
-      <NumberField label={t('Monthly rent')} value={rent} onText={setRent} />
+  const form = useSave({ name: !w.name.trim() && 'Type a name', city: !w.city && 'Choose the city' });
+  const { errorOf, save } = form;
+  const locate = () => navigator.geolocation.getCurrentPosition((at) => set({ pin: `${at.coords.latitude.toFixed(6)},${at.coords.longitude.toFixed(6)}` }), () => toast.error(t('Could not find where you are.')));
+  return <FormLayout title={t(existing ? 'Edit warehouse' : 'Add warehouse')} subtitle={t('Add as many as you need')} form={form} boxes={['name', 'city']} action={t('Save')} bar={{ label: t('Needed'), value: t('Name and city') }}
+    onSubmit={() => save(async () => {
+      const saved = await repo.saveWarehouse({ ...w, rent: rupees(rent) }, typed(opening) * KG_PER_MUNN);
+      toast.success(`${w.name.trim()} · ${t('Saved')}`);
+      if (settingUp) void navigate(-1);
+      else void navigate(`/warehouses/${saved}`, { replace: true });
+    })}>
+    <Panel><div className="space-y-3.5">
+      <TextField label={t('Warehouse name')} placeholder={t('Main warehouse')} value={w.name} onText={(name) => set({ name })} error={errorOf('name')} required autoFocus={!existing} />
+      <div className="grid items-start gap-3 tab:grid-cols-2">
+        <CityField value={w.city} onChange={(city) => set({ city })} error={errorOf('city')} />
+        <NumberField label={t('Monthly rent')} placeholder="Rs 0" value={rent} onText={setRent} />
+      </div>
       <InChargeField value={w.inCharge} onChange={(inCharge) => set({ inCharge })} />
-      {!existing && <NumberField label={t('Stock there now (munn)')} value={opening} onText={setOpening} />}
-    </div>
-    <TextField label={t('Address')} value={w.address} onText={(address) => set({ address })} />
-    <div className="flex items-end gap-2">
-      <TextField label={t('Map pin')} dir="ltr" placeholder="31.5204,74.3587" value={w.pin} onText={(pin) => set({ pin })} />
-      <button type="button" className="btn btn-outline btn-icon shrink-0" aria-label={t('Use where I am now')} title={t('Use where I am now')}
-        onClick={() => navigator.geolocation.getCurrentPosition((at) => set({ pin: `${at.coords.latitude.toFixed(6)},${at.coords.longitude.toFixed(6)}` }), () => toast.error(t('Could not find where you are.')))}><LocateFixed aria-hidden="true" /></button>
-    </div>
-    {existing && <Toggle label={t('In use')} checked={w.active} onChange={(event) => set({ active: event.target.checked })} />}
-  </FormPage>;
+      {!existing && <NumberField label={t('Stock there now (munn)')} placeholder="0" value={opening} onText={setOpening} />}
+    </div></Panel>
+    <Panel title={t('Address, map pin and photo')}><div className="space-y-3.5">
+      <TextField label={t('Address')} placeholder={t('Street, area, city')} value={w.address} onText={(address) => set({ address })} />
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className="btn btn-outline" onClick={locate}><MapPin aria-hidden="true" />{t(w.pin ? 'Change map pin' : 'Set map pin here')}</button>
+        {w.pin && <><a className="btn btn-text text-accent" href={`https://maps.google.com/?q=${w.pin}`} target="_blank" rel="noreferrer">{t('Open map')}</a><button type="button" className="btn btn-text" onClick={() => set({ pin: '' })}>{t('Remove')}</button></>}
+      </div>
+      <FaceField base={base} id={w.photo} onChange={(photo) => set({ photo })} label={t('Add photo')} letters={initials(w.name)} />
+      {existing && <div className="border-t border-line pt-3"><Toggle label={t('In use')} checked={w.active} onChange={(event) => set({ active: event.target.checked })} /></div>}
+    </div></Panel>
+  </FormLayout>;
 }

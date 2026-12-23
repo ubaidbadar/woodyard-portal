@@ -1,7 +1,7 @@
 import { createContext, use } from 'react';
 import useCollection, { type CollectionOptions } from '../../hooks/useCollection';
 import { rs } from '../../data/format';
-import type { Business, Permission, Person, Role, Warehouse } from '../../data/model';
+import type { Business, Entry, Permission, Person, Role, Warehouse } from '../../data/model';
 import type { Repo } from '../../data/repo';
 
 /** The open business: who is looking, what they may see, and the lists almost every page needs. */
@@ -16,7 +16,11 @@ export interface Workspace {
   everyone: Person[];
   people: Person[];
   byId: Map<string, Person>;
+  /** The warehouses this person works with; `everyWarehouse` is for names and for sending stock to another one. */
   warehouses: Warehouse[];
+  everyWarehouse: Warehouse[];
+  /** Leaves out what happened only in warehouses this person does not work with. */
+  mine: (entry: Entry) => boolean;
   repo: Repo;
   /** Set when this login works in more than one business. */
   switchBusiness?: () => void;

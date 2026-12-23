@@ -106,12 +106,12 @@ export function stockReportText(r: StockReport, o: StockShareOptions) {
 
 // ---- Day book -----------------------------------------------------------------------------------
 
-/** The WhatsApp text of one day. Without `money` there is not a single rupee amount in it. */
-export function dayBookText(day: string, all: Entry[], money: boolean) {
+/** The WhatsApp text of a day, or of several. Without `money` there is not a single rupee amount in it. */
+export function dayBookText(day: string, all: Entry[], money: boolean, to = day) {
   const entries = live(all);
   const stock = entries.filter((e) => ['StockIn', 'Truck', 'Move'].includes(e.kind));
   const others = money ? entries.filter((e) => ['MoneyIn', 'MoneyOut', 'Advance', 'Wages', 'Expense'].includes(e.kind)) : [];
-  const lines = [`Day book ${dayTitle(day)}`];
+  const lines = [`Day book ${rangeTitle(day, to)}`];
   if (!stock.length && !others.length) return [...lines, '', money ? 'No entries.' : 'No stock in or truck entries.'].join('\n');
   const kg = sum(stock.filter((e) => e.kind === 'StockIn'), (e) => Math.abs(e.weightKg));
   if (kg > 0) lines.push(`Stocked in: ${munn(kg)} munn`);
@@ -120,7 +120,7 @@ export function dayBookText(day: string, all: Entry[], money: boolean) {
   if (money && paid) lines.push(`Paid for stock: ${rs(paid)}`);
   if (money && received) lines.push(`Received for trucks: ${rs(received)}`);
   lines.push('');
-  const head = (e: Entry) => '• ' + [e.time, e.title].filter(Boolean).join(' · ');
+  const head = (e: Entry) => '• ' + [to !== day && dayMonth(e.day), e.time, e.title].filter(Boolean).join(' · ');
   for (const e of stock) {
     lines.push(head(e));
     const second = [e.kind === 'StockIn' ? e.detail : e.detail.split(' · ').at(-1), money && e.amount ? rs(e.amount) : ''].filter(Boolean).join(' · ');

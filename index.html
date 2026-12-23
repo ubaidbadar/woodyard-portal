@@ -2,13 +2,21 @@
 <html lang="en" dir="ltr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="WoodYard business portal." />
-    <link rel="icon" type="image/png" href="/woodyard-logo.png" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="apple-touch-icon" href="/woodyard-logo.png" />
     <title>WoodYard</title>
     <script>try { document.documentElement.dataset.theme = localStorage.getItem("woodyard-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); if (localStorage.getItem("woodyard-language") === "ur") { document.documentElement.lang = "ur"; document.documentElement.dir = "rtl"; } } catch {}</script>
+    <!-- The logo is on screen before any script has arrived. features/start/splash.tsx draws the same picture and takes over. -->
+    <style>
+      .splash { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #fff; transition: opacity 180ms ease-out; }
+      .splash > img { width: 88px; height: 88px; }
+      [data-theme="dark"] .splash { background: #0f1215; }
+    </style>
   </head>
   <body>
+    <div id="splash" class="splash"><img src="/logo.svg" alt="WoodYard" width="88" height="88" fetchpriority="high" /></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

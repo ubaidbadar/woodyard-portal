@@ -14,7 +14,7 @@ vi.mock('firebase/auth', () => ({
 }));
 vi.mock('firebase/firestore', () => ({ initializeFirestore: () => ({}), persistentLocalCache: vi.fn(), persistentMultipleTabManager: vi.fn(), doc: mocks.doc, getDoc: mocks.getDoc, serverTimestamp: vi.fn(), setDoc: vi.fn() }));
 
-import { asOneStep, getToken, lastPlace, login, openedProfile, sessionStore, validateSession } from './session';
+import { asOneStep, getToken, knownBrowser, login, openedProfile, sessionStore, validateSession } from './session';
 
 describe('Firebase session', () => {
   beforeEach(() => { mocks.auth.currentUser = null; mocks.signOut.mockClear(); mocks.signIn.mockReset(); });
@@ -56,10 +56,10 @@ describe('Firebase session', () => {
     await login('user@example.com', 'secret');
     expect(openedProfile('u')).toMatchObject({ name: 'Rehan' });
     expect(openedProfile('someone-else')).toBeUndefined();
-    expect(lastPlace()).toBe('app');
+    expect(knownBrowser()).toBe(true);
     mocks.observer?.(null);
     expect(openedProfile('u')).toBeUndefined();
-    expect(lastPlace()).toBeNull();
+    expect(knownBrowser()).toBe(true);
   });
   it('signs out a revoked account but preserves an offline session', async () => {
     mocks.auth.currentUser = { uid: 'u', reload: vi.fn().mockRejectedValue({ code: 'auth/network-request-failed' }), getIdToken: vi.fn() };

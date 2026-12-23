@@ -1,88 +1,113 @@
-import { Link, useLocation } from 'react-router';
-import { ArrowDownToLine, Check, FileText, Receipt, Truck, Users, Wallet, type LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { ArrowDownToLine, ArrowLeftRight, Bell, Camera, Check, FileText, Receipt, Truck, Wallet, type LucideIcon } from 'lucide-react';
 import { dayTitle, int, minutes, munn, rs, rsMinus, today } from '../../data/format';
-import { advanceLeft, owedByMe, sum, type Permission } from '../../data/model';
-import { toEntry } from '../../data/read';
+import { advanceLeft, owedByMe, sum, type Entry, type Permission } from '../../data/model';
+import { seenFrom, toEntry } from '../../data/read';
+import useOnline from '../../hooks/useOnline';
 import { useLanguage } from '../../i18n/language';
 import { EntryTable } from '../records/entry_parts';
 import Page from '../shared/page';
 import { Empty, Face, Metric, Notice, Panel, QueryState } from '../shared/parts';
+import useWaitingEntries from '../workspace/waiting_entries';
 import { moneyFor, useRecords, useWorkspace } from '../workspace/workspace';
-import Setup from './setup';
 
 const actions: { to: string; label: string; icon: LucideIcon; needs: Permission }[] = [
   { to: '/stock-in', label: 'Stock in', icon: ArrowDownToLine, needs: 'AddStockIn' },
   { to: '/send-truck', label: 'Send truck', icon: Truck, needs: 'SendTrucks' },
-  { to: '/payment', label: 'Payment', icon: Wallet, needs: 'AddMoney' },
+  { to: '/money-in', label: 'Payment', icon: Wallet, needs: 'AddMoney' },
   { to: '/expense', label: 'Expense', icon: Receipt, needs: 'AddExpenses' },
+  { to: '/move-stock', label: 'Move', icon: ArrowLeftRight, needs: 'MoveStock' },
 ];
 
-/** All stock in munn and kg, and how it is split between the warehouses. */
-export function StockBanner() {
+/** Green card: a title, all the stock in munn and kg, then what belongs under it. */
+function StockCard({ title, kg, children }: { title: string; kg: number; children: ReactNode }) {
+  const { t } = useLanguage();
+  return <section className="banner" aria-label={title}>
+    <div className="flex items-start justify-between gap-3"><p className="text-sm">{title}</p><span className="amount rounded-pill bg-on-accent/20 px-3 py-1.5 text-[0.8125rem]">= {int(kg)} kg</span></div>
+    <p className="amount flex items-baseline gap-2 text-4xl font-extrabold tracking-tight tab:text-5xl">{munn(kg)} <span className="text-base">{t('munn')}</span></p>
+    {children}
+  </section>;
+}
+
+/** Several warehouses: how the stock is split between them. */
+function AllStock() {
   const { t } = useLanguage();
   const { warehouses } = useWorkspace();
-  const list = warehouses.filter((w) => w.stockKg > 0).sort((a, b) => b.stockKg - a.stockKg);
-  const total = sum(list, (w) => w.stockKg);
+  const list = [...warehouses].sort((a, b) => b.stockKg - a.stockKg);
+  const total = sum(list, (w) => Math.max(0, w.stockKg));
   const shades = ['bg-on-accent', 'bg-on-accent/65', 'bg-on-accent/40', 'bg-on-accent/25'];
-  return <section className="banner" aria-label={t('Total sawdust in stock')}>
-    <div className="flex items-start justify-between gap-3">
-      <p className="text-sm">{t('Total sawdust in stock')}</p>
-      <span className="amount rounded-pill bg-on-accent/20 px-3 py-1.5 text-[0.8125rem]">= {int(total)} kg</span>
-    </div>
-    <p className="amount flex items-baseline gap-2 text-4xl font-extrabold tracking-tight tab:text-5xl">{munn(total)} <span className="text-base">{t('munn')}</span></p>
+  return <StockCard title={t('Total sawdust in stock')} kg={total}>
     <div className="mt-5 flex h-3 gap-0.5 overflow-hidden rounded-pill bg-on-accent/15" aria-hidden="true">
-      {list.map((w, i) => <span key={w.id} className={shades[Math.min(i, 3)]} style={{ width: `${(w.stockKg / total) * 100}%` }} />)}
+      {total > 0 && list.filter((w) => w.stockKg > 0).map((w, i) => <span key={w.id} className={shades[Math.min(i, 3)]} style={{ width: `${(w.stockKg / total) * 100}%` }} />)}
     </div>
     <ul className="mt-4 grid grid-cols-3 gap-3">
-      {warehouses.length === 0 ? null : [...list, ...warehouses.filter((w) => w.stockKg <= 0)].slice(0, 6).map((w, i) => <li key={w.id} className="min-w-0">
-        <Link to={`/warehouses/${w.id}`} className="block truncate text-sm"><span aria-hidden="true" className={`me-1.5 inline-block size-2 rounded-full ${shades[Math.min(i, 3)]}`} />{w.city || w.name}</Link>
-        <span className="amount text-lg">{munn(w.stockKg)}</span>
-      </li>)}
+      {list.slice(0, 6).map((w, i) => <li key={w.id} className="min-w-0"><Link to={`/warehouses/${w.id}`} className="block hover:underline">
+        <span className="block truncate text-sm"><span aria-hidden="true" className={`me-1.5 inline-block size-2 rounded-full ${shades[Math.min(i, 3)]}`} />{w.city || w.name}</span>
+        <span className="amount text-lg">{munn(w.stockKg)}</span></Link></li>)}
     </ul>
-  </section>;
+  </StockCard>;
+}
+
+/** One warehouse: what came in and went out of it today. */
+function OneStock({ entries }: { entries?: Entry[] }) {
+  const { t } = useLanguage();
+  const { warehouses } = useWorkspace();
+  const w = warehouses[0];
+  const moved = (entries ?? []).filter((e) => e.status !== 'Cancelled').map((e) => seenFrom(e, w?.id ?? ''));
+  const box = (label: string, kg: number, sign: string) => <div className="rounded-control border border-on-accent/35 px-3.5 py-2"><p className="text-[0.8125rem]">{t(label)}</p><p className="text-lg font-bold">{entries ? <><span className="amount">{kg ? sign + munn(kg) : '0'}</span> {t('munn')}</> : <span className="amount opacity-60">…</span>}</p></div>;
+  return <StockCard title={w ? `${t('Sawdust in')} ${w.name || w.city}` : t('Total sawdust in stock')} kg={Math.max(0, w?.stockKg ?? 0)}>
+    <div className="mt-4 grid grid-cols-2 gap-3">
+      {box('Came in today', sum(moved.filter((e) => e.weightKg > 0), (e) => e.weightKg), '+')}
+      {box('Went out today', -sum(moved.filter((e) => e.weightKg < 0), (e) => e.weightKg), '')}
+    </div>
+  </StockCard>;
 }
 
 export default function Home() {
   const { t } = useLanguage();
+  const navigate = useNavigate();
+  const online = useOnline();
+  const waiting = useWaitingEntries().length;
   const workspace = useWorkspace();
-  const { business, settingUp, people, everyone, me, can } = workspace;
+  const { business, warehouses, people, everyone, me, can, mine } = workspace;
   const day = today();
   const entries = useRecords('entries', toEntry, { where: [['day', '==', day]] });
-  // The address still has the setup step for the moment before the setup has sent the owner here.
-  const { search, state } = useLocation();
-  const justSetUp = search.includes('step=') || (state as { justSetUp?: boolean } | null)?.justSetUp;
-  if (settingUp) return <Setup />;
+  const justSetUp = (useLocation().state as { justSetUp?: boolean } | null)?.justSetUp;
 
   const buyers = people.filter((p) => p.type === 'Buyer' && p.balance > 0).sort((a, b) => b.balance - a.balance);
   const money = can('SeeMoneyTotals') || can('SeeAdvance') || can('SeeBuyerBalances');
-  const quick = actions.filter((action) => can(action.needs));
-  const cards = <div className="grid grid-cols-2 gap-3">
-    <Metric label={t('Cash in hand')} value={moneyFor(workspace, 'SeeMoneyTotals', business.cash, rsMinus)} tone={business.cash < 0 ? 'bad' : undefined} />
-    <Metric label={t('Advance given')} value={moneyFor(workspace, 'SeeAdvance', sum(everyone, (p) => Math.max(0, advanceLeft(p))))} />
-    <Metric label={t('To take (buyers)')} value={moneyFor(workspace, 'SeeBuyerBalances', sum(buyers, (p) => p.balance))} tone="good" />
-    <Metric label={t('To give (wages, rent)')} value={moneyFor(workspace, 'SeeAdvance', sum(everyone, owedByMe))} tone="bad" />
-  </div>;
-  return <Page title={t('Home')} phoneTitle={business.name} subtitle={dayTitle(day)} home>
-    {justSetUp && <Notice><strong>{t('You are ready.')}</strong> {t('Start with your first stock in.')}</Notice>}
-    <div className={`grid gap-4 ${money ? 'desk:grid-cols-[1.35fr_1fr]' : ''}`}><StockBanner />{money && cards}</div>
-    {quick.length > 0 && <nav aria-label={t('New entry')} className="grid grid-cols-4 gap-2.5 tab:gap-4">
+  const quick = actions.filter((action) => can(action.needs)).slice(0, 4);
+  const more = (to: string, label: string) => <Link to={to} className="text-[0.8125rem] font-bold text-accent hover:underline">{t(label)}</Link>;
+  return <Page title={t('Home')} phoneTitle={business.name} subtitle={dayTitle(day)} phoneSubtitle={dayTitle(day)} home menu={[
+    { label: t('Slips and photos'), icon: Camera, onClick: () => void navigate('/slips') }, { label: t('Reminders'), icon: Bell, onClick: () => void navigate('/reminders') }]}>
+    {!online && <Notice tone="wait" title={waiting ? `${t('No internet.')} ${waiting} ${t('waiting')}.` : t('No internet.')}>{t('Everything is saved here. It is sent by itself when the internet is back.')} {waiting > 0 && <Link to="/waiting" className="font-bold text-accent">{t('See waiting entries')}</Link>}</Notice>}
+    {justSetUp && <Notice title={t('You are ready.')}>{t('Start with your first stock in.')}</Notice>}
+    <div className={`grid gap-4 ${money ? 'desk:grid-cols-[1.35fr_1fr]' : ''}`}>{warehouses.length > 1 ? <AllStock /> : <OneStock entries={entries.data} />}{money && <div className="grid grid-cols-2 gap-3 *:content-center">
+      <Metric label={t('Cash in hand')} value={moneyFor(workspace, 'SeeMoneyTotals', business.cash, rsMinus)} tone={business.cash < 0 ? 'bad' : undefined} />
+      <Metric label={t('Advance given')} value={moneyFor(workspace, 'SeeAdvance', sum(everyone, (p) => Math.max(0, advanceLeft(p))))} />
+      <Metric label={t('To take (buyers)')} value={moneyFor(workspace, 'SeeBuyerBalances', sum(buyers, (p) => p.balance))} tone="good" />
+      <Metric label={t('To give (wages, rent)')} value={moneyFor(workspace, 'SeeAdvance', sum(everyone, owedByMe))} tone="bad" />
+    </div>}</div>
+    {quick.length > 0 && <nav aria-label={t('New entry')} className="grid auto-cols-fr grid-flow-col gap-2.5 tab:gap-4">
       {quick.map((action) => <Link key={action.to} to={action.to} className="flex flex-col items-center justify-center gap-1.5 rounded-card bg-surface px-1 py-3 text-center text-xs font-bold text-ink shadow-card transition-colors hover:bg-tint tab:flex-row tab:gap-2.5 tab:rounded-pill tab:py-4 tab:text-[0.9375rem]">
         <action.icon aria-hidden="true" className="size-5 text-accent" />{t(action.label)}
       </Link>)}
     </nav>}
-    {me.role !== 'Owner' && !money && <Notice>{t('Some things are hidden for you.')} {t('The owner decides who can see money, balances and other warehouses.')}</Notice>}
-    <div className="grid items-start gap-4 *:min-w-0 desk:grid-cols-[1.35fr_1fr]">
-      <Panel title={t('Today')} action={<Link to="/day-book" className="text-sm font-bold text-accent">{t('Day book')}</Link>}>
-        <QueryState query={entries}>{(list) => list.length ? <EntryTable entries={[...list].sort((a, b) => minutes(b.time) - minutes(a.time)).slice(0, 8)} /> : <Empty icon={FileText} title={t('No entries')} text={t('Nothing was added on this day.')} />}</QueryState>
+    {me.role !== 'Owner' && !money && <Notice title={t('Some things are hidden for your role.')}>{t('The owner decides who can see money, balances and other warehouses.')}</Notice>}
+    <div className={`grid items-start gap-4 *:min-w-0 ${can('SeeBuyerBalances') ? 'desk:grid-cols-[1.35fr_1fr]' : ''}`}>
+      <Panel title={t('Today')} action={more('/day-book', 'Day book')}>
+        <QueryState query={entries} shape="lines">{(all) => all.some(mine) ? <EntryTable entries={all.filter(mine).sort((a, b) => minutes(b.time) - minutes(a.time)).slice(0, 8)} /> : <Empty icon={FileText} title={t('No entries')} text={t('Nothing was added on this day.')} />}</QueryState>
       </Panel>
-      {can('SeeBuyerBalances') && <Panel title={t('Buyers who owe you')} action={<Link to="/balances" className="text-sm font-bold text-accent">{t('All balances')}</Link>}>
-        {buyers.length === 0 ? <Empty icon={Check} title={t('Nobody owes you')} text={t('When you send a truck, the buyer shows here until they pay.')} /> : buyers.slice(0, 6).map((p) => <Link key={p.id} to={`/people/${p.id}`} className="row">
-          <Face name={p.name} photo={p.photo} />
-          <span className="min-w-0 flex-1"><span className="block truncate font-bold text-ink">{p.name}</span><span className="sub">{p.city}</span></span>
-          <span className="amount good text-sm">{rs(p.balance)}</span>
-        </Link>)}
+      {can('SeeBuyerBalances') && <Panel title={t('Buyers who owe you')} action={more('/balances', 'All balances')}>
+        {buyers.length === 0 ? <Empty icon={Check} title={t('Nobody owes you')} text={t('When you send a truck, the buyer shows here until they pay.')} /> : <table className="table">
+          <thead><tr><th>{t('Buyer')}</th><th className="end">{t('Still to take')}</th></tr></thead>
+          <tbody>{buyers.slice(0, 6).map((p) => <tr key={p.id}>
+            <td><Link to={`/people/${p.id}`} className="flex items-center gap-3"><Face name={p.name} photo={p.photo} /><span className="min-w-0"><span className="block font-semibold text-ink">{p.name}</span><span className="sub">{p.city}</span></span></Link></td>
+            <td className="end"><span className="amount good">{rs(p.balance)}</span></td>
+          </tr>)}</tbody>
+        </table>}
       </Panel>}
     </div>
-    {everyone.length === 0 && <Empty icon={Users} title={t('No people yet')} />}
   </Page>;
 }

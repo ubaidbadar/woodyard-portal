@@ -1,5 +1,5 @@
-import { browserLocalPersistence, browserSessionPersistence, GoogleAuthProvider, onIdTokenChanged, signInWithCredential, signInWithEmailAndPassword, signInWithPopup,
-  setPersistence, signOut, sendPasswordResetEmail, type User, type UserCredential } from 'firebase/auth';
+import { browserLocalPersistence, browserSessionPersistence, confirmPasswordReset, GoogleAuthProvider, onIdTokenChanged, signInWithCredential, signInWithEmailAndPassword, signInWithPopup,
+  setPersistence, signOut, sendPasswordResetEmail, verifyPasswordResetCode, type User, type UserCredential } from 'firebase/auth';
 import { firebaseAuth, requireAuth } from '../config/firebase';
 import { UserError } from '../data/model';
 import { createStore } from '../utils/store';
@@ -10,24 +10,22 @@ interface Session { user: User | null; loading: boolean }
 export const sessionStore = createStore<Session>({ user: null, loading: Boolean(firebaseAuth) });
 
 const KEY = 'woodyard-logged-in';
-/** What this browser opened last: the app, a setup that is not finished, or the login page. Only decides what to show in the moment before Firebase answers. */
-export type Place = 'app' | 'setup' | null;
-export const lastPlace = (): Place => { try { const saved = localStorage.getItem(KEY); return saved === 'app' || saved === 'setup' ? saved : null; } catch { return null; } };
-export const rememberPlace = (place: Place) => { try { if (place) localStorage.setItem(KEY, place); else localStorage.removeItem(KEY); } catch { /* The login page shows first next time. */ } };
+/** Someone has logged in here before, so a visitor starts at "Log in" and not at "Welcome". */
+export const knownBrowser = () => { try { return localStorage.getItem(KEY) !== null; } catch { return false; } };
+const rememberBrowser = () => { try { localStorage.setItem(KEY, 'yes'); } catch { /* "Welcome" shows again next time. */ } };
 
 /** The profile a login has just read, so the first page after it needs no waiting. */
 let opened: { uid: string; data: Record<string, unknown> } | null = null;
 export const openedProfile = (uid: string) => (opened?.uid === uid ? opened.data : undefined);
 export function rememberProfile(uid: string, data: Record<string, unknown>) {
   opened = { uid, data };
-  rememberPlace(Object.keys((data.businesses ?? {}) as object).length ? 'app' : 'setup');
 }
 
 let latest: Session | null = null;
 let steps = 0;
 function publish() {
   if (steps || !latest) return;
-  if (!latest.user) { opened = null; rememberPlace(null); }
+  if (latest.user) rememberBrowser(); else opened = null;
   sessionStore.set(latest);
 }
 /**
@@ -109,14 +107,17 @@ export function loginGoogle() {
   const popup = signInWithPopup(requireAuth(), provider);
   return withGoogle(() => popup);
 }
-/** For the account tapped on Google's card (oneTap.ts). */
+/** For the account tapped on Google's card (google.ts). */
 export const loginGoogleToken = (idToken: string) => withGoogle(() => signInWithCredential(requireAuth(), GoogleAuthProvider.credential(idToken)));
 
 export async function resetPassword(email: string) {
   const parsed = parseLogin(email);
   if (!parsed || parsed.phone) throw new UserError('Enter your account email.', 'email');
-  await sendPasswordResetEmail(requireAuth(), parsed.email);
+  await sendPasswordResetEmail(requireAuth(), parsed.email, { url: window.location.origin + '/login' });
 }
+/** The link in the reset email. */
+export const checkResetLink = (code: string) => verifyPasswordResetCode(requireAuth(), code);
+export const saveNewPassword = (code: string, password: string) => confirmPasswordReset(requireAuth(), code, password);
 
 export async function getToken() {
   return (await firebaseAuth?.currentUser?.getIdToken()) ?? null;

@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Check, Plus } from 'lucide-react';
+import { Check, ChevronDown, Plus, Search } from 'lucide-react';
 import { matchPeople } from '../../data/lists';
 import type { Person, PersonType } from '../../data/model';
 import type { OverlayProps, OverlayTrigger } from '../../hoc/withOverlay';
 import withOverlay from '../../hoc/withOverlay';
 import { useLanguage } from '../../i18n/language';
+import { formInputBaseClasses } from '../../utils/styles';
+import { FieldError } from '../../ui/field';
 import Modal from '../../ui/modal';
 import { TextField } from './fields';
 import { useWorkspace } from '../workspace/workspace';
@@ -23,11 +25,20 @@ interface PickPeopleProps {
   several?: boolean;
   onChange: (ids: string[]) => void;
   detail: (person: Person) => string;
+  /** With `several`: a first line that stands for all of them, chosen while nobody is ticked. */
+  everyone?: string;
   /** Shows "New ..." under the list, which adds someone of this type right here. */
   add?: PersonType;
 }
 
-function PickPeoplePanel({ title, people, chosen, several, onChange, detail, add, ...tools }: PickPeopleProps & OverlayProps) {
+/** A tick box for several, a round one for a single choice. */
+export function Mark({ on, several }: { on: boolean; several?: boolean }) {
+  return <span aria-hidden="true" className={`inline-flex size-5 shrink-0 items-center justify-center border-2 ${several ? 'rounded-chip' : 'rounded-full'} ${on ? 'border-action' : 'border-border'} ${on && several ? 'bg-action text-on-accent' : ''}`}>
+    {on && (several ? <Check className="size-3.5" /> : <span className="size-2.5 rounded-full bg-action" />)}
+  </span>;
+}
+
+function PickPeoplePanel({ title, people, chosen, several, everyone, onChange, detail, add, ...tools }: PickPeopleProps & OverlayProps) {
   const { t } = useLanguage();
   const { can } = useWorkspace();
   const [text, setText] = useState('');
@@ -35,10 +46,11 @@ function PickPeoplePanel({ title, people, chosen, several, onChange, detail, add
   const found = matchPeople(people, text);
   const words = add && addWords[add];
   if (adding && add && words) return <Modal {...tools} title={t(words.title)}><QuickPerson type={add} action={words.action} onAdded={() => setAdding(false)} /></Modal>;
-  return <Modal {...tools} title={title} footer={several ? <button type="button" className="btn btn-primary w-full" onClick={tools.close}>{t('Done')}</button> : undefined}>
+  return <Modal {...tools} title={title} footer={several ? <div className="flex w-full gap-2.5">{chosen.length > 0 && <button type="button" className="btn btn-outline" onClick={() => onChange([])}>{t('Clear')}</button>}<button type="button" className="btn btn-primary flex-1" onClick={tools.close}>{t('Done')}{chosen.length > 0 && ` · ${chosen.length}`}</button></div> : undefined}>
     <div className="space-y-2">
-      {people.length > 6 && <TextField type="search" aria-label={t('Search')} placeholder={t('Name, phone or city')} value={text} onText={setText} autoFocus />}
+      {people.length > 3 && <TextField type="search" icon={Search} aria-label={t('Search')} placeholder={t('Name, phone or city')} value={text} onText={setText} autoFocus />}
       <div>
+        {everyone && !text && <button type="button" className="row" aria-pressed={!chosen.length} onClick={() => onChange([])}><span className="flex-1 font-semibold text-ink">{everyone}</span><Mark on={!chosen.length} several={several} /></button>}
         {found.map((p) => {
           const on = chosen.includes(p.id);
           return <button key={p.id} type="button" className="row" aria-pressed={on} onClick={() => {
@@ -46,8 +58,8 @@ function PickPeoplePanel({ title, people, chosen, several, onChange, detail, add
             else { onChange([p.id]); tools.close(); }
           }}>
             <Face name={p.name} photo={p.photo} />
-            <span className="min-w-0 flex-1"><span className="block font-bold text-ink">{p.name}</span><span className="sub">{detail(p)}</span></span>
-            {on && <Check aria-hidden="true" className="text-accent" />}
+            <span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{p.name}</span><span className="sub">{detail(p)}</span></span>
+            <Mark on={on} several={several} />
           </button>;
         })}
         {!found.length && <p className="py-6 text-center text-sm text-muted">{t('Nothing found')}</p>}
@@ -64,10 +76,10 @@ export default PickPeople;
 export function PersonField({ label, error, placeholder, ...props }: PickPeopleProps & { label: string; error?: string; placeholder: string }) {
   const person = props.people.find((p) => p.id === props.chosen[0]);
   return <div className="space-y-1.5">
-    <p className="text-sm font-medium text-body">{label}</p>
-    <PickPeople {...props} component={({ open }) => <button type="button" aria-label={`${label}: ${person?.name ?? placeholder}`} onClick={open} className={`flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-control border bg-surface px-3 py-2 text-start hover:border-action ${error ? 'border-danger-300' : 'border-border'}`}>
-      {person ? <><Face name={person.name} photo={person.photo} /><span className="min-w-0"><span className="block font-bold text-ink">{person.name}</span><span className="sub">{props.detail(person)}</span></span></> : <span className="text-subtle">{placeholder}</span>}
+    <p className="text-[0.8125rem] font-semibold text-body">{label}</p>
+    <PickPeople {...props} component={({ open }) => <button type="button" aria-label={`${label}: ${person?.name ?? placeholder}`} onClick={open} aria-invalid={Boolean(error)} className={`${formInputBaseClasses} flex h-12 cursor-pointer items-center justify-between gap-2 text-start`}>
+      <span className={`min-w-0 truncate ${person ? '' : 'text-subtle'}`}>{person ? [person.name, props.detail(person)].filter(Boolean).join(' · ') : placeholder}</span><ChevronDown aria-hidden="true" className="text-muted" />
     </button>} />
-    {error && <p role="alert" className="text-sm text-danger-600">{error}</p>}
+    <FieldError id="">{error}</FieldError>
   </div>;
 }

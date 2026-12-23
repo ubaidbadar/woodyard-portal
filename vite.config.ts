@@ -9,7 +9,8 @@ const fake = (name: string) => fileURLToPath(new URL(`./src/test/${name}.ts`, im
 const demo = {
   name: 'demo',
   config: () => ({ resolve: { alias: { 'firebase/firestore': fake('fake_firestore'), 'firebase/auth': fake('fake_auth'), 'firebase/app': fake('fake_auth') } } }),
-  transformIndexHtml: (html: string) => html.replace('/src/main.tsx', '/src/demo.tsx'),
+  // Before the page is read, so `yarn build --mode demo` starts with the sample records too.
+  transformIndexHtml: { order: 'pre' as const, handler: (html: string) => html.replace('/src/main.tsx', '/src/demo.tsx') },
 };
 
 export default defineConfig(({ mode }) => ({

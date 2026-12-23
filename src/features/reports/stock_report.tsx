@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { collection, getDocs, limit, orderBy, query as fireQuery } from 'firebase/firestore';
-import { ArrowDownToLine, Share2, Users } from 'lucide-react';
+import { Link } from 'react-router';
+import { ArrowDownToLine, ChevronDown, Share2, Users } from 'lucide-react';
 import { db } from '../../config/firestore';
 import { munn, plural, rs, rsMinus, shiftDay, today } from '../../data/format';
 import { rateLabel, type LedgerLine } from '../../data/model';
@@ -9,6 +10,7 @@ import { toEntry, toLedger } from '../../data/read';
 import { rangeTitle, stockReport, stockReportText, type StockReport as Report } from '../../data/reports';
 import { useLanguage } from '../../i18n/language';
 import { Chips, Modal } from '../../ui';
+import { formInputBaseClasses } from '../../utils/styles';
 import { DateField } from '../shared/fields';
 import Page from '../shared/page';
 import { Empty, Face, Line, Metric, Panel, QueryState } from '../shared/parts';
@@ -16,7 +18,7 @@ import PickPeople from '../shared/pick_people';
 import { PrintButton, Ticks, WhatsAppText } from '../shared/share_parts';
 import { moneyFor, useRecords, useWorkspace } from '../workspace/workspace';
 
-type Days = 'Today' | 'Yesterday' | 'Range';
+type Days = 'Today' | 'Yesterday' | 'Day' | 'Range';
 
 /** Who collected how much from which workshop, what it charged, and the advance it has left. */
 export default function StockReport() {
@@ -26,7 +28,7 @@ export default function StockReport() {
   const [days, setDays] = useState<Days>('Today');
   const [dates, setDates] = useState({ from: today(), to: today() });
   const [only, setOnly] = useState<string[]>([]);
-  const day = days === 'Yesterday' ? shiftDay(today(), -1) : today();
+  const day = days === 'Yesterday' ? shiftDay(today(), -1) : days === 'Day' ? dates.from : today();
   const [from, to] = days !== 'Range' ? [day, day] : dates.from <= dates.to ? [dates.from, dates.to] : [dates.to, dates.from];
   const entries = useRecords('entries', toEntry, { where: [['day', '>=', from], ['day', '<=', to]] });
   const ids = [...new Set((entries.data ?? []).flatMap((e) => e.pickups.map((p) => p.workshopId)))].sort().join();
@@ -44,28 +46,32 @@ export default function StockReport() {
   const r = stockReport(from, to, entries.data ?? [], byId, ledgers, only);
   const labourers = people.filter((p) => p.type === 'Labourer');
 
-  return <Page title={t('Stock report')} subtitle={rangeTitle(from, to)} back="/reports" actions={<Modal title={t('Share report')} component={({ open }) => <button className="btn btn-outline btn-icon shrink-0" aria-label={t('Share report')} title={t('Share report')} onClick={open}><Share2 aria-hidden="true" /></button>}><Share report={r} /></Modal>}>
-    <div className="flex flex-wrap items-end gap-3">
-      <Chips label={t('Period')} options={[['Today', t('Today')], ['Yesterday', t('Yesterday')], ['Range', t('Pick dates')]] as const} value={days} onChange={setDays} />
-      <PickPeople several title={t('Choose labourers')} people={labourers} chosen={only} onChange={setOnly} detail={(p) => rateLabel(p) || p.city} component={({ open }) => <button className="chip" onClick={open}><Users aria-hidden="true" />{only.length ? `${only.length} ${t(plural(only.length, 'labourer'))}` : t('All labourers')}</button>} />
-      {only.length > 0 && <button className="btn btn-text text-accent" onClick={() => setOnly([])}>{t('Clear')}</button>}
-    </div>
+  const labourerNames = only.length ? only.map((id) => byId.get(id)?.name).filter(Boolean).join(', ') : `${t('All labourers')} · ${labourers.length}`;
+  return <Modal title={t('Share report')} component={({ open }) => <Page title={t('Stock report')} subtitle={t('What was collected')} back="/reports" menu={[{ label: t('Share report'), icon: Share2, onClick: open }]} plain>
+    <Chips label={t('Period')} options={[['Today', t('Today')], ['Yesterday', t('Yesterday')], ['Day', t('Pick day')], ['Range', t('Range')]] as const} value={days} onChange={setDays} />
+    {days === 'Day' && <div className="max-w-xs"><DateField label={t('Date')} value={dates.from} onText={(d) => d && setDates({ from: d, to: d })} /></div>}
     {days === 'Range' && <div className="grid max-w-md grid-cols-2 gap-3"><DateField label={t('From')} value={dates.from} onText={(d) => d && setDates({ ...dates, from: d })} /><DateField label={t('To')} value={dates.to} onText={(d) => d && setDates({ ...dates, to: d })} /></div>}
+    <p className="text-sm text-muted"><bdi>{rangeTitle(from, to)}</bdi></p>
+    <PickPeople several everyone={t('All labourers')} title={t('Choose labourers')} people={labourers} chosen={only} onChange={setOnly} detail={(p) => rateLabel(p) || p.city} component={({ open: pick }) => <button type="button" className={`${formInputBaseClasses} flex h-12 cursor-pointer items-center gap-2.5 text-start tab:max-w-80`} onClick={pick}><Users aria-hidden="true" className="text-muted" /><span className="min-w-0 flex-1 truncate font-semibold text-ink">{labourerNames}</span><ChevronDown aria-hidden="true" className="text-muted" /></button>} />
     <QueryState query={entries} shape="cards">{() => <>
-      <div className="grid grid-cols-2 gap-3"><Metric label={t('Collected')} value={`${munn(r.kg)} ${t('munn')}`} tone="good" note={`${r.workshops.length} ${t(plural(r.workshops.length, 'workshop'))}`} /><Metric label={t('Workshops charged')} value={moneyFor(workspace, 'SeeMoneyTotals', r.bill)} note={t('for this stock')} /></div>
+      <div className="grid grid-cols-2 gap-3"><Metric label={t('Collected')} value={`${munn(r.kg)} ${t('munn')}`} tone="good" note={`${t('from')} ${r.workshops.length} ${t(plural(r.workshops.length, 'workshop'))}`} /><Metric label={t('Workshops charged')} value={moneyFor(workspace, 'SeeMoneyTotals', r.bill)} note={t('cut from their advance')} /></div>
       {r.workshops.length === 0 ? <Panel><Empty icon={ArrowDownToLine} title={t('No stock collected')} text={t('Nothing was collected in this period.')} /></Panel> : <div className="grid items-start gap-4 *:min-w-0 desk:grid-cols-[1.6fr_1fr]">
-        <div className="space-y-3">{r.workshops.map((w) => <Panel key={w.id}>
-          <div className="space-y-3">
-            <div className="flex items-center gap-3"><Face name={w.name} photo={byId.get(w.id)?.photo} /><p className="min-w-0 flex-1 font-bold text-ink">{w.name}</p><p className="text-end"><span className="amount block text-lg text-accent">{munn(w.kg)} {t('munn')}</span><span className="amount text-sm font-semibold">{moneyFor(workspace, 'SeeMoneyTotals', w.bill)}</span></p></div>
-            {can('SeeRates') && <Line label={t('Rate charged')} value={`${rs(w.rate)} / ${t('munn')}`} />}
-            {can('SeeAdvance') && w.advanceLeftAfter !== null && <Line label={t('Advance left after')} value={rsMinus(w.advanceLeftAfter)} tone={w.advanceLeftAfter < 0 ? 'bad' : 'good'} />}
+        <section className="space-y-2.5"><h2 className="px-0.5 text-[0.9375rem] font-bold text-ink">{t('By workshop')}</h2>{r.workshops.map((w) => <Panel key={w.id}>
+          <div className="space-y-2">
+            <div className="flex items-center gap-3"><Face name={w.name} photo={byId.get(w.id)?.photo} /><Link to={`/workshops/${w.id}`} className="min-w-0 flex-1 font-semibold text-ink hover:text-accent">{w.name}</Link><p className="text-end"><span className="amount good block text-lg">{munn(w.kg)} {t('munn')}</span><span className="amount text-[0.8125rem] font-normal text-muted">{moneyFor(workspace, 'SeeMoneyTotals', w.bill)}</span></p></div>
+            {can('SeeRates') && <Line label={t('Rate charged')} value={`${rs(w.rate)} ${t('per munn')}`} />}
+            {can('SeeAdvance') && w.advanceLeftAfter !== null && <Line label={t('Advance left after')} value={rsMinus(w.advanceLeftAfter)} tone={w.advanceLeftAfter < 0 ? 'bad' : undefined} />}
+            <p className="text-[0.8125rem] text-muted">{t('Collected by')}</p>
             <p className="flex flex-wrap gap-1.5">{w.collectors.map((c) => <span key={c.id} className="rounded-pill bg-canvas px-3 py-1 text-[0.8125rem] font-semibold">{t(c.name)} <span className="amount">{munn(c.kg)}</span></span>)}</p>
           </div>
-        </Panel>)}</div>
-        <Panel title={t('By labourer')}>{r.labourers.map((l) => <div key={l.id} className="row"><Face name={l.name} photo={byId.get(l.id)?.photo} /><span className="flex-1 font-bold text-ink">{t(l.name)}</span><span className="amount text-accent">{munn(l.kg)} {t('munn')}</span></div>)}</Panel>
+        </Panel>)}</section>
+        <section className="space-y-2.5"><h2 className="px-0.5 text-[0.9375rem] font-bold text-ink">{t('By labourer')}</h2>
+          <Panel>{r.labourers.map((l) => <div key={l.id} className="row"><Face name={l.name} photo={byId.get(l.id)?.photo} /><span className="flex-1 font-semibold text-ink">{t(l.name)}</span><span className="amount good">{munn(l.kg)} {t('munn')}</span></div>)}</Panel>
+          <button type="button" className="btn btn-primary btn-large" onClick={open}><Share2 aria-hidden="true" />{t('Share report')}</button>
+        </section>
       </div>}
     </>}</QueryState>
-  </Page>;
+  </Page>}><Share report={r} /></Modal>;
 }
 
 function Share({ report }: { report: Report }) {
@@ -81,7 +87,7 @@ function Share({ report }: { report: Report }) {
     { key: 'who', label: 'Who collected from which workshop', hint: 'Each labourer next to the workshop', on: o.who },
   ];
   return <div className="space-y-5">
-    {can('Export') && <Chips label={t('Share report')} options={[['text', t('WhatsApp text')], ['pdf', t('PDF')]] as const} value={as} onChange={setAs} />}
+    {can('Export') && <Chips label={t('Send as')} options={[['text', t('WhatsApp text')], ['pdf', t('PDF')]] as const} value={as} onChange={setAs} />}
     <Ticks always={['Munn collected']} ticks={ticks} onToggle={(key) => setO({ ...o, [key]: !o[key as keyof typeof o] })} />
     {as === 'text' ? <WhatsAppText text={stockReportText(report, o)} /> : <PrintButton start="Phone page" fileName={`Stock-report-${report.from}`} build={(words) => stockPrint(report, o, words)} />}
   </div>;

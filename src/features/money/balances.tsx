@@ -1,15 +1,18 @@
-import { Link } from 'react-router';
-import { Check } from 'lucide-react';
-import { int, rs, rsMinus } from '../../data/format';
+import { Link, useNavigate } from 'react-router';
+import { Bell, Check, Share2 } from 'lucide-react';
+import { fullDay, int, rs, rsMinus, today } from '../../data/format';
 import { advanceLeft, owedByMe, sum, typeLabel, type Person } from '../../data/model';
 import { useLanguage } from '../../i18n/language';
+import { Modal } from '../../ui';
 import Page from '../shared/page';
 import { Bar, Empty, Face, Metric, Panel } from '../shared/parts';
+import { WhatsAppText } from '../shared/share_parts';
 import { useWorkspace } from '../workspace/workspace';
 
 /** Who owes whom: buyers to collect from, people to pay, and advances still out. */
 export default function Balances() {
   const { t } = useLanguage();
+  const navigate = useNavigate();
   const { people, warehouses, can } = useWorkspace();
   const seeBuyers = can('SeeBuyerBalances');
   const seeAdvance = can('SeeAdvance');
@@ -20,7 +23,10 @@ export default function Balances() {
   // What a buyer owed before the app, so sold minus received still adds up.
   const earlier = sum(buyers, (p) => p.balance - (p.sold - p.received));
   const link = (p: Person) => `/${p.type === 'Workshop' ? 'workshops' : 'people'}/${p.id}`;
-  return <Page title={t('Balances')} subtitle={t('Who owes you and whom you owe')}>
+  const text = [`Balances ${fullDay(today())}`, ...(seeBuyers ? ['', `To take: ${rs(sum(buyers, (p) => p.balance))}`, ...buyers.map((p) => `• ${p.name} · ${rs(p.balance)}`)] : []),
+    ...(seeAdvance ? ['', `To give: ${rs(sum(toGive, owedByMe))}`, ...toGive.map((p) => `• ${p.name} · ${rs(owedByMe(p))}`), '', `Advance out: ${rs(sum(advances, advanceLeft))}`, ...advances.map((p) => `• ${p.name} · ${rs(advanceLeft(p))}`)] : [])].join('\n');
+  return <Modal title={t('Share balances')} component={({ open }) => <Page title={t('Balances')} subtitle={t('Who owes you and whom you owe')} menu={[
+    { label: t('Reminders'), icon: Bell, onClick: () => void navigate('/reminders') }, { label: t('Share on WhatsApp'), icon: Share2, onClick: open }]}>
     <div className="grid grid-cols-2 gap-3 tab:grid-cols-3">
       {seeBuyers && <div className="max-tab:col-span-2"><Metric label={t('To take from buyers')} value={rs(sum(buyers, (p) => p.balance))} tone="good" note={`${t('Sold')} ${rs(sum(buyers, (p) => p.sold))} · ${t('Received')} ${rs(sum(buyers, (p) => p.received))}${earlier ? ` · ${t('Earlier balance')} ${rsMinus(earlier)}` : ''}`} /></div>}
       {seeAdvance && <><Metric label={t('Advance out')} value={rs(sum(advances, advanceLeft))} /><Metric label={t('To give')} value={rs(sum(toGive, owedByMe))} tone="bad" /></>}
@@ -30,7 +36,7 @@ export default function Balances() {
         {buyers.length === 0 ? <Empty icon={Check} title={t('Nobody owes you')} text={t('When you send a truck, the buyer shows here until they pay.')} /> : <table className="table">
           <thead><tr><th>{t('Buyer')}</th><th className="end max-tab:hidden">{t('Sold')}</th><th className="end max-tab:hidden">{t('Received')}</th><th className="end">{t('Still to take')}</th></tr></thead>
           <tbody>{buyers.map((p) => <tr key={p.id}>
-            <td><Link to={link(p)} className="flex items-center gap-3"><Face name={p.name} photo={p.photo} /><span className="min-w-0 flex-1"><span className="block font-bold text-ink">{p.name}</span><span className="sub">{p.city}</span><span className="mt-1 block tab:hidden"><Bar part={p.sold ? p.received / p.sold : 0} /></span></span></Link></td>
+            <td><Link to={link(p)} className="flex items-center gap-3"><Face name={p.name} photo={p.photo} /><span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{p.name}</span><span className="sub">{p.city}</span><span className="mt-1 block tab:hidden"><Bar part={p.sold ? p.received / p.sold : 0} /></span></span></Link></td>
             <td className="end max-tab:hidden"><span className="amount font-normal">{int(p.sold)}</span></td>
             <td className="end max-tab:hidden"><span className="amount font-normal">{int(p.received)}</span><Bar part={p.sold ? p.received / p.sold : 0} /></td>
             <td className="end whitespace-nowrap"><span className="amount good">{rs(p.balance)}</span></td>
@@ -40,19 +46,22 @@ export default function Balances() {
       </Panel>}
       {seeAdvance && <Panel title={t('To give')} action={can('AddMoney') && <Link to="/wages" className="btn btn-primary">{t('Pay wages')}</Link>}>
         {toGive.length + rents.length === 0 && <Empty icon={Check} title={t('You owe nobody')} text={t('Wages, rent and unpaid bills show here.')} />}
-        {toGive.map((p) => <Link key={p.id} className="row" to={can('AddMoney') ? (p.type === 'Labourer' ? `/wages/${p.id}` : `/payment?person=${p.id}`) : link(p)}>
-          <span className="min-w-0 flex-1"><span className="block font-bold text-ink">{p.name}</span><span className="sub">{t(typeLabel[p.type])} · {p.city}</span></span><span className="amount bad text-sm">{rs(owedByMe(p))}</span>
-        </Link>)}
-        {rents.map((w) => <Link key={w.id} className="row" to={can('AddExpenses') ? '/expense' : `/warehouses/${w.id}`}>
-          <span className="min-w-0 flex-1"><span className="block font-bold text-ink">{w.name}</span><span className="sub">{t('Monthly rent · reminder, not in total')}</span></span><span className="amount text-sm text-muted">{rs(w.rent)}</span>
-        </Link>)}
+        {toGive.length + rents.length > 0 && <Owed head={['Who', 'Amount']} rows={[
+          ...toGive.map((p) => ({ id: p.id, to: can('AddMoney') ? (p.type === 'Labourer' ? `/wages/${p.id}` : `/money-out?person=${p.id}`) : link(p), name: p.name, note: `${t(typeLabel[p.type])} · ${p.city}`, amount: owedByMe(p), tone: 'bad' })),
+          ...rents.map((w) => ({ id: w.id, to: can('AddExpenses') ? '/expense' : `/warehouses/${w.id}`, name: w.name, note: t('Monthly rent · reminder, not in total'), amount: w.rent, tone: 'text-muted' }))]} />}
       </Panel>}
       {seeAdvance && <Panel title={t('Advance out')}>
-        {advances.length === 0 && <Empty icon={Check} title={t('No advance given out')} />}
-        {advances.map((p) => <Link key={p.id} className="row" to={link(p)}>
-          <span className="min-w-0 flex-1"><span className="block font-bold text-ink">{p.name}</span><span className="sub">{p.type === 'Labourer' ? t('Cut when you pay wages') : p.city}</span></span><span className="amount text-sm text-ink">{rs(advanceLeft(p))}</span>
-        </Link>)}
+        {advances.length === 0 ? <Empty icon={Check} title={t('No advance given out')} />
+          : <Owed head={['With', 'Left']} rows={advances.map((p) => ({ id: p.id, to: link(p), name: p.name, note: p.type === 'Labourer' ? t('Cut when you pay wages') : p.city, amount: advanceLeft(p), tone: 'text-ink' }))} />}
       </Panel>}
     </div>
-  </Page>;
+  </Page>}><WhatsAppText text={text} /></Modal>;
+}
+
+function Owed({ head, rows }: { head: [string, string]; rows: { id: string; to: string; name: string; note: string; amount: number; tone: string }[] }) {
+  const { t } = useLanguage();
+  return <table className="table">
+    <thead><tr><th>{t(head[0])}</th><th className="end">{t(head[1])}</th></tr></thead>
+    <tbody>{rows.map((r) => <tr key={r.id}><td><Link to={r.to} className="group block"><span className="block font-semibold text-ink group-hover:text-accent">{r.name}</span><span className="sub">{r.note}</span></Link></td><td className="end"><span className={`amount ${r.tone}`}>{rs(r.amount)}</span></td></tr>)}</tbody>
+  </table>;
 }

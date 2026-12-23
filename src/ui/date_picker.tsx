@@ -6,6 +6,8 @@ import Calendar from './calendar';
 import { useAnchoredPosition, type Placement } from '../hooks/useAnchoredPosition';
 import { useDismiss } from '../hooks/useDismiss';
 import { getTabWrapTarget } from '../utils/focus';
+import { formInputBaseClasses } from '../utils/styles';
+import { FieldShell, useFieldControl } from './field';
 
 const GAP = 8;
 const VIEWPORT_MARGIN = 16;
@@ -17,6 +19,10 @@ export interface DatePickerProps {
   disabled?: boolean;
   /** See `Calendar`: past days cannot be picked unless this is false. */
   disablePast?: boolean;
+  /** Days after this one cannot be picked. */
+  max?: Date;
+  label?: string;
+  error?: string;
   className?: string;
 }
 
@@ -26,9 +32,13 @@ export default function DatePicker({
   placeholder = 'Pick a date',
   disabled = false,
   disablePast = true,
+  max,
+  label,
+  error,
   className = '',
 }: DatePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const { errorId, controlProps } = useFieldControl(undefined, error);
   const selectedDate = selected ? new Date(selected) : undefined;
   const validDate = selectedDate && !isNaN(selectedDate.getTime()) ? selectedDate : undefined;
 
@@ -71,18 +81,19 @@ export default function DatePicker({
   };
 
   return (
-    <>
+    <FieldShell controlId={controlProps.id} errorId={errorId} label={label} error={error}>
       <button
         ref={anchorRef}
+        {...controlProps}
         type="button"
         disabled={disabled}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`w-full flex items-center justify-between px-3 py-2.5 bg-canvas border border-border rounded-small text-sm text-ink hover:border-accent/50 transition cursor-pointer disabled:opacity-(--opacity-disabled) disabled:cursor-not-allowed ${className}`}
+        className={`${formInputBaseClasses} flex h-12 cursor-pointer items-center justify-between gap-2 text-start ${className}`}
       >
-        <span className={validDate ? 'font-medium' : 'text-muted'}>
-          {validDate ? format(validDate, 'PPP') : placeholder}
+        <span className={validDate ? '' : 'text-subtle'}>
+          {validDate ? <bdi>{format(validDate, 'd MMM yyyy')}</bdi> : placeholder}
         </span>
         <CalendarIcon className="text-muted" aria-hidden="true" />
       </button>
@@ -95,10 +106,10 @@ export default function DatePicker({
             className="z-100 animate-pop-in motion-reduce:animate-none"
             style={floatingStyle}
           >
-            <Calendar selected={validDate} onSelect={handleSelect} disablePast={disablePast} autoFocus />
+            <Calendar selected={validDate} onSelect={handleSelect} disablePast={disablePast} max={max} autoFocus />
           </div>,
           document.body,
         )}
-    </>
+    </FieldShell>
   );
 }

@@ -3,25 +3,45 @@ import { firebaseMessage } from '../auth/firebase_error';
 import { UserError } from '../data/model';
 import { useLanguage } from '../i18n/language';
 
+/** What is still wrong in each box, or false. Worked out on every render, so a message goes away when its box is right. */
+export type Problems = Record<string, string | false | null | undefined>;
+
+/** Brings the first mistake on screen and puts the cursor in its box. */
+function showMistake() {
+  requestAnimationFrame(() => {
+    const first = [...document.querySelectorAll<HTMLElement>('[aria-invalid="true"], [role="alert"]')].find((found) => found.offsetParent);
+    first?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    if (first?.matches('input, select, button')) first.focus({ preventScroll: true });
+  });
+}
+
 /**
- * State of one save button: busy, and the last mistake with the box it belongs to. Entry forms keep typed values in
- * plain state because their totals change with every key; ui/Form stays for simple forms such as log in.
+ * One save button: busy, and the mistakes with the boxes they belong to. `problems` are the checks a form can do itself;
+ * they show all together after the first try. What only the save can find (a phone that exists) comes as a UserError.
  */
-export default function useSave() {
+export default function useSave(problems: Problems = {}) {
   const [state, setState] = useState<{ busy: boolean; error?: string; field?: string }>({ busy: false });
+  const [tried, setTried] = useState(false);
   const running = useRef(false);
   const { t } = useLanguage();
+  const wrong = Object.entries(problems).filter((entry): entry is [string, string] => !!entry[1]);
 
   async function save(work: () => Promise<unknown>, onDone?: () => void) {
     if (running.current) return;
+    if (wrong.length) {
+      setTried(true);
+      return showMistake();
+    }
     running.current = true;
     setState({ busy: true });
     try {
       await work();
       setState({ busy: false });
+      setTried(false);
       onDone?.();
     } catch (error) {
       setState({ busy: false, error: firebaseMessage(error), field: error instanceof UserError ? error.field : undefined });
+      showMistake();
     } finally {
       running.current = false;
     }
@@ -29,8 +49,9 @@ export default function useSave() {
   // Translated here, not when it happened, so it follows the language.
   const message = state.error && t(state.error);
   /** The mistake under one box. Anything without a box is shown above the button. */
-  const errorOf = (field: string) => (state.field === field ? message : undefined);
+  const errorOf = (field: string) => (tried && problems[field] ? t(problems[field]) : state.field === field ? message : undefined);
   /** Typing or choosing again takes the old message away. */
   const clear = () => { if (state.error) setState({ busy: false }); };
-  return { busy: state.busy, error: message, errorOf, save, clear };
+  return { busy: state.busy, error: message, errorOf, save, clear, mistakes: tried ? wrong.length : 0 };
 }
+export type Save = ReturnType<typeof useSave>;

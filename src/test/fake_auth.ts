@@ -46,6 +46,8 @@ export const deleteUser = signOut;
 export const reauthenticateWithCredential = wait;
 export const sendPasswordResetEmail = wait;
 export const updatePassword = wait;
+export const verifyPasswordResetCode = async (_auth: unknown, code: string) => { await wait(); if (code !== 'good') throw Object.assign(new Error(), { code: 'auth/invalid-action-code' }); return 'rehan@gmail.com'; };
+export const confirmPasswordReset = verifyPasswordResetCode;
 export const verifyBeforeUpdateEmail = wait;
 export const setPersistence = async () => {};
 export const browserLocalPersistence = {};

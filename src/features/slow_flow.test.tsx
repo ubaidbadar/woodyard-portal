@@ -24,9 +24,9 @@ afterEach(() => { slowAuth(0); slowFake(0); });
 it('goes from sign-up to the first labourer without a grey page, an error or a step back', async () => {
   const type = userEvent.setup();
   render(<MemoryRouter><App /></MemoryRouter>);
-  await type.click(await screen.findByRole('button', { name: 'Create account' }));
+  await type.click(await screen.findByRole('link', { name: 'Create account' }));
   await type.type(await screen.findByLabelText(/Your name|^Name/), 'Ubaid');
-  await type.type(screen.getByLabelText(/^Phone/), '0311 1112223');
+  await type.type(screen.getByRole('textbox', { name: /^Phone/ }), '0311 1112223');
   await type.type(screen.getByLabelText(/^Password/), 'secret1');
 
   const seen: string[] = [];

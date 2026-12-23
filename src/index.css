@@ -86,7 +86,7 @@
   --text-h5--line-height: 1.4;
   --text-h6: 0.75rem;
   --text-h6--line-height: 1.4;
-  --text-button: 0.9375rem;
+  --text-button: 1rem;
   --text-button--line-height: 1.25;
 
   /* States */
@@ -218,6 +218,8 @@
       }
     }
   }
+  /* The one big button of a form, as wide as the form. */
+  .btn-large { @apply w-full min-h-13; }
   .btn-icon {
     width: 3em;
     padding-inline: 0;
@@ -247,6 +249,11 @@
   .btn-danger {
     @apply bg-danger-50 text-danger-600;
     &:is(:hover):not(:disabled, [aria-disabled="true"]) { @apply bg-danger-100 text-danger-700; }
+  }
+  /* The final "yes" to taking something away. */
+  .btn-delete {
+    @apply bg-danger-700 text-on-accent;
+    &:is(:hover):not(:disabled, [aria-disabled="true"]) { @apply bg-danger-800; }
   }
   .btn-premium {
     @apply bg-linear-to-r from-accent to-accent-alt text-on-accent shadow-xl shadow-accent/20;
@@ -300,6 +307,7 @@
 
 @layer components {
   .view { @apply space-y-4 motion-safe:animate-arrive; }
+  .auth-form { @apply space-y-3.5; }
   /* The dark green panel of the app: stock, advance, profit. */
   .banner {
     @apply rounded-card p-5 text-on-accent shadow-card;
@@ -307,23 +315,41 @@
   }
   .bar { @apply block h-2 overflow-hidden rounded-pill bg-soft; }
   .bar > span { @apply block h-full rounded-pill bg-action; }
-  .banner .bar { @apply h-2.5 bg-on-accent/35; }
-  .banner .bar > span { @apply bg-on-accent; }
+  .banner .bar:not([data-on-white] *) { @apply h-2.5 bg-on-accent/35; }
+  .banner .bar:not([data-on-white] *) > span { @apply bg-on-accent; }
 
   /* Pills to pick from: `aria-pressed` marks the chosen one, `data-soft` the ticked look of a multiple choice. */
+  /* Workshops of a stock in, buyers of a truck: a table with boxes on wide screens, one block each on a phone. */
+  .pick-table { --cols: minmax(0, 1fr) 7.5rem 6.5rem 6rem 3rem 3rem; }
+  .pick-table-truck { --cols: minmax(0, 1fr) 7.5rem 6.5rem 6.5rem 3rem; }
+  .pick-table-plain { --cols: minmax(0, 1fr) 9rem 3rem 3rem; }
+  .pick-table-truck.pick-table-plain { --cols: minmax(0, 1fr) 9rem 3rem; }
+  .pick-head { @apply hidden gap-3 border-b border-line pb-2 text-[0.8125rem] font-semibold text-muted tab:grid; grid-template-columns: var(--cols); }
+  .pick-row {
+    @apply grid grid-cols-2 items-start gap-3 border-b border-line py-3.5 last:border-b-0 tab:items-center tab:py-2.5;
+    @variant tab {
+      grid-template-columns: var(--cols);
+      /* The column titles say it already; screen readers still get the label. */
+      & label { @apply sr-only; }
+    }
+  }
   .chip {
-    @apply inline-flex min-h-[3.1em] shrink-0 cursor-pointer items-center justify-center gap-[0.45em] rounded-pill border border-border bg-surface px-[1.1em] text-sm font-semibold whitespace-nowrap text-body transition-colors hover:border-action;
-    &[aria-pressed="true"] { @apply border-action bg-action font-bold text-on-accent; }
+    @apply inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-[0.45em] rounded-pill border border-border bg-surface px-[1.1em] text-sm font-semibold whitespace-nowrap text-body transition-colors hover:border-action;
+    &:is([aria-pressed="true"], [data-on]) { @apply border-action bg-action font-bold text-on-accent; }
     &[aria-pressed="true"][data-soft] { @apply bg-soft text-accent; }
     &:disabled { @apply cursor-not-allowed opacity-(--opacity-disabled); }
   }
   .avatar { @apply inline-flex size-[2.8em] shrink-0 items-center justify-center overflow-hidden rounded-full bg-soft text-[0.8125rem] font-bold text-accent; }
+  .tag-wait { @apply shrink-0 rounded-pill bg-warning-100 px-2.5 py-1 text-xs font-bold text-warning-800; }
   .icon-tile { @apply inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-soft text-accent; }
 
   /* Money and numbers keep their order inside Urdu text. */
   .amount { @apply font-bold whitespace-nowrap tabular-nums; direction: ltr; unicode-bidi: isolate; }
   .good { @apply text-credit; }
   .bad { @apply text-debit; }
+
+  /* Names and addresses in English keep their own order in an Urdu page. */
+  [dir="rtl"] :is(input, textarea):not([dir]) { unicode-bidi: plaintext; text-align: right; }
 
   .table { @apply w-full border-separate border-spacing-0 text-sm; }
   .table :is(th, td) { @apply border-b border-line px-2 py-3 text-start align-middle; }
@@ -339,6 +365,7 @@
   .row + .row::before { content: ""; @apply absolute inset-x-3 top-0 h-px bg-line; }
   :is(a, button).row { @apply cursor-pointer rounded-control transition-colors hover:bg-tint -outline-offset-2; }
   .row[aria-current="true"] { @apply bg-tint; }
+  .row[aria-current="page"] { @apply desk:bg-tint; }
   .row:is([aria-current="true"], a:hover, button:hover)::before, .row:is([aria-current="true"], a:hover, button:hover) + .row::before { opacity: 0; }
   .skeleton { @apply block rounded-small bg-bone motion-safe:animate-pulse; }
   /* Lists that are here in a blink never flash grey first. */
@@ -359,6 +386,9 @@
   .dock-link .lucide { @apply size-5; }
   .dock-link[aria-current="page"] { @apply bg-action px-4 text-on-accent; }
 }
+
+/* The login boxes are a little taller than the ones inside the app. */
+.auth-form input:not([type="checkbox"], [type="radio"]) { height: 3.375rem; border-radius: 1rem; }
 
 /* Urdu: Nastaliq needs taller lines, and no squeezed letters. */
 :root[lang="ur"] {
@@ -387,6 +417,8 @@
 
 /* ---- Paper: always light, whatever the theme of the page ---- */
 .print-measure { display: block; position: fixed; left: -9999px; top: 0; width: 360px; }
+.paper-sheet { background: #fff; }
+.paper-sheet > .paper-phone { width: auto; }
 .paper {
   --green: #689f38; --green-dark: #3e6e22; --band: #e3f0d6; --soft: #f3f9ec; --red: #b42318; --red-soft: #fee4e2; --rule: #e4e7ec;
   color: #101828; background: #fff; font: 11px/1.45 "Plus Jakarta Sans Variable", sans-serif; print-color-adjust: exact; -webkit-print-color-adjust: exact;
@@ -405,6 +437,7 @@
   h2 { margin: 12px 0 5px; font: inherit; font-size: 1.15em; font-weight: 700; color: inherit; }
   .details { color: #5b6270; }
   .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 6px; margin: 10px 0; }
+  .figures:has(> :nth-child(6)) { grid-template-columns: repeat(3, 1fr); }
   .figures div { border-radius: 9px; padding: 6px 9px; background: #f8fafc; }
   .figures b { display: block; font-size: 1.15em; white-space: nowrap; }
   &[lang="ur"] .figures b { text-align: right; }
@@ -430,7 +463,7 @@
 .paper-phone {
   box-sizing: border-box; width: 360px; padding: 18px; font-size: 13.5px;
   header p { display: none; }
-  .figures { grid-template-columns: 1fr 1fr; gap: 9px; }
+  .figures, .figures:has(> :nth-child(6)) { grid-template-columns: 1fr 1fr; gap: 9px; }
   .figures div { border-radius: 14px; padding: 10px 13px; }
   .figures [data-big] { padding: 13px; }
   .figures [data-big][data-tone="good"] { background: var(--green); }

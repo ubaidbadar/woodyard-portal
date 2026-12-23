@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowDownToLine, Banknote, Bell, Camera, FileText, MessageCircle, Pencil, Phone, Truck } from 'lucide-react';
-import { dayMonth, munn, rs, rsMinus, signedRs, today } from '../../data/format';
-import { advanceLeft, owedByMe, place, rateLabel, sum, typeLabel, wagesDue, type LedgerLine, type Person } from '../../data/model';
+import { ArrowDownToLine, Banknote, Bell, Camera, FileText, Truck, Users } from 'lucide-react';
+import { dayMonth, munn, rs, rsMinus, signedRs, today, waNumber } from '../../data/format';
+import { advanceLeft, place, sum, typeLabel, wagesDue, type LedgerLine, type Person } from '../../data/model';
 import { toEntry, toLedger } from '../../data/read';
 import { useLanguage } from '../../i18n/language';
 import { Card, Chips } from '../../ui';
@@ -11,9 +11,11 @@ import { EntryTable } from '../records/entry_parts';
 import { Bar, Empty, Face, Metric, Panel, QueryState, signTone } from '../shared/parts';
 import Photo from '../shared/photo';
 import { HIDDEN, useRecords, useWorkspace } from '../workspace/workspace';
-import ShareLedger from './share_ledger';
 
-const waNumber = (phone: string) => { const digits = phone.replace(/\D/g, ''); return digits.startsWith('0') ? '92' + digits.slice(1) : digits; };
+/** "Buyer · Kasur · Haji Rafiq · 0321 5550199" */
+export function personLine(p: Person, t: (text: string) => string) {
+  return [p.type !== 'Workshop' && [p.type, ...p.extraTypes].map((k) => t(typeLabel[k])).join(', '), place(p), p.fatherName, p.phone].filter(Boolean).join(' · ');
+}
 
 export default function PersonDetail({ person: p }: { person: Person }) {
   const { t } = useLanguage();
@@ -24,15 +26,13 @@ export default function PersonDetail({ person: p }: { person: Person }) {
   const docs = useRecords(`${at}/${p.id}/lines`, (d) => d, { order: 'createdAt', descending: true, count: 300 });
   const lines = docs.data ? toLedger(p, docs.data) : undefined;
   return <div className="space-y-4">
-    <Card className="flex flex-wrap items-center gap-x-4 gap-y-3">
-      <Face name={p.name} photo={p.photo} className="size-13" />
-      <div className="min-w-0 flex-1 desk:min-w-56"><h2 className="h4 leading-snug">{p.name}</h2>
-        <p className="text-sm text-muted">{[p.type !== 'Workshop' && [p.type, ...p.extraTypes].map((k) => t(typeLabel[k])).join(', '), place(p), p.fatherName].filter(Boolean).join(' · ')}{p.phone && <> · <span className="amount font-normal">{p.phone}</span></>}</p></div>
-      {can('EditPeople') && <Link className="btn btn-outline btn-icon" to={`/${at}/${p.id}/edit`} aria-label={t('Edit')} title={t('Edit')}><Pencil aria-hidden="true" /></Link>}
+    <Card className="flex flex-wrap items-center gap-x-4 gap-y-3 max-tab:bg-transparent max-tab:p-0 max-tab:shadow-none">
+      <Face name={p.name} photo={p.photo} className="size-13 max-tab:hidden" />
+      <div className="min-w-0 flex-1 max-tab:hidden desk:min-w-56"><h2 className="h4 leading-snug">{p.name}</h2><p className="text-sm text-muted">{personLine(p, t)}</p></div>
       <div className="flex w-full gap-2 *:max-desk:flex-auto *:max-desk:px-1 *:max-desk:text-sm desk:w-auto">
-        {digits && <a className="btn btn-outline" href={`tel:${p.phone}`}><Phone aria-hidden="true" className="max-desk:hidden" />{t('Call')}</a>}
-        {digits && p.whatsapp && <a className="btn btn-outline" href={`https://wa.me/${waNumber(p.phone)}`} target="_blank" rel="noreferrer"><MessageCircle aria-hidden="true" className="max-desk:hidden" />{t('WhatsApp')}</a>}
-        {can('Export') && mayMoney && <ShareLedger person={p} lines={lines ?? []} component={({ open }) => <button className="btn btn-outline" onClick={open}><FileText aria-hidden="true" className="max-desk:hidden" />{t('Share PDF')}</button>} />}
+        {digits && <a className="btn btn-outline" href={`tel:${p.phone}`}>{t('Call')}</a>}
+        {digits && p.whatsapp && <a className="btn btn-outline" href={`https://wa.me/${waNumber(p.phone)}`} target="_blank" rel="noreferrer">{t('WhatsApp')}</a>}
+        {can('Export') && mayMoney && <Link className="btn btn-outline" to={`/${at}/${p.id}/statement`}>{t('Share PDF')}</Link>}
       </div>
     </Card>
     {mayMoney && (p.type === 'Workshop' ? <AdvanceBanner p={p} /> : p.type === 'Labourer' ? <LabourCards p={p} /> : <Owes p={p} lines={lines} />)}
@@ -56,10 +56,16 @@ function AdvanceBanner({ p }: { p: Person }) {
 
 function LabourCards({ p }: { p: Person }) {
   const { t } = useLanguage();
-  return <div className="grid grid-cols-2 gap-3 desk:grid-cols-3">
-    <Metric label={t('Wages to pay him')} value={rs(Math.max(0, wagesDue(p)))} tone="bad" note={`${t('Paid')} ${rs(p.wagesSettled)}`} />
-    <Metric label={t('Advance left')} value={rsMinus(advanceLeft(p))} note={`${t('Given')} ${rs(p.advanceGiven)}`} />
-    <Metric label={t('You owe him')} value={rs(owedByMe(p))} tone={owedByMe(p) > 0 ? 'bad' : undefined} note={t(rateLabel(p) || 'No rate set')} />
+  const due = Math.max(0, wagesDue(p));
+  const card = (label: string, amount: number, tone: string, done: number, all: number, words: string) => <Card padding="none" className="min-w-0 px-4 py-3.5">
+    <p className="text-[0.8125rem] text-muted">{t(label)}</p>
+    <p className={`amount text-start text-xl font-extrabold tab:text-2xl ${amount ? tone : 'text-ink'}`}>{rs(amount)}</p>
+    <div className="my-1.5"><Bar part={all ? done / all : 0} /></div>
+    <p className="text-[0.8125rem] text-muted">{t(words)} <span className="amount font-normal">{rs(done)}</span> {t('of')} <span className="amount font-normal">{rs(all)}</span></p>
+  </Card>;
+  return <div className="grid grid-cols-2 gap-3">
+    {card('Wages to pay him', due, 'bad', p.wagesSettled, p.wagesEarned, 'Paid')}
+    {card('Advance left', Math.max(0, advanceLeft(p)), 'good', p.advanceUsed, p.advanceGiven, 'Cut')}
   </div>;
 }
 
@@ -73,7 +79,7 @@ function Owes({ p, lines }: { p: Person; lines?: LedgerLine[] }) {
       <p className={`amount text-start text-4xl font-extrabold tracking-tight whitespace-nowrap ${p.balance === 0 ? 'text-ink' : theyOwe ? 'good' : 'bad'}`}>{rs(p.balance)}</p>
       {last && <p className="text-sm text-muted">{t('Last payment')} <bdi>{dayMonth(last.day)}</bdi></p>}</div>
     <div className="flex w-full flex-wrap gap-2 desk:w-auto">
-      {can('AddMoney') && <Link className="btn btn-primary flex-1" to={`/payment?person=${p.id}${p.type === 'Buyer' ? '&in=1' : ''}`}><Banknote aria-hidden="true" />{t(p.type === 'Buyer' ? 'Take payment' : 'Pay')}</Link>}
+      {can('AddMoney') && <Link className="btn btn-primary flex-1" to={`/money-${p.type === 'Buyer' ? 'in' : 'out'}?person=${p.id}`}><Banknote aria-hidden="true" />{t(p.type === 'Buyer' ? 'Take payment' : 'Pay')}</Link>}
       <AddReminder personId={p.id} component={({ open }) => <button className="btn btn-outline flex-1" onClick={open}><Bell aria-hidden="true" />{t('Remind')}</button>} />
     </div>
   </Card>;
@@ -85,14 +91,14 @@ function Actions({ p }: { p: Person }) {
   const money = can('AddMoney');
   const links = p.type === 'Workshop' ? [
     can('AddStockIn') && { to: `/stock-in?workshop=${p.id}`, label: 'Stock in', icon: ArrowDownToLine },
-    money && { to: `/payment?person=${p.id}&advance=1`, label: 'Give advance', icon: Banknote },
+    money && { to: `/money-out?person=${p.id}&advance=1`, label: 'Give advance', icon: Banknote },
   ] : p.type === 'Labourer' ? [
-    money && { to: `/wages/${p.id}`, label: 'Pay wages', icon: Banknote },
-    money && { to: `/payment?person=${p.id}&advance=1`, label: 'Give advance', icon: Banknote },
+    money && { to: `/money-out?person=${p.id}&advance=1`, label: 'Give advance', icon: Banknote },
+    money && { to: `/wages/${p.id}`, label: 'Pay wages', icon: Users },
   ] : p.type === 'Buyer' ? [can('SendTrucks') && { to: `/send-truck?buyer=${p.id}`, label: 'Send truck', icon: Truck }] : [];
   const shown = links.filter((link) => link !== false);
-  return shown.length === 0 ? null : <div className="flex gap-2">
-    {shown.map((link, i) => <Link key={link.to} to={link.to} className={`btn max-tab:flex-1 ${i === 0 && p.type !== 'Buyer' ? 'btn-primary' : 'btn-outline'}`}><link.icon aria-hidden="true" />{t(link.label)}</Link>)}
+  return shown.length === 0 ? null : <div className="flex gap-2.5">
+    {shown.map((link) => <Link key={link.to} to={link.to} className={`btn flex-1 max-tab:px-2 desk:flex-none desk:min-w-44 ${['Stock in', 'Pay wages'].includes(link.label) ? 'btn-primary' : 'btn-outline'}`}><link.icon aria-hidden="true" />{t(link.label)}</Link>)}
   </div>;
 }
 
@@ -109,21 +115,21 @@ function Purchases({ p }: { p: Person }) {
   </div>;
 }
 
-type Tab = 'Entries' | 'Trucks' | 'Photos';
+type Tab = 'Entries' | 'Trucks' | 'Jobs' | 'Photos' | 'Details';
 
 function Records({ p, lines, loading, error, hidden }: { p: Person; lines?: LedgerLine[]; loading: boolean; error?: string; hidden: boolean }) {
   const { t } = useLanguage();
   const [tab, setTab] = useState<Tab>('Entries');
   const [shown, setShown] = useState(25);
-  const tabs: Tab[] = p.type === 'Buyer' ? ['Entries', 'Trucks', 'Photos'] : ['Entries', 'Photos'];
-  return <Panel title={t('Ledger')} action={<Chips label={t('Ledger')} options={tabs.map((name) => [name, t(name)] as const)} value={tab} onChange={setTab} />}>
-    {tab !== 'Entries' ? <Linked p={p} trucks={tab === 'Trucks'} />
+  const tabs: Tab[] = ['Entries', ...(p.type === 'Buyer' ? ['Trucks' as const] : p.type === 'Labourer' ? ['Jobs' as const] : []), 'Photos', 'Details'];
+  return <Panel title={t('Ledger')} action={<Chips className="*:max-tab:px-3" label={t('Ledger')} options={tabs.map((name) => [name, t(name)] as const)} value={tab} onChange={setTab} />}>
+    {tab === 'Details' ? <Details p={p} /> : tab !== 'Entries' ? <Linked p={p} tab={tab} />
       : <QueryState query={{ data: lines, loading, error, refetch: () => window.location.reload() }}>{(list) => list.length === 0 ? <Empty icon={FileText} title={t('No entries')} /> : <>
         <table className="table">
           <thead><tr><th className="max-tab:hidden">{t('Date')}</th><th>{t('Entry')}</th><th className="end">{t('Amount')}</th><th className="end max-tab:hidden">{t(p.type === 'Workshop' ? 'Left' : 'Balance')}</th></tr></thead>
           <tbody>{list.slice(0, shown).map((l) => <tr key={l.id} data-cancelled={l.cancelled || undefined}>
             <td className="whitespace-nowrap max-tab:hidden"><bdi>{dayMonth(l.day)}</bdi></td>
-            <td><span className="font-bold text-ink"><bdi>{t(l.title)}</bdi></span><span className="sub"><span className="tab:hidden"><bdi>{dayMonth(l.day)}</bdi>{!hidden && ` · ${t(p.type === 'Workshop' ? 'left' : 'Bal')} `}{!hidden && <span className="amount font-normal">{rsMinus(l.balanceAfter)}</span>}{l.detail && ' · '}</span><bdi><bdi>{l.detail}</bdi></bdi></span></td>
+            <td><span className="font-bold text-ink"><bdi>{t(l.title)}</bdi></span><span className="sub"><span className="tab:hidden"><bdi>{dayMonth(l.day)}</bdi>{!hidden && ` · ${t(p.type === 'Workshop' ? 'left' : 'Bal')} `}{!hidden && <span className="amount font-normal">{rsMinus(l.balanceAfter)}</span>}{l.detail && ' · '}</span><bdi>{l.detail}</bdi></span></td>
             <td className="end whitespace-nowrap"><span className={`amount ${l.cancelled ? '' : signTone(l.change) ?? ''}`}>{hidden ? HIDDEN : l.change === 0 ? '' : signedRs(l.change)}</span></td>
             <td className="end whitespace-nowrap max-tab:hidden"><span className="amount font-semibold text-ink">{hidden ? HIDDEN : rsMinus(l.balanceAfter)}</span></td>
           </tr>)}</tbody>
@@ -133,16 +139,24 @@ function Records({ p, lines, loading, error, hidden }: { p: Person; lines?: Ledg
   </Panel>;
 }
 
-/** This buyer's trucks, or every photo saved with their entries. */
-function Linked({ p, trucks }: { p: Person; trucks: boolean }) {
+/** What is on the form, to read. */
+function Details({ p }: { p: Person }) {
+  const { t } = useLanguage();
+  const { can } = useWorkspace();
+  const facts = [['Phone', p.phone], ['Second phone', p.phone2], [p.type === 'Workshop' ? 'Owner name' : "Father's name", p.fatherName], ['City', p.city], ['Address', p.area], ['CNIC', p.cnic], ['Usual rate', can('SeeRates') ? p.rate ?? '' : ''], ['Note', p.note]].filter(([, value]) => value);
+  return <dl className="space-y-2.5">{facts.map(([label, value]) => <div key={label} className="flex flex-wrap justify-between gap-x-4 text-sm"><dt className="text-muted">{t(label!)}</dt><dd className="font-semibold text-ink"><bdi>{value}</bdi></dd></div>)}</dl>;
+}
+
+/** This buyer's trucks, a labourer's jobs, or every photo saved with their entries. */
+function Linked({ p, tab }: { p: Person; tab: 'Trucks' | 'Jobs' | 'Photos' }) {
   const { t } = useLanguage();
   const { base } = useWorkspace();
   const query = useRecords('entries', toEntry, { where: [['personIds', 'array-contains', p.id]] });
   return <QueryState query={query}>{(all) => {
     const entries = [...all].sort((a, b) => b.day.localeCompare(a.day));
-    if (trucks) {
-      const list = entries.filter((e) => e.kind === 'Truck');
-      return list.length ? <EntryTable entries={list} /> : <Empty icon={Truck} title={t('No trucks yet')} />;
+    if (tab !== 'Photos') {
+      const list = entries.filter((e) => e.kind === (tab === 'Trucks' ? 'Truck' : 'StockIn'));
+      return list.length ? <EntryTable entries={list} /> : <Empty icon={tab === 'Trucks' ? Truck : ArrowDownToLine} title={t(tab === 'Trucks' ? 'No trucks yet' : 'No jobs yet')} />;
     }
     const photos = [...(p.photo ? [p.photo] : []), ...(p.cnicPhoto ? [p.cnicPhoto] : []), ...entries.flatMap((e) => e.photos)];
     return photos.length ? <div className="grid grid-cols-3 gap-2 tab:grid-cols-4">{photos.map((id) => <Photo key={id} base={base} id={id} alt={p.name} className="aspect-square w-full rounded-control" />)}</div> : <Empty icon={Camera} title={t('No photos')} text={t('Slips you add to entries show here.')} />;
