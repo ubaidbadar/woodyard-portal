@@ -46,7 +46,7 @@ function StockInForm({ onAgain }: { onAgain: () => void }) {
   const [day, setDay] = useState(today);
   const [note, setNote] = useState('');
   const [labourerIds, setLabourers] = useState<string[]>([]);
-  const [unit, setUnit] = useState<WeightUnit>('Munn');
+  const [unit, setUnit] = useState<WeightUnit>('Kg');
   const [typedRows, setRows] = useState<Purchase[]>(() => (preset ? [newRow(preset)] : []));
   const [costs, setCosts] = useState<Cost[]>([]);
   const [slipPhotos, setSlips] = useState<string[]>([]);
