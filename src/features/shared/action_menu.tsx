@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import useBreakpoints from '../../hooks/useBreakpoints';
 import withOverlay, { type OverlayProps, type OverlayTrigger } from '../../hoc/withOverlay';
-import { useLanguage } from '../../i18n/language';
 import { DropdownMenu, type DropdownMenuItem } from '../../ui';
 import BottomSheet from '../../ui/bottom_sheet';
 
@@ -18,10 +17,9 @@ function ActionSheetPanel({ title, items, ...tools }: SheetProps & OverlayProps)
 }
 const ActionSheet = withOverlay(ActionSheetPanel) as (props: SheetProps & { component: OverlayTrigger }) => ReactNode;
 
-/** The actions behind one button: a sheet from the bottom on a phone, as in the app, and a small menu elsewhere. */
-export default function ActionMenu({ title, items, button }: { title?: string; items: DropdownMenuItem[]; button: (props: { onClick?: () => void }) => React.ReactElement }) {
-  const { t } = useLanguage();
+/** The many actions behind "New entry": a sheet from the bottom on a phone, as in the app, and a small menu elsewhere. */
+export default function ActionMenu({ title, items, button }: { title: string; items: DropdownMenuItem[]; button: (props: { onClick?: () => void }) => React.ReactElement }) {
   const phone = useBreakpoints().width < 700;
   if (!phone) return <DropdownMenu items={items} trigger={button({})} />;
-  return <ActionSheet title={title ?? t('More')} items={items} component={({ open }) => button({ onClick: open })} />;
+  return <ActionSheet title={title} items={items} component={({ open }) => button({ onClick: open })} />;
 }

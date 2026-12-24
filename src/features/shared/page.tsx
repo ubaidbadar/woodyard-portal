@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { Bell, ChevronLeft, Ellipsis, Plus, Search } from 'lucide-react';
+import { Bell, ChevronLeft, Plus, Search } from 'lucide-react';
 import useBack from '../../hooks/useBack';
 import useBreakpoints from '../../hooks/useBreakpoints';
 import useOnline from '../../hooks/useOnline';
@@ -10,8 +10,8 @@ import NewEntry from '../workspace/new_entry';
 import { BusinessMark } from '../workspace/shell';
 import { tabs } from '../workspace/navigation';
 import { useWorkspace } from '../workspace/workspace';
-import ActionMenu from './action_menu';
 import LanguageTabs from './language_tabs';
+import MoreMenu from './more_menu';
 import ThemeButton from './theme_button';
 
 /** Search in the header; the results are their own page, with the words in the address. */
@@ -84,7 +84,7 @@ export default function Page({ title, subtitle, phoneTitle, phoneSubtitle, back,
       {!plain && <span className="hidden tab:block"><NewEntry button={(props) => <button type="button" className="btn btn-primary" {...props}><Plus aria-hidden="true" />{t('New entry')}</button>} /></span>}
       {(!back || phoneBack && !phoneTitle) && <Link to="/search" className="btn btn-icon head-icon tab:hidden" aria-label={t('Search')}><Search aria-hidden="true" /></Link>}
       {home && <Link to="/reminders" className="btn btn-icon head-icon tab:hidden" aria-label={t('Reminders')}><Bell aria-hidden="true" /></Link>}
-      {more.length > 0 && <div className={home ? 'max-tab:hidden' : ''}><ActionMenu title={title} items={more} button={(props) => <button type="button" className="btn btn-icon head-icon" aria-label={t('More')} {...props}><Ellipsis aria-hidden="true" /></button>} /></div>}
+      {more.length > 0 && <div className={home ? 'max-tab:hidden' : ''}><MoreMenu items={more} /></div>}
     </header>
     <div className="view">{children}</div>
   </>;

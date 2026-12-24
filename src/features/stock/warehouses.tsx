@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { ArrowLeftRight, MapPin, Pencil, Plus, Scale, Warehouse as WarehouseIcon } from 'lucide-react';
+import { ArrowLeftRight, MapPin, Pencil, Plus, Ruler, Scale, Warehouse as WarehouseIcon } from 'lucide-react';
 import { dayMonth, munn, plural, rs, signedMunn, today } from '../../data/format';
 import { KG_PER_MUNN, sum, type Entry, type Warehouse } from '../../data/model';
 import { seenFrom } from '../../data/read';
@@ -22,9 +22,10 @@ export default function Warehouses() {
   const open = warehouses.find((w) => w.id === id) ?? warehouses[0];
   const edit = can('ManageStaff');
   return <Page title={t('Warehouses')} menu={[
+    can('MoveStock') && open && { label: t('Correct stock'), icon: Scale, onClick: () => void navigate(`/correct-stock?warehouse=${open.id}`) },
     edit && { label: t('Add warehouse'), icon: Plus, onClick: () => void navigate('/warehouses/new') },
     edit && open && { label: `${t('Edit')} ${open.name || open.city}`, icon: Pencil, onClick: () => void navigate(`/warehouses/${open.id}/edit`) },
-    edit && { label: t('Units and conversion'), icon: Scale, onClick: () => void navigate('/settings/units') },
+    edit && { label: t('Units and conversion'), icon: Ruler, onClick: () => void navigate('/settings/units') },
   ]}
     subtitle={`${munn(total)} ${t('munn')}${can('SeeMoneyTotals') ? ` · ${rs(worth)}` : ''} · ${warehouses.length} ${t(plural(warehouses.length, 'warehouse'))}`}>
     {!open ? <Panel><Empty icon={WarehouseIcon} title={t('No warehouses yet')} text={t('City, name, who is in charge')}>
@@ -49,6 +50,7 @@ function Detail({ warehouse: w }: { warehouse: Warehouse }) {
   const workspace = useWorkspace();
   const { can, base, everyWarehouse } = workspace;
   const month = today().slice(0, 7);
+  const move = can('MoveStock') && everyWarehouse.length > 1;
   const [shown, setShown] = useState(20);
   const counters = useDocument(`${base}/warehouseMonths/${w.id}_${month}`, (d) => d as { id: string; inKg?: number; outKg?: number });
   const own = useEntries({ where: [['warehouseId', '==', w.id]], order: 'createdAt', descending: true, count: 200 });
@@ -61,10 +63,9 @@ function Detail({ warehouse: w }: { warehouse: Warehouse }) {
       <Metric label={t('Out this month')} value={signedMunn(-(counters.data?.outKg ?? 0)).replace('+0', '0')} loading={counters.loading} note={t('munn')} />
       <Metric label={t('Costs')} value={moneyFor(workspace, 'SeeMoneyTotals', costs)} loading={own.loading} note={t('this month')} />
     </div>
-    <Panel title={`${t('Stock movements')} · ${w.name || w.city}`} action={<div className="flex gap-2 max-tab:w-full">
+    <Panel title={`${t('Stock movements')} · ${w.name || w.city}`} action={(w.pin || move) && <div className="flex gap-2 max-tab:w-full">
       {w.pin && <a className="btn btn-outline btn-icon" href={`https://www.google.com/maps?q=${encodeURIComponent(w.pin)}`} target="_blank" rel="noreferrer" aria-label={t('Open map')}><MapPin aria-hidden="true" /></a>}
-      {can('MoveStock') && <>{everyWarehouse.length > 1 && <Link className="btn btn-outline max-tab:flex-1 max-tab:px-2 max-tab:text-sm" to={`/move-stock?from=${w.id}`}><ArrowLeftRight aria-hidden="true" />{t('Move stock')}</Link>}
-        <Link className="btn btn-outline max-tab:flex-1 max-tab:px-2 max-tab:text-sm" to={`/correct-stock?warehouse=${w.id}`}><Scale aria-hidden="true" />{t('Correct')}</Link></>}
+      {move && <Link className="btn btn-outline max-tab:flex-1 max-tab:px-2 max-tab:text-sm" to={`/move-stock?from=${w.id}`}><ArrowLeftRight aria-hidden="true" />{t('Move stock')}</Link>}
     </div>}>
       <QueryState query={own} shape="table">{(mine) => {
         // Both lists come newest first; the stock after each one is worked back from what is there now.
