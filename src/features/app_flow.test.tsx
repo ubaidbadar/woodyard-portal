@@ -36,40 +36,101 @@ describe('the portal, page by page', () => {
     expect(await main().findByRole('button', { name: 'Truck LES-4521' })).toBeInTheDocument();
   });
 
-  it('saves a stock in: says what is missing, then takes the message away once it is chosen', async () => {
+  it('saves a stock in that starts like the last one, so only the weight is typed', async () => {
     const type = userEvent.setup();
     open('/stock-in');
     const before = readFake('businesses/demo/warehouses/lhr')!.stockKg as number;
-    await type.click(await screen.findByRole('button', { name: 'Lahore' }));
-    await type.click(screen.getAllByRole('button', { name: 'Save stock in' })[0]!);
-    expect((await screen.findAllByText('Choose a workshop or a cash purchase')).length).toBeGreaterThan(0);
-    await type.click(screen.getByRole('button', { name: 'Choose' }));
-    await type.click(await screen.findByRole('button', { name: /Bashir/ }));
-    await type.click(screen.getByRole('button', { name: /^Done/ }));
-    await type.click(screen.getByRole('button', { name: 'Bought from: Choose workshop' }));
-    await type.click(await screen.findByRole('button', { name: /Ali Workshop/ }));
-    expect(screen.queryByText('Choose a workshop or a cash purchase')).not.toBeInTheDocument();
-    await type.type(await screen.findByLabelText('Kg'), '400');
-    expect(main().getAllByText('Rs 3,500').length).toBeGreaterThan(0);
-    await type.click(screen.getAllByRole('button', { name: 'Save stock in' })[0]!);
-    await waitFor(() => expect(readFake('businesses/demo/warehouses/lhr')!.stockKg).toBe(before + 400));
+    expect((await screen.findAllByRole('button', { name: 'Type a weight to save' }))[0]).toBeDisabled();
+    expect(screen.getByText('Same as last time')).toBeInTheDocument();
+    await type.click(screen.getByRole('button', { name: /^To warehouse/ }));
+    await type.click(screen.getByRole('menuitem', { name: 'Lahore' }));
+    await type.type(screen.getByLabelText('Ali Workshop, Kg'), '400');
+    await type.click(screen.getAllByRole('button', { name: 'Save' })[0]!);
+    expect(await screen.findByText('1 workshop')).toBeInTheDocument();
+    expect(readFake('businesses/demo/warehouses/lhr')!.stockKg).toBe(before + 400);
+  });
+
+  it('takes money in: a likely person, "All" for what they owe, and the balance beside the button', async () => {
+    const type = userEvent.setup();
+    open('/money-in');
+    const before = readFake('businesses/demo/people/madina')!.balance as number;
+    await type.click(await screen.findByRole('button', { name: /Al-Madina Bricks/ }));
+    await type.click(screen.getByRole('button', { name: /^All Rs/ }));
+    expect(screen.getAllByText('After this').length).toBeGreaterThan(0);
+    await type.click(screen.getAllByRole('button', { name: 'Save' })[0]!);
+    expect(await screen.findByText('The balance is updated.')).toBeInTheDocument();
+    expect(readFake('businesses/demo/people/madina')!.balance).toBe(0);
+    expect(before).toBeGreaterThan(0);
+  });
+
+  it('gives an advance from the Advance tab', async () => {
+    const type = userEvent.setup();
+    open('/money-out');
+    await type.click(await screen.findByRole('radio', { name: 'Advance' }));
+    await type.click(screen.getAllByRole('button', { name: /Sheikh Wood Works|Hamid Furniture/ })[0]!);
+    await type.type(screen.getByLabelText('Amount'), '5000');
+    expect(screen.getByLabelText('Amount')).toHaveValue('5,000');
+    expect(screen.getAllByText('Advance after this').length).toBeGreaterThan(0);
+    await type.click(screen.getAllByRole('button', { name: 'Save' })[0]!);
+    expect(await screen.findByText('The balance is updated.')).toBeInTheDocument();
+  });
+
+  it('lets staff without rates record a stock in by weight alone', async () => {
+    seedFake('businesses/demo/staff/owner', { name: 'Imran', role: 'Assistant', permissions: ['AddStockIn'] });
+    const type = userEvent.setup();
+    open('/stock-in');
+    await type.type(await screen.findByLabelText('Ali Workshop, Kg'), '400');
+    expect(screen.queryByText(/per munn|Add rate/)).not.toBeInTheDocument();
+    await type.click(screen.getAllByRole('button', { name: 'Save' })[0]!);
+    expect(await screen.findByText('1 workshop')).toBeInTheDocument();
+    expect(readFake('businesses/demo/workshops/ali')!.rate).toBe('Rs 350 per munn');
+  });
+
+  it('keeps a rate changed on stock in as the usual rate, with its history', async () => {
+    const type = userEvent.setup();
+    open('/stock-in');
+    await type.type(await screen.findByLabelText('Ali Workshop, Kg'), '400');
+    await type.click(screen.getByRole('button', { name: 'Rs 350 per munn' }));
+    const rate = await screen.findByLabelText('Rate per munn');
+    await type.clear(rate);
+    await type.type(rate, '360');
+    await type.click(screen.getByRole('button', { name: 'Done' }));
+    await type.click(screen.getAllByRole('button', { name: 'Save' })[0]!);
+    expect(await screen.findByText('1 workshop')).toBeInTheDocument();
+    expect(readFake('businesses/demo/workshops/ali')!.rate).toBe('Rs 360 per munn');
+    const history = pathsFake('businesses/demo/workshops/ali/rates/').map((path) => readFake(path));
+    expect(history).toContainEqual(expect.objectContaining({ from: 350, to: 360, by: 'Rehan' }));
+  });
+
+  it('takes a workshop off and puts it back with its weight', async () => {
+    const type = userEvent.setup();
+    open('/stock-in');
+    await type.type(await screen.findByLabelText('Ali Workshop, Kg'), '400');
+    await type.click(screen.getByRole('button', { name: 'Remove Ali Workshop' }));
+    expect(screen.queryByLabelText('Ali Workshop, Kg')).not.toBeInTheDocument();
+    await type.click(screen.getAllByRole('button', { name: 'Undo' })[0]!);
+    expect(screen.getByLabelText('Ali Workshop, Kg')).toHaveValue('400');
   });
 
   it('saves a cash purchase with no workshop or labourer, part of it paid later', async () => {
     const type = userEvent.setup();
     open('/stock-in');
-    await type.click(await screen.findByRole('button', { name: 'Cash purchase' }));
+    await type.click(await screen.findByRole('button', { name: 'Add workshop or cash purchase' }));
+    await type.click(await screen.findByRole('button', { name: /Bought with cash/ }));
     const cash = readFake('businesses/demo')!.cash as number;
-    await type.type(screen.getByLabelText('Kg'), '400');
-    await type.type(screen.getByLabelText('Rate per munn'), '400');
+    await type.type(screen.getByLabelText('Bought with cash, Kg'), '400');
+    // No usual rate: the button asks for it and opens the row's sheet.
+    await type.click(screen.getAllByRole('button', { name: 'Add rate' }).at(-1)!);
+    await type.type(await screen.findByLabelText('Rate per munn'), '400');
     await type.click(screen.getByRole('button', { name: 'Part cash' }));
-    const save = () => type.click(screen.getAllByRole('button', { name: 'Save stock in' })[0]!);
-    await save();
+    const done = () => type.click(screen.getByRole('button', { name: 'Done' }));
+    await done();
     expect(await screen.findByText("Type the seller's name")).toBeInTheDocument();
     expect(screen.getByText('Type how much you paid now')).toBeInTheDocument();
     await type.type(screen.getByLabelText('Seller name'), 'Akram');
     await type.type(screen.getByLabelText('Paid now'), '1000');
-    await save();
+    await done();
+    await type.click(screen.getAllByRole('button', { name: 'Save' })[0]!);
     expect(await screen.findByText('1 cash purchase')).toBeInTheDocument();
     expect(readFake('businesses/demo')!.cash).toBe(cash - 1000);
   });

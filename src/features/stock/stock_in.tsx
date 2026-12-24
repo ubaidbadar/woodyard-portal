@@ -1,155 +1,153 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Lock, Plus, X } from 'lucide-react';
-import useLeave from '../../hooks/useLeave';
+import { Banknote, ChevronDown, Lock, Plus } from 'lucide-react';
 import { fullDay, munn, num, plural, rs, rupees, today } from '../../data/format';
-import { advanceLeft, cashPaid, isDirect, KG_PER_MUNN, onAccount, pickupBill, rateLabel, ratePerMunn, sourceName, sum, wageFor, type Cost, type Person, type Pickup } from '../../data/model';
-import { flip } from '../../utils/flip';
-import useSave, { type Problems } from '../../hooks/useSave';
+import { lastLabourers, mostUsedFirst, startWorkshops } from '../../data/habits';
+import { isDirect, pickupBill, sourceName, sum, wageFor, type Entry } from '../../data/model';
+import useLeave from '../../hooks/useLeave';
+import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
-import { Chips } from '../../ui';
-import Costs from '../shared/add_cost';
-import ChooseBox from '../shared/choose_box';
-import { DateField, Group, PhotosField, TextField, UnitChips, weightKg, type WeightUnit } from '../shared/fields';
-import FormLayout, { Result } from '../shared/form_layout';
-import { Line, Notice, Panel } from '../shared/parts';
+import { Card, DropdownMenu } from '../../ui';
 import Saved from '../records/saved';
+import { DateField, Group, UnitChips, type WeightUnit } from '../shared/fields';
+import FormLayout, { Result } from '../shared/form_layout';
+import Loading from '../shared/loading';
+import Page from '../shared/page';
+import { Line, Notice, Panel } from '../shared/parts';
 import PickPeople from '../shared/pick_people';
 import { HIDDEN, useWorkspace } from '../workspace/workspace';
-import PurchaseRow, { type Purchase } from './purchase_row';
+import LabourerChips from './labourer_chips';
+import MoreDetails, { noDetails } from './more_details';
+import PurchaseRow from './purchase_row';
+import { inUnit, newRow, rowProblems, toPickup, type Purchase } from './stock_rows';
+import TotalLines from './total_lines';
+import useStockHistory from './useStockHistory';
 
-let cashRows = 0;
-/** A cash purchase is paid on the spot unless they choose otherwise; a workshop's bill goes on its account. */
-const newRow = (workshop?: Person): Purchase => ({
-  id: workshop?.id ?? `cash-${++cashRows}`, workshop, seller: '', phone: '', munn: '', kg: '', rate: String(ratePerMunn(workshop) ?? ''), pay: workshop ? 'Account' : 'Cash', part: '', photos: [],
-});
-const toPickup = (r: Purchase, unit: WeightUnit): Pickup => ({
-  workshopId: r.workshop?.id ?? '', kg: weightKg({ ...r, unit }), rate: rupees(r.rate), photos: r.photos,
-  ...(!r.workshop && { seller: r.seller.trim(), ...(r.pay !== 'Cash' && { sellerPhone: r.phone.trim() }) }),
-  ...(r.pay === 'Cash' && { paidCash: true }), ...(r.pay === 'Part' && { paidPart: rupees(r.part) }),
-});
+/** Long enough to notice a wrong tap. */
+const UNDO_TIME = 6000;
 
-/** Sawdust bought for one warehouse, from workshops or as cash purchases, with the labourers who collected it, if any. */
+/**
+ * Sawdust bought for one warehouse, with the labourers who collected it. The usual things are already chosen from the
+ * last stock ins, so most days only the weights are typed: one page, one save.
+ */
 export default function StockIn() {
+  const { t } = useLanguage();
   // "Add another" starts a fresh form.
   const [round, setRound] = useState(0);
-  return <StockInForm key={round} onAgain={() => setRound(round + 1)} />;
+  const runs = useStockHistory();
+  if (!runs) return <Page title={t('Stock in')} back plain><Loading /></Page>;
+  return <StockInForm key={round} runs={runs} onAgain={() => setRound(round + 1)} />;
 }
 
-function StockInForm({ onAgain }: { onAgain: () => void }) {
+function StockInForm({ runs, onAgain }: { runs: Entry[]; onAgain: () => void }) {
   const { t } = useLanguage();
   const leave = useLeave();
   const [params] = useSearchParams();
   const { warehouses, people, byId, business, repo, can } = useWorkspace();
   const rates = can('SeeRates');
-  const preset = byId.get(params.get('workshop') ?? '');
+  const labourers = mostUsedFirst(people.filter((p) => p.type === 'Labourer' || p.extraTypes.includes('Labourer')), runs.flatMap((run) => run.labourerIds));
+  const workshops = people.filter((p) => p.type === 'Workshop');
+
   const [warehouseId, setWarehouse] = useState(warehouses[0]?.id ?? '');
   const [day, setDay] = useState(today);
-  const [note, setNote] = useState('');
-  const [labourerIds, setLabourers] = useState<string[]>([]);
   const [unit, setUnit] = useState<WeightUnit>('Kg');
-  const [typedRows, setRows] = useState<Purchase[]>(() => (preset ? [newRow(preset)] : []));
-  const [costs, setCosts] = useState<Cost[]>([]);
-  const [slipPhotos, setSlips] = useState<string[]>([]);
+  const [rows, setRows] = useState<Purchase[]>(() => startWorkshops(runs, workshops, params.get('workshop') ?? undefined).map(newRow));
+  const [last] = useState(() => lastLabourers(runs, labourers));
+  const [labourerIds, setLabourers] = useState(last);
+  const [details, setDetails] = useState(noDetails);
+  const [added, setAdded] = useState('');
+  const [removed, setRemoved] = useState<{ row: Purchase; at: number; name: string }>();
   const [saved, setSaved] = useState<string>();
 
-  // The workshops as they are now: a payment saved on another phone changes the advance shown here.
-  const rows = typedRows.map((row) => ({ ...row, workshop: row.workshop && (byId.get(row.id) ?? row.workshop) }));
-  const labourers = people.filter((p) => p.type === 'Labourer' || p.extraTypes.includes('Labourer'));
-  const workshops = people.filter((p) => p.type === 'Workshop');
-  const freeWorkshops = workshops.filter((w) => !rows.some((r) => r.id === w.id));
-  const pickups = rows.map((r) => toPickup(r, unit));
+  useEffect(() => {
+    if (!removed) return;
+    const timer = window.setTimeout(() => setRemoved(undefined), UNDO_TIME);
+    return () => window.clearTimeout(timer);
+  }, [removed]);
+
+  // Workshops are looked up as they are now: a payment saved on another phone changes the advance shown here.
+  const all = rows.map((row) => toPickup(row, unit, byId.get(row.id)));
+  // A row without a weight is not saved.
+  const filled = rows.filter((_, i) => all[i]!.kg > 0);
+  const pickups = all.filter((p) => p.kg > 0);
   const kg = sum(pickups, (p) => p.kg);
   const bills = sum(pickups, pickupBill);
-  const wage = (id: string) => (labourerIds.length ? wageFor(byId.get(id), kg / labourerIds.length, business.kgPerMunn) : 0);
-  const wages = sum(labourerIds, wage);
-  const extra = sum(costs, (c) => c.amount);
-  const total = bills + wages + extra;
-  const money = (amount: number) => (rates ? rs(amount) : HIDDEN);
+  const wages = labourerIds.map((id) => wageFor(byId.get(id), kg / labourerIds.length, business.kgPerMunn));
+  const rent = rupees(details.rent);
+  const costs = [...(rent > 0 ? [{ label: 'Loader rickshaw rent', amount: rent }] : []), ...details.costs];
+  const total = bills + sum(wages, (w) => w) + sum(costs, (c) => c.amount);
   const warehouse = warehouses.find((w) => w.id === warehouseId);
-  const setRow = (id: string, part: Partial<Purchase>) => setRows(rows.map((row) => (row.id === id ? { ...row, ...part } : row)));
+  const weight = unit === 'Kg' ? `${num(kg)} ${t('kg')}` : `${munn(kg)} ${t('munn')}`;
 
-  const problems: Problems = { warehouse: !warehouseId && 'Choose a warehouse', pickups: !pickups.length && 'Choose a workshop or a cash purchase' };
-  rows.forEach((row, i) => {
-    const p = pickups[i]!;
-    problems['seller ' + row.id] = !row.workshop && row.pay !== 'Cash' && !p.seller && "Type the seller's name";
-    problems['kg ' + row.id] = p.kg <= 0 && 'Type the weight';
-    problems['rate ' + row.id] = rates && p.rate <= 0 && 'Type the rate';
-    problems['part ' + row.id] = p.paidPart !== undefined && (p.paidPart <= 0 ? 'Type how much you paid now' : pickupBill(p) > 0 && p.paidPart >= pickupBill(p) && 'It must be less than the bill');
-  });
-  const form = useSave(problems);
-  const { errorOf, save } = form;
-  const submit = () => save(async () => setSaved(await repo.saveStockIn({ warehouseId, day, labourerIds, pickups, costs, slipPhotos, note: note.trim() })), () => window.scrollTo(0, 0));
+  const form = useSave({ warehouse: !warehouseId && 'Choose a warehouse' });
+  const { errorOf, save, clear } = form;
+  const unclear = filled.find((row) => Object.values(rowProblems(row, toPickup(row, unit, byId.get(row.id)), rates)).some(Boolean));
+  const submit = () => {
+    if (!pickups.length) return;
+    // A missing rate or payment opens its own sheet, which says what is wrong.
+    if (unclear) return document.querySelector<HTMLButtonElement>(`[data-rate="${unclear.id}"]`)?.click();
+    void save(async () => setSaved(await repo.saveStockIn({ warehouseId, day, labourerIds, pickups, costs, slipPhotos: details.photos, note: details.note.trim() })), () => window.scrollTo(0, 0));
+  };
 
-  const cashNow = sum(pickups, cashPaid);
-  const owedLater = sum(pickups.filter(isDirect), onAccount);
-  const weight = `${munn(kg)} ${t('munn')}`;
-  const shops = pickups.filter((p) => !isDirect(p)).length;
-  const direct = pickups.length - shops;
-  const what = [shops > 0 && `${shops} ${t(plural(shops, 'workshop'))}`, direct > 0 && `${direct} ${t(plural(direct, 'cash purchase'))}`].filter(Boolean).join(' · ');
-  if (saved) return <Saved title={t('Stock in')} text={`${t('Added to')} ${warehouse?.name ?? ''}. ${t('The balances are updated.')}`} entryId={saved} again={t('Add another stock in')} onAgain={onAgain} onDone={() => leave(`/warehouses/${warehouseId}`, '/warehouses')}
-    share={[`Stock in · ${fullDay(day)}`, ...pickups.map((p) => `${sourceName(p, byId)}: ${munn(p.kg)} munn`), `Total: ${munn(kg)} munn → ${warehouse?.name ?? ''}`, ...(labourerIds.length ? [`Collected by: ${labourerIds.map((id) => byId.get(id)?.name).join(', ')}`] : [])].join('\n')}>
-    <Line label={t('What')} value={what} /><Line label={t('Weight')} value={weight} /><Line label={t('Warehouse')} value={warehouse?.name ?? ''} />
-    <Result label={t('Total cost')} value={money(total)} />
-  </Saved>;
+  if (saved) {
+    const shops = pickups.filter((p) => !isDirect(p)).length;
+    const direct = pickups.length - shops;
+    const what = [shops > 0 && `${shops} ${t(plural(shops, 'workshop'))}`, direct > 0 && `${direct} ${t(plural(direct, 'cash purchase'))}`].filter(Boolean).join(' · ');
+    return <Saved title={t('Stock in')} text={`${t('Added to')} ${warehouse?.name ?? ''}. ${t('The balances are updated.')}`} entryId={saved} again={t('Add another stock in')} onAgain={onAgain} onDone={() => leave(`/warehouses/${warehouseId}`, '/warehouses')}
+      share={[`Stock in · ${fullDay(day)}`, ...pickups.map((p) => `${sourceName(p, byId)}: ${munn(p.kg)} munn`), `Total: ${munn(kg)} munn → ${warehouse?.name ?? ''}`, ...(labourerIds.length ? [`Collected by: ${labourerIds.map((id) => byId.get(id)?.name).join(', ')}`] : [])].join('\n')}>
+      <Line label={t('What')} value={what} /><Line label={t('Weight')} value={weight} /><Line label={t('Warehouse')} value={warehouse?.name ?? ''} />
+      <Result label={t('Total cost')} value={rates ? rs(total) : HIDDEN} />
+    </Saved>;
+  }
 
-  /** Workshops whose account this changes, with what it leaves. */
-  const onAccounts = rows.flatMap(({ workshop }, i) => (workshop && onAccount(pickups[i]!) > 0 ? [{ workshop, left: advanceLeft(workshop) - onAccount(pickups[i]!) }] : []));
-  const summary = <>
-    <Line label={t('Total weight')} value={weight} />
-    {warehouse && <Line label={`${warehouse.name} · ${t('Stock after')}`} value={`${munn(warehouse.stockKg)} → ${munn(warehouse.stockKg + kg)}`} />}
-    {rates && <>
-      <Line label={t('Sawdust bills')} value={rs(bills)} />
-      {cashNow > 0 && <Line label={t('Paid in cash now')} value={rs(cashNow)} />}
-      {owedLater > 0 && <Line label={t('To pay later')} value={rs(owedLater)} tone="bad" />}
-      {labourerIds.length > 0 && <Line label={`${t('Labour wages')} (${labourerIds.length})`} value={rs(wages)} />}
+  const add = (row: Purchase) => { setRows([...rows, row]); setAdded(row.id); clear(); };
+  const remove = (row: Purchase, name: string) => { setRemoved({ row, at: rows.indexOf(row), name }); setRows(rows.filter((other) => other.id !== row.id)); };
+  const undo = () => { if (removed) setRows([...rows.slice(0, removed.at), removed.row, ...rows.slice(removed.at)]); setRemoved(undefined); };
+  const free = workshops.filter((w) => !rows.some((row) => row.id === w.id));
+  // Two warehouses in one city need their full names.
+  const short = (w: (typeof warehouses)[number]) => (warehouses.filter((other) => other.city === w.city).length > 1 ? w.name : w.city) || w.name;
+  const money = <TotalLines pickups={pickups} people={byId} wages={wages} costs={costs} total={total} />;
+  const picker = (component: (tools: { open: () => void }) => React.ReactNode) => <PickPeople title={t('Choose workshop')} people={free} chosen={[]} add="Workshop" component={component}
+    onChange={([id]) => { if (id) add(newRow(id)); }} detail={(p) => [p.city, rates && p.rate].filter(Boolean).join(' · ')}
+    // A cash purchase has no usual rate, so only someone who may see rates can record one.
+    extra={rates ? { title: t('Bought with cash'), detail: t('Not from a workshop'), icon: Banknote, onPick: () => add(newRow()) } : undefined} />;
+
+  return <FormLayout title={t('Stock in')} form={form} boxes={['warehouse', 'day']} onSubmit={submit} off={!pickups.length}
+    action={!pickups.length ? t('Type a weight to save') : unclear && rates && toPickup(unclear, unit, byId.get(unclear.id)).rate <= 0 ? t('Add rate') : t('Save')}
+    actions={<>
+      <DateField variant="text" label={t('Date')} value={day} onText={setDay} error={errorOf('day')} />
+      {warehouses.length > 1 && <DropdownMenu items={warehouses.map((w) => ({ label: w.name || w.city, onClick: () => setWarehouse(w.id) }))}
+        trigger={<button type="button" className="inline-flex min-h-11 cursor-pointer items-center gap-1 font-semibold whitespace-nowrap text-ink" aria-label={`${t('To warehouse')}: ${warehouse?.name ?? ''}`} aria-haspopup="menu"><span className="max-w-[calc(100vw-16.5rem)] truncate tab:max-w-48">{warehouse ? short(warehouse) : t('Warehouse')}</span><ChevronDown aria-hidden="true" className="text-muted" /></button>} />}
     </>}
-    {costs.map((c, i) => <Line key={i} label={c.label} value={rs(c.amount)} />)}
-    {rates && <Result label={t('Total cost')} value={rs(total)} />}
-    {can('SeeAdvance') && rates && onAccounts.length > 0 && <div className="space-y-1.5 rounded-control bg-tint px-3.5 py-2.5">
-      {onAccounts.map(({ workshop, left }) => <Line key={workshop.id} label={`${workshop.name} · ${t(left >= 0 ? 'Advance left' : 'You will owe')}`} value={rs(left)} tone={left < 0 ? 'bad' : undefined} />)}
-    </div>}
-  </>;
-
-  const remove = (row: Purchase) => <button type="button" className="btn btn-ghost btn-icon text-muted" aria-label={`${t('Remove this pick-up')}: ${row.workshop?.name ?? (row.seller || t('Cash purchase'))}`} title={t('Remove')} onClick={() => setRows(rows.filter((other) => other.id !== row.id))}><X aria-hidden="true" /></button>;
-
-  return <FormLayout title={t('Stock in')} subtitle={t('Sawdust bought and brought to warehouse')} form={form} boxes={Object.keys(problems)} onSubmit={submit} action={t('Save stock in')} summary={summary}
-    bar={rates ? { label: t('Total cost'), value: rs(total) } : { label: t('Total weight'), value: weight }}>
-      {warehouses.length > 1 && <Panel><Group label={t('To warehouse')} error={errorOf('warehouse')}><Chips label={t('To warehouse')} options={warehouses.map((w) => [w.id, w.name || w.city] as const)} value={warehouseId} onChange={setWarehouse} /></Group></Panel>}
-      <Panel title={t('What you bought')} action={rows.length > 0 && <UnitChips unit={unit} onChange={(next) => {
-        // Keep what was typed: 2 munn becomes 80 kg and back.
-        if (next !== 'Mixed') setRows(rows.map((row) => { const all = weightKg({ ...row, unit }); return { ...row, munn: next === 'Munn' && all ? num(all / KG_PER_MUNN) : '', kg: next === 'Kg' && all ? num(all) : '' }; }));
+    summary={rates && pickups.length ? money : <Line label={t('Total weight')} value={weight} />} compact
+    bar={pickups.length ? (rates ? { label: weight, value: rs(total), details: money, detailsTitle: t('Total cost') } : { label: t('Total weight'), value: weight }) : undefined}
+    above={removed && !rows.some((row) => row.id === removed.row.id) && <div role="status" className="flex items-center justify-between gap-3 rounded-control bg-ink py-1 ps-4 pe-1.5 text-sm font-semibold text-surface">
+      <span className="min-w-0 truncate"><bdi>{removed.name}</bdi> {t('removed')}</span>
+      <button type="button" className="min-h-11 cursor-pointer px-3 font-bold underline" onClick={undo}>{t('Undo')}</button>
+    </div>}>
+    {!rates && <Notice icon={Lock} title={t('Price is set by the owner.')}>{t('You only type the weight.')}</Notice>}
+    <section className="space-y-2.5">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="h6">{t('Picked up from')}</h2>
+        {picker(({ open }) => <button type="button" className="btn btn-outline btn-icon" aria-label={t('Add workshop or cash purchase')} title={t('Add workshop or cash purchase')} onClick={open}><Plus aria-hidden="true" /></button>)}
+      </div>
+      <UnitChips unit={unit} onChange={(next) => {
+        setRows(rows.map((row) => inUnit(row, unit, next)));
+        // The removed row too: it may come back.
+        if (removed) setRemoved({ ...removed, row: inUnit(removed.row, unit, next) });
         setUnit(next);
-      }} />}>
-        {!rates && <div className="mb-4"><Notice icon={Lock} title={t('Price is set by the owner.')}>{t('You only type the weight.')}</Notice></div>}
-        {rows.map((row, i) => <PurchaseRow key={row.id} row={row} pickup={pickups[i]!} unit={unit} onChange={(part) => setRow(row.id, part)} errorOf={errorOf} remove={remove(row)} />)}
-        <div className={rows.length ? 'flex flex-wrap gap-2.5 pt-4' : 'space-y-3'}>
-          {(freeWorkshops.length > 0 || !workshops.length) && <PickPeople title={t('Workshops')} people={freeWorkshops} chosen={[]} onChange={([id]) => { const workshop = byId.get(id ?? ''); if (workshop) setRows([...rows, newRow(workshop)]); }}
-            detail={(p) => [p.city, rates && p.rate].filter(Boolean).join(' · ')} add="Workshop"
-            component={({ open }) => (rows.length ? <button type="button" className="btn btn-outline" onClick={open}><Plus aria-hidden="true" />{t('Another workshop')}</button>
-              : <ChooseBox label={t('Bought from')} text="" placeholder={t('Choose workshop')} required error={errorOf('pickups')} onClick={open} />)} />}
-          {/* It has no usual rate, so only someone who may see rates can type one. */}
-          {rates && <button type="button" className="btn btn-outline" onClick={() => setRows([...rows, newRow()])}><Plus aria-hidden="true" />{t('Cash purchase')}</button>}
+      }} />
+      {rows.length > 0 ? <Panel>
+        <div className="*:last:border-b-0 *:last:pb-0">
+          {rows.map((row) => <PurchaseRow key={row.id} row={row} workshop={row.cash ? undefined : byId.get(row.id)} unit={unit} added={added === row.id}
+            onChange={(next) => setRows(rows.map((other) => (other.id === next.id ? next : other)))} onRemove={(name) => remove(row, name)} />)}
         </div>
-      </Panel>
-      <Panel title={t('Other details')}>
-        <div className="space-y-4">
-          <div className="grid gap-3 tab:grid-cols-[13rem_1fr]">
-            <DateField label={t('Date')} value={day} onText={setDay} error={errorOf('day')} />
-            <TextField label={t('Note (optional)')} value={note} onText={setNote} />
-          </div>
-          <Group label={t('Labourers who collected (optional)')}>
-            <Chips label={t('Labourers who collected')} options={labourerIds.map((id) => [id, byId.get(id)?.name ?? ''] as const)} value={labourerIds} onChange={(id) => setLabourers(flip(labourerIds, id))}>
-              <PickPeople title={t('Labourers')} several people={labourers} chosen={labourerIds} onChange={setLabourers} detail={(p) => rateLabel(p) || p.city} add="Labourer"
-                component={({ open }) => <button type="button" className="chip" onClick={open}><Plus aria-hidden="true" />{t('Choose')}</button>} />
-            </Chips>
-          </Group>
-          {labourerIds.length > 0 && rates && <div className="space-y-2.5">
-            {labourerIds.map((id) => <Line key={id} label={`${byId.get(id)?.name} · ${t(rateLabel(byId.get(id)!) || 'No rate set')}`} value={rs(wage(id))} />)}
-            <p className="text-[0.8125rem] text-muted">{t('Wages stay unpaid until you pay them.')}</p>
-          </div>}
-          <Costs costs={costs} onChange={setCosts}><PhotosField label={t('Slip photos')} ids={slipPhotos} onChange={setSlips} /></Costs>
-        </div>
-      </Panel>
+      </Panel> : <Card padding="none">{picker(({ open }) => <button type="button" className="w-full cursor-pointer p-4 text-start" onClick={open}>
+        <span className="block font-semibold text-ink">{t('No workshop yet')}</span><span className="sub">{t('Tap to choose where you picked up from')}</span>
+      </button>)}</Card>}
+    </section>
+    {warehouses.length === 0 && <Group label={t('To warehouse')} error={errorOf('warehouse')}><Notice tone="bad">{t('Choose a warehouse')}</Notice></Group>}
+    <LabourerChips labourers={labourers} last={last} chosen={labourerIds} onChange={setLabourers} />
+    <MoreDetails value={details} onChange={setDetails} />
   </FormLayout>;
 }

@@ -2,7 +2,7 @@ import type { DocumentData } from 'firebase/firestore';
 import { stamp, today } from './format';
 import { noNames, toNames as namesOf, type Names } from './names';
 import { allPermissions, defaultPermissions, type Business, type Change, type City, type Cost, type Entry, type ExpenseType, type LedgerLine, type Measure,
-  type MeasureUnit, type Permission, type Person, type Pickup, type Reminder, type Role, type Slip, type StaffMember, type Truck,
+  type MeasureUnit, type Permission, type Person, type Pickup, type RateChange, type Reminder, type Role, type Slip, type StaffMember, type Truck,
   type TruckDrop, type Warehouse, advanceLeft, isDirect, wagesDue } from './model';
 
 /** Document to record. A missing or odd field takes its default, so an old document never breaks a page. */
@@ -39,6 +39,9 @@ export const toEntry = (d: Raw): Entry => ({
   status: d.status ?? 'Done', photos: strings(d.photos), refId: text(d.refId), personIds: strings(d.personIds), labourerIds: strings(d.labourerIds),
   pickups: maps(d.pickups).map(toPickup).filter((p) => p.workshopId || isDirect(p)),
   method: d.method ?? null, typeId: text(d.typeId),
+});
+export const toRateChange = (d: Raw): RateChange => ({
+  id: d.id, from: typeof d.from === 'number' ? d.from : null, to: typeof d.to === 'number' ? d.to : null, day: str(d.day) || today(), by: str(d.by),
 });
 export const toTruck = (d: Raw): Truck => ({
   id: d.id, number: str(d.number), warehouseId: str(d.warehouseId), ownerId: text(d.ownerId), driver: str(d.driver), kg: number(d.kg),

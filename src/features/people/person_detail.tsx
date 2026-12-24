@@ -10,6 +10,7 @@ import { AddReminder } from '../records/reminders';
 import { EntryTable } from '../records/entry_parts';
 import { Bar, Empty, Face, Metric, Panel, QueryState, signTone } from '../shared/parts';
 import Photo from '../shared/photo';
+import RateHistory from './rate_history';
 import { HIDDEN, useEntries, useRecords, useWorkspace } from '../workspace/workspace';
 
 /** "Buyer · Kasur · Haji Rafiq · 0321 5550199" */
@@ -39,6 +40,7 @@ export default function PersonDetail({ person: p }: { person: Person }) {
     <Actions p={p} />
     {p.type === 'Workshop' && <Purchases p={p} />}
     <Records p={p} lines={lines} loading={docs.loading} error={docs.error} hidden={!mayMoney} />
+    {p.type === 'Workshop' && can('SeeRates') && <RateHistory p={p} />}
   </div>;
 }
 

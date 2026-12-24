@@ -39,6 +39,8 @@ export interface Warehouse {
   avgCostPerMunn: number; active: boolean; pin: string; photo: string | null;
 }
 /** One purchase of sawdust in a stock in: from a workshop, or a cash purchase from anyone else. */
+/** One change of a person's rate per munn, kept by itself. */
+export interface RateChange { id: string; from: number | null; to: number | null; day: string; by: string }
 export interface Pickup {
   /** Blank for a cash purchase paid on the spot; the saved seller when something is still owed. */
   workshopId: string; kg: number; rate: number; photos: string[];

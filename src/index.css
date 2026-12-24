@@ -404,7 +404,7 @@
      name slides open, both with the same timing so they arrive together. */
   .dock { @apply relative isolate flex h-16 min-w-0 flex-1 items-stretch gap-0.5 rounded-pill bg-surface p-1.5 shadow-dock; }
   .dock::before {
-    --one: calc((100% - 1rem) / 3.8); /* the bar less its padding and gaps, shared 1.8 : 1 : 1 */
+    --one: calc((100% - 0.75rem - (var(--tabs, 3) - 1) * 0.125rem) / (var(--tabs, 3) + 0.8)); /* the bar less its padding and gaps; the open tab has 1.8 shares */
     content: ""; @apply absolute inset-y-1.5 -z-10 rounded-pill transition-[inset-inline-start] duration-300 ease-emphasized motion-reduce:transition-none;
     inset-inline-start: calc(0.375rem + var(--at, 0) * (var(--one) + 0.125rem));
     width: calc(1.8 * var(--one));

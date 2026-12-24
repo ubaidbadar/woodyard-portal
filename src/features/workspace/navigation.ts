@@ -5,8 +5,8 @@ export interface Destination { to: string; label: string; icon: LucideIcon; need
 
 /** Pages that are opened from Home. */
 export const homePages = ['/stock-in', '/send-truck', '/money-in', '/money-out', '/expense', '/trucks', '/wages', '/slips', '/search', '/waiting'];
-/** The three tabs of a phone. Day book and Reminders open from Home there. */
-export const tabs = [{ to: '/', label: 'Home', icon: House }, { to: '/people', label: 'People', icon: Users }, { to: '/more', label: 'More', icon: Menu }] as const;
+/** The tabs of a phone, as in the app: Reports only for someone who may see the business's money. Day book and Reminders open from Home there. */
+export const tabs: Destination[] = [{ to: '/', label: 'Home', icon: House }, { to: '/reports', label: 'Reports', icon: BarChart3, needs: ['SeeProfit', 'SeeMoneyTotals'] }, { to: '/more', label: 'More', icon: Menu }];
 
 /** The side menu. `also` are pages that belong to a destination, so it stays marked while they are open. */
 export const destinations: Destination[] = [

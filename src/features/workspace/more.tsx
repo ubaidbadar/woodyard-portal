@@ -17,7 +17,7 @@ function Row({ to, icon: Icon, label }: { to: string; icon: LucideIcon; label: s
 }
 const Rows = ({ children }: { children: ReactNode }) => <Panel className="py-1.5">{children}</Panel>;
 
-/** The third tab of a phone: every other page, in the groups they belong to. */
+/** The last tab of a phone: every other page, in the groups they belong to. */
 export default function More() {
   const { t } = useLanguage();
   const { business, warehouses, me, can, switchBusiness } = useWorkspace();
@@ -33,7 +33,7 @@ export default function More() {
       <div className="row min-h-15"><span className="flex-1 font-semibold text-ink">{t('Language')}</span><LanguageTabs /></div>
       <ThemeRow />
     </Rows>
-    <Rows>{rows('/warehouses', '/workshops', '/people', '/balances', '/reports')}</Rows>
+    <Rows>{rows('/warehouses', '/workshops', '/people', '/balances')}</Rows>
     <Rows>{rows('/day-book', '/reminders')}<Row to="/slips" icon={Camera} label={t('Slips and photos')} /><Row to="/settings/history" icon={FileText} label={t('Change history')} /></Rows>
     <Rows>
       {rows('/settings')}<Row to="/settings/account" icon={UserRound} label={t('Account')} />

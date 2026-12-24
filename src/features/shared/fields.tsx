@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
-import { parseISO } from 'date-fns';
+import { parseISO, subDays } from 'date-fns';
 import { Camera, X } from 'lucide-react';
 import { firebaseMessage } from '../../auth/firebase_error';
 import { choosePhoto } from '../../data/photos';
@@ -15,8 +15,11 @@ import { Notice, NumberField, PhoneField, TextField } from './basics';
 export { NumberField, PhoneField, TextField };
 
 /** A day as yyyy-MM-dd, shown as "19 Dec 2026". Entries cannot be dated after today; `future` is for reminders. */
-export function DateField({ label, value, onText, error, future = false }: { label: string; value: string; onText: (day: string) => void; error?: string; future?: boolean }) {
-  return <DatePicker label={label} error={error} selected={value && parseISO(value).toISOString()} onChange={(date) => onText(toDay(new Date(date)))} disablePast={future} max={future ? undefined : parseISO(today())} />;
+export function DateField({ label, value, onText, error, future = false, variant }: { label: string; value: string; onText: (day: string) => void; error?: string; future?: boolean; variant?: 'text' }) {
+  const { t } = useLanguage();
+  const now = parseISO(today());
+  return <DatePicker label={label} variant={variant} error={error} selected={value && parseISO(value).toISOString()} onChange={(date) => onText(toDay(new Date(date)))} disablePast={future} max={future ? undefined : now}
+    shortcuts={future ? undefined : ['Today', 'Yesterday', '2 days ago'].map((words, back) => ({ label: t(words), date: subDays(now, back) }))} />;
 }
 
 /** Title over a group of chips or switches. */
@@ -35,7 +38,7 @@ export const weightKg = (w: Weight) => (w.unit === 'Kg' ? 0 : typed(w.munn) * KG
 
 export function UnitChips({ unit, onChange }: { unit: WeightUnit; onChange: (unit: WeightUnit) => void }) {
   const { t } = useLanguage();
-  return <Chips label={t('Weight')} options={[['Munn', t('Munn')], ['Kg', t('Kg')], ['Mixed', t('Munn + Kg')]] as const} value={unit} onChange={onChange} />;
+  return <Chips label={t('Weight')} options={[['Kg', t('Kg')], ['Munn', t('Munn')], ['Mixed', t('Munn + Kg')]] as const} value={unit} onChange={onChange} />;
 }
 
 export function WeightField({ label, value, onChange, error }: { label: string; value: Weight; onChange: (weight: Weight) => void; error?: string }) {
