@@ -1,71 +1,44 @@
-import type { ReactNode } from 'react';
-import { Banknote } from 'lucide-react';
-import { munn, rs } from '../../data/format';
-import { advanceLeft, pickupBill, type Person, type Pickup } from '../../data/model';
+import { Trash2 } from 'lucide-react';
+import { rs } from '../../data/format';
+import type { Person } from '../../data/model';
 import { useLanguage } from '../../i18n/language';
-import { Chips } from '../../ui';
-import { NumberField, PhoneField, PhotosField, TextField, type WeightUnit } from '../shared/fields';
-import { Face, RowText } from '../shared/parts';
+import { NumberField, type WeightUnit } from '../shared/fields';
 import { useWorkspace } from '../workspace/workspace';
-
-/** All on the account (cut from the advance, or owed), some cash now, or all cash now. */
-export type Pay = 'Account' | 'Part' | 'Cash';
-/** One purchase as typed. A cash purchase has no workshop, only a seller's name. */
-export interface Purchase {
-  id: string; workshop?: Person; seller: string; phone: string; munn: string; kg: string; rate: string; pay: Pay; part: string; photos: string[];
-}
+import RateSheet from './rate_sheet';
+import { toPickup, type Purchase } from './stock_rows';
 
 interface Props {
   row: Purchase;
-  /** The same purchase as it will be saved. */
-  pickup: Pickup;
+  workshop?: Person;
   unit: WeightUnit;
-  onChange: (part: Partial<Purchase>) => void;
-  errorOf: (field: string) => string | undefined;
-  remove: ReactNode;
+  /** Just added: its weight box takes the cursor. */
+  added: boolean;
+  onChange: (row: Purchase) => void;
+  onRemove: (name: string) => void;
 }
 
-/** A purchase on Stock in: who it is from, then weight, rate and bill, then how it is paid. */
-export default function PurchaseRow({ row, pickup, unit, onChange, errorOf, remove }: Props) {
+/** One purchase: the name, its rate as a small text button, the weight box, and the bin that takes it away. */
+export default function PurchaseRow({ row, workshop, unit, added, onChange, onRemove }: Props) {
   const { t } = useLanguage();
   const { can } = useWorkspace();
-  const rates = can('SeeRates');
-  const { workshop } = row;
-  const standing = workshop && (!can('SeeAdvance') ? workshop.city : `${t(advanceLeft(workshop) >= 0 ? 'Advance' : 'You owe')} ${rs(advanceLeft(workshop))}`);
-  const kgError = errorOf('kg ' + row.id);
-
-  return <div className="space-y-3 border-b border-line py-4 first:pt-0">
-    <div className="flex items-center gap-3">
-      {workshop ? <Face name={workshop.name} photo={workshop.photo} /> : <span className="icon-tile size-9"><Banknote aria-hidden="true" /></span>}
-      <RowText title={workshop?.name ?? t('Cash purchase')} detail={standing ?? t('Not from a workshop')} />
-      <PhotosField compact label={t('Slip photos')} ids={row.photos} onChange={(photos) => onChange({ photos })} />
-      {remove}
-    </div>
-    <div className="grid grid-cols-2 items-start gap-3 tab:grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))]">
-      {unit !== 'Kg' && <NumberField autoFocus label={t('Munn')} value={row.munn} onText={(munn) => onChange({ munn })} error={kgError} />}
-      {unit !== 'Munn' && <NumberField autoFocus={unit === 'Kg'} label={t('Kg')} value={row.kg} onText={(kg) => onChange({ kg })} error={unit === 'Kg' ? kgError : undefined} hint={pickup.kg > 0 ? `= ${munn(pickup.kg)} ${t('munn')}` : undefined} />}
-      {rates && <NumberField label={t('Rate per munn')} value={row.rate} onText={(rate) => onChange({ rate })} error={errorOf('rate ' + row.id)} />}
-      {rates && <p className="max-tab:col-span-2 max-tab:flex max-tab:items-baseline max-tab:justify-between"><span className="block text-[0.8125rem] leading-normal font-semibold text-body">{t('Bill')}</span><span className="amount block text-start text-lg font-extrabold text-ink tab:pt-3">{rs(pickupBill(pickup))}</span></p>}
-    </div>
-    {!workshop && <div className="grid gap-3 tab:grid-cols-2">
-      <TextField label={t(row.pay === 'Cash' ? 'Seller name (optional)' : 'Seller name')} value={row.seller} onText={(seller) => onChange({ seller })} error={errorOf('seller ' + row.id)} />
-      {row.pay !== 'Cash' && <PhoneField label={t('Phone (optional)')} value={row.phone} onText={(phone) => onChange({ phone })} />}
-    </div>}
-    {rates && <Payment row={row} onChange={onChange} errorOf={errorOf} />}
+  const name = row.cash ? t('Bought with cash') : workshop?.name ?? '';
+  const { kg, rate } = toPickup(row, unit, workshop);
+  const paid = row.pay === 'Part' ? t('Part cash') : row.pay === 'Cash' && !row.cash ? t('Cash') : '';
+  const both = unit === 'Mixed';
+  const box = (field: 'munn' | 'kg', label: string, focus: boolean) => <div className={both ? 'w-16 tab:w-24' : 'w-24 tab:w-32'}>
+    <NumberField aria-label={`${name}, ${label}`} placeholder={both ? label : '0'} autoFocus={added && focus} className={both ? 'px-2!' : ''} value={row[field]} onText={(text) => onChange({ ...row, [field]: text })} />
   </div>;
-}
 
-/** Owing someone who is not a workshop means saving them, so without "Edit people" a cash purchase is always paid now. */
-function Payment({ row, onChange, errorOf }: Pick<Props, 'row' | 'onChange' | 'errorOf'>) {
-  const { t } = useLanguage();
-  const { can } = useWorkspace();
-  if (!row.workshop && !can('EditPeople')) return null;
-  const account = ['Account', t(row.workshop && advanceLeft(row.workshop) > 0 ? 'Advance' : 'Pay later')] as const;
-  const part = ['Part', t('Part cash')] as const;
-  const cash = ['Cash', t('Cash now')] as const;
-  const paid = row.pay === 'Part' && <NumberField label={t('Paid now')} value={row.part} onText={(text) => onChange({ part: text })} error={errorOf('part ' + row.id)} />;
-  return <div className="space-y-3">
-    <Chips label={t('Payment')} options={row.workshop ? [account, part, cash] : [cash, part, account]} value={row.pay} onChange={(pay: Pay) => onChange({ pay })} />
-    {paid && <div className="grid grid-cols-2 gap-3">{paid}</div>}
+  return <div className="flex items-center gap-2 border-b border-line py-2.5 first:pt-0">
+    <div className="min-w-0 flex-1">
+      <p className="truncate font-semibold text-ink"><bdi>{name}</bdi></p>
+      {can('SeeRates') && <RateSheet name={name} row={row} workshop={workshop} unit={unit} onDone={onChange}
+        component={({ open }) => <button type="button" data-rate={row.id} onClick={open} className={`min-h-8 cursor-pointer text-start text-[0.8125rem] font-semibold ${rate <= 0 && kg > 0 ? 'bad' : 'text-accent'}`}>
+          {[rate > 0 ? `${rs(rate)} ${t('per munn')}` : t('Add rate'), paid].filter(Boolean).join(' · ')}
+        </button>} />}
+    </div>
+    {unit !== 'Kg' && box('munn', t('Munn'), true)}
+    {unit !== 'Munn' && box('kg', t('Kg'), unit === 'Kg')}
+    <button type="button" className="btn btn-ghost btn-icon -me-2 shrink-0 text-muted" aria-label={`${t('Remove')} ${name}`} title={t('Remove')} onClick={() => onRemove(name)}><Trash2 aria-hidden="true" /></button>
   </div>;
 }

@@ -38,8 +38,9 @@ function SettingsMenu() {
     <div className="rounded-card bg-surface px-4 py-1 shadow-card">{children}</div>
   </section>;
   return <nav aria-label={t('Settings')} className="space-y-3.5">
-    {me.role === 'Owner' && group('', item('business', undefined, business.name, `${t(me.role)} · ${warehouses.length} ${t(plural(warehouses.length, 'warehouse'))}`, true))}
-    {group('', <>{item('account', UserRound, t('Account'), `${me.name} · ${me.login}`, me.role !== 'Owner')}{item('appearance', Moon, t('Language and look'), `${t('English')}, ${t('Urdu')}, ${t('dark mode')}`)}</>)}
+    {group('', <>{me.role === 'Owner' && item('business', undefined, business.name, `${t(me.role)} · ${warehouses.length} ${t(plural(warehouses.length, 'warehouse'))}`, true)}
+      {item('account', UserRound, t('Account'), `${me.name} · ${me.login}`, me.role !== 'Owner')}</>)}
+    {group('', item('appearance', Moon, t('Language and look'), `${t('English')}, ${t('Urdu')}, ${t('dark mode')}`))}
     {(owner || (can('SeeRates') && can('EditPeople'))) && group(t('Business setup'), <>
       {owner && <>
         {item('units', Scale, t('Units'), units?.map((u) => (u.kg === 1 ? t(u.name) : `${t(u.name)} = ${num(u.kg)} kg`)).join(' · '))}

@@ -1,13 +1,13 @@
 import { arrayRemove, arrayUnion, collection, doc, getDoc, getDocs, increment, query, serverTimestamp, where, writeBatch,
   type DocumentData, type DocumentReference, type WriteBatch } from 'firebase/firestore';
 import { db } from '../config/firestore';
-import { fullDay, munn, timeNow, today } from './format';
+import { fullDay, munn, rateText, timeNow, today } from './format';
 import * as rules from './postings';
 import type { ExpenseDraft, PaymentDraft, PersonDelta, Posting, StockInDraft, TruckDraft } from './postings';
 import { putPhotos } from './photos';
 import { nameFields, anyName, fold, sameNames, tidy, type Names } from './names';
 import { confirmSave } from './sync';
-import { UserError, type City, type Entry, type ExpenseType, type MeasureUnit, type Permission, type Person, type ReminderKind, type SlipKind,
+import { ratePerMunn, UserError, type City, type Entry, type ExpenseType, type MeasureUnit, type Permission, type Person, type ReminderKind, type SlipKind,
   type Truck, type Warehouse } from './model';
 
 export interface Actor { uid: string; name: string }
@@ -65,6 +65,11 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
       what, kind, who: me.name, time: `${fullDay(today())}, ${timeNow()}`, from: more.from ?? null, to: more.to ?? null, reason: more.reason ?? null,
       createdAt: serverTimestamp(),
     });
+  }
+
+  /** One line in the person's rate history, in the same batch as the change itself. The same fields as the phone app. */
+  function keepRate(batch: WriteBatch, of: DocumentReference, from: number | null, to: number | null, day = today()) {
+    if (from !== to) batch.set(doc(collection(db, `${of.path}/rates`)), { from, to, day, by: me.name, createdAt: serverTimestamp() });
   }
 
   /** Adds (sign 1) or takes back (sign -1, on cancel) the running totals of a posting. */
@@ -129,6 +134,10 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
       const refs = new Map(added.map((p) => [p.id, at(`people/${p.id}`)]));
       for (const p of added) batch.set(refs.get(p.id)!, { ...personFields(p), balance: 0, createdAt: serverTimestamp() });
       const id = addPosting(batch, posting, refs);
+      for (const [workshopId, rate] of rules.newRates(draft, byId)) {
+        batch.update(personDoc(workshopId), { rate: rateText(String(rate)) });
+        keepRate(batch, personDoc(workshopId), ratePerMunn(byId.get(workshopId)), rate, draft.day);
+      }
       await commit(batch);
       return id;
     },
@@ -202,11 +211,14 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
       putPhotos(batch, base, [p.photo, p.cnicPhoto]);
       if (p.id) {
         batch.update(personDoc(p.id), fields);
+        const known = byId.get(p.id);
+        if (known) keepRate(batch, personDoc(p.id), ratePerMunn(known), ratePerMunn(p));
         await commit(batch);
         return p.id;
       }
       const ref = fresh(p.type === 'Workshop' ? 'workshops' : 'people');
       batch.set(ref, { ...fields, balance: openingBalance, createdAt: serverTimestamp() });
+      keepRate(batch, ref, null, ratePerMunn(p));
       if (openingBalance !== 0) {
         const { personId: _id, ...line } = rules.openingLine(ref.id, openingBalance);
         batch.set(doc(db, `${ref.path}/lines/opening`), { ...line, entryId: '', day: today(), createdAt: serverTimestamp() });

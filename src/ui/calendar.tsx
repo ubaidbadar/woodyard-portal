@@ -2,16 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import {
   format,
   addMonths,
-  subMonths,
+  addYears,
   startOfMonth,
   startOfWeek,
   isSameMonth,
   isSameDay,
   addDays,
   isBefore,
+  setMonth as withMonth,
   startOfDay,
 } from 'date-fns';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const DAYS_SHOWN = 42; // six full weeks
 const WEEKDAYS = Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(new Date()), i));
@@ -23,6 +24,8 @@ export interface CalendarProps {
   disablePast?: boolean;
   /** Days after this one cannot be picked. */
   max?: Date;
+  /** One-tap days above the month, such as "Today" and "Yesterday". */
+  shortcuts?: { label: string; date: Date }[];
   /** Moves focus into the calendar on mount (selected day, else today, else the first control), for popovers. */
   autoFocus?: boolean;
   className?: string;
@@ -33,10 +36,13 @@ export default function Calendar({
   onSelect,
   disablePast = true,
   max,
+  shortcuts,
   autoFocus = false,
   className = '',
 }: CalendarProps) {
   const [month, setMonth] = useState(() => startOfMonth(selected || new Date()));
+  // The month name opens the twelve months, where the arrows move by years.
+  const [choosingMonth, setChoosingMonth] = useState(false);
   const today = startOfDay(new Date());
   const gridStart = startOfWeek(month);
   const days = Array.from({ length: DAYS_SHOWN }, (_, i) => addDays(gridStart, i));
@@ -60,35 +66,65 @@ export default function Calendar({
       aria-label="Calendar"
       className={`p-4 bg-surface border border-border rounded-card shadow-lg w-fit font-body ${className}`}
     >
-      <div className="flex items-center justify-between mb-4 px-1">
-        <h2 className="h5 font-body tracking-tight">{format(month, 'MMMM yyyy')}</h2>
-        <div className="flex gap-1">
-          <MonthButton icon={ChevronLeft} label="Previous month" onClick={() => setMonth(subMonths(month, 1))} />
-          <MonthButton icon={ChevronRight} label="Next month" onClick={() => setMonth(addMonths(month, 1))} />
+      {shortcuts && (
+        <div className="mb-3 flex justify-center gap-1.5">
+          {shortcuts.map(({ label, date }) => (
+            <button key={label} type="button" className="chip flex-1 px-2" data-on={(selected && isSameDay(date, selected)) || undefined} onClick={() => onSelect?.(date)}>
+              {label}
+            </button>
+          ))}
         </div>
+      )}
+      <div className="flex items-center justify-between mb-2">
+        <MonthButton icon={ChevronLeft} label={choosingMonth ? 'Previous year' : 'Previous month'} onClick={() => setMonth(choosingMonth ? addYears(month, -1) : addMonths(month, -1))} />
+        <button type="button" className="btn btn-ghost" aria-expanded={choosingMonth} onClick={() => setChoosingMonth(!choosingMonth)}>
+          <span className="h5 font-body tracking-tight">{format(month, choosingMonth ? 'yyyy' : 'MMMM yyyy')}</span>
+          <ChevronDown aria-hidden="true" className={choosingMonth ? 'rotate-180' : ''} />
+        </button>
+        <MonthButton icon={ChevronRight} label={choosingMonth ? 'Next year' : 'Next month'} onClick={() => setMonth(choosingMonth ? addYears(month, 1) : addMonths(month, 1))} />
       </div>
-      {/* Weekday headings and all days share one grid, so rows need no wrapper elements. */}
-      <div className="grid grid-cols-7 gap-1">
-        {WEEKDAYS.map((weekday) => (
-          <abbr
-            key={weekday.getDay()}
-            title={format(weekday, 'EEEE')}
-            className="pb-3 text-center text-xs font-medium text-muted no-underline"
-          >
-            {format(weekday, 'EEEEE')}
-          </abbr>
-        ))}
-        {days.map((day) => (
-          <CalendarDay
-            key={day.toISOString()}
-            day={day}
-            isCurrentMonth={isSameMonth(day, month)}
-            isSelected={selected ? isSameDay(day, selected) : false}
-            isToday={isSameDay(day, today)}
-            isBlocked={(disablePast && isBefore(day, today)) || (max !== undefined && isBefore(max, day))}
-            onSelect={onSelect}
-          />
-        ))}
+      {/* Both views have the height of six weeks, so the box never jumps. */}
+      <div className="h-[18.5rem] w-[19rem]">
+        {choosingMonth ? (
+          <div className="grid h-full grid-cols-3 content-center gap-2">
+            {Array.from({ length: 12 }, (_, i) => withMonth(month, i)).map((first) => (
+              <button
+                key={first.getMonth()}
+                type="button"
+                disabled={(disablePast && isBefore(first, startOfMonth(today))) || (max !== undefined && isBefore(max, first))}
+                aria-pressed={isSameMonth(first, month)}
+                className="chip"
+                onClick={() => { setMonth(first); setChoosingMonth(false); }}
+              >
+                {format(first, 'MMM')}
+              </button>
+            ))}
+          </div>
+        ) : (
+          // Weekday headings and all days share one grid, so rows need no wrapper elements.
+          <div className="grid grid-cols-7 gap-1">
+            {WEEKDAYS.map((weekday) => (
+              <abbr
+                key={weekday.getDay()}
+                title={format(weekday, 'EEEE')}
+                className="pb-1 text-center text-xs font-medium text-muted no-underline"
+              >
+                {format(weekday, 'EEEEE')}
+              </abbr>
+            ))}
+            {days.map((day) => (
+              <CalendarDay
+                key={day.toISOString()}
+                day={day}
+                isCurrentMonth={isSameMonth(day, month)}
+                isSelected={selected ? isSameDay(day, selected) : false}
+                isToday={isSameDay(day, today)}
+                isBlocked={(disablePast && isBefore(day, today)) || (max !== undefined && isBefore(max, day))}
+                onSelect={onSelect}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -102,8 +138,8 @@ interface MonthButtonProps {
 
 function MonthButton({ icon: Icon, label, onClick }: MonthButtonProps) {
   return (
-    <button type="button" className="btn btn-ghost btn-icon text-xs" onClick={onClick} aria-label={label}>
-      <Icon aria-hidden="true" className="flip" />
+    <button type="button" className="btn btn-ghost btn-icon text-ink" onClick={onClick} aria-label={label}>
+      <Icon aria-hidden="true" className="flip size-6" />
     </button>
   );
 }
@@ -126,7 +162,7 @@ function CalendarDay({ day, isCurrentMonth, isSelected, isToday, isBlocked, onSe
       aria-label={format(day, 'PPPP')}
       aria-pressed={isSelected}
       aria-current={isToday ? 'date' : undefined}
-      className={`size-10 rounded-full text-sm transition-colors ${dayStateClasses(isCurrentMonth, isSelected, isBlocked)}`}
+      className={`mx-auto size-10 rounded-full text-sm transition-colors ${dayStateClasses(isCurrentMonth, isSelected, isBlocked)}`}
     >
       {format(day, 'd')}
     </button>

@@ -12,6 +12,9 @@ export const rs = (value: number) => 'Rs ' + int(Math.abs(value));
 export const rsMinus = (value: number) => (value < 0 ? MINUS : '') + rs(value);
 export const signedRs = (value: number) => (value >= 0 ? '+' : MINUS) + rs(value);
 export const munn = (kg: number) => num(kg / KG_PER_MUNN);
+const exact = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
+/** Munn for a printed record, to three places, so 35 kg reads 0.875 and agrees with its charge. */
+export const munnExact = (kg: number) => exact.format(Math.abs(kg / KG_PER_MUNN) < 0.0005 ? 0 : kg / KG_PER_MUNN);
 export const signedMunn = (kg: number) => (kg >= 0 ? '+' : MINUS) + munn(Math.abs(kg));
 /** "1 workshop", "3 workshops": the word that goes with the number. */
 export const plural = (count: number, one: string, many = one + 's') => (count === 1 ? one : many);

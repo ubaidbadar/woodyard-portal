@@ -1,8 +1,8 @@
 import { useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Calendar as CalendarIcon } from 'lucide-react';
+import { Calendar as CalendarIcon, ChevronDown } from 'lucide-react';
 import { format } from 'date-fns';
-import Calendar from './calendar';
+import Calendar, { type CalendarProps } from './calendar';
 import { useAnchoredPosition, type Placement } from '../hooks/useAnchoredPosition';
 import { useDismiss } from '../hooks/useDismiss';
 import { getTabWrapTarget } from '../utils/focus';
@@ -21,6 +21,10 @@ export interface DatePickerProps {
   disablePast?: boolean;
   /** Days after this one cannot be picked. */
   max?: Date;
+  /** See `Calendar`. */
+  shortcuts?: CalendarProps['shortcuts'];
+  /** `text` is just the date and a small arrow, for a page's top line; `label` is then only read aloud. */
+  variant?: 'field' | 'text';
   label?: string;
   error?: string;
   className?: string;
@@ -33,6 +37,8 @@ export default function DatePicker({
   disabled = false,
   disablePast = true,
   max,
+  shortcuts,
+  variant = 'field',
   label,
   error,
   className = '',
@@ -80,8 +86,13 @@ export default function DatePicker({
     anchorRef.current?.focus();
   };
 
+  const bare = variant === 'text';
+  // A page's top line has little room, so this year goes without saying there.
+  const pattern = bare && validDate?.getFullYear() === new Date().getFullYear() ? 'd MMM' : 'd MMM yyyy';
+  const shown = validDate ? <bdi>{format(validDate, pattern)}</bdi> : placeholder;
+
   return (
-    <FieldShell controlId={controlProps.id} errorId={errorId} label={label} error={error}>
+    <FieldShell controlId={controlProps.id} errorId={errorId} label={bare ? undefined : label} error={error}>
       <button
         ref={anchorRef}
         {...controlProps}
@@ -89,13 +100,12 @@ export default function DatePicker({
         disabled={disabled}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
+        aria-label={bare && label ? `${label}: ${validDate ? format(validDate, 'd MMM yyyy') : placeholder}` : undefined}
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`${formInputBaseClasses} flex h-12 cursor-pointer items-center justify-between gap-2 text-start ${className}`}
+        className={`${bare ? 'inline-flex min-h-11 cursor-pointer items-center gap-1 font-semibold whitespace-nowrap text-ink' : `${formInputBaseClasses} flex h-12 cursor-pointer items-center justify-between gap-2 text-start`} ${className}`}
       >
-        <span className={validDate ? '' : 'text-subtle'}>
-          {validDate ? <bdi>{format(validDate, 'd MMM yyyy')}</bdi> : placeholder}
-        </span>
-        <CalendarIcon className="text-muted" aria-hidden="true" />
+        <span className={validDate ? '' : 'text-subtle'}>{shown}</span>
+        {bare ? <ChevronDown className="text-muted" aria-hidden="true" /> : <CalendarIcon className="text-muted" aria-hidden="true" />}
       </button>
 
       {isOpen &&
@@ -106,7 +116,7 @@ export default function DatePicker({
             className="z-100 animate-pop-in motion-reduce:animate-none"
             style={floatingStyle}
           >
-            <Calendar selected={validDate} onSelect={handleSelect} disablePast={disablePast} max={max} autoFocus />
+            <Calendar selected={validDate} onSelect={handleSelect} disablePast={disablePast} max={max} shortcuts={shortcuts} autoFocus />
           </div>,
           document.body,
         )}

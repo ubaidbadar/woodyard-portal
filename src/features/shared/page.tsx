@@ -49,13 +49,15 @@ interface PageProps {
   home?: boolean;
   /** Forms and details leave out the "New entry" button. */
   plain?: boolean;
+  /** Small choices beside the title, such as a form's date. */
+  actions?: ReactNode;
   /** What the three dots hold on this page. */
   menu?: (DropdownMenuItem | false | null | undefined)[];
   children: ReactNode;
 }
 
 /** Title and tools on top, then the page. The tools sit above the title on a tablet and beside it elsewhere. */
-export default function Page({ title, subtitle, phoneTitle, phoneSubtitle, back, phoneBack, narrow, home, plain, menu = [], children }: PageProps) {
+export default function Page({ title, subtitle, phoneTitle, phoneSubtitle, back, phoneBack, narrow, home, plain, actions, menu = [], children }: PageProps) {
   const { t } = useLanguage();
   const goBack = useBack(back ?? true);
   const { pathname } = useLocation();
@@ -73,10 +75,11 @@ export default function Page({ title, subtitle, phoneTitle, phoneSubtitle, back,
         {(back || inside) && <button type="button" className={`btn btn-icon -ms-3 -me-2 shrink-0 text-ink tab:mx-0 tab:border tab:border-border tab:bg-surface tab:hover:border-action tab:hover:bg-tint ${phoneBack || inside ? (narrow ? 'desk:hidden' : 'tab:hidden') : ''}`} aria-label={t('Back')}
           onClick={goBack}><ChevronLeft aria-hidden="true" className="flip" /></button>}
         <div className="min-w-0">
-          <h1 className={`leading-tight ${home ? 'text-xl' : 'text-[1.375rem]'} tab:text-[1.75rem] rtl:leading-relaxed`}>{phoneTitle ? <><span className={narrow ? 'desk:hidden' : 'tab:hidden'}>{phoneTitle}</span><span className={narrow ? 'max-desk:hidden' : 'max-tab:hidden'}>{title}</span></> : title}</h1>
+          <h1 className={`leading-tight ${home ? 'text-xl' : 'text-[1.375rem]'} tab:text-[1.75rem] rtl:leading-relaxed ${actions ? 'whitespace-nowrap' : ''}`}>{phoneTitle ? <><span className={narrow ? 'desk:hidden' : 'tab:hidden'}>{phoneTitle}</span><span className={narrow ? 'max-desk:hidden' : 'max-tab:hidden'}>{title}</span></> : title}</h1>
           {under && <p className="text-[0.8125rem] text-muted tab:hidden"><bdi>{under}</bdi></p>}
           {(subtitle || !online) && <p className="hidden text-sm text-muted tab:block"><bdi>{narrow && phoneTitle ? <><span className="desk:hidden">{phoneSubtitle}</span><span className="max-desk:hidden">{subtitle}</span></> : subtitle}</bdi>{!online && <b className="text-warning-800">{subtitle && ' · '}{t('Offline')}</b>}</p>}
         </div>
+        {actions && <div className="ms-auto flex shrink-0 items-center gap-2 text-sm tab:gap-5">{actions}</div>}
       </div>
       <SearchBox />
       <span className="hidden flex-1 tab:block desk:hidden" />

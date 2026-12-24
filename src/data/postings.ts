@@ -1,6 +1,6 @@
 import { fullDay, munn, rs, today } from './format';
 import { sameNames } from './names';
-import { advanceLeft, blankPerson, blendAverage, cashPaid, isDirect, KG_PER_MUNN, onAccount, pickupBill, sum, typeLabel, truckMoney, UserError, wageFor, weOweMore } from './model';
+import { advanceLeft, blankPerson, blendAverage, cashPaid, isDirect, KG_PER_MUNN, onAccount, pickupBill, ratePerMunn, sum, typeLabel, truckMoney, UserError, wageFor, weOweMore } from './model';
 import type { Cost, EntryKind, EntryStatus, Measure, PayMethod, Person, Pickup, RentBy, Truck, TruckDrop, Warehouse } from './model';
 
 /** Changes to one person's running totals; every field is added. */
@@ -90,6 +90,12 @@ const pickupFields = (p: Pickup) => ({
   ...(p.workshopId && { workshopId: p.workshopId }), kg: p.kg, rate: p.rate, photos: p.photos, ...(isDirect(p) && { seller: p.seller!.trim() }),
   ...(p.sellerPhone?.trim() && { sellerPhone: p.sellerPhone.trim() }), ...(p.paidCash && { paidCash: true }), ...(p.paidPart !== undefined && { paidPart: p.paidPart }),
 });
+
+/** Workshops whose rate on this stock in is not their usual one: [id, new rate]. It becomes the usual rate. */
+export function newRates(d: StockInDraft, people: Map<string, Person>): [string, number][] {
+  const rates = new Map(d.pickups.filter((p) => !isDirect(p) && p.rate > 0).map((p) => [p.workshopId, p.rate]));
+  return [...rates].filter(([id, rate]) => { const person = people.get(id); return person !== undefined && ratePerMunn(person) !== rate; });
+}
 
 export function stockIn(d: StockInDraft, people: Map<string, Person>, warehouse: Warehouse, kgPerMunn: number): Posting {
   if (!d.pickups.length) throw new UserError('Add at least one pick-up.', 'pickups');

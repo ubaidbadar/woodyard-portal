@@ -100,7 +100,7 @@ it('DatePicker is named by its label, says its mistake and stops at the last day
   render(<DatePicker label="Date" error="Choose the date" disablePast={false} max={new Date(2026, 11, 19)} selected="2026-12-19" onChange={onChange} />);
   expect(screen.getByText('Choose the date')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /Date/ }));
-  expect(screen.getByRole('button', { name: /20.*December|December 20/ })).toBeDisabled();
+  expect(screen.getByRole('button', { name: /December 20th/ })).toBeDisabled();
 });
 
 describe('DropdownMenu', () => {
@@ -192,11 +192,32 @@ describe('Calendar', () => {
     render(<Calendar onSelect={onSelect} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
-    expect(screen.getByRole('heading', { name: 'July 2026' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'July 2026' })).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(screen.getByRole('button', { name: /July 15th, 2026/ }));
 
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(onSelect.mock.lastCall?.[0]).toEqual(new Date(2026, 6, 15));
+  });
+
+  it('opens the twelve months from the month name, where the arrows move by years', () => {
+    freezeDate();
+    render(<Calendar disablePast={false} max={new Date(2026, 5, 17)} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'June 2026' }));
+    expect(screen.getByRole('button', { name: 'Jul' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Previous year' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Jul' }));
+    expect(screen.getByRole('button', { name: 'July 2025' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /July 15th, 2025/ })).toBeEnabled();
+  });
+
+  it('picks a shortcut day in one tap', () => {
+    freezeDate();
+    const onSelect = vi.fn();
+    render(<Calendar onSelect={onSelect} disablePast={false} shortcuts={[{ label: 'Yesterday', date: new Date(2026, 5, 16) }]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Yesterday' }));
+    expect(onSelect).toHaveBeenCalledWith(new Date(2026, 5, 16));
   });
 });
 
