@@ -13,10 +13,11 @@ import { Modal } from '../../ui';
 import CancelEntry from '../records/cancel_entry';
 import ShareEntry from '../records/share_entry';
 import Page from '../shared/page';
-import { Empty, Face, Line, Notice, Panel, QueryState, RowText } from '../shared/parts';
+import { EndFigure, Empty, Face, Line, Notice, Panel, QueryState, RowText } from '../shared/parts';
 import Photo from '../shared/photo';
 import { PrintButton, Ticks } from '../shared/share_parts';
 import { HIDDEN, moneyFor, useWorkspace } from '../workspace/workspace';
+import IconButton from '../shared/icon_button';
 
 /** One stock in, with all of it: who it was collected from, the labourers, everything paid for it, and the photos. */
 export default function StockInPage() {
@@ -63,12 +64,12 @@ function Detail({ entry: e }: { entry: Entry }) {
     </>}
 
     <h2 className="section">{t('What it cost')}</h2>
-    <Panel><div className="space-y-2.5">
+    <Panel className="space-y-2.5">
       <Line label={t('Sawdust')} value={total(cost.sawdust)} />
       {cost.wages > 0 && <Line label={t('Wages')} value={total(cost.wages)} />}
       {e.costs.map((c, i) => <Line key={i} label={t(c.label)} value={total(c.amount)} />)}
       <div className="border-t border-line pt-2.5"><Line strong label={t('Total cost')} value={total(cost.total)} /></div>
-    </div></Panel>
+    </Panel>
 
     {e.note && <Panel title={t('Note')}><p className="text-sm">{e.note}</p></Panel>}
     {e.photos.length > 0 && <Panel title={t('Slip photos')}><div className="grid grid-cols-4 gap-2">{e.photos.map((id) => <Photo key={id} base={base} id={id} alt={t('Slip photos')} className="aspect-square w-full rounded-control" />)}</div></Panel>}
@@ -90,7 +91,7 @@ function ShareStock({ entry: e }: { entry: Entry }) {
   ];
   const label = t('Share stock in');
   const place = everyWarehouse.find((w) => w.id === e.warehouseId);
-  return <Modal title={label} component={({ open }) => <button type="button" className="btn btn-icon head-icon" aria-label={label} title={label} onClick={open}><Share2 aria-hidden="true" /></button>}>
+  return <Modal title={label} component={({ open }) => <IconButton icon={Share2} label={label} onClick={open} />}>
     <div className="space-y-5">
       <Ticks always={['Munn collected']} ticks={ticks} onToggle={(key) => setO({ ...o, [key]: !o[key as keyof StockInShare] })} />
       {ticks.length === 3 && !ticks.every((tick) => tick.on) && <p className="text-sm text-muted">{t('The total cost shows only when everything is ticked.')}</p>}
@@ -110,6 +111,6 @@ function From({ pickup: p }: { pickup: Pickup }) {
   const how = cash === 0 ? t(isDirect(p) ? 'Pay later' : 'On account') : onAccount(p) === 0 ? t('Paid in cash') : `${t('Paid in cash')} ${rs(cash)}`;
   const inside = <><Face name={name} photo={seller?.photo} type={seller?.type ?? 'Workshop'} />
     <RowText title={name} detail={<bdi>{munn(p.kg)} {t('munn')}{rates && ` × ${rs(p.rate)}`}</bdi>} />
-    <span className="text-end"><span className="amount block text-sm text-ink">{rates ? rs(pickupBill(p)) : HIDDEN}</span>{rates && <span className="sub text-xs">{how}</span>}</span></>;
+    <EndFigure value={rates ? rs(pickupBill(p)) : HIDDEN} note={rates && how} /></>;
   return seller ? <Link to={`/${seller.type === 'Workshop' ? 'workshops' : 'people'}/${seller.id}`} className="row">{inside}</Link> : <div className="row">{inside}</div>;
 }

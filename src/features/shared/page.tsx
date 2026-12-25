@@ -9,6 +9,7 @@ import { usePane } from '../workspace/panes';
 import { useWorkspace } from '../workspace/workspace';
 import MoreMenu from './more_menu';
 import SearchField from './search_field';
+import IconButton from './icon_button';
 
 interface PageProps {
   title: string;
@@ -45,6 +46,7 @@ export default function Page({ title, heading = title, subtitle, lead, back = tr
   const more = menu.filter((item) => !!item);
   const [searching, setSearching] = useState(Boolean(search?.text));
   const backButton = (label: string, onClick: () => void) => <button type="button" className="btn btn-icon -ms-3 -me-3 shrink-0 text-ink" aria-label={t(label)} onClick={onClick}><ChevronLeft aria-hidden="true" className="flip" /></button>;
+  const name = <h1 className={`min-w-0 flex-1 leading-tight rtl:leading-relaxed ${lead ? 'text-lg' : 'text-[1.375rem]'}`}>{heading}</h1>;
   return <>
     {search && searching ? <header className="flex min-h-15 items-center gap-3 pb-1">
       {backButton('Close search', () => { search.onText(''); setSearching(false); })}
@@ -52,13 +54,10 @@ export default function Page({ title, heading = title, subtitle, lead, back = tr
     </header> : <header className="flex min-h-15 items-center gap-3 pb-1">
       {arrow && backButton('Back', side ? () => void navigate(pane.up) : goBack)}
       {lead}
-      <div className="min-w-0 flex-1">
-        <h1 className={`leading-tight rtl:leading-relaxed ${lead ? 'text-lg' : 'text-[1.375rem]'}`}>{heading}</h1>
-        {subtitle && <p className="text-[0.8125rem] text-muted"><bdi>{subtitle}</bdi></p>}
-      </div>
+      {subtitle ? <div className="min-w-0 flex-1">{name}<p className="text-[0.8125rem] text-muted"><bdi>{subtitle}</bdi></p></div> : name}
       {(search || before || actions || more.length > 0) && <div className="ms-auto -me-3 flex shrink-0 items-center text-sm">
         {before}
-        {search && <button type="button" className="btn btn-icon head-icon" aria-label={t('Search')} title={t('Search')} onClick={() => setSearching(true)}><Search aria-hidden="true" /></button>}
+        {search && <IconButton icon={Search} label={t('Search')} onClick={() => setSearching(true)} />}
         {actions}{more.length > 0 && <MoreMenu items={more} />}
       </div>}
     </header>}

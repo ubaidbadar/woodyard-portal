@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Check, Printer, Warehouse } from 'lucide-react';
 import { rs, rsMinus, today } from '../../data/format';
@@ -8,10 +7,11 @@ import { peopleIn } from '../../data/words';
 import { useLanguage } from '../../i18n/language';
 import { Modal } from '../../ui';
 import Page from '../shared/page';
-import { Bar, Empty, Face, RowText } from '../shared/parts';
+import { Bar, Empty, PersonLine, RowText } from '../shared/parts';
 import { PrintButton } from '../shared/share_parts';
 import TabsCard from '../shared/tabs_card';
 import { useWorkspace } from '../workspace/workspace';
+import IconButton from '../shared/icon_button';
 
 type Tab = 'take' | 'advance' | 'give';
 const pathOf = (p: Person) => `/${p.type === 'Workshop' ? 'workshops' : 'people'}/${p.id}`;
@@ -30,7 +30,7 @@ export default function Balances() {
   const asked = params.get('tab');
   const tab = tabs.find(([key]) => key === asked)?.[0] ?? tabs[0]![0];
   const print = t('Print or save PDF');
-  return <Page title={t('Balances')} actions={can('Export') && <Modal title={print} component={({ open }) => <button type="button" className="btn btn-icon head-icon" aria-label={print} title={print} onClick={open}><Printer aria-hidden="true" /></button>}>
+  return <Page title={t('Balances')} actions={can('Export') && <Modal title={print} component={({ open }) => <IconButton icon={Printer} label={print} onClick={open} />}>
     <PrintButton start="Phone page" fileName={`Balances-${today()}`} build={(words) => {
       const named = peopleIn(byId, words !== null);
       const inWords = (list: Person[]) => list.map((p) => named.get(p.id) ?? p);
@@ -86,7 +86,7 @@ function Advances({ people }: { people: Person[] }) {
 function ProgressRow({ p, label, amount, tone, part, figures }: { p: Person; label: string; amount: number; tone: string; part: number; figures: (readonly [string, number])[] }) {
   const { t } = useLanguage();
   return <Link to={pathOf(p)} className="block space-y-2.5 border-b border-line py-3.5 last:border-b-0">
-    <span className="flex items-center gap-3"><Face name={p.name} photo={p.photo} type={p.type} /><RowText title={p.name} detail={p.city} />
+    <span className="flex items-center gap-3"><PersonLine person={p} detail={p.city} />
       <span className="text-end"><span className="sub">{t(label)}</span><span className={`amount text-[1.0625rem] ${tone}`}>{rs(amount)}</span></span></span>
     <Bar part={part} />
     <span className="grid auto-cols-fr grid-flow-col gap-2">{figures.map(([name, value], i) => <span key={name} className="min-w-0"><span className="sub text-xs">{t(name)}</span><span className={`amount block text-start text-sm ${i === figures.length - 1 ? tone : 'text-ink'}`}>{rsMinus(value)}</span></span>)}</span>
@@ -97,11 +97,15 @@ function ToGive({ people }: { people: Person[] }) {
   const { t } = useLanguage();
   const { warehouses, can } = useWorkspace();
   const rents = warehouses.filter((w) => w.rent > 0);
+  const owed = (amount: number) => <span className="amount bad text-[0.9375rem]">{rs(amount)}</span>;
   if (!people.length && !rents.length) return <Empty icon={Check} title={t('You owe nobody')} text={t('Wages, rent and unpaid bills show here.')} />;
-  const row = (id: string, to: string, face: ReactNode, name: string, note: string, amount: number) => <Link key={id} to={to} className="row">{face}<RowText title={name} detail={note} /><span className="amount bad text-[0.9375rem]">{rs(amount)}</span></Link>;
   return <>
     <Heading title="Who to pay" note="Tap to pay" />
-      {people.map((p) => row(p.id, !can('AddMoney') ? pathOf(p) : p.type === 'Labourer' ? `/wages/${p.id}` : `/money-out?person=${p.id}`, <Face name={p.name} photo={p.photo} type={p.type} />, p.name, [t(typeLabel[p.type]), p.city].filter(Boolean).join(' · '), owedByMe(p)))}
-      {rents.map((w) => row(w.id, can('AddExpenses') ? `/expense?warehouse=${w.id}` : `/warehouses/${w.id}`, <span className="icon-tile"><Warehouse aria-hidden="true" /></span>, w.name, t('Monthly rent · reminder, not in total'), w.rent))}
+    {people.map((p) => <Link key={p.id} to={!can('AddMoney') ? pathOf(p) : p.type === 'Labourer' ? `/wages/${p.id}` : `/money-out?person=${p.id}`} className="row">
+      <PersonLine person={p} detail={[t(typeLabel[p.type]), p.city].filter(Boolean).join(' · ')} />{owed(owedByMe(p))}
+    </Link>)}
+    {rents.map((w) => <Link key={w.id} to={can('AddExpenses') ? `/expense?warehouse=${w.id}` : `/warehouses/${w.id}`} className="row">
+      <span className="icon-tile"><Warehouse aria-hidden="true" /></span><RowText title={w.name} detail={t('Monthly rent · reminder, not in total')} />{owed(w.rent)}
+    </Link>)}
   </>;
 }

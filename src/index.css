@@ -362,9 +362,9 @@
     background: linear-gradient(120deg, var(--color-hero-start), var(--color-hero-mid) 55%, var(--color-hero-end));
   }
   .bar { @apply block h-2 overflow-hidden rounded-pill bg-soft; }
-  .bar > span { @apply block h-full rounded-pill bg-action; }
+  .bar::before { content: ""; width: var(--part); @apply block h-full rounded-pill bg-action; }
   .banner .bar:not([data-on-white] *) { @apply h-2.5 bg-on-accent/35; }
-  .banner .bar:not([data-on-white] *) > span { @apply bg-on-accent; }
+  .banner .bar:not([data-on-white] *)::before { @apply bg-on-accent; }
 
   /* Pills to pick from: `aria-pressed` marks the chosen one, `data-soft` the ticked look of a multiple choice. */
   .chip {

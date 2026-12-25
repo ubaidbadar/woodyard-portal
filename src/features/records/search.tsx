@@ -1,14 +1,13 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { Search as SearchIcon } from 'lucide-react';
 import { matchEntries, matchPeople } from '../../data/lists';
-import { typeLabel } from '../../data/model';
 import { useLanguage } from '../../i18n/language';
-import { standingOf } from '../people/standing';
+import { PersonRow } from '../people/directory';
 import { Group } from '../shared/fields';
 import Loading from '../shared/loading';
 import Page from '../shared/page';
-import { Empty, Face, Panel, RowText } from '../shared/parts';
+import { Empty, Panel } from '../shared/parts';
 import { useEntries, useWorkspace } from '../workspace/workspace';
 import { EntryRows } from './entry_parts';
 import { SlipPhoto, useSlips } from './slips';
@@ -21,13 +20,12 @@ function saveRecent(words: string[]) { try { localStorage.setItem(KEY, JSON.stri
 /** People, entries and photos at once; amounts can be typed too. */
 export default function SearchPage() {
   const { t } = useLanguage();
-  const { people, can, mine } = useWorkspace();
+  const { people, mine } = useWorkspace();
   const [params, setParams] = useSearchParams();
   const text = params.get('q') ?? '';
   const words = text.trim().toLowerCase();
   const recent = useEntries({ order: 'day', descending: true }, !words);
   const slips = useSlips();
-  const [shown, setShown] = useState(30);
   const [recentList] = useState(readRecent);
   const remember = () => saveRecent([text.trim(), ...recentList]);
   const found = words ? matchPeople(people, words) : [];
@@ -38,12 +36,8 @@ export default function SearchPage() {
     <SearchField placeholder={t('Name, truck, amount')} value={text} onText={(q) => setParams(q ? { q } : {}, { replace: true })} autoFocus />
     {!words && recentWords.length > 0 && <Group label={t('Recent')}><div className="flex flex-wrap gap-2">{recentWords.map((name) => <button key={name} type="button" className="chip" onClick={() => setParams({ q: name }, { replace: true })}>{name}</button>)}</div></Group>}
     {words && recent.loading && !found.length ? <Loading /> : <div className="grid items-start gap-4 *:min-w-0">
-      {found.length > 0 && <Panel title={t('People')}>{found.slice(0, 12).map((p) => {
-        const standing = standingOf(p, can);
-        return <Link key={p.id} className="row" to={`/${p.type === 'Workshop' ? 'workshops' : 'people'}/${p.id}`} onClick={remember}><Face name={p.name} photo={p.photo} type={p.type} /><RowText title={p.name} detail={[t(typeLabel[p.type]), p.city].filter(Boolean).join(' · ')} />
-          {standing && <span className="text-end"><span className={`amount block text-sm ${standing.tone ?? 'text-ink'}`}>{standing.value}</span><span className="sub text-xs">{t(standing.label)}</span></span>}</Link>;
-      })}</Panel>}
-      {entries.length > 0 && <Panel title={t('Entries')}><EntryRows entries={entries.slice(0, shown)} dates />{entries.length > shown && <button type="button" className="btn btn-ghost my-1.5 w-full" onClick={() => setShown(shown + 50)}>{t('Show more')}</button>}</Panel>}
+      {found.length > 0 && <Panel title={t('People')}>{found.slice(0, 12).map((p) => <PersonRow key={p.id} person={p} mixed onClick={remember} />)}</Panel>}
+      {entries.length > 0 && <Panel title={t('Entries')}><EntryRows key={words} entries={entries} dates /></Panel>}
       {photos.length > 0 && <Panel title={t('Photos')}><div className="grid grid-cols-4 gap-2">{photos.slice(0, 16).map((s) => <SlipPhoto key={s.id + s.kind} slip={s} />)}</div></Panel>}
     </div>}
     {!found.length && !entries.length && !photos.length && !(words && recent.loading) && <Empty icon={SearchIcon} title={t(words ? 'Nothing found' : 'Search')} text={t('Try a name, a truck number or an amount.')} />}

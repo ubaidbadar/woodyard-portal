@@ -19,6 +19,7 @@ import { Empty, Face, Line, Metric, Panel, QueryState } from '../shared/parts';
 import PickPeople from '../shared/pick_people';
 import { PrintButton, Ticks } from '../shared/share_parts';
 import { moneyFor, useEntries, useWorkspace } from '../workspace/workspace';
+import IconButton from '../shared/icon_button';
 
 /** Who collected how much from which workshop, what it charged, and the advance it has left. */
 export default function StockReport() {
@@ -46,7 +47,7 @@ export default function StockReport() {
   const labourers = people.filter((p) => p.type === 'Labourer');
 
   const labourerNames = only.length ? only.map((id) => byId.get(id)?.name).filter(Boolean).join(', ') : `${t('All labourers')} · ${labourers.length}`;
-  return <Modal title={t('Share report')} component={({ open }) => <Page title={t('Stock report')} subtitle={t('What was collected')} back="/reports" actions={can('Export') && <button type="button" className="btn btn-icon head-icon" aria-label={t('Share report')} title={t('Share report')} onClick={open}><Share2 aria-hidden="true" /></button>}>
+  return <Modal title={t('Share report')} component={({ open }) => <Page title={t('Stock report')} subtitle={t('What was collected')} back="/reports" actions={can('Export') && <IconButton icon={Share2} label={t('Share report')} onClick={open} />}>
     <DaysField label={t('Period')} days={days} onPick={setDays} />
     {labourers.length > 1 && <PickPeople several everyone={t('All labourers')} title={t('Choose labourers')} people={labourers} chosen={only} onChange={setOnly} detail={(p) => rateLabel(p) || p.city} component={({ open: pick }) => <ChooseBox bare label={t('Choose labourers')} icon={Users} text={labourerNames} className="font-semibold" onClick={pick} />} />}
     <QueryState query={entries} shape="cards">{() => <>

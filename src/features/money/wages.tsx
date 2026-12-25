@@ -53,11 +53,11 @@ function WagesForm({ person: p, onPerson }: { person?: Person; onPerson: (id: st
     <PersonField label={t('Labourer')} title={t('Labourers')} placeholder={t('Choose a labourer')} people={people.filter((x) => x.type === 'Labourer')} chosen={p ? [p.id] : []} onChange={([id]) => onPerson(id ?? '')}
       detail={(x) => `${t('You owe')} ${money(owedByMe(x))}`} error={errorOf('person')} />
     {p && <>
-      <Panel><div className="space-y-2.5">
+      <Panel className="space-y-2.5">
         <Line label={t('Wages not settled')} value={money(due)} />
         <Line label={t('Advance he has')} value={money(has)} />
         <Line label={t('You owe him')} value={money(owe)} strong />
-      </div></Panel>
+      </Panel>
       {has > 0 && <Panel><div className="flex items-center gap-3"><RowText title={t('Cut from advance')} detail={t('Use his advance to pay the wages')} />
         <Toggle aria-label={t('Cut from advance')} checked={useAdvance} onChange={(event) => setUse(event.target.checked)} /></div></Panel>}
       <Group label={t('How much')}><div className="grid auto-cols-fr grid-flow-col gap-3">
@@ -65,10 +65,10 @@ function WagesForm({ person: p, onPerson }: { person?: Person; onPerson: (id: st
         <NumberField label={t('Pay in cash')} placeholder="Rs 0" value={cash} onText={setCash} error={errorOf('cash')} />
       </div></Group>
       {inCash > owe && <Notice tone="wait" icon={TriangleAlert} title={`${rs(inCash - owe)} ${t('more than you owe him.')}`}>{t('You can still save it. He will then owe you this much.')}</Notice>}
-      <Panel><div className="space-y-2.5">
+      <Panel className="space-y-2.5">
         <Line label={t('You will owe him')} value={money(Math.max(0, owe - inCash))} strong />
         <Line label={t('Advance left after this')} value={money(has - fromAdvance)} strong />
-      </div></Panel>
+      </Panel>
     </>}
   </FormLayout>;
 }

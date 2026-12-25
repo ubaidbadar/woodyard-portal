@@ -9,6 +9,7 @@ import { useWorkspace } from '../workspace/workspace';
 import CityField from './city_field';
 import { NumberField, PhoneField, TextField } from './fields';
 import NameFields from './name_fields';
+import IconButton from './icon_button';
 
 export interface QuickPerson { names: Names; phone: string; cityId: string; rate: string; advance: string }
 export const blankQuick = (cityId: string): QuickPerson => ({ names: noNames, phone: '', cityId, rate: '', advance: '' });
@@ -43,7 +44,7 @@ export default function QuickPersonFields({ type, form, onForm, errorOf }: Props
       {canPickContact() && <button type="button" className="btn btn-outline w-full" onClick={() => fromContacts(toNames)}><ContactRound aria-hidden="true" />{t('From contacts')}</button>}
     </> : <div className="flex items-end gap-2">
       <TextField label={t('Name')} value={form.names.en} onText={(en) => onForm({ names: { en, ur: '' } })} error={errorOf('name')} required autoFocus />
-      {canPickContact() && <button type="button" className="btn btn-outline btn-icon shrink-0" aria-label={t('From contacts')} title={t('From contacts')} onClick={() => fromContacts((en) => ({ en, ur: '' }))}><ContactRound aria-hidden="true" /></button>}
+      {canPickContact() && <IconButton icon={ContactRound} look="outline" label={t('From contacts')} onClick={() => fromContacts((en) => ({ en, ur: '' }))} />}
     </div>}
     <PhoneField {...text('phone')} error={errorOf('phone')} />
     <CityField value={form.cityId} onChange={(cityId) => onForm({ cityId })} error={errorOf('city')} />

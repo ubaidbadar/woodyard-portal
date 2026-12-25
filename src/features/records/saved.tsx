@@ -36,7 +36,7 @@ export default function Saved({ title, text, entryId, children, again, onAgain }
       <h2 className="text-[1.75rem] font-extrabold">{t('Saved')}</h2>
       <p className="mx-auto max-w-72 text-[0.9375rem] text-muted">{text}</p>
     </div>
-    <Panel><div className="space-y-2.5">{children}</div></Panel>
+    <Panel className="space-y-2.5">{children}</Panel>
     <div className="space-y-2.5 pt-2">
       <button type="button" className="btn btn-primary btn-large" onClick={done}>{t('Done')}</button>
       {again && <button type="button" className="btn btn-outline btn-large" onClick={onAgain}>{again}</button>}

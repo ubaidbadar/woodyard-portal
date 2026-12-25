@@ -8,6 +8,7 @@ import { Bar, Empty, Metric, RowText } from '../shared/parts';
 import { usePane } from '../workspace/panes';
 import { moneyFor, useWorkspace } from '../workspace/workspace';
 import WarehouseFace from './warehouse_face';
+import IconButton from '../shared/icon_button';
 
 /** All of them: the total, then a card for each with its share of the stock. */
 export default function Warehouses() {
@@ -17,7 +18,7 @@ export default function Warehouses() {
   const total = sum(warehouses, (w) => Math.max(0, w.stockKg));
   const worth = sum(warehouses, (w) => (w.stockKg / KG_PER_MUNN) * w.avgCostPerMunn);
   const add = t('Add warehouse');
-  return <Page title={t('Warehouses')} back="/more" actions={can('ManageStaff') && <Link to="/warehouses/new" className="btn btn-icon head-icon" aria-label={add} title={add}><Plus aria-hidden="true" /></Link>}>
+  return <Page title={t('Warehouses')} back="/more" actions={can('ManageStaff') && <IconButton icon={Plus} to="/warehouses/new" label={add} />}>
     {!warehouses.length ? <Empty icon={WarehouseIcon} title={t('No warehouses yet')} text={t('City, name, who is in charge')}>
       {can('ManageStaff') && <Link to="/warehouses/new" className="btn btn-primary mt-2">{add}</Link>}
     </Empty> : <>

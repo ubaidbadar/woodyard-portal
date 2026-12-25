@@ -10,6 +10,8 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   hint?: string;
   label?: string;
   required?: boolean;
+  /** Only the box, for a line that says beside it what it is: nothing is written above or below it. */
+  bare?: boolean;
 }
 
 export default function Input({
@@ -20,29 +22,38 @@ export default function Input({
   hint,
   label,
   required,
+  bare,
   id,
   name,
   ...props
 }: InputProps) {
   const { errorId, controlProps } = useFieldControl(id, error, required);
 
-  return (
-    <FieldShell controlId={controlProps.id} errorId={errorId} label={label} required={required} error={error} hint={hint}>
-      <span className="relative block">
-        {Icon && (
-          <Icon
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 start-4 -translate-y-1/2 text-muted"
-          />
-        )}
-        <input
-          {...controlProps}
-          name={name}
-          className={`${formInputBaseClasses} h-12 ${Icon ? 'ps-11' : ''} ${rightElement ? 'pe-12' : ''} ${className}`}
-          {...props}
+  const input = (
+    <input
+      {...controlProps}
+      name={name}
+      className={`${formInputBaseClasses} h-12 ${Icon ? 'ps-11' : ''} ${rightElement ? 'pe-12' : ''} ${className}`}
+      {...props}
+    />
+  );
+  // Something stands inside the box or may, so it needs a place to stand in.
+  const box = Icon || rightElement ? (
+    <span className="relative block">
+      {Icon && (
+        <Icon
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 start-4 -translate-y-1/2 text-muted"
         />
-        {rightElement && <span className="absolute inset-y-0 end-3 flex items-center">{rightElement}</span>}
-      </span>
+      )}
+      {input}
+      {rightElement && <span className="absolute inset-y-0 end-3 flex items-center">{rightElement}</span>}
+    </span>
+  ) : input;
+
+  return bare ? box : (
+    <FieldShell controlId={controlProps.id} errorId={errorId} label={label} required={required} error={error} hint={hint}>
+      {box}
     </FieldShell>
   );
 }

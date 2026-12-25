@@ -16,6 +16,7 @@ import BusinessMark from '../workspace/business_mark';
 import { useWorkspace } from '../workspace/workspace';
 import LogOutButton from '../shared/log_out_button';
 import SetupSteps from './setup_steps';
+import useFields from '../../hooks/useFields';
 
 type StepKey = 'labourers' | 'warehouses' | 'workshops';
 interface Step { key: StepKey; title: string; hint: string; one: string; add: string; needed?: boolean }
@@ -77,20 +78,19 @@ export default function Setup() {
   const items = added[step.key];
 
   const empty = { ...blankQuick(business.cityId), stock: '', inCharge: null as string | null };
-  const [form, setForm] = useState(empty);
-  const set = (part: Partial<typeof form>) => setForm({ ...form, ...part });
+  const [form, set] = useFields(empty);
   const saving = useSave();
   const { busy, errorOf, save, clear } = saving;
   const fields = useRef<HTMLDivElement>(null);
   const written = nameOf(form) !== '';
 
   function go(to: number) {
-    setForm(empty);
+    set(empty);
     clear();
     void navigate('/setup/' + steps[to]!.key);
   }
   function goBack() {
-    setForm(empty);
+    set(empty);
     clear();
     leave('/setup/' + steps[index - 1]!.key);
   }
@@ -106,7 +106,7 @@ export default function Setup() {
     else if (!form.cityId) throw new UserError('Choose the city', 'city');
     else await repo.saveWarehouse({ ...blankWarehouse, name: nameOf(form), cityId: form.cityId, inCharge: form.inCharge }, typed(form.stock) * KG_PER_MUNN);
     // Labourers usually earn the same, so the wage stays for the next one.
-    setForm({ ...empty, rate: step.key === 'labourers' ? form.rate : '' });
+    set({ ...empty, rate: step.key === 'labourers' ? form.rate : '' });
     fields.current?.querySelector('input')?.focus();
   }
   /** "Next" also saves what is typed but not added yet. */

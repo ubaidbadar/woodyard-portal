@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { ChevronLeft, ChevronRight, FileText, Printer, Search, type LucideIcon } from 'lucide-react';
 import { isDay, minutes, plural, rs, rsMinus, shiftDay, today } from '../../data/format';
 import { sum, type Entry, type EntryKind, type PayMethod } from '../../data/model';
@@ -15,6 +15,7 @@ import { Empty, Panel, QueryState } from '../shared/parts';
 import { useEntries, useRecords, useWorkspace } from '../workspace/workspace';
 import { EntryRows } from './entry_parts';
 import { flip } from '../../utils/flip';
+import IconButton from '../shared/icon_button';
 
 const methods: PayMethod[] = ['Cash', 'Bank', 'JazzCash'];
 const kinds = [['StockIn', 'Stock in'], ['Truck', 'Truck sold'], ['MoneyIn', 'Money in'], ['MoneyOut', 'Money out'], ['Wages', 'Wages'], ['Expense', 'Expense'], ['Advance', 'Advance'], ['Move', 'Move stock'], ['Correction', 'Correct stock']] as const satisfies readonly (readonly [EntryKind, string])[];
@@ -71,7 +72,7 @@ export default function DayBook() {
   const search = { text, onText: setText, placeholder: t('Name, truck, amount') };
 
   return <Page title={t('Day book')} search={search} actions={<>
-    {can('Export') && <Link to={`/reports/business?from=${from}&to=${to}`} className="btn btn-icon head-icon" aria-label={pdf} title={pdf}><Printer aria-hidden="true" /></Link>}
+    {can('Export') && <IconButton icon={Printer} to={`/reports/business?from=${from}&to=${to}`} label={pdf} />}
         <Filters title="Filter day book" show={`${t('Show')} ${shown.length} ${t(plural(shown.length, 'entry', 'entries'))}`} onClear={() => { clear(); go(now); setPicking(false); }} component={({ open: show }) => <FilterButton count={active.length} onClick={show} />}>
           <Group label={t('Date')}><Chips label={t('Date')} options={(['Today', 'Yesterday', '7 days', 'This month', 'Pick dates'] as const).map((r) => [r, t(r)] as const)} value={picking ? 'Pick dates' : range}
             onChange={(r) => { setPicking(r === 'Pick dates'); if (r === 'Today') go(now); if (r === 'Yesterday') go(yesterday); if (r === '7 days') go(week, now); if (r === 'This month') go(month, now); }} /></Group>
@@ -100,13 +101,10 @@ export default function DayBook() {
 function Found({ text }: { text: string }) {
   const { t } = useLanguage();
   const { people, mine } = useWorkspace();
-  const [shown, setShown] = useState(50);
   const query = useEntries({ order: 'day', descending: true });
   return <QueryState query={query} shape="rows">{(all) => {
     const found = matchEntries(all.filter(mine), text, people);
-    return found.length ? <Panel className="py-1.5!"><EntryRows entries={found.slice(0, shown)} dates />
-      {found.length > shown && <button type="button" className="btn btn-ghost my-1.5 w-full" onClick={() => setShown(shown + 100)}>{t('Show more')}</button>}
-    </Panel> : <Empty icon={Search} title={t('Nothing found')} text={t('Try a name, a truck number or an amount.')} />;
+    return found.length ? <Panel className="py-1.5!"><EntryRows key={text} entries={found} dates /></Panel> : <Empty icon={Search} title={t('Nothing found')} text={t('Try a name, a truck number or an amount.')} />;
   }}</QueryState>;
 }
 

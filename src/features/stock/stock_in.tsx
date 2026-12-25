@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Banknote, Lock, Plus } from 'lucide-react';
+import { Banknote, Lock } from 'lucide-react';
 import { plural, rs, rupees, today } from '../../data/format';
 import { lastLabourers, mostUsedFirst, recentStockIns, startWorkshops } from '../../data/habits';
 import { isDirect, pickupBill, sum, wageFor, type Cost, type Entry } from '../../data/model';
@@ -10,13 +10,12 @@ import useSoon from '../../hooks/useSoon';
 import { useLanguage } from '../../i18n/language';
 import Saved from '../records/saved';
 import Costs, { realCosts } from '../shared/costs';
-import { DateField, Group, NumberField, PhotosField, TextField, useUnits } from '../shared/fields';
+import { DateField, NumberField, PhotosField, TextField } from '../shared/fields';
 import FormLayout, { Result } from '../shared/form_layout';
 import Loading from '../shared/loading';
 import Page from '../shared/page';
-import { Line, Notice, RowText } from '../shared/parts';
+import { Line, Notice } from '../shared/parts';
 import PickPeople, { addText } from '../shared/pick_people';
-import TabsCard from '../shared/tabs_card';
 import { HIDDEN, useEntries, useWorkspace } from '../workspace/workspace';
 import LabourerChips from './labourer_chips';
 import MoreDetails from './more_details';
@@ -27,6 +26,8 @@ import useWeightRows from './useWeightRows';
 import WarehousePick from './warehouse_pick';
 import { askRate, UndoBar } from './weight_row';
 import { shownWeight } from './weights';
+import useFields from '../../hooks/useFields';
+import RowsCard from './rows_card';
 
 /**
  * Sawdust bought for one warehouse, with the labourers who collected it. The usual things are already chosen from the
@@ -46,7 +47,6 @@ const CASH = 'cash';
 
 function StockInForm({ runs, onAgain }: { runs: Entry[]; onAgain: () => void }) {
   const { t, urdu } = useLanguage();
-  const units = useUnits();
   const [params] = useSearchParams();
   const { warehouses, people, byId, business, repo, can } = useWorkspace();
   const rates = can('SeeRates');
@@ -58,8 +58,7 @@ function StockInForm({ runs, onAgain }: { runs: Entry[]; onAgain: () => void }) 
   const { rows, unit, added, removed, ...list } = useWeightRows(() => startWorkshops(runs, workshops, params.get('workshop') ?? undefined).map(newRow));
   const [last] = useState(() => lastLabourers(runs, labourers));
   const [labourerIds, setLabourers] = useState(last);
-  const [details, setDetails] = useState({ rent: '', note: '', costs: [] as Cost[], photos: [] as string[] });
-  const set = (part: Partial<typeof details>) => setDetails({ ...details, ...part });
+  const [details, set] = useFields({ rent: '', note: '', costs: [] as Cost[], photos: [] as string[] });
   const [saved, setSaved] = useState<string>();
   const nameOf = (row: Purchase) => (row.cash ? t('Bought with cash') : byId.get(row.id)?.name ?? '');
 
@@ -104,7 +103,6 @@ function StockInForm({ runs, onAgain }: { runs: Entry[]; onAgain: () => void }) 
     onChange={(ids) => { list.add(ids.map((id) => (id === CASH ? newRow() : newRow(id)))); clear(); }} detail={(p) => [p.city, rates && p.rate].filter(Boolean).join(' · ')}
     // A cash purchase has no usual rate, so only someone who may see rates can record one.
     extra={rates ? { id: CASH, title: t('Bought with cash'), detail: t('Not from a workshop'), icon: Banknote } : undefined} />;
-  const plus = t('Add workshop or cash purchase');
 
   return <FormLayout title={t('Stock in')} form={form} boxes={['day']} onSubmit={submit} off={!pickups.length}
     action={!pickups.length ? t('Type a weight to save') : unclear && rates && toPickup(unclear, unit, byId.get(unclear.id)).rate <= 0 ? t('Add rate') : t('Save')}
@@ -116,12 +114,9 @@ function StockInForm({ runs, onAgain }: { runs: Entry[]; onAgain: () => void }) 
     detailsTitle={t('Total cost')} details={rates && <TotalLines pickups={pickups} people={byId} wages={wages} costs={costs} total={total} />}
     above={removed && <UndoBar name={nameOf(removed)} onUndo={list.undo} />}>
     {!rates && <Notice icon={Lock} title={t('Price is set by the owner.')}>{t('You only type the weight.')}</Notice>}
-    <Group label={t('Picked up from')} action={picker(({ open }) => <button type="button" className="btn btn-ghost btn-icon -me-3 text-ink" aria-label={plus} title={plus} onClick={open}><Plus aria-hidden="true" /></button>)}>
-      <TabsCard label={t('Weight')} options={units} value={unit} onChange={list.changeUnit}>
-        {rows.map((row) => <PurchaseRow key={row.id} row={row} name={nameOf(row)} workshop={row.cash ? undefined : byId.get(row.id)} unit={unit} added={added === row.id} onChange={list.change} onRemove={() => list.remove(row)} />)}
-        {!rows.length && picker(({ open }) => <button type="button" className="row" onClick={open}><RowText title={t('No workshop yet')} detail={t('Tap to choose where you picked up from')} /></button>)}
-      </TabsCard>
-    </Group>
+    <RowsCard title={t('Picked up from')} add={t('Add workshop or cash purchase')} picker={picker} unit={unit} onUnit={list.changeUnit} empty={!rows.length && [t('No workshop yet'), t('Tap to choose where you picked up from')]}>
+      {rows.map((row) => <PurchaseRow key={row.id} row={row} name={nameOf(row)} workshop={row.cash ? undefined : byId.get(row.id)} unit={unit} added={added === row.id} onChange={list.change} onRemove={list.remove} />)}
+    </RowsCard>
     <LabourerChips labourers={labourers} last={last} chosen={labourerIds} onChange={setLabourers} />
     <MoreDetails empty={t('Rent, costs, note, slip photos')} filled={[spent > 0 && (rates ? rs(spent) : HIDDEN), details.note.trim() !== '' && t('Note'), details.photos.length > 0 && `${details.photos.length} ${t('photos')}`]}>
       <NumberField label={t('Loader rickshaw rent')} placeholder="Rs 0" value={details.rent} onText={(text) => set({ rent: text })} />

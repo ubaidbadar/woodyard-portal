@@ -10,6 +10,7 @@ import Photo from '../shared/photo';
 import TabsCard from '../shared/tabs_card';
 import { HIDDEN, useEntries, useRecords, useWorkspace } from '../workspace/workspace';
 import RateHistory from './rate_history';
+import LongList from '../shared/long_list';
 
 type Tab = 'Ledger' | 'Second' | 'Photos' | 'Details';
 const secondOf = (p: Person) => (p.type === 'Buyer' || p.type === 'TruckOwner' ? 'Trucks' : p.type === 'Workshop' ? 'Stock' : 'Jobs');
@@ -38,12 +39,8 @@ export default function Records({ p, seen }: { p: Person; seen: boolean }) {
 
 function Lines({ p, lines, seen }: { p: Person; lines: LedgerLine[]; seen: boolean }) {
   const { t } = useLanguage();
-  const [shown, setShown] = useState(25);
   if (!lines.length) return <Empty icon={FileText} title={t('Nothing here yet')} text={t('Entries show here.')} />;
-  return <>
-    {lines.slice(0, shown).map((l) => <Line key={l.id} l={l} p={p} seen={seen} />)}
-    {lines.length > shown && <button type="button" className="btn btn-ghost my-1.5 w-full" onClick={() => setShown(shown + 50)}>{t('Show more')}</button>}
-  </>;
+  return <LongList items={lines} first={25}>{(l) => <Line key={l.id} l={l} p={p} seen={seen} />}</LongList>;
 }
 
 /** What it was and when, and at the end how it moved the balance and what the balance was after it. */

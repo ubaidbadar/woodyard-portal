@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { Plus } from 'lucide-react';
 import { munn, rs, rupees, today } from '../../data/format';
 import { startBuyers } from '../../data/habits';
 import { hasType, rentLabel, sum, truckMoney, type RentBy, type Truck } from '../../data/model';
@@ -14,22 +13,23 @@ import { useLanguage } from '../../i18n/language';
 import { SegmentedControl, Select, toast } from '../../ui';
 import Saved from '../records/saved';
 import Costs, { realCosts } from '../shared/costs';
-import { DateField, Group, NumberField, PhotosField, TextField, useUnits } from '../shared/fields';
+import { DateField, Group, NumberField, PhotosField, TextField } from '../shared/fields';
 import FormLayout from '../shared/form_layout';
 import Loading from '../shared/loading';
 import Page from '../shared/page';
-import { Line, RowText } from '../shared/parts';
+import { Line } from '../shared/parts';
 import PickPeople, { addText } from '../shared/pick_people';
-import TabsCard from '../shared/tabs_card';
 import { HIDDEN, useRecords, useWorkspace } from '../workspace/workspace';
-import DropRate from './drop_rate';
+import DropRow from './drop_row';
 import MoreDetails from './more_details';
 import SaleLines from './sale_lines';
-import { buyerOf, newDrop, oldRows, toDrop, truckBox, truckKg, usualRate, type DropRow, type TruckBox } from './truck_rows';
+import { buyerOf, newDrop, oldRows, toDrop, truckBox, truckKg, usualRate, type DropRow as Row, type TruckBox } from './truck_rows';
 import useWeightRows from './useWeightRows';
 import WarehousePick from './warehouse_pick';
-import WeightRow, { askRate, RateText, UndoBar } from './weight_row';
+import { askRate, UndoBar } from './weight_row';
 import { shownWeight } from './weights';
+import useFields from '../../hooks/useFields';
+import RowsCard from './rows_card';
 
 /** How many trucks used lately wait under the number box. */
 const LAST_TRUCKS = 6;
@@ -50,20 +50,18 @@ export default function SendTruck() {
 
 function TruckForm({ trucks, old }: { trucks: Truck[]; old?: Truck }) {
   const { t, urdu } = useLanguage();
-  const units = useUnits();
   const navigate = useNavigate();
   const goBack = useBack(old ? `/trucks/${old.id}` : '/');
   const [params] = useSearchParams();
   const { warehouses, people, byId, repo, can } = useWorkspace();
   const rates = can('SeeRates');
   const buyers = people.filter((p) => hasType(p, 'Buyer'));
-  const [box, setBox] = useState(() => truckBox(warehouses[0]?.id ?? '', today(), old));
-  const set = (part: Partial<TruckBox>) => setBox({ ...box, ...part });
-  const { rows, unit, added, removed, ...list } = useWeightRows<DropRow>(() => (old ? oldRows(old) : startBuyers(trucks, buyers, params.get('buyer') ?? undefined).map(newDrop)));
+  const [box, set] = useFields<TruckBox>(() => truckBox(warehouses[0]?.id ?? '', today(), old));
+  const { rows, unit, added, removed, ...list } = useWeightRows<Row>(() => (old ? oldRows(old) : startBuyers(trucks, buyers, params.get('buyer') ?? undefined).map(newDrop)));
   const [sent, setSent] = useState<{ truck: Truck; entryId: string }>();
-  const nameOf = (row: DropRow) => byId.get(buyerOf(row))?.name ?? '';
+  const nameOf = (row: Row) => byId.get(buyerOf(row))?.name ?? '';
 
-  const usual = (row: DropRow) => usualRate(byId.get(buyerOf(row)), trucks);
+  const usual = (row: Row) => usualRate(byId.get(buyerOf(row)), trucks);
   const all = rows.map((row) => toDrop(row, unit, usual(row), old));
   // A buyer without a weight is not on the truck.
   const drops = all.filter((d) => d.kg > 0);
@@ -106,7 +104,6 @@ function TruckForm({ trucks, old }: { trucks: Truck[]; old?: Truck }) {
     adding={{ text: (ids) => addText(t, urdu, ids.length, 'buyer') }} onChange={(ids) => { list.add(ids.map(newDrop)); clear(); }} detail={(p) => p.city} />;
   const lastTrucks = trucks.filter((x, i) => x.number && trucks.findIndex((other) => other.number === x.number) === i).slice(0, LAST_TRUCKS);
   const owners = people.filter((p) => p.type === 'TruckOwner');
-  const plus = t('Add buyer');
 
   return <FormLayout title={t(old ? 'Edit truck' : 'Send truck')} form={form} boxes={['number', 'munn', 'day']} onSubmit={submit} off={!drops.length}
     action={!drops.length ? t('Type a weight to send') : noRate ? t('Add rate') : t(old ? 'Save' : 'Send truck')}
@@ -123,15 +120,9 @@ function TruckForm({ trucks, old }: { trucks: Truck[]; old?: Truck }) {
         {lastTrucks.map((x) => <button key={x.id} type="button" className="chip" aria-pressed={box.number.trim().toUpperCase() === x.number.toUpperCase()} onClick={() => set({ number: x.number, driver: x.driver, ownerId: x.ownerId ?? '' })}><bdi>{x.number}</bdi></button>)}
       </div>}
     </div>
-    <Group label={t('Who buys it')} action={picker(({ open }) => <button type="button" className="btn btn-ghost btn-icon -me-3 text-ink" aria-label={plus} title={plus} onClick={open}><Plus aria-hidden="true" /></button>)}>
-      <TabsCard label={t('Weight')} options={units} value={unit} onChange={list.changeUnit}>
-        {rows.map((row, i) => <WeightRow key={row.id} row={row} name={nameOf(row)} unit={unit} added={added === row.id} onChange={list.change} onRemove={() => list.remove(row)}>
-          {rates && <DropRate name={nameOf(row)} kg={all[i]!.kg} rate={all[i]!.rate} usual={usual(row)} onDone={(rate) => list.change({ ...row, rate })}
-            component={({ open }) => <RateText id={row.id} rate={all[i]!.rate} missing={all[i]!.rate <= 0 && all[i]!.kg > 0} onClick={open} />} />}
-        </WeightRow>)}
-        {!rows.length && picker(({ open }) => <button type="button" className="row" onClick={open}><RowText title={t('No buyer yet')} detail={t('Tap to choose who buys it')} /></button>)}
-      </TabsCard>
-    </Group>
+    <RowsCard title={t('Who buys it')} add={t('Add buyer')} picker={picker} unit={unit} onUnit={list.changeUnit} empty={!rows.length && [t('No buyer yet'), t('Tap to choose who buys it')]}>
+      {rows.map((row, i) => <DropRow key={row.id} row={row} name={nameOf(row)} unit={unit} added={added === row.id} kg={all[i]!.kg} rate={all[i]!.rate} usual={usual(row)} onChange={list.change} onRemove={list.remove} />)}
+    </RowsCard>
     <PhotosField label={t('Weighbridge slip')} ids={box.photos} onChange={(photos) => set({ photos })} />
     <MoreDetails error={errorOf('munn')} empty={t('Driver, truck rent, loading, other costs')} filled={[box.driver.trim(), spent > 0 && (rates ? rs(spent) : HIDDEN)]}>
       <TextField label={t('Driver')} value={box.driver} onText={(driver) => set({ driver })} />

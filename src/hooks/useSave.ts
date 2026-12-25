@@ -45,13 +45,13 @@ export default function useSave(problems: Problems = {}) {
       last.current = { button, at: Date.now() };
       setState({ busy: false });
       setTried(false);
-      onDone?.();
+      if (onDone) onDone();
     } catch (error) {
       setState({ busy: false, error: firebaseMessage(error), field: error instanceof UserError ? error.field : undefined });
       showMistake();
-    } finally {
-      running.current = false;
     }
+    // Not in a `finally`, and no `?.` above: the React Compiler skips a hook that has them around a `try`.
+    running.current = false;
   }
   // Translated here, not when it happened, so it follows the language.
   const message = state.error && t(state.error);

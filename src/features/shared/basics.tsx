@@ -1,5 +1,5 @@
 // Parts that need no open business, so the login pages load without the database.
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
 import { CircleAlert, Info, WifiOff, type LucideIcon } from 'lucide-react';
 import { numberText } from '../../data/format';
 import type { Save } from '../../hooks/useSave';
@@ -18,7 +18,7 @@ export function PhoneField({ label, ...props }: TextProps) {
 }
 
 export function Bar({ part }: { part: number }) {
-  return <span className="bar" aria-hidden="true"><span style={{ width: `${Math.round(Math.min(1, Math.max(0, part)) * 100)}%` }} /></span>;
+  return <span className="bar" aria-hidden="true" style={{ '--part': `${Math.round(Math.min(1, Math.max(0, part)) * 100)}%` } as CSSProperties} />;
 }
 
 const noticeTones = {
@@ -48,5 +48,6 @@ export function SaveButton({ form, off = false, ...props }: Omit<ButtonHTMLAttri
 
 /** A name with a smaller line under it: people, settings and records in every list. */
 export function RowText({ title, detail, children }: { title: ReactNode; detail?: ReactNode; children?: ReactNode }) {
-  return <span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{title}</span><span className="sub">{detail}</span>{children}</span>;
+  if (!detail && !children) return <span className="min-w-0 flex-1 font-semibold text-ink">{title}</span>;
+  return <span className="min-w-0 flex-1"><span className="block font-semibold text-ink">{title}</span>{detail && <span className="sub">{detail}</span>}{children}</span>;
 }

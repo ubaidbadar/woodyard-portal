@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MapPin, Pencil } from 'lucide-react';
+import { MapPin, Pencil, Plus } from 'lucide-react';
 import { num, plural, rateText, rupees, typed } from '../../data/format';
 import { dailyWage, ratePerMunn, type City, type MeasureUnit } from '../../data/model';
 import { alsoCalled, completeCity, noNames } from '../../data/names';
@@ -12,10 +12,11 @@ import { toast, Toggle } from '../../ui';
 import Modal from '../../ui/modal';
 import { NumberField, TextField } from '../shared/fields';
 import NameFields from '../shared/name_fields';
-import { Empty, Face, Panel, QueryState, RowText, SaveButton, SaveError } from '../shared/parts';
+import { Empty, PersonLine, Panel, QueryState, RowText, SaveButton, SaveError } from '../shared/parts';
 import { useRecords, useWorkspace } from '../workspace/workspace';
-import SettingsFrame, { AddIcon } from './settings_frame';
+import SettingsFrame from './settings_frame';
 import { saveNow } from '../shared/save_now';
+import IconButton from '../shared/icon_button';
 
 function UnitPanel({ unit, all, ...tools }: OverlayProps & { unit?: MeasureUnit; all: MeasureUnit[] }) {
   const { t } = useLanguage();
@@ -36,10 +37,10 @@ const UnitModal = withOverlay(UnitPanel) as (props: { unit?: MeasureUnit; all: M
 export function Units() {
   const { t } = useLanguage();
   const query = useRecords('units', toUnit);
-  return <SettingsFrame title={t('Units')} action={<UnitModal all={query.data ?? []} component={({ open }) => <AddIcon label={t('Add unit')} onClick={open} />} />}><Panel>
+  return <SettingsFrame title={t('Units')} action={<UnitModal all={query.data ?? []} component={({ open }) => <IconButton icon={Plus} label={t('Add unit')} onClick={open} />} />}><Panel>
     <QueryState query={query}>{(units) => <>{[...units].sort((a, b) => Number(b.main) - Number(a.main) || a.kg - b.kg).map((u) => <div key={u.id} className="row">
       <RowText title={t(u.name)} detail={u.main && t('Main unit')} /><span className="amount">{num(u.kg)} kg</span>
-      {!u.main && u.kg !== 1 && <UnitModal unit={u} all={units} component={({ open }) => <button className="btn btn-ghost btn-icon" aria-label={`${t('Edit')}: ${u.name}`} onClick={open}><Pencil aria-hidden="true" /></button>} />}
+      {!u.main && u.kg !== 1 && <UnitModal unit={u} all={units} component={({ open }) => <IconButton icon={Pencil} look="ghost" label={`${t('Edit')}: ${u.name}`} onClick={open} />} />}
     </div>)}<p className="pt-3 text-sm text-muted">{t('Weights are saved in kg, so old records never change.')}</p></>}</QueryState>
   </Panel></SettingsFrame>;
 }
@@ -85,11 +86,11 @@ export function Cities() {
   const { can, cities } = useWorkspace();
   const may = can('AddCities');
   return <SettingsFrame title={t('Cities')} subtitle={t('People and workshops pick from this list')}
-    action={may && <CityModal component={({ open }) => <AddIcon label={t('Add city')} onClick={open} />} />}><Panel>
+    action={may && <CityModal component={({ open }) => <IconButton icon={Plus} label={t('Add city')} onClick={open} />} />}><Panel>
     {!cities.length && <Empty icon={MapPin} title={t('No cities yet')} />}
     {cities.map((city) => <div key={city.id} className="row"><span className="min-w-0 flex-1"><span className="flex flex-wrap items-baseline gap-x-2"><bdi className={`font-bold ${city.hidden ? 'text-muted' : 'text-ink'}`}>{city.name}</bdi><bdi className="text-sm text-muted">{alsoCalled(city.names, urdu)}</bdi>{city.hidden && <span className="text-sm text-muted">· {t('Hidden')}</span>}</span>
       <span className="sub">{city.workshops} {t(plural(city.workshops, 'workshop'))} · {city.people} {t(plural(city.people, 'person', 'people'))} · {city.warehouses} {t(plural(city.warehouses, 'warehouse'))}</span></span>
-      {may && <CityModal city={city} component={({ open }) => <button className="btn btn-ghost btn-icon" aria-label={`${t('Edit')}: ${city.name}`} onClick={open}><Pencil aria-hidden="true" /></button>} />}</div>)}
+      {may && <CityModal city={city} component={({ open }) => <IconButton icon={Pencil} look="ghost" label={`${t('Edit')}: ${city.name}`} onClick={open} />} />}</div>)}
   </Panel></SettingsFrame>;
 }
 
@@ -114,8 +115,8 @@ export function Rates() {
     }); }}>
       <div className="grid items-start gap-4 *:min-w-0 xl:grid-cols-2">{groups.map(([title, list]) => <Panel key={title} title={t(title)}>
         {list.length === 0 && <p className="text-sm text-muted">{t('None added yet.')}</p>}
-        {list.map((p) => <div key={p.id} className="row"><Face name={p.name} photo={p.photo} type={p.type} /><RowText title={p.name} detail={p.city} />
-          <span className="w-28"><NumberField aria-label={`${t('Rate')}: ${p.name}`} placeholder="Rs" value={typedRates[p.id] ?? String(ratePerMunn(p) ?? '')} onText={(text) => setTyped({ ...typedRates, [p.id]: text })} /></span></div>)}
+        {list.map((p) => <div key={p.id} className="row"><PersonLine person={p} detail={p.city} />
+          <NumberField bare className="w-28!" aria-label={`${t('Rate')}: ${p.name}`} placeholder="Rs" value={typedRates[p.id] ?? String(ratePerMunn(p) ?? '')} onText={(text) => setTyped((old) => ({ ...old, [p.id]: text }))} /></div>)}
       </Panel>)}</div>
       <SaveError form={saving} />
       <SaveButton form={saving} className="btn btn-primary w-full" off={!Object.keys(typedRates).length}>{t('Save rates')}</SaveButton>

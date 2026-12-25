@@ -13,6 +13,7 @@ import FormLayout from '../shared/form_layout';
 import { Panel } from '../shared/parts';
 import { useWorkspace } from '../workspace/workspace';
 import InChargeField from './in_charge_field';
+import useFields from '../../hooks/useFields';
 
 export default function WarehouseForm() {
   const { t } = useLanguage();
@@ -21,10 +22,9 @@ export default function WarehouseForm() {
   const { id } = useParams();
   const { warehouses, repo, base, business, settingUp } = useWorkspace();
   const existing = warehouses.find((w) => w.id === id);
-  const [w, setW] = useState(existing ?? { ...blankWarehouse, cityId: business.cityId });
+  const [w, set] = useFields<Warehouse>(existing ?? { ...blankWarehouse, cityId: business.cityId });
   const [rent, setRent] = useState(existing?.rent ? String(existing.rent) : '');
   const [opening, setOpening] = useState('');
-  const set = (part: Partial<Warehouse>) => setW({ ...w, ...part });
   const form = useSave({ name: !w.name.trim() && 'Type a name', city: !w.cityId && 'Choose the city' });
   const { errorOf, save } = form;
   const locate = () => navigator.geolocation.getCurrentPosition((at) => set({ pin: `${at.coords.latitude.toFixed(6)},${at.coords.longitude.toFixed(6)}` }), () => toast.error(t('Could not find where you are.')));
@@ -35,7 +35,7 @@ export default function WarehouseForm() {
       if (settingUp) void navigate(-1);
       else leave(`/warehouses/${saved}`, '/warehouses');
     })}>
-    <Panel><div className="space-y-3.5">
+    <Panel className="space-y-3.5">
       <TextField label={t('Warehouse name')} placeholder={t('Main warehouse')} value={w.name} onText={(name) => set({ name })} error={errorOf('name')} required autoFocus={!existing} />
       <div className="grid items-start gap-3">
         <CityField value={w.cityId} onChange={(cityId) => set({ cityId })} error={errorOf('city')} />
@@ -43,7 +43,7 @@ export default function WarehouseForm() {
       </div>
       <InChargeField value={w.inCharge} onChange={(inCharge) => set({ inCharge })} />
       {!existing && <NumberField label={t('Stock there now (munn)')} placeholder="0" value={opening} onText={setOpening} />}
-    </div></Panel>
+    </Panel>
     <Panel title={t('Address, map pin and photo')}><div className="space-y-3.5">
       <TextField label={t('Address')} placeholder={t('Street, area, city')} value={w.address} onText={(address) => set({ address })} />
       <div className="flex flex-wrap items-center gap-2">

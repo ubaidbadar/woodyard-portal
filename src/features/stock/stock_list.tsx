@@ -9,9 +9,11 @@ import { costPerMunn, stockCost } from '../../data/stock_cost';
 import { useLanguage } from '../../i18n/language';
 import { DaysText } from '../shared/days_sheet';
 import Page from '../shared/page';
-import { Empty, Metric, Panel, QueryState, RowText } from '../shared/parts';
+import { EndFigure, Empty, Metric, Panel, QueryState, RowText } from '../shared/parts';
 import { usePane } from '../workspace/panes';
 import { moneyFor, useEntries, useWorkspace } from '../workspace/workspace';
+import IconButton from '../shared/icon_button';
+import LongList from '../shared/long_list';
 
 /** The stock of the chosen days, newest first, with all it cost. The days are in the address, so coming back keeps them. */
 export default function StockList() {
@@ -29,14 +31,14 @@ export default function StockList() {
   const during = (chosen: Days) => all.filter((e) => inDays(e.day, chosen));
   const show = (chosen: Days) => { const count = during(chosen).length; return count ? `${t('Show')} ${count} ${t(count === 1 ? 'stock' : 'stocks')}` : t('Show'); };
   return <Page title={t('Stock')} search={{ text, onText: setText, placeholder: t('Workshop or labourer') }} actions={<>
-    {can('AddStockIn') && <Link to="/stock-in" className="btn btn-icon head-icon" aria-label={t('Stock in')} title={t('Stock in')}><Plus aria-hidden="true" /></Link>}
+    {can('AddStockIn') && <IconButton icon={Plus} to="/stock-in" label={t('Stock in')} />}
   </>} before={all.length > 0 && <DaysText all days={days} onPick={(next) => setParams({ from: next.from, to: next.to }, { replace: true })} marked={new Set(all.map((e) => e.day))} button={show} />}>
     <QueryState query={query} shape="rows">{() => {
       const found = words ? all.filter(about) : during(days);
       if (!all.length) return <Empty icon={Package} title={t('No stock yet')} text={t('Every stock in you save shows here.')} />;
       return <>
         {!words && <Totals entries={found} />}
-        {found.length ? <Rows key={words || days.from + days.to} entries={found} />
+        {found.length ? <Panel className="py-1.5!"><LongList key={words || days.from + days.to} items={found} first={50}>{(e) => <Row key={e.id} entry={e} />}</LongList></Panel>
           : words ? <Empty icon={SearchX} title={t('Nothing found')} text={t('Try another name.')} />
             : <Empty icon={Package} title={t('No stock on these days')} text={t('Tap the date at the top to choose other days.')} />}
       </>;
@@ -66,15 +68,6 @@ function Totals({ entries }: { entries: Entry[] }) {
   </div>;
 }
 
-function Rows({ entries }: { entries: Entry[] }) {
-  const { t } = useLanguage();
-  const [shown, setShown] = useState(50);
-  return <Panel className="py-1.5!">
-    {entries.slice(0, shown).map((e) => <Row key={e.id} entry={e} />)}
-    {entries.length > shown && <button type="button" className="btn btn-ghost my-1.5 w-full" onClick={() => setShown(shown + 50)}>{t('Show more')}</button>}
-  </Panel>;
-}
-
 /** The weight, the day and who it came from (the first name and how many more); at the end all it cost, and how much of that was expenses. */
 function Row({ entry: e }: { entry: Entry }) {
   const { t } = useLanguage();
@@ -85,6 +78,6 @@ function Row({ entry: e }: { entry: Entry }) {
   return <Link to={`/stock-ins/${e.id}`} replace={open.startsWith('/stock-ins/')} className="row" aria-current={open === `/stock-ins/${e.id}` || undefined}>
     <span className="icon-tile"><ArrowDownToLine aria-hidden="true" /></span>
     <RowText title={`${munn(cost.kg)} ${t('munn')}`} detail={<bdi>{dayMonth(e.day)} · {first}{others.length > 0 && ` +${others.length}`}</bdi>} />
-    {can('SeeMoneyTotals') && <span className="text-end"><span className="amount block text-sm text-ink">{rs(cost.total)}</span>{cost.other > 0 && <span className="sub text-xs">{t('Expenses')} <span className="amount font-normal">{rs(cost.other)}</span></span>}</span>}
+    {can('SeeMoneyTotals') && <EndFigure value={rs(cost.total)} note={cost.other > 0 && <>{t('Expenses')} <span className="amount font-normal">{rs(cost.other)}</span></>} />}
   </Link>;
 }

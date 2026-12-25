@@ -12,6 +12,7 @@ import { Line, RowText, signTone } from '../shared/parts';
 import Photo from '../shared/photo';
 import CancelEntry from './cancel_entry';
 import { HIDDEN, useWorkspace } from '../workspace/workspace';
+import LongList from '../shared/long_list';
 
 /** One entry in full. */
 function EntryPanel({ entry, ...tools }: OverlayProps & { entry: Entry }) {
@@ -59,7 +60,7 @@ export function EntryRow({ entry: e, when, children }: { entry: Entry; when?: st
   const inside = <>
     <span className="icon-tile"><Icon aria-hidden="true" /></span>
     <RowText title={<bdi>{e.title}</bdi>} detail={<bdi>{[when, e.detail].filter(Boolean).join(' · ')}</bdi>} />
-    <span className="text-end">{children}</span>
+    {children}
   </>;
   if (e.kind === 'StockIn' && !cancelled) return <Link to={`/stock-ins/${e.id}`} className="row">{inside}</Link>;
   return <EntryModal entry={e} component={({ open }) => <button type="button" className="row" data-cancelled={cancelled || undefined} onClick={open}>{inside}</button>} />;
@@ -76,5 +77,5 @@ function Amount({ entry }: { entry: Entry }) {
 
 /** Entries under each other, as in the app. `dates` when they are of several days. */
 export function EntryRows({ entries, dates }: { entries: Entry[]; dates?: boolean }) {
-  return <>{entries.map((e) => <EntryRow key={e.id} entry={e} when={dates ? dayMonth(e.day) : e.time}><Amount entry={e} /></EntryRow>)}</>;
+  return <LongList items={entries} first={50}>{(e) => <EntryRow key={e.id} entry={e} when={dates ? dayMonth(e.day) : e.time}><Amount entry={e} /></EntryRow>}</LongList>;
 }

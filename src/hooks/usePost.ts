@@ -62,23 +62,25 @@ export default function usePost<TResponse = unknown>(url?: string): UsePostRetur
       setState({ loading: true, body });
     }
 
+    const request = { method: 'POST', url: config.url || url, ...config };
     try {
-      const res = await api<TResponse>({ method: 'POST', url: config.url || url, ...config });
-      onSuccess?.(res.data);
+      const res = await api<TResponse>(request);
+      if (onSuccess) onSuccess(res.data);
 
       if (trackState) {
         setState({ loading: false, data: res.data, body });
         if (resetDelay > 0) {
           resetTimerRef.current = window.setTimeout(() => setState(IDLE), resetDelay);
         }
+        inFlightRef.current = false;
       }
     } catch (err) {
+      // Not in a `finally`, and no `?.` or `||` in the `try`: the React Compiler skips a hook that has them.
+      if (trackState) inFlightRef.current = false;
       const error = getAxiosMessage(err);
       if (!silent) toast.error(error);
-      onError?.(error);
+      if (onError) onError(error);
       if (trackState) setState({ loading: false, body, error });
-    } finally {
-      if (trackState) inFlightRef.current = false;
     }
   };
 
