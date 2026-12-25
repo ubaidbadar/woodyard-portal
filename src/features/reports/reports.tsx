@@ -40,7 +40,7 @@ export default function Reports() {
   const error = entries.error ?? trucks.error;
 
   const pdf = t('Print or save PDF');
-  return <Page title={t('Reports')} subtitle={rangeTitle(from, to)} actions={can('Export') && <Link to={`/reports/business?from=${from}&to=${to}`} className="btn btn-icon head-icon" aria-label={pdf} title={pdf}><FileDown aria-hidden="true" /></Link>}>
+  return <Page title={t('Reports')} back="/more" subtitle={rangeTitle(from, to)} actions={can('Export') && <Link to={`/reports/business?from=${from}&to=${to}`} className="btn btn-icon head-icon" aria-label={pdf} title={pdf}><FileDown aria-hidden="true" /></Link>}>
     <Chips label={t('Period')} options={[['0', month(0)], ['1', month(1)], ['2', month(2)], ['custom', t('Custom')]] as const} value={choice} onChange={setChoice} />
     {choice === 'custom' && <div className="grid grid-cols-2 gap-3"><DateField label={t('From')} value={dates.from} onText={(day) => day && setDates({ ...dates, from: day })} /><DateField label={t('To')} value={dates.to} onText={(day) => day && setDates({ ...dates, to: day })} /></div>}
     {warehouses.length > 1 && <Select aria-label={t('Warehouse')} value={warehouseId} options={[{ value: '', label: t('All warehouses') }, ...warehouses.map((w) => ({ value: w.id, label: w.name || w.city }))]} onChange={(event) => setWarehouse(event.target.value)} />}

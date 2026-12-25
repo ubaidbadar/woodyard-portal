@@ -27,10 +27,10 @@ export function Panel({ title, action, children, className = '' }: { title?: str
 }
 
 /** Small label over a big number; with `to` it opens the list behind that number. */
-export function Metric({ label, value, note, tone, loading, to, small }: { label: string; value: string; note?: string; tone?: Tone; loading?: boolean; to?: string; small?: boolean }) {
+export function Metric({ label, value, note, tone, loading, to, small }: { label: string; value: string; note?: string; tone?: Tone; loading?: boolean; to?: string; /** `tight` for big numbers, three in a line. */ small?: boolean | 'tight' }) {
   const inside = <>
     <span className="block text-[0.8125rem] font-medium text-muted">{label}</span>
-    <span className={`amount mt-0.5 block text-start font-extrabold ${small ? 'text-base' : 'text-xl'} ${tone ?? 'text-ink'}`}>{loading ? <span className="skeleton inline-block h-[0.8em] w-28 max-w-full align-middle" /> : value}</span>
+    <span className={`amount mt-0.5 block text-start font-extrabold ${!small ? 'text-xl' : small === 'tight' ? 'text-[0.8125rem]' : 'text-[0.9375rem]'} ${tone ?? 'text-ink'}`}>{loading ? <span className="skeleton inline-block h-[0.8em] w-28 max-w-full align-middle" /> : value}</span>
     {note && <span className="block text-[0.8125rem] text-muted">{note}</span>}
   </>;
   const look = 'grid min-w-0 content-center rounded-card bg-surface py-3.5 shadow-card' + (small ? ' px-3' : ' px-4');

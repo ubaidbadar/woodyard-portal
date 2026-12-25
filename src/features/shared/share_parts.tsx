@@ -4,27 +4,13 @@ import { FileText, Share2 } from 'lucide-react';
 import type { Business } from '../../data/model';
 import { photoUrl } from '../../data/photos';
 import type { PrintReport, PrintWords } from '../../data/print';
-import type { Period } from '../../data/reports';
-import { today } from '../../data/format';
 import useSave, { type Save } from '../../hooks/useSave';
 import { loadUrdu, useLanguage } from '../../i18n/language';
 import { Checkbox, Chips } from '../../ui';
 import { useWorkspace } from '../workspace/workspace';
-import { DateField, Group } from './fields';
+import { Group } from './fields';
 import { sendPdf } from './send_file';
 import { printReport, reportFile, type PrintBusiness, type PrintLook } from './print_report';
-
-/** Quick ranges, then two dates when "Pick dates" is chosen. */
-export function PeriodPicker({ options, period, from, to, onChange }: { options: Period[]; period: Period; from: string; to: string; onChange: (period: Period, from: string, to: string) => void }) {
-  const { t } = useLanguage();
-  return <div className="space-y-3">
-    <Chips label={t('Period')} options={[...options, 'Pick dates' as const].map((p) => [p, t(p)] as const)} value={period} onChange={(next) => onChange(next, from, to)} />
-    {period === 'Pick dates' && <div className="grid max-w-md grid-cols-2 gap-3">
-      <DateField label={t('From')} value={from} onText={(day) => day && onChange(period, day, to)} />
-      <DateField label={t('To')} value={to} onText={(day) => day && onChange(period, from, day)} />
-    </div>}
-  </div>;
-}
 
 export interface Tick { key: string; label: string; hint: string; on: boolean }
 export function Ticks({ always, ticks, onToggle }: { always: [label: string]; ticks: Tick[]; onToggle: (key: string) => void }) {
@@ -80,5 +66,3 @@ export function PrintButton({ build, fileName, start = 'Statement', send = false
     <PrintNow second={send} form={saving} onClick={() => void save(async () => { const [report, owner] = await make(); await printReport(report, owner, choices.look, fileName); })} />
   </div>;
 }
-
-export const monthStart = () => today().slice(0, 8) + '01';

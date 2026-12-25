@@ -32,7 +32,7 @@ export default function PrintPage({ title, subtitle, back, fileName, whatsapp, b
     <div className="grid items-start gap-5 *:min-w-0">
       <Panel><div className="space-y-4">
         {children}
-        <PaperChoices {...choices} />
+        <div className="pb-2.5"><PaperChoices {...choices} /></div>
         {whatsapp && <SaveButton form={sending} type="button" className="btn btn-primary btn-large" off={!made} onClick={() => made && void sending.save(async () => { await sendPdf(await reportFile(made.report, made.business, fileName), whatsapp, t); })}><MessageCircle aria-hidden="true" />{t(sending.busy ? 'Preparing PDF…' : 'Send on WhatsApp')}</SaveButton>}
         <SaveError form={sending} />
         <PrintNow second={Boolean(whatsapp)} form={saving} off={!made} onClick={() => made && void save(() => printReport(made.report, made.business, look, fileName))} />

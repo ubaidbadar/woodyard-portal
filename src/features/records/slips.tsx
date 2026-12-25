@@ -12,7 +12,6 @@ import Page from '../shared/page';
 import { Empty, Notice, SaveError } from '../shared/parts';
 import Photo from '../shared/photo';
 import { useEntries, useRecords, useWorkspace } from '../workspace/workspace';
-import SearchField from '../shared/search_field';
 
 const kinds = [['All', 'All'], ['StockIn', 'Stock in'], ['Weighbridge', 'Weighbridge slip'], ['Receipt', 'Receipts'], ['Person', 'People'], ['Cnic', 'CNIC']] as const;
 type Kind = (typeof kinds)[number][0];
@@ -52,8 +51,7 @@ export default function Slips() {
   const used = [...new Set((all ?? []).map((s) => s.kind))] as string[];
   const words = text.trim().toLowerCase();
   const shown = (all ?? []).filter((s) => (kind === 'All' || s.kind === kind) && (!words || s.title.toLowerCase().includes(words) || (s.day !== null && dayMonth(s.day).toLowerCase().includes(words))));
-  return <Page title={t('Slips and photos')} subtitle={all && `${all.length} ${t(plural(all.length, 'photo'))}`} actions={<CameraButton label={t('Add photo')} onFiles={add} />}>
-    <SearchField placeholder={t('Person, truck or date')} value={text} onText={setText} />
+  return <Page title={t('Slips and photos')} subtitle={all && `${all.length} ${t(plural(all.length, 'photo'))}`} search={{ text, onText: setText, placeholder: t('Person, truck or date') }} actions={<CameraButton label={t('Add photo')} onFiles={add} />}>
     {error && <Notice tone="bad">{error}</Notice>}
     <SaveError form={saving} />
     {used.length > 1 && <Chips label={t('Type')} options={kinds.filter(([key]) => key === 'All' || used.includes(key)).map(([key, label]) => [key, t(label)] as const)} value={kind} onChange={setKind} />}

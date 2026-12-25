@@ -355,6 +355,8 @@
   /* The last button of a sheet has clear room above it, so it does not crowd the last box. */
   .sheet-body > :is(div, form) > :is(.btn, .sheet-end):last-child { @apply mt-6; }
   .auth-form { @apply space-y-3.5; }
+  /* The button that sends a form stands a little apart from the boxes. In a pop-up `.sheet-body` does the same. */
+  .auth-form > .btn-large, form > .btn.w-full, form > div:has(> .btn.w-full:only-child) { margin-block-start: 1.625rem; }
   /* The dark green panel of the app: stock, advance, profit. */
   .banner {
     @apply rounded-panel p-5 text-on-accent shadow-card;

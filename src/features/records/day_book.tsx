@@ -15,7 +15,6 @@ import { Empty, Panel, QueryState } from '../shared/parts';
 import { useEntries, useRecords, useWorkspace } from '../workspace/workspace';
 import { EntryRows } from './entry_parts';
 import { flip } from '../../utils/flip';
-import SearchField from '../shared/search_field';
 
 const methods: PayMethod[] = ['Cash', 'Bank', 'JazzCash'];
 const kinds = [['StockIn', 'Stock in'], ['Truck', 'Truck sold'], ['MoneyIn', 'Money in'], ['MoneyOut', 'Money out'], ['Wages', 'Wages'], ['Expense', 'Expense'], ['Advance', 'Advance'], ['Move', 'Move stock'], ['Correction', 'Correct stock']] as const satisfies readonly (readonly [EntryKind, string])[];
@@ -69,10 +68,9 @@ export default function DayBook() {
   const arrow = (label: string, by: number, Icon: LucideIcon, off = false) => <button type="button" className="btn btn-icon bg-surface text-ink shadow-card" aria-label={t(label)} title={t(label)} disabled={off} onClick={() => go(shiftDay(by < 0 ? from : to, by))}><Icon aria-hidden="true" className="flip" /></button>;
 
   const [text, setText] = useState('');
-  const search = <SearchField placeholder={t('Name, truck, amount')} value={text} onText={setText} />;
-  if (text.trim()) return <Page title={t('Day book')}>{search}<Found text={text} /></Page>;
+  const search = { text, onText: setText, placeholder: t('Name, truck, amount') };
 
-  return <Page title={t('Day book')} actions={<>
+  return <Page title={t('Day book')} search={search} actions={<>
     {can('Export') && <Link to={`/reports/business?from=${from}&to=${to}`} className="btn btn-icon head-icon" aria-label={pdf} title={pdf}><Printer aria-hidden="true" /></Link>}
         <Filters title="Filter day book" show={`${t('Show')} ${shown.length} ${t(plural(shown.length, 'entry', 'entries'))}`} onClear={() => { clear(); go(now); setPicking(false); }} component={({ open: show }) => <FilterButton count={active.length} onClick={show} />}>
           <Group label={t('Date')}><Chips label={t('Date')} options={(['Today', 'Yesterday', '7 days', 'This month', 'Pick dates'] as const).map((r) => [r, t(r)] as const)} value={picking ? 'Pick dates' : range}
@@ -84,8 +82,7 @@ export default function DayBook() {
           {adders.length > 1 && <Group label={t('Added by')}><Chips label={t('Added by')} options={[['', t('Everyone')] as const, ...adders.map((name) => [name, name] as const)]} value={filter.by} onChange={(by) => setFilter({ ...filter, by })} /></Group>}
           {(all.some((e) => e.status === 'Cancelled') || !filter.cancelled) && <Group label={t('Status')}><Chips label={t('Status')} options={[['yes', t('With cancelled')], ['no', t('Without cancelled')]] as const} value={filter.cancelled ? 'yes' : 'no'} onChange={(v) => setFilter({ ...filter, cancelled: v === 'yes' })} /></Group>}
         </Filters>
-  </>}>
-    {search}
+  </>}>{text.trim() ? <Found text={text} /> : <>
     <div className="flex items-center justify-between gap-3">
       {arrow('Previous day', -1, ChevronLeft)}
       <h2 className="h5 text-center" aria-current="date">{rangeTitle(from, to)}</h2>
@@ -96,7 +93,7 @@ export default function DayBook() {
     <ActiveFilters filters={active} onClear={clear} />
     <QueryState query={query} shape="rows">{() => shown.length ? <Panel className="py-1.5!"><EntryRows entries={shown} dates={!oneDay} /></Panel> : all.length ? <Empty icon={FileText} title={t('No entry matches')} text={t('Try fewer filters.')}><button type="button" className="btn btn-outline" onClick={clear}>{t('Clear filters')}</button></Empty>
       : <Empty icon={FileText} title={t('No entries')} text={t('Nothing was added on this day.')} />}</QueryState>
-  </Page>;
+  </>}</Page>;
 }
 
 /** What the search box found in the entries of all days, newest first. */

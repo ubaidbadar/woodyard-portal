@@ -1,22 +1,12 @@
 import { dayMonth, dayTitle, shiftDay } from './format';
 import { isDirect, pickupBill, sourceKey, sourceName, sum, truckMoney, type Entry, type LedgerLine, type Person, type Truck } from './model';
 
-/** Quick day ranges, the same everywhere. */
-export type Period = 'All' | 'This month' | 'Last month' | '3 months' | 'Pick dates';
+/** The first and last day of a month; `back` is how many months ago. */
 export function monthRange(back: number, todayIs: string): [string, string] {
   const [year, month] = todayIs.split('-').map(Number) as [number, number];
   const first = new Date(Date.UTC(year, month - 1 - back, 1)).toISOString().slice(0, 10);
   const next = new Date(Date.UTC(year, month - back, 1)).toISOString().slice(0, 10);
   return [first, back === 0 ? todayIs : shiftDay(next, -1)];
-}
-export function periodRange(period: Period, todayIs: string, from: string, to: string): [string, string] | null {
-  switch (period) {
-    case 'All': return null;
-    case 'This month': return monthRange(0, todayIs);
-    case 'Last month': return monthRange(1, todayIs);
-    case '3 months': return [monthRange(2, todayIs)[0], todayIs];
-    case 'Pick dates': return from <= to ? [from, to] : [to, from];
-  }
 }
 
 const live = (list: Entry[]) => list.filter((e) => e.status !== 'Cancelled');

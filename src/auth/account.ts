@@ -7,7 +7,7 @@ import { requireAuth } from '../config/firebase';
 import { db } from '../config/firestore';
 import { UserError, type Role } from '../data/model';
 import { putPhotos } from '../data/photos';
-import { parseLogin, showLogin, signUpMistakes } from './login_id';
+import { parseLogin, phoneMistake, showLogin, signUpMistakes, type SignUp } from './login_id';
 import { asOneStep, rememberProfile } from './session';
 import { firebaseErrorCode } from './firebase_error';
 
@@ -22,27 +22,49 @@ function recentLogin(error: unknown, what: string): never {
   throw error;
 }
 
-/** With a phone number or with an email. */
-export async function createAccount({ name, phone, email, password }: { name: string; phone?: string; email?: string; password: string }) {
-  for (const [field, mistake] of Object.entries(signUpMistakes({ name, phone, email, password }))) if (mistake) throw new UserError(mistake, field);
-  await asOneStep(() => makeAccount(name.trim(), parseLogin(phone ?? email ?? '')!, password));
+/** Each phone has one line, `logins/{phone}`: it leads the phone to the email it logs in with, and keeps it to one account. */
+const phoneLine = (id: { email: string }) => doc(db, `logins/${id.email}`);
+const phoneTaken = async (id: { email: string }) => (await getDoc(phoneLine(id))).exists();
+const phoneInUse = () => new UserError('This phone already has an account. Log in instead.', 'phone');
+
+/** The login, then its profile. The phone and the email both open it later. */
+export async function createAccount(details: SignUp) {
+  for (const [field, mistake] of Object.entries(signUpMistakes(details))) if (mistake) throw new UserError(mistake, field);
+  const [phone, email] = [parseLogin(details.phone)!, parseLogin(details.email)!.email];
+  await asOneStep(async () => {
+    if (await phoneTaken(phone)) throw phoneInUse();
+    const { user } = await createUserWithEmailAndPassword(requireAuth(), email, details.password).catch((error: unknown) => {
+      throw firebaseErrorCode(error) === 'auth/email-already-in-use' ? new UserError('This email already has an account. Log in instead.', 'email') : error;
+    });
+    try {
+      const name = details.name.trim();
+      await updateProfile(user, { displayName: name });
+      const shown = showLogin(phone.email);
+      const profile = { name, login: shown, phone: shown, email, businesses: {} };
+      const batch = writeBatch(db);
+      batch.set(doc(db, `users/${user.uid}`), { ...profile, createdAt: serverTimestamp() });
+      batch.set(phoneLine(phone), { uid: user.uid, authEmail: email });
+      await batch.commit();
+      rememberProfile(user.uid, profile);
+    } catch (error) {
+      // Half an account would keep its email from ever signing up again.
+      await deleteUser(user).catch(() => {});
+      throw error;
+    }
+  });
 }
 
-/** The login, then its profile; a phone also gets its own line, which keeps it to one account. */
-async function makeAccount(name: string, id: { email: string; phone: boolean }, password: string) {
-  const taken = () => new UserError(`This ${id.phone ? 'phone' : 'email'} already has an account. Log in instead.`, id.phone ? 'phone' : 'email');
-  if (id.phone && (await getDoc(doc(db, 'logins', id.email))).exists()) throw taken();
-  let user: User;
-  try { user = (await createUserWithEmailAndPassword(requireAuth(), id.email, password)).user; }
-  catch (error) { throw firebaseErrorCode(error) === 'auth/email-already-in-use' ? taken() : error; }
-  await updateProfile(user, { displayName: name });
-  const login = showLogin(id.email);
-  const profile = { name, login, phone: id.phone ? login : '', email: id.phone ? '' : id.email, businesses: {} };
+/** Google gives the name and the email, so only this is asked. */
+export async function addPhone(text: string) {
+  const mistake = phoneMistake(text);
+  if (mistake) throw new UserError(mistake, 'phone');
+  const user = current();
+  const phone = parseLogin(text)!;
+  if (await phoneTaken(phone)) throw phoneInUse();
   const batch = writeBatch(db);
-  batch.set(doc(db, `users/${user.uid}`), { ...profile, createdAt: serverTimestamp() });
-  if (id.phone) batch.set(doc(db, `logins/${id.email}`), { uid: user.uid, authEmail: id.email });
+  batch.update(doc(db, `users/${user.uid}`), { phone: showLogin(phone.email) });
+  batch.set(phoneLine(phone), { uid: user.uid, authEmail: user.email });
   await batch.commit();
-  rememberProfile(user.uid, profile);
 }
 
 const expenseTypes = [
@@ -86,14 +108,18 @@ export async function createStaffLogin(login: string, password: string, name: st
   const second = initializeApp(requireAuth().app.options, `staff-${Date.now()}`);
   try {
     const auth = getAuth(second);
+    const used = () => new UserError('Someone already uses this phone or email.', 'login');
+    if (id.phone && await phoneTaken(id)) throw used();
     const { user } = await createUserWithEmailAndPassword(auth, id.email, password).catch((error: unknown) => {
-      if (firebaseErrorCode(error) === 'auth/email-already-in-use') throw new UserError('An account with this phone or email already exists. Log in instead.', 'login');
+      if (firebaseErrorCode(error) === 'auth/email-already-in-use') throw used();
       throw error;
     });
     await setDoc(doc(getFirestore(second), `users/${user.uid}`), {
       name: name.trim(), login: showLogin(id.email), createdAt: serverTimestamp(),
       businesses: { [business.id]: { name: business.name, role, detail: `Staff · ${role}`, logoPhotoId: business.logoPhotoId } },
     });
+    // Keeps this phone from signing up again as an owner.
+    if (id.phone) await setDoc(doc(getFirestore(second), `logins/${id.email}`), { uid: user.uid, authEmail: id.email });
     await signOut(auth);
     return { uid: user.uid, login: showLogin(id.email) };
   } finally {
@@ -116,7 +142,7 @@ export async function addEmail(email: string, login: string) {
   await verifyBeforeUpdateEmail(user, mail.email).catch((error: unknown) => recentLogin(error, 'add the email'));
   const batch = writeBatch(db);
   batch.update(doc(db, `users/${user.uid}`), { pendingEmail: mail.email });
-  batch.set(doc(db, `logins/${phone.email}`), { uid: user.uid, authEmail: mail.email });
+  batch.set(phoneLine(phone), { uid: user.uid, authEmail: mail.email });
   await batch.commit();
 }
 
@@ -133,12 +159,14 @@ export const hasPassword = (user: User) => user.providerData.some((provider) => 
 export const hasGoogle = (user: User) => user.providerData.some((provider) => provider.providerId === 'google.com');
 
 /** Business records stay with the business. */
-export async function deleteAccount(password: string, login: string) {
+export async function deleteAccount(password: string) {
   const user = current();
   if (user.email && hasPassword(user)) await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
-  const phone = parseLogin(login);
+  const profile = (await getDoc(doc(db, `users/${user.uid}`))).data();
+  const phone = parseLogin(String(profile?.phone || profile?.login || ''));
   const batch = writeBatch(db);
-  if (phone?.phone) batch.delete(doc(db, `logins/${phone.email}`));
+  // Staff made long ago have no line.
+  if (phone?.phone && await phoneTaken(phone)) batch.delete(phoneLine(phone));
   batch.delete(doc(db, `users/${user.uid}`));
   await batch.commit();
   await deleteUser(user).catch((error: unknown) => recentLogin(error, 'delete the account'));

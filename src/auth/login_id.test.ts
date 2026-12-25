@@ -17,7 +17,10 @@ describe('WoodYard login conventions', () => {
 });
 
 it('names every mistake of a new account at once', () => {
-  expect(Object.values(signUpMistakes({ name: ' ', phone: '0300', password: '123' })).filter(Boolean)).toHaveLength(3);
-  expect(Object.values(signUpMistakes({ name: 'Ubaid', phone: '+92 311 111-2223', password: 'secret1' })).some(Boolean)).toBe(false);
-  expect(signUpMistakes({ name: 'Ubaid', email: 'ubaid@', password: 'secret1' }).email).toBe('Type an email like name@gmail.com.');
+  expect(Object.values(signUpMistakes({ name: ' ', phone: '0300', email: '', password: '123' })).filter(Boolean)).toHaveLength(4);
+  const right = { name: 'Ubaid', phone: '+92 311 111-2223', email: 'ubaid@gmail.com', password: 'secret1' };
+  expect(Object.values(signUpMistakes(right)).some(Boolean)).toBe(false);
+  expect(signUpMistakes({ ...right, email: 'ubaid@' }).email).toBe('Check the email. It looks like name@gmail.com.');
+  expect(signUpMistakes({ ...right, email: '0300 1234567' }).email).toBe('Check the email. It looks like name@gmail.com.');
+  expect(signUpMistakes({ ...right, phone: '' }).phone).toBe('Type your phone number.');
 });
