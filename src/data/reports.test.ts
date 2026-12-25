@@ -39,7 +39,7 @@ describe('reports', () => {
     const line = (id: string, on: string, change: number, balanceAfter: number) => ({ id, title: id, detail: '', change, balanceAfter, day: on, hasSlip: false, cancelled: false, entryId: '', measure: 'Balance' as const, paid: 0 });
     const paper = ledgerReport(people.get('b')!, [line('two', '2026-12-02', -40, 60), line('one', '2026-12-01', 100, 100)], null, { details: false, balance: true }, null);
     expect(paper.rows.map((row) => row[1]!.text)).toEqual(['one', 'two']);
-    expect(paper.figures.map((f) => f.value)).toEqual(['Rs 0', '+Rs 100', '\u2212Rs 40', 'Rs 60']);
+    expect(paper.figures.map((f) => f.value)).toEqual(['Rs 100', '\u2212Rs 40', 'Rs 60']);
   });
   it('puts everyone on one line of the balances, and leaves out a list that may not be seen', () => {
     const buyer = { ...people.get('b')!, balance: 900 };

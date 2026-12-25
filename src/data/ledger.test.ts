@@ -13,9 +13,10 @@ describe('entries saved later for an earlier day', () => {
     expect(toLedger(shop, saved).map((l) => [l.id, l.balanceAfter])).toEqual([['1', 366300], ['3', 59820], ['4', 66420], ['2', -8580]]);
   });
 
-  it('the PDF starts at nothing and ends with what the page shows', () => {
+  it('the PDF ends with what the page shows', () => {
     const pdf = ledgerReport(shop, toLedger(shop, saved), null, { details: true, balance: true }, null);
-    expect(pdf.figures.map((f) => f.value)).toEqual(['Rs 0', '+Rs 381,480', '\u2212Rs 15,180', 'Rs 366,300']);
+    expect(pdf.figures.map((f) => f.value)).toEqual(['Rs 381,480', '\u2212Rs 15,180', 'Rs 366,300']);
+    expect(pdf.figures.map((f) => f.label)).toEqual(['Advance given', 'Used in bills', 'Advance left']);
     expect(pdf.rows.map((row) => row.at(-1)?.text)).toEqual(['\u2212Rs 8,580', 'Rs 66,420', 'Rs 59,820', 'Rs 366,300']);
   });
 
