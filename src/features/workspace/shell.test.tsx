@@ -13,7 +13,7 @@ vi.mock('firebase/app', () => import('../../test/fake_auth'));
 vi.mock('../../config/firestore', () => ({ db: {} }));
 vi.mock('../../config/firebase', async () => { const { getAuth } = await import('../../test/fake_auth'); return { firebaseConfigured: true, firebaseAuth: getAuth(), requireAuth: getAuth }; });
 
-const user = { uid: 'owner', displayName: 'Rehan', email: '923001234567@phone.woodyard.app' } as User;
+const user = { uid: 'owner', displayName: 'Rehan', email: '923001234567@phone.woodyard.app', providerData: [{ providerId: 'password' }] } as User;
 const resize = async (width: number) => {
   window.innerWidth = width;
   await act(async () => { window.dispatchEvent(new Event('resize')); await new Promise((done) => requestAnimationFrame(done)); });

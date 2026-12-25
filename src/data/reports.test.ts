@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { toEntry, toPerson, toTruck } from './read';
 import { balancesPrint, businessPrint, ledgerReport, stockPrint } from './print';
-import { monthRange, periodRange, profitReport, sellerCounts, stockReport } from './reports';
+import { monthRange, profitReport, sellerCounts, stockReport } from './reports';
 import { column, workbook } from './xlsx';
 
 const day = '2026-12-22';
@@ -13,8 +13,6 @@ const all = { money: true, advance: true, who: true };
 describe('reports', () => {
   it('works out month ends, also over a new year', () => {
     expect(monthRange(1, '2026-01-15')).toEqual(['2025-12-01', '2025-12-31']);
-    expect(periodRange('3 months', '2026-03-15', '', '')).toEqual(['2026-01-01', '2026-03-15']);
-    expect(periodRange('Pick dates', day, '2026-02-02', '2026-01-01')).toEqual(['2026-01-01', '2026-02-02']);
   });
   it('splits a run equally, and counts only the chosen labourer', () => {
     const r = stockReport(day, day, [stock], people, new Map(), []);

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, Plus, type LucideIcon } from 'lucide-react';
+import { plural } from '../../data/format';
 import { matchPeople } from '../../data/lists';
 import { typeLabel, type Person, type PersonType } from '../../data/model';
 import type { OverlayProps, OverlayTrigger } from '../../hoc/withOverlay';
@@ -25,6 +26,8 @@ interface PickPeopleProps {
   chosen: string[];
   /** With `several` the list stays open for more ticks; otherwise the first choice closes it. */
   several?: boolean;
+  /** Nothing is chosen until one button adds everyone ticked; it says what `text` makes of them. */
+  adding?: { text: (ids: string[]) => string };
   onChange: (ids: string[]) => void;
   detail: (person: Person) => string;
   /** With `several`: a first line that stands for all of them, chosen while nobody is ticked. */
@@ -32,7 +35,7 @@ interface PickPeopleProps {
   /** Shows "New ..." under the list, which adds someone of this type right here; with several, they choose which. */
   add?: PersonType | PersonType[];
   /** A last line that is not a person, such as a cash purchase. */
-  extra?: { title: string; detail: string; icon: LucideIcon; onPick: () => void };
+  extra?: { id: string; title: string; detail: string; icon: LucideIcon };
 }
 
 /** A tick box for several, a round one for a single choice. */
@@ -42,39 +45,45 @@ export function Mark({ on, several }: { on: boolean; several?: boolean }) {
   </span>;
 }
 
-function PickPeoplePanel({ title, people, chosen, several, everyone, onChange, detail, add, extra, ...tools }: PickPeopleProps & OverlayProps) {
+function PickPeoplePanel({ title, people, adding: together, detail, everyone, add, extra, ...props }: PickPeopleProps & OverlayProps) {
+  const { state, open, close } = props;
+  const tools = { state, open, close };
   const { t } = useLanguage();
   const { can } = useWorkspace();
   const [text, setText] = useState('');
   const [adding, setAdding] = useState(false);
+  const [ticked, setTicked] = useState<string[]>([]);
+  const several = props.several || Boolean(together);
+  const [chosen, onChange] = together ? [ticked, setTicked] as const : [props.chosen, props.onChange] as const;
+  const choose = (id: string) => { if (several) onChange(flip(chosen, id)); else { onChange([id]); close(); } };
   const found = matchPeople(people, text);
   const types = add === undefined ? [] : typeof add === 'string' ? [add] : add;
   const [type, setType] = useState(types[0]);
   const words = types.length > 1 ? addWords.Other : type && addWords[type];
   if (adding && type && words) return <Modal {...tools} title={t(words.title)}>
     {types.length > 1 && <SegmentedControl tone="solid" aria-label={t(words.title)} className="mb-4" options={types.map((kind) => [kind, t(typeLabel[kind])] as const)} value={type} onChange={setType} />}
-    <QuickPerson key={type} type={type} action={addWords[type]!.action} onAdded={(_name, id) => { onChange(several ? [...chosen, id] : [id]); if (several) setAdding(false); else tools.close(); }} />
+    <QuickPerson key={type} type={type} action={addWords[type]!.action} onAdded={(_name, id) => { onChange(several ? [...chosen, id] : [id]); if (several) setAdding(false); else close(); }} />
   </Modal>;
-  return <Modal {...tools} title={title} footer={several ? <div className="flex w-full gap-2.5">{chosen.length > 0 && <button type="button" className="btn btn-outline" onClick={() => onChange([])}>{t('Clear')}</button>}<button type="button" className="btn btn-primary flex-1" onClick={tools.close}>{t('Done')}{chosen.length > 0 && ` · ${chosen.length}`}</button></div> : undefined}>
+  const footer = together ? <button type="button" className="btn btn-primary btn-large" disabled={!ticked.length} onClick={() => { props.onChange(ticked); close(); }}>{ticked.length ? together.text(ticked) : title}</button>
+    : several ? <div className="flex w-full gap-2.5">{chosen.length > 0 && <button type="button" className="btn btn-outline" onClick={() => onChange([])}>{t('Clear')}</button>}<button type="button" className="btn btn-primary flex-1" onClick={close}>{t('Done')}{chosen.length > 0 && ` · ${chosen.length}`}</button></div> : undefined;
+  return <Modal {...tools} title={title} footer={footer}>
     <div className="space-y-2">
       {people.length > 3 && <SearchField placeholder={t('Name, phone or city')} value={text} onText={setText} autoFocus />}
       <div>
         {everyone && !text && <button type="button" className="row" aria-pressed={!chosen.length} onClick={() => onChange([])}><span className="flex-1 font-semibold text-ink">{everyone}</span><Mark on={!chosen.length} several={several} /></button>}
         {found.map((p) => {
           const on = chosen.includes(p.id);
-          return <button key={p.id} type="button" className="row" aria-pressed={on} onClick={() => {
-            if (several) onChange(flip(chosen, p.id));
-            else { onChange([p.id]); tools.close(); }
-          }}>
+          return <button key={p.id} type="button" className="row" aria-pressed={on} onClick={() => choose(p.id)}>
             <Face name={p.name} photo={p.photo} type={p.type} />
             <RowText title={p.name} detail={detail(p)} />
             <Mark on={on} several={several} />
           </button>;
         })}
         {!found.length && !extra && <p className="py-6 text-center text-sm text-muted">{t('Nothing found')}</p>}
-        {extra && <button type="button" className="row" onClick={() => { extra.onPick(); tools.close(); }}>
+        {extra && <button type="button" className="row" aria-pressed={chosen.includes(extra.id)} onClick={() => choose(extra.id)}>
           <span className="icon-tile size-9"><extra.icon aria-hidden="true" /></span>
           <RowText title={extra.title} detail={extra.detail} />
+          <Mark on={chosen.includes(extra.id)} several={several} />
         </button>}
       </div>
       {words && can('EditPeople') && <button type="button" className="btn btn-outline w-full" onClick={() => setAdding(true)}><Plus aria-hidden="true" />{t(words.title)}</button>}
@@ -84,6 +93,13 @@ function PickPeoplePanel({ title, people, chosen, several, everyone, onChange, d
 /** A searchable list of people in a pop-up, to pick one or several. */
 const PickPeople = withOverlay(PickPeoplePanel) as (props: PickPeopleProps & { component: OverlayTrigger }) => React.ReactNode;
 export default PickPeople;
+
+/** "Add 3 workshops", "Add 2 workshops + cash", "Add cash purchase". */
+export function addText(t: (text: string) => string, urdu: boolean, count: number, word: string, cash = false) {
+  const what = [count > 0 && `${count} ${t(plural(count, word))}`, cash && t(count > 0 ? 'cash' : 'cash purchase')].filter(Boolean).join(' + ');
+  // Urdu puts the verb last.
+  return urdu ? `${what} ${t('Add')}` : `${t('Add')} ${what}`;
+}
 
 /** A box that shows the chosen person and opens the list. */
 export function PersonField({ label, error, placeholder, ...props }: PickPeopleProps & { label: string; error?: string; placeholder: string }) {

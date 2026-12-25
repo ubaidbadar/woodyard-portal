@@ -13,14 +13,14 @@ import SetupSteps from './setup_steps';
 
 /** Setup step 1, with the same questions as the app. Labourers, warehouses and workshops come next (setup.tsx). */
 interface NewBusinessProps {
-  me: { name: string; login: string };
+  me: { name: string; login: string; phone: string };
   /** 'saving' until the server has everything, then 'opening'; null when it did not work. */
   onMaking: (state: 'saving' | 'opening' | null) => void;
 }
 
 export default function NewBusiness({ me, onMaking }: NewBusinessProps) {
   const { t } = useLanguage();
-  const [form, setForm] = useState({ name: '', phone: me.login.includes('@') ? '' : me.login, city: noNames, officeAddress: '' });
+  const [form, setForm] = useState({ name: '', phone: me.phone || (me.login.includes('@') ? '' : me.login), city: noNames, officeAddress: '' });
   const [logo, setLogo] = useState<string | null>(null);
   const set = (field: 'name' | 'phone' | 'officeAddress') => (text: string) => setForm({ ...form, [field]: text });
   const saving = useSave({ name: !form.name.trim() && 'Type a name', city: !form.city.en && !form.city.ur && 'Choose the city' });

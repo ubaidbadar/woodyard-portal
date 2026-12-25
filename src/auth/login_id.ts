@@ -21,14 +21,15 @@ export function showLogin(email: string) {
   return digits.startsWith('92') && digits.length === 12 ? `0${digits.slice(2, 5)} ${digits.slice(5)}` : '+' + digits;
 }
 
-interface SignUp { name: string; phone?: string; email?: string; password: string }
+/** What is wrong with a phone number, or false. */
+export const phoneMistake = (text: string) => !parseLogin(text)?.phone && (text.trim() ? 'Check the number. It looks like 0300 1234567.' : 'Type your phone number.');
+const emailMistake = (text: string) => { const id = parseLogin(text); return (!id || id.phone) && (text.trim() ? 'Check the email. It looks like name@gmail.com.' : 'Type your email.'); };
+
+export interface SignUp { name: string; phone: string; email: string; password: string }
 /** What is still wrong with a new account, for each box. */
-export function signUpMistakes({ name, phone, email, password }: SignUp) {
-  const id = parseLogin(phone ?? email ?? '');
-  return {
-    name: !name.trim() && 'Type a name',
-    phone: phone !== undefined && !id?.phone && 'Type a phone number like 0300 1234567.',
-    email: phone === undefined && (!id || id.phone) && 'Type an email like name@gmail.com.',
-    password: password.length < 6 && 'At least 6 letters or numbers.',
-  };
-}
+export const signUpMistakes = ({ name, phone, email, password }: SignUp) => ({
+  name: !name.trim() && 'Type a name',
+  phone: phoneMistake(phone),
+  email: emailMistake(email),
+  password: password.length < 6 && 'At least 6 letters or numbers.',
+});

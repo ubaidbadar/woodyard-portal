@@ -12,15 +12,14 @@ interface LoginFieldProps {
   onText: (text: string) => void;
   error?: string;
   label: string;
-  autoComplete?: string;
 }
 
-/** Phone | Email, and the box for the chosen one. Same for logging in and for a new account. */
-export default function LoginField({ by, onBy, value, onText, error, label, autoComplete = 'username' }: LoginFieldProps) {
+/** Phone | Email, and the box for the chosen one. */
+export default function LoginField({ by, onBy, value, onText, error, label }: LoginFieldProps) {
   const { t } = useLanguage();
   return <>
     <SegmentedControl aria-label={label} options={[['phone', t('Phone')], ['email', t('Email')]]} value={by} onChange={(next) => { onBy(next); onText(''); }} />
-    {by === 'phone' ? <PhoneField key="phone" label={t('Phone number')} icon={Phone} inputMode="tel" autoComplete={autoComplete} value={value} onText={onText} error={error} />
-      : <TextField key="email" label={t('Email')} icon={Mail} type="email" dir="ltr" autoComplete={autoComplete} placeholder="name@gmail.com" value={value} onText={onText} error={error} />}
+    {by === 'phone' ? <PhoneField key="phone" label={t('Phone number')} icon={Phone} inputMode="tel" autoComplete="username" value={value} onText={onText} error={error} />
+      : <TextField key="email" label={t('Email')} icon={Mail} type="email" dir="ltr" autoComplete="username" placeholder="name@gmail.com" value={value} onText={onText} error={error} />}
   </>;
 }

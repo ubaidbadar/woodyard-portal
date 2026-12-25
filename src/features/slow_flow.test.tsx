@@ -12,7 +12,7 @@ vi.mock('../config/firebase', async () => { const { getAuth } = await import('..
 import App from '../app';
 import { logout } from '../auth/session';
 import { slowAuth } from '../test/fake_auth';
-import { resetFake, slowFake } from '../test/fake_firestore';
+import { readFake, resetFake, seedFake, slowFake } from '../test/fake_firestore';
 
 configure({ asyncUtilTimeout: 8000 });
 const heading = () => screen.queryByRole('heading', { level: 1 })?.textContent ?? screen.queryByRole('status')?.textContent ?? '(empty)';
@@ -27,6 +27,7 @@ it('goes from sign-up to the first labourer without a grey page, an error or a s
   await type.click(await screen.findByRole('link', { name: 'Create account' }));
   await type.type(await screen.findByLabelText(/Your name|^Name/), 'Ubaid');
   await type.type(screen.getByRole('textbox', { name: /^Phone/ }), '0311 1112223');
+  await type.type(screen.getByRole('textbox', { name: /^Email/ }), 'ubaid@gmail.com');
   await type.type(screen.getByLabelText(/^Password/), 'secret1');
 
   const seen: string[] = [];
@@ -46,4 +47,25 @@ it('goes from sign-up to the first labourer without a grey page, an error or a s
   if (seen[0] === 'Create account') seen.shift();
   expect(seen).toEqual(['Your business', 'Who works for you?']);
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+}, 20000);
+
+it('a new Google account is asked for its phone, and only for that', async () => {
+  const type = userEvent.setup();
+  seedFake('logins/923001234567@phone.woodyard.app', { uid: 'owner', authEmail: 'rehan@gmail.com' });
+  render(<MemoryRouter initialEntries={['/create-account']}><App /></MemoryRouter>);
+  await type.click(await screen.findByRole('button', { name: 'Sign up with Google' }));
+  expect(await screen.findByRole('heading', { name: 'Your phone number' })).toBeInTheDocument();
+  expect(screen.getByText('sana@gmail.com')).toBeInTheDocument();
+  await type.click(screen.getByRole('button', { name: 'Continue' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Type your phone number.');
+  // One account for each phone.
+  await type.type(screen.getByLabelText('Phone number'), '0300 1234567');
+  await type.click(screen.getByRole('button', { name: 'Continue' }));
+  expect(await screen.findByText('This phone already has an account. Log in instead.')).toBeInTheDocument();
+  await type.clear(screen.getByLabelText('Phone number'));
+  await type.type(screen.getByLabelText('Phone number'), '0311 1112223');
+  await type.click(screen.getByRole('button', { name: 'Continue' }));
+  expect(await screen.findByLabelText(/Business name/)).toBeInTheDocument();
+  expect(screen.getByLabelText('Phone')).toHaveValue('0311 1112223');
+  expect(readFake('logins/923111112223@phone.woodyard.app')).toEqual({ uid: 'google', authEmail: 'sana@gmail.com' });
 }, 20000);

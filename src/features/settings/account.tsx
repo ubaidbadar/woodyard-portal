@@ -29,7 +29,7 @@ function ChangePanel({ kind, ...tools }: OverlayProps & { kind: Kind }) {
   const work = {
     password: async () => { if (first.length < 6) throw new UserError('At least 6 letters or numbers.'); if (first !== second) throw new UserError('The two passwords are not the same.'); await changePassword(first); toast.success(t('Saved')); },
     email: async () => { await addEmail(first, me.login); toast.success(t('Sent. Open the link in your email, then log in again.')); },
-    delete: async () => { if (secret && !first) throw new UserError('Type your password.'); await deleteAccount(first, me.login); },
+    delete: async () => { if (secret && !first) throw new UserError('Type your password.'); await deleteAccount(first); },
   }[kind];
   const title = { password: 'Change password', email: 'Add email', delete: 'Delete account' }[kind];
   return <Modal {...tools} title={t(title)}><form noValidate onInput={clear} className="space-y-4" onSubmit={(event) => { event.preventDefault(); void save(work, tools.close); }}>

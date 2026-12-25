@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import type { User } from 'firebase/auth';
+import { hasGoogle } from '../../auth/account';
 import { openedProfile } from '../../auth/session';
 import { showLogin } from '../../auth/login_id';
 import type { Role } from '../../data/model';
 import useDocument from '../../hooks/useDocument';
 import { useLanguage } from '../../i18n/language';
+import AddPhone from '../auth/add_phone';
 import AuthFrame from '../auth/auth_frame';
 import { Notice } from '../shared/parts';
 import ChooseBusiness, { type MyBusiness } from '../start/choose_business';
@@ -16,9 +18,9 @@ import Opening from './opening';
 import Pages from './pages';
 import PastLogin from './past_login';
 
-interface Profile { name: string; login: string; businesses: MyBusiness[] }
+interface Profile { name: string; login: string; phone: string; businesses: MyBusiness[] }
 const toProfile = (d: Record<string, unknown>): Profile => ({
-  name: String(d.name ?? ''), login: String(d.login ?? ''),
+  name: String(d.name ?? ''), login: String(d.login ?? ''), phone: String(d.phone ?? ''),
   businesses: Object.entries((d.businesses ?? {}) as Record<string, { name?: string; role?: Role; detail?: string }>)
     .map(([id, b]) => ({ id, name: b.name ?? '', role: b.role ?? 'Assistant', detail: b.detail ?? '' })).sort((a, b) => a.name.localeCompare(b.name)),
 });
@@ -28,7 +30,7 @@ const remembered = () => { try { return localStorage.getItem(KEY); } catch { ret
 const remember = (id: string) => { try { localStorage.setItem(KEY, id); } catch { /* Asked again next time. */ } };
 
 /** Addresses that only make sense before a business is open. */
-const AWAY = /^\/(welcome|login|create-account|forgot-password|new-password|choose-business)$/;
+const AWAY = /^\/(welcome|login|create-account|forgot-password|new-password|choose-business|your-phone)$/;
 
 /** After login: opens the only business by itself, asks when there are several, and sets one up when there is none. */
 export default function SignedIn({ user }: { user: User }) {
@@ -42,7 +44,7 @@ export default function SignedIn({ user }: { user: User }) {
   const data = query.data ?? first;
   const list = data?.businesses ?? [];
   const open = making === 'saving' ? undefined : list.find((b) => b.id === chosen) ?? (list.length === 1 ? list[0] : undefined);
-  const profile = { name: data?.name || user.displayName || '', login: data?.login || showLogin(user.email ?? '') };
+  const profile = { name: data?.name || user.displayName || '', login: data?.login || showLogin(user.email ?? ''), phone: data?.phone || '' };
   const missing = !data && !query.error && query.loading;
   const none = !missing && !query.error && list.length === 0;
   // Each of these screens has its own address; anything else waits in `next` and opens afterwards.
@@ -54,6 +56,8 @@ export default function SignedIn({ user }: { user: User }) {
     <Notice tone="bad">{t(query.error)}</Notice>
     <button className="btn btn-primary btn-large" onClick={query.refetch}>{t('Try again')}</button>
   </AuthFrame>;
+  // Google gives a name and an email; a new account needs a phone number too.
+  if (none && !making && hasGoogle(user) && !profile.phone) return <>{at('/your-phone')}<AddPhone user={user} /></>;
   const setup = making === 'saving' || making === 'opening' || none;
   // The screen shows together with its new address, so there is never an empty moment between the two.
   if (!open && !setup) return <>{at('/choose-business')}<ChooseBusiness list={list} onChoose={(id) => { remember(id); setChosen(id); }} /></>;

@@ -9,6 +9,7 @@ vi.mock('firebase/app', () => import('../test/fake_auth'));
 vi.mock('../config/firestore', () => ({ db: {} }));
 vi.mock('../config/firebase', async () => { const { getAuth } = await import('../test/fake_auth'); return { firebaseConfigured: true, firebaseAuth: getAuth(), requireAuth: getAuth }; });
 
+import { format } from 'date-fns';
 import type { User } from 'firebase/auth';
 import { setLanguage } from '../i18n/language';
 import { seedDemo } from '../test/demo_data';
@@ -18,7 +19,7 @@ import SignedIn from './workspace/signed_in';
 // Pages load when they are first opened, which takes longer on a busy machine.
 configure({ asyncUtilTimeout: 5000 });
 
-const user = { uid: 'owner', displayName: 'Rehan', email: '923001234567@phone.woodyard.app' } as User;
+const user = { uid: 'owner', displayName: 'Rehan', email: '923001234567@phone.woodyard.app', providerData: [{ providerId: 'password' }] } as User;
 const open = (path: string) => render(<MemoryRouter initialEntries={[path]}><SignedIn user={user} /></MemoryRouter>);
 const main = () => within(screen.getByRole('main'));
 
@@ -116,7 +117,14 @@ describe('the portal, page by page', () => {
     const type = userEvent.setup();
     open('/stock-in');
     await type.click(await screen.findByRole('button', { name: 'Add workshop or cash purchase' }));
-    await type.click(await screen.findByRole('button', { name: /Bought with cash/ }));
+    // Several at once: tick them, then one button adds them all.
+    const list = within(await screen.findByRole('dialog', { name: 'Choose workshops' }));
+    expect(list.getByRole('button', { name: 'Choose workshops' })).toBeDisabled();
+    const free = list.getAllByRole('button', { pressed: false }).filter((row) => !row.textContent.includes('cash'))[0]!;
+    await type.click(list.getByRole('button', { name: /Bought with cash/ }));
+    expect(list.getByRole('button', { name: 'Add cash purchase' })).toBeEnabled();
+    await type.click(free);
+    await type.click(list.getByRole('button', { name: 'Add 1 workshop + cash' }));
     const cash = readFake('businesses/demo')!.cash as number;
     await type.type(screen.getByLabelText('Bought with cash, Kg'), '400');
     // No usual rate: the button asks for it and opens the row's sheet.
@@ -178,6 +186,30 @@ describe('the portal, page by page', () => {
     expect(await screen.findByRole('heading', { name: 'حساب' })).toBeInTheDocument();
     expect(document.documentElement.dir).toBe('rtl');
     await act(() => setLanguage(false));
+  });
+
+  it('shows the stock of any days, with what it cost', async () => {
+    const type = userEvent.setup();
+    open('/stock-ins');
+    const dates = await screen.findByRole('button', { name: /^Dates: / });
+    expect(main().getByText('Total cost')).toBeInTheDocument();
+    await type.click(dates);
+    const sheet = within(await screen.findByRole('dialog', { name: 'Choose dates' }));
+    await type.click(sheet.getByRole('radio', { name: 'All' }));
+    await type.click(sheet.getByRole('button', { name: /^Show \d+ stocks?$/ }));
+    expect(await screen.findByRole('button', { name: 'Dates: All dates' })).toBeInTheDocument();
+    // One tap is one day.
+    await type.click(screen.getByRole('button', { name: /^Dates: / }));
+    const again = within(await screen.findByRole('dialog', { name: 'Choose dates' }));
+    await type.click(again.getByRole('button', { name: format(new Date(), 'PPPP') }));
+    await type.click(again.getByRole('button', { name: /^Show/ }));
+    expect(await screen.findByRole('button', { name: 'Dates: Today' })).toBeInTheDocument();
+    // The search looks in all days.
+    await type.click(main().getByRole('button', { name: 'Search' }));
+    await type.type(screen.getByRole('searchbox'), 'nobody at all');
+    expect(await screen.findByText('Nothing found')).toBeInTheDocument();
+    await type.click(screen.getByRole('button', { name: 'Close search' }));
+    expect(screen.getByRole('heading', { name: 'Stock' })).toBeInTheDocument();
   });
 
   it('sets up a new business: details, labourers, warehouses, workshops, then Home', async () => {

@@ -6,7 +6,7 @@ import Calendar, { type CalendarProps } from './calendar';
 import { useAnchoredPosition, type Placement } from '../hooks/useAnchoredPosition';
 import { useDismiss } from '../hooks/useDismiss';
 import { getTabWrapTarget } from '../utils/focus';
-import { formInputBaseClasses } from '../utils/styles';
+import { formInputBaseClasses, pickTextClasses } from '../utils/styles';
 import { FieldShell, useFieldControl } from './field';
 
 const GAP = 8;
@@ -102,7 +102,7 @@ export default function DatePicker({
         aria-expanded={isOpen}
         aria-label={bare && label ? `${label}: ${validDate ? format(validDate, 'd MMM yyyy') : placeholder}` : undefined}
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`${bare ? 'inline-flex min-h-11 cursor-pointer items-center gap-1 font-semibold whitespace-nowrap text-ink' : `${formInputBaseClasses} flex h-12 cursor-pointer items-center justify-between gap-2 text-start`} ${className}`}
+        className={`${bare ? pickTextClasses : `${formInputBaseClasses} flex h-12 cursor-pointer items-center justify-between gap-2 text-start`} ${className}`}
       >
         <span className={validDate ? '' : 'text-subtle'}>{shown}</span>
         {bare ? <ChevronDown className="text-muted" aria-hidden="true" /> : <CalendarIcon className="text-muted" aria-hidden="true" />}

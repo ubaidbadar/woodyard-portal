@@ -22,7 +22,7 @@ export default function Modal({ state, close, title, children, footer, className
       className={`sheet max-h-[88dvh] ${className}`}
     >
       <DialogHeader title={title} closeLabel="Close modal" close={close} />
-      <div className="sheet-body overflow-y-auto px-5 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{typeof children === 'function' ? children(close) : children}</div>
+      <div className={`sheet-body overflow-y-auto px-5 pt-1 ${footer ? 'pb-2' : 'pb-[max(1.25rem,env(safe-area-inset-bottom))]'}`}>{typeof children === 'function' ? children(close) : children}</div>
       {footer && <DialogFooter>{renderFooter(footer, close)}</DialogFooter>}
     </OverlayPanel>
   );

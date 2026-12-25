@@ -352,9 +352,10 @@
   .section { @apply flex items-baseline justify-between gap-3 px-0.5 pt-1; font-size: var(--text-h5); line-height: var(--text-h5--line-height); }
   /* A sheet from the bottom; a wide window shows it in the middle. The grab handle is decoration only. */
   .sheet { @apply flex w-full max-w-lg flex-col overflow-hidden rounded-t-panel bg-surface shadow-sheet before:mx-auto before:mt-3 before:mb-1 before:h-1.5 before:w-12 before:shrink-0 before:rounded-full before:bg-border wide:rounded-panel wide:before:hidden wide:shadow-lg; }
-  /* The last button of a sheet has clear room above it, so it does not crowd the last box. */
-  .sheet-body > :is(div, form) > :is(.btn, .sheet-end):last-child { @apply mt-6; }
   .auth-form { @apply space-y-3.5; }
+  /* The button that ends a form or a pop-up stands a little apart: 20px in all, not on top of the usual gap (`flex` lets the two overlap). */
+  .sheet-body > :is(div, form) > :is(.btn, .sheet-end):last-child, .auth-form > .btn-large, form > .btn.w-full, form > div:has(> .btn.w-full:only-child) { @apply mt-5; }
+  .sheet-body > :is(div, form) > .btn:last-child, .auth-form > .btn-large, form > .btn.w-full { display: flex; }
   /* The dark green panel of the app: stock, advance, profit. */
   .banner {
     @apply rounded-panel p-5 text-on-accent shadow-card;

@@ -20,7 +20,7 @@ export default function Avatar({
   const shapeClasses = `inline-flex shrink-0 items-center justify-center overflow-hidden size-[2.5em] rounded-full border border-accent/20 bg-accent/10 ${className}`;
 
   if (src && failedSrc !== src) {
-    return <img src={src} alt={alt} onError={() => setFailedSrc(src)} className={`object-cover ${shapeClasses}`} />;
+    return <img src={src} alt={alt} referrerPolicy="no-referrer" onError={() => setFailedSrc(src)} className={`object-cover ${shapeClasses}`} />;
   }
 
   return (

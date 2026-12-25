@@ -3,15 +3,16 @@ import { collection, getDocs, limit, orderBy, query as fireQuery } from 'firebas
 import { Link } from 'react-router';
 import { ArrowDownToLine, Share2, Users } from 'lucide-react';
 import { db } from '../../config/firestore';
-import { munn, rs, rsMinus, shiftDay, today } from '../../data/format';
+import { usualDays, type Days } from '../../data/days';
+import { munn, rs, rsMinus, today } from '../../data/format';
 import { isDirect, rateLabel, type LedgerLine } from '../../data/model';
 import { stockPrint } from '../../data/print';
 import { toLedger } from '../../data/read';
-import { rangeTitle, sellerCounts, stockReport, type StockReport as Report } from '../../data/reports';
+import { sellerCounts, stockReport, type StockReport as Report } from '../../data/reports';
 import { peopleIn } from '../../data/words';
 import { useLanguage } from '../../i18n/language';
-import { Chips, Modal } from '../../ui';
-import { DateField } from '../shared/fields';
+import { Modal } from '../../ui';
+import { DaysField } from '../shared/days_sheet';
 import ChooseBox from '../shared/choose_box';
 import Page from '../shared/page';
 import { Empty, Face, Line, Metric, Panel, QueryState } from '../shared/parts';
@@ -19,18 +20,14 @@ import PickPeople from '../shared/pick_people';
 import { PrintButton, Ticks } from '../shared/share_parts';
 import { moneyFor, useEntries, useWorkspace } from '../workspace/workspace';
 
-type Days = 'Today' | 'Yesterday' | 'Day' | 'Range';
-
 /** Who collected how much from which workshop, what it charged, and the advance it has left. */
 export default function StockReport() {
   const { t } = useLanguage();
   const workspace = useWorkspace();
   const { byId, people, base, can } = workspace;
-  const [days, setDays] = useState<Days>('Today');
-  const [dates, setDates] = useState({ from: today(), to: today() });
+  const [days, setDays] = useState<Days>(usualDays(today()).Today);
+  const { from, to } = days;
   const [only, setOnly] = useState<string[]>([]);
-  const day = days === 'Yesterday' ? shiftDay(today(), -1) : days === 'Day' ? dates.from : today();
-  const [from, to] = days !== 'Range' ? [day, day] : dates.from <= dates.to ? [dates.from, dates.to] : [dates.to, dates.from];
   const entries = useEntries({ where: [['day', '>=', from], ['day', '<=', to]] });
   const ids = [...new Set((entries.data ?? []).flatMap((e) => e.pickups.filter((p) => !isDirect(p)).map((p) => p.workshopId)))].sort().join();
   const [ledgers, setLedgers] = useState<Map<string, LedgerLine[]>>(new Map());
@@ -50,10 +47,7 @@ export default function StockReport() {
 
   const labourerNames = only.length ? only.map((id) => byId.get(id)?.name).filter(Boolean).join(', ') : `${t('All labourers')} · ${labourers.length}`;
   return <Modal title={t('Share report')} component={({ open }) => <Page title={t('Stock report')} subtitle={t('What was collected')} back="/reports" actions={can('Export') && <button type="button" className="btn btn-icon head-icon" aria-label={t('Share report')} title={t('Share report')} onClick={open}><Share2 aria-hidden="true" /></button>}>
-    <Chips label={t('Period')} options={[['Today', t('Today')], ['Yesterday', t('Yesterday')], ['Day', t('Pick day')], ['Range', t('Range')]] as const} value={days} onChange={setDays} />
-    {days === 'Day' && <div className="max-w-xs"><DateField label={t('Date')} value={dates.from} onText={(d) => d && setDates({ from: d, to: d })} /></div>}
-    {days === 'Range' && <div className="grid max-w-md grid-cols-2 gap-3"><DateField label={t('From')} value={dates.from} onText={(d) => d && setDates({ ...dates, from: d })} /><DateField label={t('To')} value={dates.to} onText={(d) => d && setDates({ ...dates, to: d })} /></div>}
-    <p className="text-sm text-muted"><bdi>{rangeTitle(from, to)}</bdi></p>
+    <DaysField label={t('Period')} days={days} onPick={setDays} />
     {labourers.length > 1 && <PickPeople several everyone={t('All labourers')} title={t('Choose labourers')} people={labourers} chosen={only} onChange={setOnly} detail={(p) => rateLabel(p) || p.city} component={({ open: pick }) => <ChooseBox bare label={t('Choose labourers')} icon={Users} text={labourerNames} className="font-semibold" onClick={pick} />} />}
     <QueryState query={entries} shape="cards">{() => <>
       <div className="grid grid-cols-2 gap-3"><Metric label={t('Collected')} value={`${munn(r.kg)} ${t('munn')}`} tone="good" note={`${t('from')} ${sellerCounts(r).map(([n, word]) => `${n} ${t(word)}`).join(' + ')}`} /><Metric label={t(cash ? 'Sawdust bills' : 'Workshops charged')} value={moneyFor(workspace, 'SeeMoneyTotals', r.bill)} note={t('for this stock')} /></div>

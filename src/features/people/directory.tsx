@@ -14,7 +14,6 @@ import { Empty, Face, Panel, RowText } from '../shared/parts';
 import { usePane } from '../workspace/panes';
 import { useWorkspace } from '../workspace/workspace';
 import { standingOf } from './standing';
-import SearchField from '../shared/search_field';
 
 /** One line of a list of people: the name, what they are, and where they stand. */
 export function PersonRow({ person: p, open, replace, onClick }: { person: Person; open?: boolean; replace?: boolean; onClick?: () => void }) {
@@ -62,9 +61,7 @@ export default function Directory({ workshops }: { workshops: boolean }) {
     ...(sort === 'Name' ? [] : [{ label: t(sort), remove: () => setSort('Name') }]), ...(order === 'Name' ? [] : [{ label: t(order), remove: () => setOrder('Name') }])];
   const noun = t(workshops ? plural(shown.length, 'workshop') : plural(shown.length, 'person', 'people'));
 
-  return <Page title={t(workshops ? 'Workshops' : 'People')} back="/more" actions={can('EditPeople') && <Link to={`${base}/new`} className="btn btn-icon head-icon" aria-label={addLabel} title={addLabel}><Plus aria-hidden="true" /></Link>}>
-    <div className="flex gap-2">
-      <SearchField placeholder={t('Name, phone or city')} value={text} onText={setText} />
+  return <Page title={t(workshops ? 'Workshops' : 'People')} back="/more" search={{ text, onText: setText, placeholder: t('Name, phone or city') }} actions={<>
       {(allCities.length > 1 || (workshops ? can('SeeAdvance') : seesMoney)) && <Filters show={`${t('Show')} ${shown.length} ${noun}`} onClear={clear} component={({ open: show }) => <FilterButton count={active.length} onClick={show} />}>
         {allCities.length > 1 && <Group label={t('City')}><Chips label={t('City')} options={allCities.map((city) => [city.id, `${city.name} ${city.count}`] as const)} value={cities} onChange={flipCity} /></Group>}
         {workshops ? can('SeeAdvance') && <Group label={t('Sort by')}><Chips label={t('Sort by')} options={workshopSorts.map((s) => [s, t(s)] as const)} value={sort} onChange={setSort} /></Group> : seesMoney && <>
@@ -72,7 +69,8 @@ export default function Directory({ workshops }: { workshops: boolean }) {
           <Group label={t('Sort by')}><Chips label={t('Sort by')} options={peopleSorts.map((s) => [s, t(s)] as const)} value={order} onChange={setOrder} /></Group>
         </>}
       </Filters>}
-    </div>
+      {can('EditPeople') && <Link to={`${base}/new`} className="btn btn-icon head-icon" aria-label={addLabel} title={addLabel}><Plus aria-hidden="true" /></Link>}
+    </>}>
     {workshops ? can('SeeAdvance') && all.length > 1 && <Chips label={t('Balance')} options={balanceFilters.map((f) => [f, t(f)] as const)} value={balance} onChange={setBalance} />
       : types.length > 1 && <Chips label={t('Type')} options={[['All', `${t('All')} ${all.length}`] as const, ...types.map((k) => [k, `${t(typePlural[k])} ${all.filter((p) => p.type === k || p.extraTypes.includes(k)).length}`] as const)]} value={type} onChange={setType} />}
     <ActiveFilters filters={active} onClear={clear} />
