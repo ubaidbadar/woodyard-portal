@@ -75,16 +75,24 @@ export const toBusiness = (d: Raw): Business => ({
   setupDone: typeof d.onboardingSkipped === 'boolean' ? d.onboardingSkipped : number(d.entryCount) > 0,
 });
 
-/** Ledger lines arrive newest first; each balance is worked out backwards from the person's totals now. */
+/** What someone owed before the app comes before everything else, whatever day it was typed. */
+const isOpening = (d: Raw) => d.title === 'Opening balance';
+/**
+ * A ledger by the date of each line, newest first, with the balance after each one. The lines come in the order they were
+ * saved, but an entry can be saved today for a day last week; counted in that order the page and the PDF would not agree.
+ * The balances are worked out backwards from the person's totals now, so the newest line always shows what is true today.
+ */
 export function toLedger(p: Person, docs: Raw[]): LedgerLine[] {
   const now: Record<Measure, number> = { Balance: p.balance, AdvanceLeft: advanceLeft(p), WagesDue: wagesDue(p) };
-  return docs.map((d) => {
+  const dayOf = (d: Raw) => str(d.day) || today();
+  const sorted = [...docs].sort((a, b) => Number(isOpening(a)) - Number(isOpening(b)) || dayOf(b).localeCompare(dayOf(a)));
+  return sorted.map((d) => {
     const measure: Measure = d.measure in now ? d.measure : 'Balance';
     const change = number(d.change);
     const cancelled = d.cancelled === true;
     const balanceAfter = now[measure];
     if (!cancelled) now[measure] = balanceAfter - change;
-    return { id: d.id, title: str(d.title), detail: str(d.detail), change, balanceAfter, day: str(d.day) || today(), hasSlip: d.hasSlip === true, cancelled, measure, entryId: str(d.entryId), paid: number(d.paid) };
+    return { id: d.id, title: str(d.title), detail: str(d.detail), change, balanceAfter, day: dayOf(d), hasSlip: d.hasSlip === true, cancelled, measure, entryId: str(d.entryId), paid: number(d.paid) };
   });
 }
 

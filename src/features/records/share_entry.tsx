@@ -20,7 +20,8 @@ export default function ShareEntry({ entry }: { entry: Entry }) {
   const { form, send, label } = useSendPdf(async (person, words) => {
     const at = person.type === 'Workshop' ? 'workshops' : 'people';
     const found = await getDocs(query(collection(db, `${base}/${at}/${person.id}/lines`), orderBy('createdAt', 'desc'), limit(300)));
-    const lines = toLedger(person, found.docs.map((d) => ({ ...d.data(), id: d.id }))).filter((line) => line.entryId === entry.id);
+    // Only its own lines, so the receipt ends with what is true now, also when the entry was for an earlier day.
+    const lines = toLedger(person, found.docs.map((d) => ({ ...d.data(), id: d.id })).filter((d) => 'entryId' in d && d.entryId === entry.id));
     if (!lines.length) throw new UserError('Could not prepare PDF.');
     return receiptReport(personIn(person, words !== null), lines, words);
   }, 'receipt');
