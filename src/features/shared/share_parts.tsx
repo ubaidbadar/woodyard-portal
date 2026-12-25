@@ -55,10 +55,10 @@ export function PaperChoices({ look, setLook, language, setLanguage }: ReturnTyp
 }
 
 /** Opens the browser's print window, where "Save as PDF" is one of the printers. */
-export function PrintNow({ form, off, onClick }: { form: Save; off?: boolean; onClick: () => void }) {
+export function PrintNow({ form, off, second, onClick }: { form: Save; off?: boolean; /** Another button is the main one. */ second?: boolean; onClick: () => void }) {
   const { t } = useLanguage();
   return <div className="space-y-2">
-    <SaveButton form={form} type="button" className="btn btn-primary btn-large" off={off} onClick={onClick}><FileText aria-hidden="true" />{t('Print or save PDF')}</SaveButton>
+    <SaveButton form={form} type="button" className={`btn btn-large ${second ? 'btn-outline' : 'btn-primary'}`} off={off} onClick={onClick}><FileText aria-hidden="true" />{t('Print or save PDF')}</SaveButton>
     <p className="text-center text-[0.8125rem] text-muted">{t('For a PDF, choose "Save as PDF" in the print window.')}</p>
   </div>;
 }

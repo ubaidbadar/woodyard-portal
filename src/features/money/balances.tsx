@@ -84,7 +84,7 @@ function Advances({ people }: { people: Person[] }) {
 function ProgressCard({ p, label, amount, tone, part, figures }: { p: Person; label: string; amount: number; tone: string; part: number; figures: (readonly [string, number])[] }) {
   const { t } = useLanguage();
   return <Card padding="none"><Link to={pathOf(p)} className="block space-y-2.5 rounded-card p-3.5 transition-colors hover:bg-tint">
-    <span className="flex items-center gap-3"><Face name={p.name} photo={p.photo} /><RowText title={p.name} detail={p.city} />
+    <span className="flex items-center gap-3"><Face name={p.name} photo={p.photo} type={p.type} /><RowText title={p.name} detail={p.city} />
       <span className="text-end"><span className="sub">{t(label)}</span><span className={`amount text-[1.0625rem] ${tone}`}>{rs(amount)}</span></span></span>
     <Bar part={part} />
     <span className="grid auto-cols-fr grid-flow-col gap-2">{figures.map(([name, value], i) => <span key={name} className="min-w-0"><span className="sub text-xs">{t(name)}</span><span className={`amount block text-start text-sm ${i === figures.length - 1 ? tone : 'text-ink'}`}>{rsMinus(value)}</span></span>)}</span>
@@ -100,7 +100,7 @@ function ToGive({ people }: { people: Person[] }) {
   return <>
     <Heading title="Who to pay" note="Tap to pay" />
     <Panel className="py-1.5!">
-      {people.map((p) => row(p.id, !can('AddMoney') ? pathOf(p) : p.type === 'Labourer' ? `/wages/${p.id}` : `/money-out?person=${p.id}`, <Face name={p.name} photo={p.photo} />, p.name, [t(typeLabel[p.type]), p.city].filter(Boolean).join(' · '), owedByMe(p)))}
+      {people.map((p) => row(p.id, !can('AddMoney') ? pathOf(p) : p.type === 'Labourer' ? `/wages/${p.id}` : `/money-out?person=${p.id}`, <Face name={p.name} photo={p.photo} type={p.type} />, p.name, [t(typeLabel[p.type]), p.city].filter(Boolean).join(' · '), owedByMe(p)))}
       {rents.map((w) => row(w.id, can('AddExpenses') ? `/expense?warehouse=${w.id}` : `/warehouses/${w.id}`, <span className="icon-tile"><Warehouse aria-hidden="true" /></span>, w.name, t('Monthly rent · reminder, not in total'), w.rent))}
     </Panel>
   </>;

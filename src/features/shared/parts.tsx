@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { LucideIcon } from 'lucide-react';
 import { initials } from '../../data/format';
+import type { PersonType } from '../../data/model';
 import { useLanguage } from '../../i18n/language';
 import type { FirebaseQuery } from '../../hooks/useFirestore';
 import { Card } from '../../ui';
@@ -44,10 +45,13 @@ export function Line({ label, value, strong, tone }: { label: string; value: str
   </div>;
 }
 
+/** Each kind of person has its own colour, the same as in the phone app. */
+const faceTones: Partial<Record<PersonType, string>> = { Workshop: 'tone-workshop', Buyer: 'tone-buyer', Labourer: 'tone-labour', TruckOwner: 'tone-truck', Driver: 'tone-truck' };
+
 /** Someone's picture, or the first letters of their name. */
-export function Face({ name, photo, className = '' }: { name: string; photo?: string | null; className?: string }) {
+export function Face({ name, photo, type, className = '' }: { name: string; photo?: string | null; type?: PersonType; className?: string }) {
   const { base } = useWorkspace();
-  return photo ? <Photo base={base} id={photo} alt={name} className={`avatar ${className}`} /> : <span className={`avatar ${className}`} aria-hidden="true">{initials(name)}</span>;
+  return photo ? <Photo base={base} id={photo} alt={name} className={`avatar ${className}`} /> : <span className={`avatar ${type && faceTones[type] || ''} ${className}`} aria-hidden="true">{initials(name)}</span>;
 }
 
 export function Empty({ icon: Icon, title, text, children }: { icon: LucideIcon; title: string; text?: string; children?: ReactNode }) {

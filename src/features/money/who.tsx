@@ -27,7 +27,7 @@ export default function Who({ kind, onKind, people, chosen, onPick }: Props) {
     return { text: [t(line.words), line.amount !== undefined && rs(line.amount)].filter(Boolean).join(' '), tone: tones[line.tone] };
   };
   const row = (p: Person) => <>
-    <Face name={p.name} photo={p.photo} />
+    <Face name={p.name} photo={p.photo} type={p.type} />
     <RowText title={p.name}>
       <span className={`block truncate text-[0.8125rem] font-semibold ${see(p) ? due(p).tone : 'text-muted'}`}><bdi>{see(p) ? due(p).text : `${t(typeLabel[p.type])} · ${place(p)}`}</bdi></span>
     </RowText>

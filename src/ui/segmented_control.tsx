@@ -19,7 +19,7 @@ export interface SegmentedControlProps<T extends string = string> {
 
 const tones = {
   soft: { track: 'bg-canvas p-1', pill: 'bg-surface shadow-card', text: 'text-muted hover:text-ink has-checked:text-ink' },
-  solid: { track: 'border border-border bg-surface p-1', pill: 'bg-action', text: 'text-body hover:text-ink has-checked:text-on-accent' },
+  solid: { track: 'bg-raised p-1 shadow-card', pill: 'bg-action', text: 'text-body hover:text-ink has-checked:text-on-accent' },
   inset: { track: 'bg-canvas p-1', pill: 'bg-action', text: 'text-body hover:text-ink has-checked:text-on-accent' },
 };
 

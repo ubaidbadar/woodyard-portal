@@ -66,7 +66,7 @@ function PickPeoplePanel({ title, people, chosen, several, everyone, onChange, d
             if (several) onChange(flip(chosen, p.id));
             else { onChange([p.id]); tools.close(); }
           }}>
-            <Face name={p.name} photo={p.photo} />
+            <Face name={p.name} photo={p.photo} type={p.type} />
             <RowText title={p.name} detail={detail(p)} />
             <Mark on={on} several={several} />
           </button>;

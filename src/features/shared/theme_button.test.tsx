@@ -9,7 +9,7 @@ it('one tap goes to dark, the next back to light, and it is kept for the next vi
   fireEvent.click(button);
   expect(document.documentElement.dataset.theme).toBe('dark');
   expect(localStorage.getItem('woodyard-theme')).toBe('dark');
-  expect(screen.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('radio', { name: 'Dark' })).toBeChecked();
   fireEvent.click(button);
   expect(document.documentElement.dataset.theme).toBe('light');
   expect(localStorage.getItem('woodyard-theme')).toBe('light');

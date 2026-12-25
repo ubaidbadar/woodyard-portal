@@ -32,7 +32,7 @@ export default function ShareEntry({ entry }: { entry: Entry }) {
     {about.length === 1 ? <button type="button" className={link} disabled={form.busy} onClick={() => void send(about[0]!)}>{label}</button>
       : <Modal title={t('Send PDF to')} component={({ open }) => <button type="button" className={link} disabled={form.busy} onClick={open}>{label}</button>}>
         {(close) => about.map((p) => <button key={p.id} type="button" className="row" onClick={() => { close(); void send(p); }}>
-          <Face name={p.name} photo={p.photo} /><RowText title={p.name} detail={whatsappOf(p) ? <bdi>{p.phone}</bdi> : t('No phone number')} />
+          <Face name={p.name} photo={p.photo} type={p.type} /><RowText title={p.name} detail={whatsappOf(p) ? <bdi>{p.phone}</bdi> : t('No phone number')} />
           {whatsappOf(p) ? <MessageCircle aria-hidden="true" className="text-accent" /> : <Share2 aria-hidden="true" className="text-accent" />}
         </button>)}
       </Modal>}

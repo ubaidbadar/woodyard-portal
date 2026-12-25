@@ -7,6 +7,7 @@
 
   --color-canvas: #f3f4f6;
   --color-surface: #fff;
+  --color-raised: #fff;   /* what lies over cards: the floating bar, the tabs of a page */
   --color-ink: #101828;
   --color-body: #344054;
   --color-muted: #5b6270;
@@ -48,6 +49,13 @@
   --color-warning-800: var(--color-amber-800);
   --color-info-50: var(--color-blue-50);
   --color-info-500: var(--color-blue-500);
+  --color-on-danger: #fff;
+
+  /* One colour for each kind of person, and for an advance (the workshops' own) */
+  --color-workshop: #fef3c7; --color-workshop-ink: #92400e;
+  --color-buyer: #cffafe; --color-buyer-ink: #155e75;
+  --color-labour: #ede9fe; --color-labour-ink: #5b21b6;
+  --color-truck: #e2e8f0; --color-truck-ink: #334155;
 
   /* From here on the app stands on the left and the page that is open beside it. The same number as WIDE in panes.ts. */
   --breakpoint-wide: 56.25rem;
@@ -60,12 +68,11 @@
   --radius-small: 0.5rem;    /* tooltips, compact controls */
   --radius-chip: 0.25rem;    /* checkboxes, square badges */
 
-  /* Elevation */
-  --shadow-card: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
-  /* The floating bar lies over cards of its own colour, so it has an edge. */
-  --shadow-dock: 0 0 0 1px rgb(16 24 40 / 7%), 0 8px 24px rgb(16 24 40 / 16%);
+  /* Elevation. The values are below in :root, because a dark page needs other ones. */
+  --shadow-card: var(--lift-card);
+  --shadow-dock: var(--lift-dock);
   --shadow-lg: 0 12px 32px rgb(16 24 40 / 12%);
-  --shadow-sheet: 0 -8px 30px rgb(0 0 0 / 0.12);
+  --shadow-sheet: var(--lift-sheet);
 
   /* Typography */
   --font-body: "Plus Jakarta Sans Variable", system-ui, sans-serif;
@@ -114,24 +121,44 @@
 @custom-variant error (&:is([aria-invalid="true"], :user-invalid));
 
 @layer base {
+  :root {
+    --lift-card: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
+    /* The floating bar lies over cards of its own colour, so it has an edge. */
+    --lift-dock: 0 0 0 1px rgb(16 24 40 / 7%), 0 8px 24px rgb(16 24 40 / 16%);
+    --lift-sheet: 0 -8px 30px rgb(0 0 0 / 12%);
+  }
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --color-canvas: #0f1215;
-    --color-surface: #1a1e23;
-    --color-ink: #f2f4f7;
-    --color-body: #d0d5dd;
-    --color-muted: #a3abb8;
-    --color-subtle: #98a2b3;
-    --color-border: #424b57;
-    --color-line: #2a3037;
+    /* The brand's green, very dark: each layer (page, card, what floats) is a step lighter than the one under it. */
+    --color-canvas: #0d110e;
+    --color-surface: #1a211b;
+    --color-ink: #eff3ed;
+    --color-body: #ced6cd;
+    --color-muted: #9da89c;
+    --color-subtle: #96a195;
+    --color-border: #4a564b;
+    --color-line: #303a31;
     --color-accent: #9ccc65;
-    --color-tint: #1c2716;
-    --color-soft: #26381a;
-    --color-bone: #303843;
+    --color-tint: #1f2a1b;
+    --color-soft: #2a4020;
+    --color-bone: #2c352d;
     --color-credit: #4ade80;
     --color-debit: #f97066;
-    --color-danger-600: var(--color-debit);
-    --shadow-dock: 0 0 0 1px rgb(255 255 255 / 14%), 0 8px 28px rgb(0 0 0 / 60%);
+    --color-on-danger: #0d110e;
+    --color-danger-50: #3d1a17; --color-danger-100: #4d211d; --color-danger-200: #6b2f29;
+    --color-danger-600: var(--color-debit); --color-danger-700: var(--color-debit); --color-danger-800: #fb8a82;
+    --color-warning-50: #2b2410; --color-warning-100: #3a2f14; --color-warning-200: #5c4a1c; --color-warning-800: #fbbf24;
+    --color-success-50: #14351f; --color-success-100: #184126; --color-success-200: #24603a; --color-success-800: #4ade80;
+    --color-info-50: #172a3a;
+    /* A shadow does not show on a dark page: a thin edge does its work. */
+    --lift-card: inset 0 0 0 1px var(--color-line);
+    --color-raised: #2a332b;
+    --color-workshop: #3a2c10; --color-workshop-ink: #fcd34d;
+    --color-buyer: #0e3540; --color-buyer-ink: #67e8f9;
+    --color-labour: #2c2350; --color-labour-ink: #c4b5fd;
+    --color-truck: #2a323d; --color-truck-ink: #cbd5e1;
+    --lift-dock: 0 0 0 1px var(--color-line), 0 8px 28px rgb(0 0 0 / 60%);
+    --lift-sheet: 0 -1px 0 var(--color-line), 0 -8px 30px rgb(0 0 0 / 50%);
     --color-hero-start: #2f5a1c;
     --color-hero-mid: #264e16;
     --color-hero-end: #1a3d0f;
@@ -254,7 +281,7 @@
   }
   /* The final "yes" to taking something away. */
   .btn-delete {
-    @apply bg-danger-700 text-on-accent;
+    @apply bg-danger-700 text-on-danger;
     &:is(:hover):not(:disabled, [aria-disabled="true"]) { @apply bg-danger-800; }
   }
   .btn-premium {
@@ -322,7 +349,9 @@
   /* A title between cards, with a note or a link at its end. */
   .section { @apply flex items-baseline justify-between gap-3 px-0.5 pt-1; font-size: var(--text-h5); line-height: var(--text-h5--line-height); }
   /* A sheet from the bottom; a wide window shows it in the middle. The grab handle is decoration only. */
-  .sheet { @apply flex w-full max-w-lg flex-col overflow-hidden rounded-t-panel bg-surface shadow-sheet before:mx-auto before:mt-3 before:mb-1 before:h-1.5 before:w-12 before:shrink-0 before:rounded-full before:bg-border wide:rounded-panel wide:before:hidden wide:pt-3; }
+  .sheet { @apply flex w-full max-w-lg flex-col overflow-hidden rounded-t-panel bg-surface shadow-sheet before:mx-auto before:mt-3 before:mb-1 before:h-1.5 before:w-12 before:shrink-0 before:rounded-full before:bg-border wide:rounded-panel wide:before:hidden wide:shadow-lg; }
+  /* The last button of a sheet has clear room above it, so it does not crowd the last box. */
+  .sheet-body > :is(div, form) > :is(.btn, .sheet-end):last-child { @apply mt-6; }
   .auth-form { @apply space-y-3.5; }
   /* The dark green panel of the app: stock, advance, profit. */
   .banner {
@@ -342,8 +371,14 @@
     &:disabled { @apply cursor-not-allowed opacity-(--opacity-disabled); }
   }
   .avatar { @apply inline-flex size-[2.8em] shrink-0 items-center justify-center overflow-hidden rounded-full bg-soft text-[0.8125rem] font-bold text-accent; }
-  .tag-wait { @apply shrink-0 rounded-pill bg-warning-100 px-2.5 py-1 text-xs font-bold text-warning-800; }
   .icon-tile { @apply inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-soft text-accent; }
+  .tone-plain { @apply bg-transparent text-body; }
+  .tone-workshop { @apply bg-workshop text-workshop-ink; }
+  .tone-buyer { @apply bg-buyer text-buyer-ink; }
+  .tone-labour { @apply bg-labour text-labour-ink; }
+  .tone-truck { @apply bg-truck text-truck-ink; }
+  .tone-bad { @apply bg-danger-50 text-danger-700; }
+  .tag-wait { @apply shrink-0 rounded-pill bg-warning-100 px-2.5 py-1 text-xs font-bold text-warning-800; }
 
   /* Money and numbers keep their order inside Urdu text. */
   .amount { @apply font-bold whitespace-nowrap tabular-nums; direction: ltr; unicode-bidi: isolate; }
@@ -374,7 +409,7 @@
 
   /* The floating bar; the open page shows its name. One green pill (`--at`: which of the three) slides to it, and the
      name slides open, both with the same timing so they arrive together. */
-  .dock { @apply relative isolate flex h-16 min-w-0 flex-1 items-stretch gap-0.5 rounded-pill bg-surface p-1.5 shadow-dock; }
+  .dock { @apply relative isolate flex h-16 min-w-0 flex-1 items-stretch gap-0.5 rounded-pill bg-raised p-1.5 shadow-dock; }
   .dock::before {
     --one: calc((100% - 0.75rem - (var(--tabs, 3) - 1) * 0.125rem) / (var(--tabs, 3) + 0.8)); /* the bar less its padding and gaps; the open tab has 1.8 shares */
     content: ""; @apply absolute inset-y-1.5 -z-10 rounded-pill transition-[inset-inline-start] duration-300 ease-emphasized motion-reduce:transition-none;

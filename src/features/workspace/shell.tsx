@@ -6,8 +6,8 @@ import Dock from './dock';
 import { firstOf, follow, isItem, isSide, PaneContext, WIDE } from './panes';
 import { useWorkspace } from './workspace';
 
-// Entry forms have their own save bar at the bottom, so on a phone the floating bar steps aside.
-const isForm = (path: string) => /^\/(stock-in|send-truck|money-in|money-out|wages|expense|move-stock|correct-stock)(\/|$)|\/(new|edit)$/.test(path);
+// Entry forms and the page of a person have their own bar at the bottom, so on a phone the floating bar steps aside.
+const hasBar = (path: string) => /^\/(workshops|people)\/[^/]+$|^\/(stock-in|send-truck|money-in|money-out|wages|expense|move-stock|correct-stock)(\/|$)|\/(new|edit)$/.test(path);
 
 /**
  * One layout for every screen: the app. A phone shows one page with the floating bar. A wide window shows the app on the left
@@ -47,7 +47,7 @@ export default function Shell({ page }: { page: (at: Location) => ReactNode }) {
 
   // The setup steps are a page of their own.
   if (pathname.startsWith('/setup')) return page(location);
-  const form = isForm(pathname);
+  const bar = hasBar(main.pathname);
   const pane = { open: main.pathname, up: side.tab, still: alone || isItem(main.pathname) };
   return <div className="panes">
     {wide && <section aria-label={t('Menu')} className="pane pane-side">
@@ -55,8 +55,8 @@ export default function Shell({ page }: { page: (at: Location) => ReactNode }) {
       <Dock at={side.tab} />
     </section>}
     <main key="main" className="pane">
-      <div ref={right} className="pane-scroll"><div className={`pane-page ${form ? 'pb-32' : wide ? 'pb-8' : 'pb-30'}`}><PaneContext value={{ kind: wide ? 'main' : 'one', ...pane }}>{page(main)}</PaneContext></div></div>
-      {!wide && !form && !settingUp && <Dock at={side.tab} />}
+      <div ref={right} className="pane-scroll"><div className={`pane-page ${bar ? 'pb-32' : wide ? 'pb-8' : 'pb-30'}`}><PaneContext value={{ kind: wide ? 'main' : 'one', ...pane }}>{page(main)}</PaneContext></div></div>
+      {!wide && !bar && !settingUp && <Dock at={side.tab} />}
     </main>
   </div>;
 }

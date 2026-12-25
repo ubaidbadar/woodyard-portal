@@ -33,7 +33,7 @@ export default function Settings() {
       {item('account', UserRound, 'Account', `${me.name} · ${me.login}`)}
     </Panel>
     <Panel className="py-1.5!">
-      <div className="row min-h-15"><span className="icon-tile"><Languages aria-hidden="true" /></span><span className="flex-1 font-semibold text-ink">{t('Language')}</span><LanguageTabs /></div>
+      <div className="row min-h-15"><span className="icon-tile tone-plain"><Languages aria-hidden="true" /></span><span className="flex-1 font-semibold text-ink">{t('Language')}</span><LanguageTabs /></div>
       <ThemeRow />
     </Panel>
     {(owner || (can('SeeRates') && can('EditPeople'))) && group(t('Business setup'), <>

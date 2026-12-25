@@ -89,7 +89,10 @@ function PageAt({ at }: { at: Location }) {
           <Route path="correct-stock" element={<CorrectStock />} />
         </Route>
         <Route element={<Allowed any={['AddStockIn']} />}><Route path="stock-in" element={<StockIn />} /></Route>
-        <Route element={<Allowed any={['SendTrucks']} />}><Route path="send-truck" element={<SendTruck />} /></Route>
+        <Route element={<Allowed any={['SendTrucks']} />}>
+          <Route path="send-truck" element={<SendTruck key="new" />} />
+          <Route element={<Allowed any={['EditOld']} />}><Route path="trucks/:id/edit" element={<SendTruck key="edit" />} /></Route>
+        </Route>
         <Route path="trucks/:id" element={<TruckPage />} />
         {(['workshops', 'people'] as const).map((path) => <Route key={path} path={path}>
           <Route element={<Allowed any={['EditPeople']} />}>

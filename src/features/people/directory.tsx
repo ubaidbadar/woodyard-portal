@@ -22,7 +22,7 @@ export function PersonRow({ person: p, open, replace, onClick }: { person: Perso
   const standing = standingOf(p, can);
   const workshop = p.type === 'Workshop';
   return <Link to={`/${workshop ? 'workshops' : 'people'}/${p.id}`} replace={replace} onClick={onClick} className="row" aria-current={open || undefined}>
-    <Face name={p.name} photo={p.photo} />
+    <Face name={p.name} photo={p.photo} type={p.type} />
     <RowText title={p.name} detail={workshop ? p.city : [t(typeLabel[p.type]), p.city].filter(Boolean).join(' · ')} />
     {standing && <span className="text-end"><span className={`amount block text-sm ${standing.tone ?? 'text-ink'}`}>{standing.value}</span><span className="sub text-xs">{t(standing.label)}</span></span>}
   </Link>;

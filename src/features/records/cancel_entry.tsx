@@ -27,7 +27,7 @@ function CancelEntryPanel({ entry, onDone, ...tools }: OverlayProps & { entry: E
       <Group label={t('Why are you cancelling?')}><Chips label={t('Reason')} options={reasons.map((r) => [r, t(r)] as const)} value={reason} onChange={setReason} /></Group>
       <TextField label={t('Note (optional)')} value={note} onText={setNote} />
       <SaveError form={saving} />
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="sheet-end grid grid-cols-2 gap-2.5">
         <button type="button" className="btn btn-outline" disabled={busy} onClick={tools.close}>{t('Keep entry')}</button>
         <SaveButton form={saving} type="button" className="btn btn-delete" onClick={cancel}>{t('Cancel entry')}</SaveButton>
       </div>

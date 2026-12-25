@@ -16,13 +16,13 @@ export default function Modal({ state, close, title, children, footer, className
     <OverlayPanel
       state={state}
       close={close}
-      from="center"
+      from="bottom"
       aria-label={title}
       aria-modal="true"
-      className={`flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-card bg-surface shadow-lg ${className}`}
+      className={`sheet max-h-[88dvh] ${className}`}
     >
       <DialogHeader title={title} closeLabel="Close modal" close={close} />
-      <div className="overflow-y-auto px-6 py-5">{typeof children === 'function' ? children(close) : children}</div>
+      <div className="sheet-body overflow-y-auto px-5 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{typeof children === 'function' ? children(close) : children}</div>
       {footer && <DialogFooter>{renderFooter(footer, close)}</DialogFooter>}
     </OverlayPanel>
   );

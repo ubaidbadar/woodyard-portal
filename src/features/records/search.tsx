@@ -39,7 +39,7 @@ export default function SearchPage() {
     {words && recent.loading && !found.length ? <Loading /> : <div className="grid items-start gap-4 *:min-w-0">
       {found.length > 0 && <Panel title={t('People')}>{found.slice(0, 12).map((p) => {
         const standing = standingOf(p, can);
-        return <Link key={p.id} className="row" to={`/${p.type === 'Workshop' ? 'workshops' : 'people'}/${p.id}`} onClick={remember}><Face name={p.name} photo={p.photo} /><RowText title={p.name} detail={[t(typeLabel[p.type]), p.city].filter(Boolean).join(' · ')} />
+        return <Link key={p.id} className="row" to={`/${p.type === 'Workshop' ? 'workshops' : 'people'}/${p.id}`} onClick={remember}><Face name={p.name} photo={p.photo} type={p.type} /><RowText title={p.name} detail={[t(typeLabel[p.type]), p.city].filter(Boolean).join(' · ')} />
           {standing && <span className="text-end"><span className={`amount block text-sm ${standing.tone ?? 'text-ink'}`}>{standing.value}</span><span className="sub text-xs">{t(standing.label)}</span></span>}</Link>;
       })}</Panel>}
       {entries.length > 0 && <Panel title={t('Entries')}><EntryRows entries={entries.slice(0, 30)} dates /></Panel>}

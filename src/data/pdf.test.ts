@@ -3,7 +3,7 @@ import { picturePdf } from './pdf';
 
 it('writes a PDF whose table points at each object', async () => {
   const blob = picturePdf(new Uint8Array([255, 216, 255, 217]), { width: 720, height: 900 }, 360, 450);
-  const text = new TextDecoder('latin1').decode(await new Response(blob).arrayBuffer());
+  const text = await blob.text();
   expect(text.startsWith('%PDF-1.4')).toBe(true);
   expect(text).toContain('/MediaBox [0 0 360 450]');
   const places = [...text.matchAll(/^(\d{10}) 00000 n /gm)].map((match) => Number(match[1]));

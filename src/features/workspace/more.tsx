@@ -12,7 +12,7 @@ import { useWorkspace } from './workspace';
 export function MenuRow({ to, icon: Icon, title, detail, replace }: { to: string; icon: LucideIcon; title: string; detail?: string; replace?: boolean }) {
   const { open } = usePane();
   return <Link to={to} replace={replace} className="row min-h-15" aria-current={open === to || undefined}>
-    <span className="icon-tile"><Icon aria-hidden="true" /></span>
+    <span className="icon-tile tone-plain"><Icon aria-hidden="true" /></span>
     <RowText title={title} detail={detail && <bdi className="block truncate">{detail}</bdi>} />
     <ChevronRight aria-hidden="true" className="flip text-muted" />
   </Link>;

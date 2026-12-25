@@ -114,7 +114,7 @@ export function Rates() {
     }); }}>
       <div className="grid items-start gap-4 *:min-w-0 xl:grid-cols-2">{groups.map(([title, list]) => <Panel key={title} title={t(title)}>
         {list.length === 0 && <p className="text-sm text-muted">{t('None added yet.')}</p>}
-        {list.map((p) => <div key={p.id} className="row"><Face name={p.name} photo={p.photo} /><RowText title={p.name} detail={p.city} />
+        {list.map((p) => <div key={p.id} className="row"><Face name={p.name} photo={p.photo} type={p.type} /><RowText title={p.name} detail={p.city} />
           <span className="w-28"><NumberField aria-label={`${t('Rate')}: ${p.name}`} placeholder="Rs" value={typedRates[p.id] ?? String(ratePerMunn(p) ?? '')} onText={(text) => setTyped({ ...typedRates, [p.id]: text })} /></span></div>)}
       </Panel>)}</div>
       <SaveError form={saving} />

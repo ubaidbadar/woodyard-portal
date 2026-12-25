@@ -49,7 +49,7 @@ export default function StockReport() {
   const labourers = people.filter((p) => p.type === 'Labourer');
 
   const labourerNames = only.length ? only.map((id) => byId.get(id)?.name).filter(Boolean).join(', ') : `${t('All labourers')} · ${labourers.length}`;
-  return <Modal title={t('Share report')} component={({ open }) => <Page title={t('Stock report')} subtitle={t('What was collected')} back="/reports" menu={[can('Export') && { label: t('Share report'), icon: Share2, onClick: open }]}>
+  return <Modal title={t('Share report')} component={({ open }) => <Page title={t('Stock report')} subtitle={t('What was collected')} back="/reports" actions={can('Export') && <button type="button" className="btn btn-icon head-icon" aria-label={t('Share report')} title={t('Share report')} onClick={open}><Share2 aria-hidden="true" /></button>}>
     <Chips label={t('Period')} options={[['Today', t('Today')], ['Yesterday', t('Yesterday')], ['Day', t('Pick day')], ['Range', t('Range')]] as const} value={days} onChange={setDays} />
     {days === 'Day' && <div className="max-w-xs"><DateField label={t('Date')} value={dates.from} onText={(d) => d && setDates({ from: d, to: d })} /></div>}
     {days === 'Range' && <div className="grid max-w-md grid-cols-2 gap-3"><DateField label={t('From')} value={dates.from} onText={(d) => d && setDates({ ...dates, from: d })} /><DateField label={t('To')} value={dates.to} onText={(d) => d && setDates({ ...dates, to: d })} /></div>}

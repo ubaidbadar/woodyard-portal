@@ -30,6 +30,9 @@ interface FormLayoutProps {
   children: ReactNode;
 }
 
+/** The rounded bar at the bottom of a form or of a person's page. */
+export const BottomBar = ({ children }: { children: ReactNode }) => <div className="foot space-y-3 rounded-t-panel bg-surface px-4 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] shadow-sheet">{children}</div>;
+
 /** Every form of the app: the questions, and one rounded bar at the bottom with the number that matters and the button. Ctrl + Enter saves. */
 export default function FormLayout({ title, back = true, menu, form, boxes = [], onSubmit, action, bar, details, detailsTitle, off = false, above, actions, children }: FormLayoutProps) {
   const { t } = useLanguage();
@@ -51,7 +54,7 @@ export default function FormLayout({ title, back = true, menu, form, boxes = [],
       }}>
       {children}
       <SaveError form={form} boxes={boxes} />
-      <div className="foot space-y-3 rounded-t-panel bg-surface px-4 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] shadow-sheet">
+      <BottomBar>
         {above}
         <div className="flex items-center gap-4">
           {bar && (details
@@ -59,7 +62,7 @@ export default function FormLayout({ title, back = true, menu, form, boxes = [],
             : <div className="max-w-1/2 min-w-0">{words}</div>)}
           <SaveButton form={form} data-save className="btn btn-primary min-h-13 min-w-0 flex-1" off={off || mistakes > 0}>{action}</SaveButton>
         </div>
-      </div>
+      </BottomBar>
     </form>
   </Page>;
 }

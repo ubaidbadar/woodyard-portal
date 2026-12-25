@@ -83,7 +83,7 @@ function Drop({ drop: d }: { drop: TruckDrop }) {
   const rates = can('SeeRates');
   const box = (label: string, value: string) => <span className="min-w-0 rounded-control bg-canvas px-3 py-2"><span className="sub">{t(label)}</span><span className="amount block text-start text-ink">{value}</span></span>;
   return <Card padding="none"><Link to={`/people/${d.buyerId}`} className="block space-y-2.5 rounded-card p-3.5 transition-colors hover:bg-tint">
-    <span className="flex items-center gap-3"><Face name={buyer?.name ?? '?'} photo={buyer?.photo} /><RowText title={buyer?.name ?? t('Buyer')} detail={buyer?.city} /></span>
+    <span className="flex items-center gap-3"><Face name={buyer?.name ?? '?'} photo={buyer?.photo} type="Buyer" /><RowText title={buyer?.name ?? t('Buyer')} detail={buyer?.city} /></span>
     <span className="grid grid-cols-3 gap-2">{box('Sent', `${munn(d.kg)} ${t('munn')}`)}{box('Rate', rates ? rs(d.rate) : HIDDEN)}{box('Amount', rates ? rs(pickupBill(d)) : HIDDEN)}</span>
   </Link></Card>;
 }
