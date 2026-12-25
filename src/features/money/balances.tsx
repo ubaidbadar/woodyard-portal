@@ -6,10 +6,11 @@ import { advanceLeft, owedByMe, sum, typeLabel, type Person } from '../../data/m
 import { balancesPrint } from '../../data/print';
 import { peopleIn } from '../../data/words';
 import { useLanguage } from '../../i18n/language';
-import { Card, Modal, SegmentedControl } from '../../ui';
+import { Modal } from '../../ui';
 import Page from '../shared/page';
-import { Bar, Empty, Face, Panel, RowText } from '../shared/parts';
+import { Bar, Empty, Face, RowText } from '../shared/parts';
 import { PrintButton } from '../shared/share_parts';
+import TabsCard from '../shared/tabs_card';
 import { useWorkspace } from '../workspace/workspace';
 
 type Tab = 'take' | 'advance' | 'give';
@@ -36,8 +37,9 @@ export default function Balances() {
       return balancesPrint({ toTake: seeBuyers ? inWords(buyers) : null, toGive: seeAdvance ? inWords(toGive) : null, advances: seeAdvance ? inWords(advances) : null }, words);
     }} /></Modal>}>
     <Total tab={tab} buyers={buyers} advances={advances} toGive={toGive} />
-    {tabs.length > 1 && <SegmentedControl<Tab> tone="solid" aria-label={t('Balances')} options={tabs} value={tab} onChange={(next) => setParams({ tab: next }, { replace: true })} />}
-    {tab === 'take' ? <ToTake buyers={buyers} /> : tab === 'advance' ? <Advances people={advances} /> : <ToGive people={toGive} />}
+    <TabsCard<Tab> label={t('Balances')} options={tabs} value={tab} onChange={(next) => setParams({ tab: next }, { replace: true })}>
+      {tab === 'take' ? <ToTake buyers={buyers} /> : tab === 'advance' ? <Advances people={advances} /> : <ToGive people={toGive} />}
+    </TabsCard>
   </Page>;
 }
 
@@ -56,14 +58,14 @@ function Total({ tab, buyers, advances, toGive }: { tab: Tab; buyers: Person[]; 
   return <section className="banner p-4!"><p className="text-sm">{t(label)}</p><p className="amount text-start text-[1.75rem] font-extrabold tracking-tight">{rs(amount)}</p><p className="text-[0.8125rem]"><bdi>{line}</bdi></p></section>;
 }
 
-const Heading = ({ title, note }: { title: string; note: string }) => { const { t } = useLanguage(); return <h2 className="section"><span>{t(title)}</span><span className="sub">{t(note)}</span></h2>; };
+const Heading = ({ title, note }: { title: string; note: string }) => { const { t } = useLanguage(); return <h2 className="section pt-3"><span>{t(title)}</span><span className="sub">{t(note)}</span></h2>; };
 
 function ToTake({ buyers }: { buyers: Person[] }) {
   const { t } = useLanguage();
   if (!buyers.length) return <Empty icon={Check} title={t('Nobody owes you')} text={t('When you send a truck, the buyer shows here until they pay.')} />;
   return <>
     <Heading title="Buyers" note="Green bar = received" />
-    {buyers.map((p) => <ProgressCard key={p.id} p={p} label="To take" amount={p.balance} tone="good" part={p.sold > 0 ? p.received / p.sold : 0}
+    {buyers.map((p) => <ProgressRow key={p.id} p={p} label="To take" amount={p.balance} tone="good" part={p.sold > 0 ? p.received / p.sold : 0}
       figures={[['Sold', p.sold], ['Received', p.received], ...(earlierOf(p) ? [['Earlier balance', earlierOf(p)] as const] : []), ['Still to take', p.balance]]} />)}
   </>;
 }
@@ -74,21 +76,21 @@ function Advances({ people }: { people: Person[] }) {
   const groups = [['Workshop', 'Workshops', 'Cut from their sawdust bills', 'Used in bills'], ['Labourer', 'Labourers', 'Cut when you pay wages', 'Cut from wages']] as const;
   return <>{groups.map(([type, title, note, used]) => {
     const list = people.filter((p) => p.type === type);
-    return list.length > 0 && <div key={type} className="space-y-3"><Heading title={title} note={note} />
-      {list.map((p) => <ProgressCard key={p.id} p={p} label="Advance left" amount={advanceLeft(p)} tone="text-accent" part={p.advanceGiven > 0 ? advanceLeft(p) / p.advanceGiven : 0}
+    return list.length > 0 && <div key={type}><Heading title={title} note={note} />
+      {list.map((p) => <ProgressRow key={p.id} p={p} label="Advance left" amount={advanceLeft(p)} tone="text-accent" part={p.advanceGiven > 0 ? advanceLeft(p) / p.advanceGiven : 0}
         figures={[['Given', p.advanceGiven], [used, p.advanceUsed], ['Left', advanceLeft(p)]]} />)}</div>;
   })}</>;
 }
 
 /** A name with the main figure beside it, a bar, and the figures behind it. */
-function ProgressCard({ p, label, amount, tone, part, figures }: { p: Person; label: string; amount: number; tone: string; part: number; figures: (readonly [string, number])[] }) {
+function ProgressRow({ p, label, amount, tone, part, figures }: { p: Person; label: string; amount: number; tone: string; part: number; figures: (readonly [string, number])[] }) {
   const { t } = useLanguage();
-  return <Card padding="none"><Link to={pathOf(p)} className="block space-y-2.5 rounded-card p-3.5 transition-colors hover:bg-tint">
+  return <Link to={pathOf(p)} className="block space-y-2.5 border-b border-line py-3.5 last:border-b-0">
     <span className="flex items-center gap-3"><Face name={p.name} photo={p.photo} type={p.type} /><RowText title={p.name} detail={p.city} />
       <span className="text-end"><span className="sub">{t(label)}</span><span className={`amount text-[1.0625rem] ${tone}`}>{rs(amount)}</span></span></span>
     <Bar part={part} />
     <span className="grid auto-cols-fr grid-flow-col gap-2">{figures.map(([name, value], i) => <span key={name} className="min-w-0"><span className="sub text-xs">{t(name)}</span><span className={`amount block text-start text-sm ${i === figures.length - 1 ? tone : 'text-ink'}`}>{rsMinus(value)}</span></span>)}</span>
-  </Link></Card>;
+  </Link>;
 }
 
 function ToGive({ people }: { people: Person[] }) {
@@ -99,9 +101,7 @@ function ToGive({ people }: { people: Person[] }) {
   const row = (id: string, to: string, face: ReactNode, name: string, note: string, amount: number) => <Link key={id} to={to} className="row">{face}<RowText title={name} detail={note} /><span className="amount bad text-[0.9375rem]">{rs(amount)}</span></Link>;
   return <>
     <Heading title="Who to pay" note="Tap to pay" />
-    <Panel className="py-1.5!">
       {people.map((p) => row(p.id, !can('AddMoney') ? pathOf(p) : p.type === 'Labourer' ? `/wages/${p.id}` : `/money-out?person=${p.id}`, <Face name={p.name} photo={p.photo} type={p.type} />, p.name, [t(typeLabel[p.type]), p.city].filter(Boolean).join(' · '), owedByMe(p)))}
       {rents.map((w) => row(w.id, can('AddExpenses') ? `/expense?warehouse=${w.id}` : `/warehouses/${w.id}`, <span className="icon-tile"><Warehouse aria-hidden="true" /></span>, w.name, t('Monthly rent · reminder, not in total'), w.rent))}
-    </Panel>
   </>;
 }

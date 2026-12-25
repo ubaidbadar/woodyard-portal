@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { ChevronLeft, ChevronRight, FileText, Printer, type LucideIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileText, Printer, Search, type LucideIcon } from 'lucide-react';
 import { isDay, minutes, plural, rs, rsMinus, shiftDay, today } from '../../data/format';
 import { sum, type Entry, type EntryKind, type PayMethod } from '../../data/model';
+import { matchEntries } from '../../data/lists';
 import { monthRange, rangeTitle } from '../../data/reports';
 import { ID } from '../../hooks/useCollection';
 import { useLanguage } from '../../i18n/language';
 import { Chips, Select } from '../../ui';
-import { DateField, Group } from '../shared/fields';
+import { DateField, Group, TextField } from '../shared/fields';
 import Filters, { ActiveFilters, FilterButton } from '../shared/filters';
 import Page from '../shared/page';
 import { Empty, Panel, QueryState } from '../shared/parts';
@@ -66,6 +67,10 @@ export default function DayBook() {
   const pdf = t('Print or save PDF');
   const arrow = (label: string, by: number, Icon: LucideIcon, off = false) => <button type="button" className="btn btn-icon bg-surface text-ink shadow-card" aria-label={t(label)} title={t(label)} disabled={off} onClick={() => go(shiftDay(by < 0 ? from : to, by))}><Icon aria-hidden="true" className="flip" /></button>;
 
+  const [text, setText] = useState('');
+  const search = <TextField type="search" icon={Search} aria-label={t('Search')} placeholder={t('Name, truck, amount')} value={text} onText={setText} />;
+  if (text.trim()) return <Page title={t('Day book')}>{search}<Found text={text} /></Page>;
+
   return <Page title={t('Day book')} actions={<>
     {can('Export') && <Link to={`/reports/business?from=${from}&to=${to}`} className="btn btn-icon head-icon" aria-label={pdf} title={pdf}><Printer aria-hidden="true" /></Link>}
         <Filters title="Filter day book" show={`${t('Show')} ${shown.length} ${t(plural(shown.length, 'entry', 'entries'))}`} onClear={() => { clear(); go(now); setPicking(false); }} component={({ open: show }) => <FilterButton count={active.length} onClick={show} />}>
@@ -79,6 +84,7 @@ export default function DayBook() {
           {(all.some((e) => e.status === 'Cancelled') || !filter.cancelled) && <Group label={t('Status')}><Chips label={t('Status')} options={[['yes', t('With cancelled')], ['no', t('Without cancelled')]] as const} value={filter.cancelled ? 'yes' : 'no'} onChange={(v) => setFilter({ ...filter, cancelled: v === 'yes' })} /></Group>}
         </Filters>
   </>}>
+    {search}
     <div className="flex items-center justify-between gap-3">
       {arrow('Previous day', -1, ChevronLeft)}
       <h2 className="h5 text-center" aria-current="date">{rangeTitle(from, to)}</h2>
@@ -90,6 +96,20 @@ export default function DayBook() {
     <QueryState query={query} shape="rows">{() => shown.length ? <Panel className="py-1.5!"><EntryRows entries={shown} dates={!oneDay} /></Panel> : all.length ? <Empty icon={FileText} title={t('No entry matches')} text={t('Try fewer filters.')}><button type="button" className="btn btn-outline" onClick={clear}>{t('Clear filters')}</button></Empty>
       : <Empty icon={FileText} title={t('No entries')} text={t('Nothing was added on this day.')} />}</QueryState>
   </Page>;
+}
+
+/** What the search box found in the entries of all days, newest first. */
+function Found({ text }: { text: string }) {
+  const { t } = useLanguage();
+  const { people, mine } = useWorkspace();
+  const [shown, setShown] = useState(50);
+  const query = useEntries({ order: 'day', descending: true });
+  return <QueryState query={query} shape="rows">{(all) => {
+    const found = matchEntries(all.filter(mine), text, people);
+    return found.length ? <Panel className="py-1.5!"><EntryRows entries={found.slice(0, shown)} dates />
+      {found.length > shown && <button type="button" className="btn btn-ghost my-1.5 w-full" onClick={() => setShown(shown + 100)}>{t('Show more')}</button>}
+    </Panel> : <Empty icon={Search} title={t('Nothing found')} text={t('Try a name, a truck number or an amount.')} />;
+  }}</QueryState>;
 }
 
 /** The cash before and after, and what moved it. */
