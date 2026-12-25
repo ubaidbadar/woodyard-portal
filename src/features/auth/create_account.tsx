@@ -24,7 +24,7 @@ export default function CreateAccount() {
   const saving = useSave(signUpMistakes(account));
   const { busy, errorOf, save, clear } = saving;
   const create = async () => (await import('../../auth/account')).createAccount(account);
-  return <AuthFrame title={t('Create account')} back="/welcome">
+  return <AuthFrame title={t('Create account')} back="/login">
     <form noValidate onInput={clear} className="auth-form" onSubmit={(event) => { event.preventDefault(); void save(create); }}>
       <GoogleButton label="Sign up with Google" disabled={busy} />
       <Or />

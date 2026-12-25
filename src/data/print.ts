@@ -62,6 +62,10 @@ export function ledgerReport(p: Person, all: LedgerLine[], range: [string, strin
   };
 }
 
+/** One payment, advance or stock in for the person it is about: the balance before it, the line itself, the balance after. */
+export const receiptReport = (p: Person, lines: LedgerLine[], words: PrintWords): PrintReport =>
+  ({ ...ledgerReport(p, lines, null, { details: true, balance: false }, words), kind: language(words).t('RECEIPT') });
+
 export function stockPrint(r: StockReport, o: StockShareOptions, words: PrintWords): PrintReport {
   const { t, period, common, count } = language(words);
   const advances = r.workshops.filter((w) => w.advanceLeftAfter !== null);

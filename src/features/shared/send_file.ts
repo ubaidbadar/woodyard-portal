@@ -1,0 +1,29 @@
+import { rs, munn, fullDay } from '../../data/format';
+import type { Entry } from '../../data/model';
+import { download } from '../../data/xlsx';
+
+/** A phone's own share menu takes a file straight into WhatsApp. A computer's does not know WhatsApp's chats. */
+const canShare = (file: File) => window.matchMedia('(pointer: coarse)').matches && Boolean(navigator.canShare?.({ files: [file] }));
+
+/**
+ * Sends a file to someone. 'shared': the phone's share menu took it. 'chat': it is downloaded and their WhatsApp chat is open beside it,
+ * because no web page may put a file into a chat by itself. 'saved': only downloaded, without a number. 'again': the browser wants one more tap.
+ */
+export async function sendFile(file: File, whatsapp: string | null): Promise<'shared' | 'chat' | 'saved' | 'again'> {
+  if (canShare(file)) {
+    try { await navigator.share({ files: [file] }); } catch (error) {
+      // Making the file took longer than the browser remembers the tap.
+      if (error instanceof DOMException && error.name === 'NotAllowedError') return 'again';
+      // Closing the share menu is not a mistake.
+      if (!(error instanceof DOMException && error.name === 'AbortError')) throw error;
+    }
+    return 'shared';
+  }
+  download(file, file.name);
+  if (!whatsapp) return 'saved';
+  window.open(`https://wa.me/${whatsapp}`, '_blank', 'noopener');
+  return 'chat';
+}
+
+/** An entry in a few words, for WhatsApp. */
+export const entryWords = (e: Entry) => [e.title, e.detail, e.weightKg !== 0 && `${munn(Math.abs(e.weightKg))} munn`, e.amount !== 0 && rs(e.amount), fullDay(e.day), 'WoodYard'].filter(Boolean).join('\n');

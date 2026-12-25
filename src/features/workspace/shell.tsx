@@ -1,114 +1,62 @@
-import { useEffect, useEffectEvent, type ReactNode, type CSSProperties } from 'react';
-import { Link, useLocation, useNavigate, useNavigationType } from 'react-router';
-import { Plus } from 'lucide-react';
-import useMenuLink from '../../hooks/useMenuLink';
-import { pendingStore } from '../../data/sync';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { useLocation, useNavigate, useNavigationType, type Location } from 'react-router';
+import useBreakpoints from '../../hooks/useBreakpoints';
 import { useLanguage } from '../../i18n/language';
-import useOnline from '../../hooks/useOnline';
-import { useStore } from '../../utils/store';
-import { Face } from '../shared/parts';
-import Photo from '../shared/photo';
-import { plural } from '../../data/format';
-import { allowed, destinations, homePages, isOpen, tabs, under } from './navigation';
-import NewEntry from './new_entry';
-import useWaitingEntries from './waiting_entries';
+import Dock from './dock';
+import { firstOf, follow, isItem, isSide, PaneContext, WIDE } from './panes';
 import { useWorkspace } from './workspace';
 
-/** "All saved", "Sending 2", or "Offline": what the server still has to receive. */
-export function SyncState({ className = '' }: { className?: string }) {
+// Entry forms have their own save bar at the bottom, so on a phone the floating bar steps aside.
+const isForm = (path: string) => /^\/(stock-in|send-truck|money-in|money-out|wages|expense|move-stock|correct-stock)(\/|$)|\/(new|edit)$/.test(path);
+
+/**
+ * One layout for every screen: the app. A phone shows one page with the floating bar. A wide window shows the app on the left
+ * and, beside it, the page that was opened from it. "/" goes to search.
+ */
+export default function Shell({ page }: { page: (at: Location) => ReactNode }) {
   const { t } = useLanguage();
-  const connected = useOnline();
-  const sending = useStore(pendingStore);
-  const waiting = Math.max(sending, useWaitingEntries().length);
-  const text = !connected ? `${t('Offline')}${waiting ? ` · ${waiting} ${t('waiting')}` : ''}` : waiting ? `${t('Sending')} ${waiting}` : t('All saved');
-  const look = `flex items-center gap-2 text-[0.8125rem] font-semibold ${connected ? 'good' : 'text-warning-800'} ${className}`;
-  const inside = <><span aria-hidden="true" className="size-2 rounded-full bg-current" />{text}</>;
-  return <div role="status">{waiting || !connected ? <Link to="/waiting" className={`${look} hover:underline`}>{inside}</Link> : <p className={look}>{inside}</p>}</div>;
-}
-
-/** The business's logo, or WoodYard's until one is uploaded. */
-export function BusinessMark({ className = 'size-11 text-[0.9375rem]' }: { className?: string }) {
-  const { base, business } = useWorkspace();
-  return business.logoPhotoId ? <Photo base={base} id={business.logoPhotoId} alt="" className={`shrink-0 rounded-control ${className}`} />
-    : <img src="/logo.svg" alt="" className={`shrink-0 rounded-control ${className}`} />;
-}
-
-function Sidebar() {
-  const { t } = useLanguage();
-  const { business, warehouses, me, can } = useWorkspace();
-  const { pathname } = useLocation();
-  const links = allowed(destinations, can);
-  const menu = useMenuLink();
-  const current = (item: (typeof links)[number]) => (isOpen(item, pathname) ? 'page' as const : undefined);
-  return <>
-    <aside className="sticky top-0 hidden h-dvh w-62 shrink-0 flex-col gap-6 overflow-y-auto border-e border-line bg-surface px-3.5 py-5 desk:flex">
-      <Link to="/" onClick={menu('/')} className="flex items-center gap-3 px-1">
-        <BusinessMark />
-        <span className="min-w-0"><span className="block font-extrabold text-ink">{business.name}</span><span className="sub">{warehouses.length} {t(plural(warehouses.length, 'warehouse'))}</span></span>
-      </Link>
-      <nav aria-label={t('Menu')} className="flex flex-col gap-1">
-        {links.map((item) => <Link key={item.to} to={item.to} onClick={menu(item.to)} className="nav-link" aria-current={current(item)}><item.icon aria-hidden="true" />{t(item.label)}</Link>)}
-      </nav>
-      <div className="mt-auto space-y-3 px-1">
-        <SyncState />
-        <Link to="/settings/account" className="flex items-center gap-2.5"><Face name={me.name} /><span className="min-w-0"><span className="block text-sm font-bold text-ink">{me.name}</span><span className="sub">{t(me.role)}</span></span></Link>
-      </div>
-    </aside>
-    <aside className="sticky top-0 hidden h-dvh w-24 shrink-0 flex-col items-center gap-4 overflow-y-auto border-e border-line bg-surface py-4 tab:flex desk:hidden">
-      <Link to="/" onClick={menu('/')} aria-label={business.name}><BusinessMark /></Link>
-      <nav aria-label={t('Menu')} className="flex w-full flex-col gap-1.5">
-        {links.map((item) => <Link key={item.to} to={item.to} onClick={menu(item.to)} className="rail-link" aria-current={current(item)}><span><item.icon aria-hidden="true" /></span>{t(item.label)}</Link>)}
-      </nav>
-    </aside>
-  </>;
-}
-
-/** Phone: Home, Reports and More, as in the app. Everything else is inside More and keeps it marked. */
-function Dock() {
-  const { t } = useLanguage();
-  const menu = useMenuLink();
-  const { pathname } = useLocation();
-  const { can } = useWorkspace();
-  const shown = allowed(tabs, can);
-  const open = shown.find((tab) => under(pathname, tab.to)) ?? ([...homePages, '/day-book', '/reminders'].some((path) => under(pathname, path)) ? shown[0]! : shown.at(-1)!);
-  return <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 px-4 pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.5rem))] *:pointer-events-auto tab:hidden">
-    <nav aria-label={t('Menu')} className="dock" style={{ '--at': shown.indexOf(open), '--tabs': shown.length } as CSSProperties}>
-      {shown.map((tab) => <Link key={tab.to} to={tab.to} onClick={menu(tab.to)} className="dock-link" aria-label={t(tab.label)} aria-current={tab === open ? 'page' : undefined}><tab.icon aria-hidden="true" /><span className="dock-label" aria-hidden="true"><span>{t(tab.label)}</span></span></Link>)}
-    </nav>
-    <NewEntry button={(props) => <button type="button" className="btn btn-primary btn-icon size-16 shrink-0 shadow-dock [&_.lucide]:size-7" aria-label={t('New entry')} {...props}><Plus aria-hidden="true" /></button>} />
-  </div>;
-}
-
-/** Side menu on a computer, icon rail on a tablet, floating bar on a phone. "/" goes to search. */
-export default function Shell({ children }: { children: ReactNode }) {
-  const { settingUp } = useWorkspace();
-  const { pathname } = useLocation();
+  const workspace = useWorkspace();
+  const { settingUp } = workspace;
+  const location = useLocation();
+  const { pathname } = location;
   const navigate = useNavigate();
+  const wide = useBreakpoints().width >= WIDE && !settingUp;
+  const [kept, setSide] = useState(() => follow(null, location));
+  const side = follow(kept, location);
+  if (side !== kept) setSide(side);
+  const alone = wide && isSide(pathname);
+  const main = alone ? firstOf(pathname, workspace) : location;
+
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    const target = event.target as HTMLElement;
-    if (event.key !== '/' || event.ctrlKey || event.metaKey || target.closest('input, textarea, select, [role="dialog"]')) return;
+    if (event.key !== '/' || event.ctrlKey || event.metaKey || (event.target as HTMLElement).closest('input, textarea, select, [role="dialog"]')) return;
     event.preventDefault();
-    const box = document.querySelector<HTMLInputElement>('#top-search');
-    if (box?.offsetParent) box.focus();
-    else void navigate('/search');
+    void navigate('/search');
   });
   useEffect(() => {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, []);
+
+  const left = useRef<HTMLDivElement>(null);
+  const right = useRef<HTMLDivElement>(null);
   // Back returns to where the list was; the browser remembers that place itself.
   const back = useNavigationType() === 'POP';
-  const toTop = useEffectEvent(() => { if (!back) window.scrollTo(0, 0); });
-  useEffect(() => { toTop(); }, [pathname]);
-  // Entry forms have their own save bar at the bottom of a phone, so the floating bar steps aside.
-  const form = /^\/(stock-in|send-truck|money-in|money-out|wages|expense|move-stock|correct-stock)(\/|$)|\/(new|edit)$/.test(pathname);
+  const toTop = useEffectEvent(() => { if (!back && !wide) window.scrollTo(0, 0); right.current?.scrollTo?.(0, 0); });
+  useEffect(() => { toTop(); }, [main.pathname]);
+  useEffect(() => { left.current?.scrollTo?.(0, 0); }, [side.at.pathname]);
+
   // The setup steps are a page of their own.
-  if (pathname.startsWith('/setup')) return children;
-  return <div className="flex min-h-dvh">
-    {!settingUp && <Sidebar />}
-    <main className={`min-w-0 flex-1 px-4 pt-1 tab:px-5 tab:py-5 desk:px-8 desk:py-6 ${form ? 'pb-32' : 'pb-30'}`}>
-      <div className="mx-auto max-w-6xl">{children}</div>
+  if (pathname.startsWith('/setup')) return page(location);
+  const form = isForm(pathname);
+  const pane = { open: main.pathname, up: side.tab, still: alone || isItem(main.pathname) };
+  return <div className="panes">
+    {wide && <section aria-label={t('Menu')} className="pane pane-side">
+      <div ref={left} className="pane-scroll"><div className="pane-page pb-30"><PaneContext value={{ kind: 'side', ...pane }}>{page(side.at)}</PaneContext></div></div>
+      <Dock at={side.tab} />
+    </section>}
+    <main key="main" className="pane">
+      <div ref={right} className="pane-scroll"><div className={`pane-page ${form ? 'pb-32' : wide ? 'pb-8' : 'pb-30'}`}><PaneContext value={{ kind: wide ? 'main' : 'one', ...pane }}>{page(main)}</PaneContext></div></div>
+      {!wide && !form && !settingUp && <Dock at={side.tab} />}
     </main>
-    {!form && !settingUp && <Dock />}
   </div>;
 }

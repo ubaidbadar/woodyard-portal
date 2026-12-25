@@ -41,7 +41,7 @@ export const toEntry = (d: Raw): Entry => ({
   method: d.method ?? null, typeId: text(d.typeId),
 });
 export const toRateChange = (d: Raw): RateChange => ({
-  id: d.id, from: typeof d.from === 'number' ? d.from : null, to: typeof d.to === 'number' ? d.to : null, day: str(d.day) || today(), by: str(d.by),
+  id: d.id, from: typeof d.from === 'number' ? d.from : null, to: typeof d.to === 'number' ? d.to : null, day: str(d.day) || today(), by: str(d.by), entryId: text(d.entryId),
 });
 export const toTruck = (d: Raw): Truck => ({
   id: d.id, number: str(d.number), warehouseId: str(d.warehouseId), ownerId: text(d.ownerId), driver: str(d.driver), kg: number(d.kg),
@@ -50,7 +50,7 @@ export const toTruck = (d: Raw): Truck => ({
   avgCostPerMunn: number(d.avgCostPerMunn), step: d.step ?? 'OnRoad', day: str(d.day) || today(), time: str(d.time), photos: strings(d.photos),
 });
 export const toReminder = (d: Raw): Reminder => ({
-  id: d.id, title: str(d.title), detail: str(d.detail), amount: number(d.amount), kind: d.kind ?? 'ToTake', day: str(d.day) || today(), personId: text(d.personId), done: d.done === true,
+  id: d.id, title: str(d.title), detail: str(d.detail), amount: number(d.amount), kind: d.kind ?? 'ToTake', day: str(d.day) || today(), personId: text(d.personId), done: d.done === true, photos: strings(d.photos),
 });
 export const toCity = (d: Raw): Pick<City, 'id' | 'names' | 'hidden'> => ({ id: d.id, names: toNames(d), hidden: d.hidden === true });
 export const toExpenseType = (d: Raw): ExpenseType => ({ id: d.id, name: str(d.name), urdu: str(d.urdu), shown: d.shown !== false, order: number(d.order) });
@@ -84,7 +84,7 @@ export function toLedger(p: Person, docs: Raw[]): LedgerLine[] {
     const cancelled = d.cancelled === true;
     const balanceAfter = now[measure];
     if (!cancelled) now[measure] = balanceAfter - change;
-    return { id: d.id, title: str(d.title), detail: str(d.detail), change, balanceAfter, day: str(d.day) || today(), hasSlip: d.hasSlip === true, cancelled, measure, paid: number(d.paid) };
+    return { id: d.id, title: str(d.title), detail: str(d.detail), change, balanceAfter, day: str(d.day) || today(), hasSlip: d.hasSlip === true, cancelled, measure, entryId: str(d.entryId), paid: number(d.paid) };
   });
 }
 

@@ -1,13 +1,13 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { parseISO, subDays } from 'date-fns';
-import { Camera, X } from 'lucide-react';
+import { Camera, Trash2 } from 'lucide-react';
 import { firebaseMessage } from '../../auth/firebase_error';
 import { choosePhoto } from '../../data/photos';
-import { munn, toDay, today, typed } from '../../data/format';
+import { toDay, today, typed } from '../../data/format';
 import { KG_PER_MUNN } from '../../data/model';
 import { useLanguage } from '../../i18n/language';
 import { FieldError } from '../../ui/field';
-import { Chips, DatePicker } from '../../ui';
+import { DatePicker, SegmentedControl } from '../../ui';
 import { useWorkspace } from '../workspace/workspace';
 import Photo from './photo';
 import { Notice, NumberField, PhoneField, TextField } from './basics';
@@ -22,10 +22,10 @@ export function DateField({ label, value, onText, error, future = false, variant
     shortcuts={future ? undefined : ['Today', 'Yesterday', '2 days ago'].map((words, back) => ({ label: t(words), date: subDays(now, back) }))} />;
 }
 
-/** Title over a group of chips or switches. */
-export function Group({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+/** Title over a group of chips or switches. `action` is a small icon button at the end of its line. */
+export function Group({ label, action, error, children }: { label: string; action?: ReactNode; error?: string; children?: ReactNode }) {
   return <div className="space-y-1.5">
-    <p className="text-[0.8125rem] font-semibold text-body">{label}</p>
+    <div className={`flex items-center justify-between gap-3 ${action ? '-my-1.5' : ''}`}><p className="text-[0.8125rem] font-semibold text-body">{label}</p>{action}</div>
     {children}
     <FieldError id="">{error}</FieldError>
   </div>;
@@ -33,77 +33,86 @@ export function Group({ label, error, children }: { label: string; error?: strin
 
 export type WeightUnit = 'Munn' | 'Kg' | 'Mixed';
 export interface Weight { unit: WeightUnit; munn: string; kg: string }
-export const noWeight: Weight = { unit: 'Munn', munn: '', kg: '' };
+export const noWeight: Weight = { unit: 'Kg', munn: '', kg: '' };
 export const weightKg = (w: Weight) => (w.unit === 'Kg' ? 0 : typed(w.munn) * KG_PER_MUNN) + (w.unit === 'Munn' ? 0 : typed(w.kg));
 
-export function UnitChips({ unit, onChange }: { unit: WeightUnit; onChange: (unit: WeightUnit) => void }) {
+/** Kg, munn, or both. */
+export function useUnits() {
   const { t } = useLanguage();
-  return <Chips label={t('Weight')} options={[['Kg', t('Kg')], ['Munn', t('Munn')], ['Mixed', t('Munn + Kg')]] as const} value={unit} onChange={onChange} />;
+  return [['Kg', t('Kg')], ['Munn', t('Munn')], ['Mixed', t('Munn + Kg')]] as const;
 }
 
 export function WeightField({ label, value, onChange, error }: { label: string; value: Weight; onChange: (weight: Weight) => void; error?: string }) {
   const { t } = useLanguage();
+  const box = (field: 'munn' | 'kg', name: string) => <NumberField label={value.unit === 'Mixed' ? name : undefined} aria-label={`${label}, ${name}`} placeholder="0" value={value[field]} onText={(text) => onChange({ ...value, [field]: text })} />;
   return <Group label={label} error={error}>
-    <UnitChips unit={value.unit} onChange={(unit) => onChange({ ...value, unit })} />
-    <div className="grid grid-cols-2 gap-3 pt-1">
-      {value.unit !== 'Kg' && <NumberField label={t('Munn')} value={value.munn} onText={(text) => onChange({ ...value, munn: text })} />}
-      {value.unit !== 'Munn' && <NumberField label={t('Kg')} value={value.kg} onText={(text) => onChange({ ...value, kg: text })} />}
+    <SegmentedControl tone="inset" aria-label={t('Weight')} options={useUnits()} value={value.unit} onChange={(unit) => onChange({ ...value, unit })} />
+    <div className="grid auto-cols-fr grid-flow-col gap-3 pt-1">
+      {value.unit !== 'Kg' && box('munn', t('Munn'))}
+      {value.unit !== 'Munn' && box('kg', t('Kg'))}
     </div>
-    {value.unit !== 'Munn' && weightKg(value) > 0 && <p className="text-sm text-muted">= {munn(weightKg(value))} {t('munn')}</p>}
   </Group>;
 }
 
+/** Makes the chosen pictures small enough to keep and gives their ids. */
+async function choosePhotos(files: Iterable<File> | null | undefined) {
+  const added: string[] = [];
+  for (const file of files ?? []) if (file.type.startsWith('image/')) added.push(await choosePhoto(file));
+  return added;
+}
+
+/** The camera at the end of a line. */
+export function CameraButton({ label, onFiles }: { label: string; onFiles: (files: FileList | null) => void }) {
+  return <label className="btn btn-ghost btn-icon shrink-0 text-ink has-focus-visible:outline-2" title={label}>
+    <input type="file" accept="image/*" multiple className="sr-only" aria-label={label} onChange={(event) => { onFiles(event.target.files); event.target.value = ''; }} /><Camera aria-hidden="true" />
+  </label>;
+}
+
+/** Choosing pictures, with what went wrong. */
+export function usePhotos(onAdd: (ids: string[]) => void) {
+  const [error, setError] = useState('');
+  const add = (files: Iterable<File> | null | undefined) => void choosePhotos(files).then((ids) => { setError(''); if (ids.length) onAdd(ids); }, (problem) => setError(firebaseMessage(problem)));
+  return { add, error };
+}
+
 /** Choose, drop or paste pictures. They are saved with the record, not before. */
-export function PhotosField({ label, ids, onChange, compact }: { label: string; ids: string[]; onChange: (ids: string[]) => void; compact?: boolean }) {
+export function PhotosField({ label, ids, onChange }: { label: string; ids: string[]; onChange: (ids: string[]) => void }) {
   const { t } = useLanguage();
   const { base } = useWorkspace();
-  const [error, setError] = useState('');
-  async function add(files: Iterable<File> | null | undefined) {
-    const images = [...(files ?? [])].filter((file) => file.type.startsWith('image/'));
-    if (!images.length) return;
-    setError('');
-    try {
-      const added: string[] = [];
-      for (const file of images) added.push(await choosePhoto(file));
-      onChange([...ids, ...added]);
-    } catch (problem) { setError(firebaseMessage(problem)); }
-  }
-  const onPaste = useEffectEvent((event: ClipboardEvent) => { if (!compact) void add(event.clipboardData?.files); });
+  const { add, error } = usePhotos((added) => onChange([...ids, ...added]));
+  const onPaste = useEffectEvent((event: ClipboardEvent) => add(event.clipboardData?.files));
   useEffect(() => {
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
   }, []);
-  const input = <input type="file" accept="image/*" multiple className="sr-only" aria-label={label} onChange={(event) => { void add(event.target.files); event.target.value = ''; }} />;
-  if (compact) return <label className="btn btn-outline btn-icon relative has-focus-visible:outline-2" title={label}>
-    {input}{ids.length ? <span className="amount text-accent">{ids.length}</span> : <Camera aria-hidden="true" className="text-accent" />}
-  </label>;
-  return <div className="space-y-2" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); void add(event.dataTransfer.files); }}>
-    <label className="btn btn-outline has-focus-visible:outline-2">{input}<Camera aria-hidden="true" className="text-accent" />{label}</label>
-    {ids.length > 0 && <ul className="flex flex-wrap gap-2">
-      {ids.map((id) => <li key={id} className="relative">
-        <Photo base={base} id={id} alt={label} className="size-16 rounded-control" />
-        <button type="button" aria-label={t('Remove photo')} className="absolute -end-1.5 -top-1.5 rounded-full bg-ink p-1 text-xs text-surface" onClick={() => onChange(ids.filter((other) => other !== id))}><X aria-hidden="true" /></button>
-      </li>)}
-    </ul>}
-    {error && <Notice tone="bad">{error}</Notice>}
+  return <div onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); add(event.dataTransfer.files); }}>
+    <Group label={label} action={<span className="-me-3"><CameraButton label={label} onFiles={add} /></span>}>
+      {ids.length > 0 && <ul className="flex flex-wrap gap-3">
+        {ids.map((id) => <li key={id} className="relative">
+          <Photo base={base} id={id} alt={label} className="size-18 rounded-control" />
+          <button type="button" aria-label={t('Remove photo')} title={t('Remove photo')} className="absolute -end-2 -top-2 cursor-pointer rounded-full bg-surface p-1.5 text-sm text-debit shadow-card" onClick={() => onChange(ids.filter((other) => other !== id))}><Trash2 aria-hidden="true" /></button>
+        </li>)}
+      </ul>}
+      {error && <Notice tone="bad">{error}</Notice>}
+    </Group>
   </div>;
 }
 
-/** One square picture: a face or a logo. */
+/** One round picture: a face, a warehouse or a logo. A tap on it chooses another. */
 export function FaceField({ base, id, onChange, label, letters }: { base: string; id: string | null; onChange: (id: string | null) => void; label: string; letters: string }) {
   const { t } = useLanguage();
   const [error, setError] = useState('');
-  return <div className="flex flex-wrap items-center gap-3">
-    {id ? <Photo base={base} id={id} alt="" className="size-16 rounded-control" /> : <span className="inline-flex size-16 items-center justify-center rounded-control bg-hero-end text-xl font-extrabold text-on-accent" aria-hidden="true">{letters || <Camera />}</span>}
-    <label className="btn btn-outline has-focus-visible:outline-2">
-      <input type="file" accept="image/*" className="sr-only" onChange={async (event) => {
+  return <div className="space-y-2"><div className="flex items-center gap-3">
+    <label className="flex cursor-pointer items-center gap-3 rounded-pill has-focus-visible:outline-2">
+      <input type="file" accept="image/*" className="sr-only" aria-label={label} onChange={async (event) => {
         const file = event.target.files?.[0];
         event.target.value = '';
         if (!file) return;
         try { onChange(await choosePhoto(file, true)); setError(''); } catch (problem) { setError(firebaseMessage(problem)); }
-      }} />{label}
+      }} />
+      {id ? <Photo base={base} id={id} alt="" className="size-16 rounded-full" /> : <span className="icon-tile size-16 text-xl font-extrabold" aria-hidden="true">{letters || <Camera />}</span>}
+      <span className="font-semibold text-accent">{t(id ? 'Change photo' : 'Add photo')}</span>
     </label>
-    {id && <button type="button" className="btn btn-text" onClick={() => onChange(null)}>{t('Remove')}</button>}
-    {error && <Notice tone="bad">{error}</Notice>}
-  </div>;
+    {id && <button type="button" className="btn btn-ghost btn-icon ms-auto -me-3 text-muted" aria-label={t('Remove photo')} title={t('Remove photo')} onClick={() => onChange(null)}><Trash2 aria-hidden="true" /></button>}
+  </div>{error && <Notice tone="bad">{error}</Notice>}</div>;
 }

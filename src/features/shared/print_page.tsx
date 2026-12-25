@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { PrintReport, PrintWords } from '../../data/print';
-import useBreakpoints from '../../hooks/useBreakpoints';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import Loading from './loading';
@@ -14,7 +13,7 @@ import { useWorkspace } from '../workspace/workspace';
 export default function PrintPage({ title, subtitle, back, fileName, build, children }: { title: string; subtitle: string; back: string; fileName: string; build: (words: PrintWords) => PrintReport | Promise<PrintReport>; children: ReactNode }) {
   const { t } = useLanguage();
   const { business, base } = useWorkspace();
-  const choices = usePaperChoices(useBreakpoints().width < 700 ? 'Phone page' : 'Statement');
+  const choices = usePaperChoices('Phone page');
   const { look, language } = choices;
   const [made, setMade] = useState<{ report: PrintReport; business: PrintBusiness }>();
   const [failed, setFailed] = useState(false);
@@ -26,8 +25,8 @@ export default function PrintPage({ title, subtitle, back, fileName, build, chil
       .then(([report, owner]) => { if (active) { setMade({ report, business: owner }); setFailed(false); } }, () => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [build, language, business, base]);
-  return <Page title={title} subtitle={subtitle} back={back} plain>
-    <div className="grid items-start gap-5 *:min-w-0 desk:grid-cols-[22.5rem_minmax(0,1fr)]">
+  return <Page title={title} subtitle={subtitle} back={back}>
+    <div className="grid items-start gap-5 *:min-w-0">
       <Panel><div className="space-y-4">
         {children}
         <PaperChoices {...choices} />
@@ -35,7 +34,7 @@ export default function PrintPage({ title, subtitle, back, fileName, build, chil
       </div></Panel>
       <section aria-label={t('Preview')} className="overflow-x-auto pb-6">
         {failed && !made ? <Notice tone="bad">{t('Could not load. Check the internet and try again.')}</Notice> : !made ? <Loading shape="table" />
-          : <div className={`mx-auto overflow-hidden rounded-[0.75rem] paper-sheet shadow-lg ${look === 'Phone page' ? 'w-[360px] max-w-full' : 'w-[34rem] max-w-full p-8 max-tab:p-4'}`}><Paper {...made} look={look} /></div>}
+          : <div className={`mx-auto overflow-hidden rounded-[0.75rem] paper-sheet shadow-lg ${look === 'Phone page' ? 'w-[360px] max-w-full' : 'w-[34rem] max-w-full p-8 p-4'}`}><Paper {...made} look={look} /></div>}
       </section>
     </div>
   </Page>;

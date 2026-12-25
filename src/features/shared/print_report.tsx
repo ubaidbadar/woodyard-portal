@@ -1,5 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
+import { UserError } from '../../data/model';
+import { picturePdf } from '../../data/pdf';
 import type { PrintReport } from '../../data/print';
 
 export type PrintLook = 'Statement' | 'Phone page';
@@ -30,14 +32,20 @@ export function Paper({ report: r, business, look }: { report: PrintReport; busi
   </article>;
 }
 
-/** Draws the paper out of sight and opens the browser's print window, where "Save as PDF" makes the file to share. */
-export async function printReport(report: PrintReport, business: PrintBusiness, look: PrintLook, fileName: string) {
+/** Draws the paper out of sight, with its pictures and fonts ready. */
+async function draw(report: PrintReport, business: PrintBusiness, look: PrintLook) {
   const host = document.createElement('div');
   host.className = 'print-root print-measure';
   document.body.append(host);
   const root = createRoot(host);
   flushSync(() => root.render(<Paper report={report} business={business} look={look} />));
   await Promise.all([document.fonts.ready, ...[...host.querySelectorAll('img')].map((img) => img.decode().catch(() => undefined))]);
+  return { host, clean: () => { root.unmount(); host.remove(); } };
+}
+
+/** Opens the browser's print window, where "Save as PDF" makes the file to share. */
+export async function printReport(report: PrintReport, business: PrintBusiness, look: PrintLook, fileName: string) {
+  const { host, clean } = await draw(report, business, look);
   const height = Math.ceil(host.getBoundingClientRect().height) + 8;
   host.classList.remove('print-measure');
   const page = document.createElement('style');
@@ -46,7 +54,23 @@ export async function printReport(report: PrintReport, business: PrintBusiness, 
   // Browsers offer the page title as the file name.
   const title = document.title;
   document.title = fileName;
-  const clean = () => { document.title = title; page.remove(); root.unmount(); host.remove(); };
-  window.addEventListener('afterprint', clean, { once: true });
+  window.addEventListener('afterprint', () => { document.title = title; page.remove(); clean(); }, { once: true });
   window.print();
+}
+
+/** The longest side a browser draws. */
+const LONGEST = 16_000;
+/** The same paper as a ready PDF file, one long page that reads well on a phone, to send without the print window. */
+export async function reportFile(report: PrintReport, business: PrintBusiness, fileName: string): Promise<File> {
+  const { host, clean } = await draw(report, business, 'Phone page');
+  try {
+    const paper = host.firstElementChild as HTMLElement;
+    const { width, height } = paper.getBoundingClientRect();
+    const { toCanvas } = await import('html-to-image');
+    const canvas = await toCanvas(paper, { pixelRatio: Math.min(3, LONGEST / height), backgroundColor: 'white' });
+    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.92));
+    if (!blob) throw new UserError('Could not prepare PDF.');
+    const pdf = picturePdf(new Uint8Array(await blob.arrayBuffer()), canvas, Math.round(width), Math.round(height));
+    return new File([pdf], `${fileName}.pdf`, { type: 'application/pdf' });
+  } finally { clean(); }
 }

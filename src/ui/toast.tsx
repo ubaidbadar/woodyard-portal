@@ -87,7 +87,7 @@ export function ToastContainer() {
     <div
       aria-live="polite"
       aria-atomic="false"
-      className="fixed inset-x-4 top-4 tab:top-auto tab:left-auto tab:right-4 tab:bottom-4 z-100 flex flex-col gap-2 pointer-events-none"
+      className="fixed inset-x-4 top-4 z-100 flex flex-col gap-2 pointer-events-none"
     >
       {toasts.map((t) => (
         <Toast key={t.id} {...t} />

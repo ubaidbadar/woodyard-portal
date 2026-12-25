@@ -51,7 +51,7 @@ export async function seedDemo() {
   await pay('ali', false, 80000, true, 12);
   await collect('fsd', 9, [['hamid', 90, 345], ['rana', 40, 340]]);
   const first = await send('LEA-221', 6, [['madina', 200, 520]]);
-  await repo().markDelivered(first.id);
+  await repo().markDelivered(first.truck.id);
   await pay('madina', true, 140000, false, 5);
   await collect('lhr', 1, [['noor', 60, 340]]);
   await collect('lhr', 0, [['ali', 100, 350], ['noor', 50, 340]]);

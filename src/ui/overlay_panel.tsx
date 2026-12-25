@@ -7,7 +7,7 @@ import { getTabWrapTarget } from '../utils/focus';
 const placements = {
   center: { container: 'items-center justify-center p-4 sm:p-6', enter: 'starting:scale-95', exit: 'scale-95' },
   right: { container: 'justify-end', enter: 'starting:translate-x-full', exit: 'translate-x-full' },
-  bottom: { container: 'flex-col justify-end', enter: 'starting:translate-y-full', exit: 'translate-y-full' },
+  bottom: { container: 'flex-col items-center justify-end wide:justify-center', enter: 'starting:translate-y-full', exit: 'translate-y-full' },
 };
 
 interface OverlayPanelProps extends Pick<OverlayProps, 'state' | 'close'>, HTMLAttributes<HTMLDivElement> {

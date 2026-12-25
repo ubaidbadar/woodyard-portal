@@ -30,7 +30,7 @@ export default function LabourerChips({ labourers, last, chosen, onChange }: Pro
         {[...labourers].sort((a, b) => place(a) - place(b)).map((p) => <button key={p.id} type="button" className="chip" aria-pressed={chosen.includes(p.id)} onClick={() => onChange(flip(chosen, p.id))}><bdi>{p.name}</bdi></button>)}
       </div>
       <PickPeople title={t('Labourers')} several people={labourers} chosen={chosen} onChange={(ids) => { setFront(ids); onChange(ids); }} detail={(p) => rateLabel(p) || p.city} add="Labourer"
-        component={({ open }) => <button type="button" className="btn btn-outline btn-icon shrink-0" aria-label={t('Add labourer')} title={t('Add labourer')} onClick={open}><Plus aria-hidden="true" /></button>} />
+        component={({ open }) => <button type="button" className="btn btn-ghost btn-icon -me-3 shrink-0 text-ink" aria-label={t('Add labourer')} title={t('Add labourer')} onClick={open}><Plus aria-hidden="true" /></button>} />
     </div>
   </div>;
 }

@@ -38,9 +38,9 @@ export interface Warehouse {
   id: string; name: string; city: string; cityId: string; cityNames: Names; address: string; stockKg: number; inCharge: string | null; rent: number; capacityKg: number;
   avgCostPerMunn: number; active: boolean; pin: string; photo: string | null;
 }
+/** One change of a person's rate per munn, kept by itself. `entryId` is the stock in or truck it was changed on. */
+export interface RateChange { id: string; from: number | null; to: number | null; day: string; by: string; entryId: string | null }
 /** One purchase of sawdust in a stock in: from a workshop, or a cash purchase from anyone else. */
-/** One change of a person's rate per munn, kept by itself. */
-export interface RateChange { id: string; from: number | null; to: number | null; day: string; by: string }
 export interface Pickup {
   /** Blank for a cash purchase paid on the spot; the saved seller when something is still owed. */
   workshopId: string; kg: number; rate: number; photos: string[];
@@ -64,11 +64,13 @@ export interface Truck {
 }
 export interface LedgerLine {
   id: string; title: string; detail: string; change: number; balanceAfter: number; day: string; hasSlip: boolean; cancelled: boolean; measure: Measure;
+  /** The entry that made this line; '' for an opening balance. */
+  entryId: string;
   /** Cash given for this line on the spot; it does not move the balance. */
   paid: number;
 }
 export interface Slip { id: string; kind: SlipKind; title: string; day: string | null }
-export interface Reminder { id: string; title: string; detail: string; amount: number; kind: ReminderKind; day: string; personId: string | null; done: boolean }
+export interface Reminder { id: string; title: string; detail: string; amount: number; kind: ReminderKind; day: string; personId: string | null; done: boolean; photos: string[] }
 export interface ExpenseType { id: string; name: string; urdu: string; shown: boolean; order: number }
 export interface MeasureUnit { id: string; name: string; kg: number; main: boolean }
 export interface City { id: string; name: string; names: Names; hidden: boolean; workshops: number; people: number; warehouses: number }

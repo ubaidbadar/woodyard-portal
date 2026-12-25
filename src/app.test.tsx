@@ -32,7 +32,7 @@ describe('WoodYard portal', () => {
   it('sends a new visitor to Welcome, and a browser that has been used before to Log in', async () => {
     sessionStore.set({ user: null, loading: false });
     const first = open('/');
-    expect(await screen.findByText('/welcome')).toBeInTheDocument();
+    expect(await screen.findByText('/login')).toBeInTheDocument();
     first.unmount();
     mocks.known = true;
     open('/');

@@ -1510,16 +1510,9 @@
   resolved "https://registry.yarnpkg.com/@types/json-schema/-/json-schema-7.0.15.tgz#596a1747233694d50f6ad8a7869fcb6f56cf5841"
   integrity sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==
 
-"@types/node@>=13.7.0":
+"@types/node@>=13.7.0", "@types/node@^26.6.12":
   version "26.6.12"
   resolved "https://registry.npmjs.org/@types/node/-/node-26.6.12.tgz#955dca42dec0bea2a6898e0fdc52f40171ccabac"
-  integrity sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==
-  dependencies:
-    undici-types "~8.9.0"
-
-"@types/node@^26.6.12":
-  version "26.6.12"
-  resolved "https://registry.yarnpkg.com/@types/node/-/node-26.6.12.tgz#955dca42dec0bea2a6898e0fdc52f40171ccabac"
   integrity sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==
   dependencies:
     undici-types "~8.9.0"
@@ -2344,6 +2337,11 @@ html-encoding-sniffer@^7.0.0:
   integrity sha512-UikN5yr7xsCDAq87Or5or0PAlD3HJJOKVzM05az588WnpDJ4Ux7a2A53Qi6gofGg2/EtvF/H4hCi/TXfCW4Y6w==
   dependencies:
     "@exodus/bytes" "^1.15.1"
+
+html-to-image@^2.3.6:
+  version "2.3.6"
+  resolved "https://registry.yarnpkg.com/html-to-image/-/html-to-image-2.3.6.tgz#596d19390e30cfe336e5247caa008e23144191bb"
+  integrity sha512-wyVfwfESfS1+7fD6K9EWO9WZ3M5uxbj8cQ6V1WprtI1LAvjdtcaLgjGqFW4zMBaQmC1jd8Ta6snBaPMLzCI6wg==
 
 http-parser-js@>=0.5.1:
   version "0.5.10"

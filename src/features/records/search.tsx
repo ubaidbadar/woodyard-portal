@@ -10,7 +10,7 @@ import Loading from '../shared/loading';
 import Page from '../shared/page';
 import { Empty, Face, Panel, RowText } from '../shared/parts';
 import { useEntries, useWorkspace } from '../workspace/workspace';
-import { EntryTable } from './entry_parts';
+import { EntryRows } from './entry_parts';
 import { SlipPhoto, useSlips } from './slips';
 
 const KEY = 'woodyard-searches';
@@ -33,18 +33,18 @@ export default function SearchPage() {
   const entries = words ? (recent.data ?? []).filter(mine).filter((e) => (text.trim().length > 2 && found.some((p) => e.personIds.includes(p.id) || e.pickups.some((x) => x.workshopId === p.id))) || [e.title, e.detail, ...e.pickups.map((x) => x.seller)].join(' ').toLowerCase().includes(words) || (/^\d{2,}$/.test(amount) && String(Math.abs(e.amount)).includes(amount))) : [];
   const photos = words ? (slips ?? []).filter((s) => s.title.toLowerCase().includes(words)) : [];
   const recentWords = [...new Set(recentList)].slice(0, 6);
-  return <Page title={t('Search')} subtitle={words ? `${t('Results for')} "${text.trim()}"` : undefined} back plain>
+  return <Page title={t('Search')} subtitle={words ? `${t('Results for')} "${text.trim()}"` : undefined} back>
     <TextField type="search" icon={SearchIcon} aria-label={t('Search')} placeholder={t('Name, truck, amount')} value={text} onText={(q) => setParams(q ? { q } : {}, { replace: true })} autoFocus />
     {!words && recentWords.length > 0 && <Group label={t('Recent')}><div className="flex flex-wrap gap-2">{recentWords.map((name) => <button key={name} type="button" className="chip" onClick={() => setParams({ q: name }, { replace: true })}>{name}</button>)}</div></Group>}
-    {words && recent.loading && !found.length ? <Loading /> : <div className="grid items-start gap-4 *:min-w-0 desk:grid-cols-2">
+    {words && recent.loading && !found.length ? <Loading /> : <div className="grid items-start gap-4 *:min-w-0">
       {found.length > 0 && <Panel title={t('People')}>{found.slice(0, 12).map((p) => {
         const standing = standingOf(p, can);
         return <Link key={p.id} className="row" to={`/${p.type === 'Workshop' ? 'workshops' : 'people'}/${p.id}`} onClick={remember}><Face name={p.name} photo={p.photo} /><RowText title={p.name} detail={[t(typeLabel[p.type]), p.city].filter(Boolean).join(' · ')} />
           {standing && <span className="text-end"><span className={`amount block text-sm ${standing.tone ?? 'text-ink'}`}>{standing.value}</span><span className="sub text-xs">{t(standing.label)}</span></span>}</Link>;
       })}</Panel>}
-      {entries.length > 0 && <Panel title={t('Entries')}><EntryTable entries={entries.slice(0, 30)} dates /></Panel>}
+      {entries.length > 0 && <Panel title={t('Entries')}><EntryRows entries={entries.slice(0, 30)} dates /></Panel>}
       {photos.length > 0 && <Panel title={t('Photos')}><div className="grid grid-cols-4 gap-2">{photos.slice(0, 16).map((s) => <SlipPhoto key={s.id + s.kind} slip={s} />)}</div></Panel>}
     </div>}
-    {!found.length && !entries.length && !photos.length && !(words && recent.loading) && <Panel><Empty icon={SearchIcon} title={t(words ? 'Nothing found' : 'Search')} text={t('Try a name, a truck number or an amount.')} /></Panel>}
+    {!found.length && !entries.length && !photos.length && !(words && recent.loading) && <Empty icon={SearchIcon} title={t(words ? 'Nothing found' : 'Search')} text={t('Try a name, a truck number or an amount.')} />}
   </Page>;
 }

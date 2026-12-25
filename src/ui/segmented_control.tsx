@@ -9,8 +9,8 @@ export interface SegmentedControlProps<T extends string = string> {
   value?: T;
   defaultValue?: T;
   onChange?: (value: T) => void;
-  /** 'soft': white pill on grey. 'solid': green pill on white, for a choice that changes the page. */
-  tone?: 'soft' | 'solid';
+  /** 'soft': white pill on grey. 'solid': green pill on white, on the page itself. 'inset': green pill on grey, inside a card. */
+  tone?: 'soft' | 'solid' | 'inset';
   /** For a switch in a header. */
   small?: boolean;
   className?: string;
@@ -20,6 +20,7 @@ export interface SegmentedControlProps<T extends string = string> {
 const tones = {
   soft: { track: 'bg-canvas p-1', pill: 'bg-surface shadow-card', text: 'text-muted hover:text-ink has-checked:text-ink' },
   solid: { track: 'border border-border bg-surface p-1', pill: 'bg-action', text: 'text-body hover:text-ink has-checked:text-on-accent' },
+  inset: { track: 'bg-canvas p-1', pill: 'bg-action', text: 'text-body hover:text-ink has-checked:text-on-accent' },
 };
 
 /** A native radio group: the browser provides arrow-key navigation, checked state and form semantics. */
@@ -38,7 +39,7 @@ export default function SegmentedControl<T extends string>({ options, value, def
         <div aria-hidden="true" className={`pointer-events-none absolute inset-y-0 rounded-pill transition-[inset-inline-start] duration-300 ease-emphasized motion-reduce:transition-none ${pill}`}
           style={{ width: `${100 / pairs.length}%`, insetInlineStart: `${(activeIndex * 100) / pairs.length}%` }} />
         {pairs.map(([key, label]) => (
-          <label key={key} className={`relative flex min-h-11 cursor-pointer items-center justify-center rounded-pill text-center font-bold ${small ? 'px-3.5 text-[0.8125rem]' : 'px-4 text-sm'} transition-colors has-focus-visible:outline-2 has-focus-visible:outline-accent ${text}`}>
+          <label key={key} className={`relative flex min-h-11 cursor-pointer items-center justify-center rounded-pill text-center font-bold ${small ? 'px-3 text-[0.8125rem]' : 'px-2 text-sm'} transition-colors has-focus-visible:outline-2 has-focus-visible:outline-accent ${text}`}>
             <input type="radio" name={name} value={key} checked={key === selected} onChange={() => setSelected(key)} className="sr-only" />
             {label}
           </label>

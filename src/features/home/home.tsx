@@ -1,14 +1,17 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { ArrowDownToLine, ArrowLeftRight, Banknote, Bell, Camera, Check, FileText, ReceiptText, Truck, type LucideIcon } from 'lucide-react';
-import { dayTitle, int, minutes, munn, rs, rsMinus, today } from '../../data/format';
+import { format, parseISO } from 'date-fns';
+import { ArrowDownToLine, ArrowLeftRight, Banknote, Bell, FileText, ReceiptText, Search, Truck, type LucideIcon } from 'lucide-react';
+import { int, minutes, munn, rsMinus, today } from '../../data/format';
 import { advanceLeft, owedByMe, sum, type Entry, type Permission } from '../../data/model';
 import { seenFrom } from '../../data/read';
 import useOnline from '../../hooks/useOnline';
 import { useLanguage } from '../../i18n/language';
-import { EntryTable } from '../records/entry_parts';
+import { EntryRows } from '../records/entry_parts';
 import Page from '../shared/page';
-import { Empty, Face, Metric, Notice, Panel, QueryState, RowText } from '../shared/parts';
+import { Empty, Metric, Notice, Panel, QueryState } from '../shared/parts';
+import BusinessMark from '../workspace/business_mark';
+import SyncState from '../workspace/sync_state';
 import useWaitingEntries from '../workspace/waiting_entries';
 import { moneyFor, useEntries, useWorkspace } from '../workspace/workspace';
 
@@ -25,7 +28,7 @@ function StockCard({ title, kg, children }: { title: string; kg: number; childre
   const { t } = useLanguage();
   return <section className="banner" aria-label={title}>
     <div className="flex items-start justify-between gap-3"><p className="text-sm">{title}</p><span className="amount rounded-pill bg-on-accent/20 px-3 py-1.5 text-[0.8125rem]">= {int(kg)} kg</span></div>
-    <p className="amount flex items-baseline gap-2 text-4xl font-extrabold tracking-tight tab:text-5xl">{munn(kg)} <span className="text-base font-semibold tracking-normal">{t('munn')}</span></p>
+    <p className="amount flex items-baseline gap-2 text-4xl font-extrabold tracking-tight">{munn(kg)} <span className="text-base font-semibold tracking-normal">{t('munn')}</span></p>
     {children}
   </section>;
 }
@@ -78,40 +81,28 @@ export default function Home() {
   const [justSetUp] = useState(arrival);
   useEffect(() => { if (arrival) void navigate('/', { replace: true, state: null }); }, [arrival, navigate]);
 
-  const buyers = people.filter((p) => p.type === 'Buyer' && p.balance > 0).sort((a, b) => b.balance - a.balance);
   const money = can('SeeMoneyTotals') || can('SeeAdvance') || can('SeeBuyerBalances');
-  const balances = can('SeeAdvance') || can('SeeBuyerBalances') ? '/balances' : undefined;
   const quick = actions.filter((action) => can(action.needs) && (action.to !== '/move-stock' || workspace.everyWarehouse.length > 1)).slice(0, 4);
-  const more = (to: string, label: string) => <Link to={to} className="text-[0.8125rem] font-bold text-accent hover:underline">{t(label)}</Link>;
-  return <Page title={t('Home')} phoneTitle={business.name} subtitle={dayTitle(day)} phoneSubtitle={dayTitle(day)} home menu={[
-    { label: t('Slips and photos'), icon: Camera, onClick: () => void navigate('/slips') }, { label: t('Reminders'), icon: Bell, onClick: () => void navigate('/reminders') }]}>
+  const list = entries.data?.filter(mine).sort((a, b) => minutes(b.time) - minutes(a.time));
+  const icon = (to: string, label: string, Icon: LucideIcon) => <Link to={to} className="btn btn-icon head-icon" aria-label={t(label)} title={t(label)}><Icon aria-hidden="true" /></Link>;
+  return <Page title={t('Home')} heading={business.name} lead={<BusinessMark />} subtitle={<span className="inline-flex flex-wrap items-center gap-x-1.5">{format(parseISO(day), 'EEEE, d MMM')}<SyncState quiet /></span>}
+    actions={<>{icon('/search', 'Search', Search)}{icon('/reminders', 'Reminders', Bell)}</>}>
     {!online && <Notice tone="wait" title={waiting ? `${t('No internet.')} ${waiting} ${t('waiting')}.` : t('No internet.')}>{t('Everything is saved here. It is sent by itself when the internet is back.')} {waiting > 0 && <Link to="/waiting" className="font-bold text-accent">{t('See waiting entries')}</Link>}</Notice>}
     {justSetUp && <Notice title={t('You are ready.')}>{t('Start with your first stock in.')}</Notice>}
-    <div className={`grid gap-3 tab:gap-4 ${money ? 'desk:grid-cols-[1.35fr_1fr]' : ''}`}>{warehouses.length !== 1 ? <AllStock /> : <OneStock entries={entries.data} />}{money && <div className="grid grid-cols-2 gap-2.5 *:content-center tab:gap-3">
+    {warehouses.length !== 1 ? <AllStock /> : <OneStock entries={entries.data} />}
+    {money && <div className="grid grid-cols-2 gap-2.5">
       <Metric label={t('Cash in hand')} value={moneyFor(workspace, 'SeeMoneyTotals', business.cash, rsMinus)} tone={business.cash < 0 ? 'bad' : undefined} to={can('SeeMoneyTotals') ? '/day-book' : undefined} />
-      <Metric label={t('Advance given')} value={moneyFor(workspace, 'SeeAdvance', sum(everyone, (p) => Math.max(0, advanceLeft(p))))} to={balances} />
-      <Metric label={t('To take (buyers)')} value={moneyFor(workspace, 'SeeBuyerBalances', sum(buyers, (p) => p.balance))} tone="good" to={balances} />
-      <Metric label={t('To give (wages, rent)')} value={moneyFor(workspace, 'SeeAdvance', sum(everyone, owedByMe))} tone="bad" to={balances} />
-    </div>}</div>
-    {quick.length > 0 && <nav aria-label={t('New entry')} className="grid grid-cols-4 gap-2 tab:auto-cols-fr tab:grid-flow-col tab:grid-cols-none tab:gap-4">
-      {quick.map((action) => <Link key={action.to} to={action.to} className="flex aspect-square flex-col items-center justify-center gap-2 rounded-card bg-surface p-1 text-center text-[0.8125rem] leading-tight font-semibold text-ink shadow-card transition-colors hover:bg-tint tab:aspect-auto tab:flex-row tab:gap-2.5 tab:rounded-pill tab:py-4 tab:text-[0.9375rem] tab:font-bold">
-        <action.icon aria-hidden="true" className="size-[1.375rem] text-accent tab:size-5" />{t(action.label)}
+      <Metric label={t('Advance given')} value={moneyFor(workspace, 'SeeAdvance', sum(everyone, (p) => Math.max(0, advanceLeft(p))))} tone="text-accent" to={can('SeeAdvance') ? '/balances?tab=advance' : undefined} />
+      <Metric label={t('To take (buyers)')} value={moneyFor(workspace, 'SeeBuyerBalances', sum(people, (p) => (p.type === 'Buyer' ? Math.max(0, p.balance) : 0)))} tone="good" to={can('SeeBuyerBalances') ? '/balances?tab=take' : undefined} />
+      <Metric label={t('To give (wages, rent)')} value={moneyFor(workspace, 'SeeAdvance', sum(everyone, owedByMe))} tone="bad" to={can('SeeAdvance') ? '/balances?tab=give' : undefined} />
+    </div>}
+    {quick.length > 0 && <nav aria-label={t('New entry')} className="grid grid-cols-4 gap-2">
+      {quick.map((action) => <Link key={action.to} to={action.to} className="flex aspect-square flex-col items-center justify-center gap-2 rounded-card bg-surface p-1 text-center text-[0.8125rem] leading-tight font-semibold text-ink shadow-card transition-colors hover:bg-tint">
+        <action.icon aria-hidden="true" className="size-[1.375rem] text-accent" />{t(action.label)}
       </Link>)}
     </nav>}
     {me.role !== 'Owner' && !money && <Notice title={t('Some things are hidden for your role.')}>{t('The owner decides who can see money, balances and other warehouses.')}</Notice>}
-    <div className={`grid items-start gap-3 *:min-w-0 tab:gap-4 ${can('SeeBuyerBalances') ? 'desk:grid-cols-[1.35fr_1fr]' : ''}`}>
-      <Panel title={t('Today')} action={more('/day-book', 'Day book')}>
-        <QueryState query={entries} shape="lines">{(all) => all.some(mine) ? <EntryTable entries={all.filter(mine).sort((a, b) => minutes(b.time) - minutes(a.time)).slice(0, 8)} /> : <Empty icon={FileText} title={t('Nothing added yet today')} text={t('Stock in, trucks and payments of today show here.')} />}</QueryState>
-      </Panel>
-      {can('SeeBuyerBalances') && <Panel className={buyers.length ? '' : 'max-tab:hidden'} title={t('Buyers who owe you')} action={more('/balances', 'All balances')}>
-        {buyers.length === 0 ? <Empty icon={Check} title={t('Nobody owes you')} text={t('When you send a truck, the buyer shows here until they pay.')} /> : <table className="table">
-          <thead><tr><th>{t('Buyer')}</th><th className="end">{t('Still to take')}</th></tr></thead>
-          <tbody>{buyers.slice(0, 6).map((p) => <tr key={p.id}>
-            <td><Link to={`/people/${p.id}`} className="flex items-center gap-3"><Face name={p.name} photo={p.photo} /><RowText title={p.name} detail={p.city} /></Link></td>
-            <td className="end"><span className="amount good">{rs(p.balance)}</span></td>
-          </tr>)}</tbody>
-        </table>}
-      </Panel>}
-    </div>
+    <h2 className="section"><span>{t('Today')}</span><Link to="/day-book" className="text-[0.8125rem] font-bold text-accent hover:underline">{t('Day book')}</Link></h2>
+    <QueryState query={{ ...entries, data: list }} shape="rows">{(all) => all.length ? <Panel className="py-1.5!"><EntryRows entries={all.slice(0, 5)} /></Panel> : <Empty icon={FileText} title={t('Nothing added yet today')} text={t('Stock in, trucks and payments of today show here.')} />}</QueryState>
   </Page>;
 }

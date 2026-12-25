@@ -91,10 +91,10 @@ const pickupFields = (p: Pickup) => ({
   ...(p.sellerPhone?.trim() && { sellerPhone: p.sellerPhone.trim() }), ...(p.paidCash && { paidCash: true }), ...(p.paidPart !== undefined && { paidPart: p.paidPart }),
 });
 
-/** Workshops whose rate on this stock in is not their usual one: [id, new rate]. It becomes the usual rate. */
-export function newRates(d: StockInDraft, people: Map<string, Person>): [string, number][] {
-  const rates = new Map(d.pickups.filter((p) => !isDirect(p) && p.rate > 0).map((p) => [p.workshopId, p.rate]));
-  return [...rates].filter(([id, rate]) => { const person = people.get(id); return person !== undefined && ratePerMunn(person) !== rate; });
+/** Workshops of a stock in, or buyers of a truck, whose rate is not their usual one: [id, new rate]. It becomes the usual rate. */
+export function newRates(d: Pick<StockInDraft, 'pickups'> | Pick<Truck, 'drops'>, people: Map<string, Person>): [string, number][] {
+  const used = 'pickups' in d ? d.pickups.filter((p) => !isDirect(p)).map((p) => [p.workshopId, p.rate] as const) : d.drops.map((p) => [p.buyerId, p.rate] as const);
+  return [...new Map(used.filter(([, rate]) => rate > 0))].filter(([id, rate]) => { const person = people.get(id); return person !== undefined && ratePerMunn(person) !== rate; });
 }
 
 export function stockIn(d: StockInDraft, people: Map<string, Person>, warehouse: Warehouse, kgPerMunn: number): Posting {
@@ -148,6 +148,8 @@ export function stockIn(d: StockInDraft, people: Map<string, Person>, warehouse:
 }
 
 export interface TruckDraft {
+  /** Set when a truck is being changed. */
+  id?: string;
   warehouseId: string; number: string; driver: string; ownerId: string | null; kg: number; drops: TruckDrop[]; loadingLabour: number;
   rent: number; rentBy: RentBy; otherCosts: Cost[]; slipPhotos: string[]; day: string;
 }
@@ -158,10 +160,17 @@ export const newTruck = (id: string, d: TruckDraft, warehouse: Warehouse, time: 
   step: 'OnRoad', day: d.day, time, photos: d.slipPhotos,
 });
 
+/** `old` with what was changed: it keeps its time, whether it has arrived, its photos and the cost it was sent at. */
+export const changedTruck = (old: Truck, d: TruckDraft, warehouse: Warehouse): Truck => ({
+  ...newTruck(old.id, d, warehouse, old.time), step: old.step, photos: [...old.photos, ...d.slipPhotos],
+  avgCostPerMunn: old.warehouseId === warehouse.id ? old.avgCostPerMunn : warehouse.avgCostPerMunn,
+});
+
 export function truck(t: Truck, people: Map<string, Person>, warehouse: Warehouse): Posting {
   notFuture(t.day);
   if (t.kg > warehouse.stockKg) throw new UserError(`Only ${munn(warehouse.stockKg)} munn in ${warehouse.name}.`, 'kg');
   const money = truckMoney(t);
+  const delivered = t.step === 'Delivered';
   const deltas: Record<string, PersonDelta> = {};
   const month: Record<string, number> = {
     sales: money.sale, soldKg: t.kg, trucks: 1, profit: money.profit, costs: money.costs,
@@ -173,8 +182,8 @@ export function truck(t: Truck, people: Map<string, Person>, warehouse: Warehous
     month[key] = (month[key] ?? 0) + pickupBill(drop);
   }
   return posting({
-    kind: 'Truck', title: `Truck ${t.number}`, detail: `${munn(t.kg)} munn to ${plural(t.drops.length, 'buyer')} · on road`,
-    amount: money.sale, weightKg: -t.kg, day: t.day, warehouseId: warehouse.id, status: 'OnRoad', refId: t.id, photos: t.photos, people: deltas,
+    kind: 'Truck', title: `Truck ${t.number}`, detail: `${munn(t.kg)} munn to ${plural(t.drops.length, 'buyer')} · ${delivered ? 'delivered' : 'on road'}`,
+    amount: money.sale, weightKg: -t.kg, day: t.day, warehouseId: warehouse.id, status: delivered ? 'Done' : 'OnRoad', refId: t.id, photos: t.photos, people: deltas,
     ledger: t.drops.map((d) => line(d.buyerId, `Truck ${t.number} · ${munn(d.kg)} munn`, `Rs ${d.rate} per munn`, pickupBill(d), 'Balance', t.photos.length > 0)),
     stock: { [warehouse.id]: -t.kg }, cash: -money.costs, month,
   });

@@ -11,7 +11,7 @@ import Photo from './photo';
 
 export { Bar, Notice, RowText, SaveButton, SaveError } from './basics';
 
-export type Tone = 'good' | 'bad' | undefined;
+export type Tone = 'good' | 'bad' | 'text-accent' | undefined;
 export const signTone = (value: number): Tone => (value > 0 ? 'good' : value < 0 ? 'bad' : undefined);
 
 /** White card with a title line and, on the right, a note or a button. */
@@ -26,13 +26,13 @@ export function Panel({ title, action, children, className = '' }: { title?: str
 }
 
 /** Small label over a big number; with `to` it opens the list behind that number. */
-export function Metric({ label, value, note, tone, loading, to }: { label: string; value: string; note?: string; tone?: Tone; loading?: boolean; to?: string }) {
+export function Metric({ label, value, note, tone, loading, to, small }: { label: string; value: string; note?: string; tone?: Tone; loading?: boolean; to?: string; small?: boolean }) {
   const inside = <>
     <span className="block text-[0.8125rem] font-medium text-muted">{label}</span>
-    <span className={`amount mt-0.5 block text-start text-xl font-extrabold tab:mt-0 tab:text-2xl ${tone ?? 'text-ink'}`}>{loading ? <span className="skeleton inline-block h-[0.8em] w-28 max-w-full align-middle" /> : value}</span>
+    <span className={`amount mt-0.5 block text-start font-extrabold ${small ? 'text-base' : 'text-xl'} ${tone ?? 'text-ink'}`}>{loading ? <span className="skeleton inline-block h-[0.8em] w-28 max-w-full align-middle" /> : value}</span>
     {note && <span className="block text-[0.8125rem] text-muted">{note}</span>}
   </>;
-  const look = 'grid min-w-0 content-center rounded-card bg-surface px-4 py-3.5 shadow-card';
+  const look = 'grid min-w-0 content-center rounded-card bg-surface py-3.5 shadow-card' + (small ? ' px-3' : ' px-4');
   return to ? <Link to={to} className={`${look} transition-colors hover:bg-tint`}>{inside}</Link> : <div className={look}>{inside}</div>;
 }
 
@@ -51,7 +51,7 @@ export function Face({ name, photo, className = '' }: { name: string; photo?: st
 }
 
 export function Empty({ icon: Icon, title, text, children }: { icon: LucideIcon; title: string; text?: string; children?: ReactNode }) {
-  return <div className="flex flex-col items-center gap-1.5 px-4 py-6 text-center tab:gap-2 tab:py-10">
+  return <div className="flex flex-col items-center gap-1.5 px-4 py-6 text-center">
     <span className="icon-tile size-14 text-xl"><Icon aria-hidden="true" /></span>
     <p className="font-bold text-ink">{title}</p>
     {text && <p className="max-w-sm text-sm text-muted">{text}</p>}

@@ -49,9 +49,8 @@
   --color-info-50: var(--color-blue-50);
   --color-info-500: var(--color-blue-500);
 
-  /* Page layouts: phone below `tab`, icon rail from `tab`, full menu from `desk`. */
-  --breakpoint-tab: 43.75rem;
-  --breakpoint-desk: 68.75rem;
+  /* From here on the app stands on the left and the page that is open beside it. The same number as WIDE in panes.ts. */
+  --breakpoint-wide: 56.25rem;
 
   /* Radius: shape of each kind of surface */
   --radius-pill: 9999px;     /* buttons, pills, badges, progress */
@@ -309,7 +308,21 @@
 }
 
 @layer components {
-  .view { @apply space-y-3 tab:space-y-4 motion-safe:animate-arrive; }
+  .view { @apply space-y-3.5 motion-safe:animate-arrive; }
+
+  /* One column on a phone. A wide window has two: the app, and the page that is open, each scrolling by itself.
+     `contain: layout` keeps what is `fixed` in a pane (the floating bar, a save bar) inside that pane. */
+  .panes { @apply min-h-dvh wide:flex wide:h-dvh wide:overflow-hidden; }
+  .pane { @apply min-w-0 wide:relative wide:h-dvh wide:flex-1 wide:contain-layout; }
+  .pane-side { @apply border-line wide:w-105 wide:flex-none wide:border-e; }
+  .pane-scroll { @apply wide:h-full wide:overflow-y-auto wide:overscroll-contain; }
+  .pane-page { @apply mx-auto max-w-160 px-4 pt-1; }
+  /* What stays at the bottom of a pane, as wide as its page. */
+  .foot { @apply fixed inset-x-0 bottom-0 z-20 mx-auto max-w-160; }
+  /* A title between cards, with a note or a link at its end. */
+  .section { @apply flex items-baseline justify-between gap-3 px-0.5 pt-1; font-size: var(--text-h5); line-height: var(--text-h5--line-height); }
+  /* A sheet from the bottom; a wide window shows it in the middle. The grab handle is decoration only. */
+  .sheet { @apply flex w-full max-w-lg flex-col overflow-hidden rounded-t-panel bg-surface shadow-sheet before:mx-auto before:mt-3 before:mb-1 before:h-1.5 before:w-12 before:shrink-0 before:rounded-full before:bg-border wide:rounded-panel wide:before:hidden wide:pt-3; }
   .auth-form { @apply space-y-3.5; }
   /* The dark green panel of the app: stock, advance, profit. */
   .banner {
@@ -322,23 +335,6 @@
   .banner .bar:not([data-on-white] *) > span { @apply bg-on-accent; }
 
   /* Pills to pick from: `aria-pressed` marks the chosen one, `data-soft` the ticked look of a multiple choice. */
-  /* Buyers of a truck: a table with boxes on wide screens, one block each on a phone. */
-  .pick-table { container-type: inline-size; --cols: minmax(0, 1fr) 7.5rem 6.5rem 6.5rem 3rem; }
-  .pick-table-plain { --cols: minmax(0, 1fr) 9rem 3rem; }
-  .pick-head { @apply hidden gap-3 whitespace-nowrap border-b border-line pb-2 text-[0.8125rem] font-semibold text-muted tab:grid; grid-template-columns: var(--cols); }
-  .pick-row {
-    @apply grid grid-cols-2 items-start gap-3 border-b border-line py-3.5 last:border-b-0 tab:items-center tab:py-2.5;
-    @variant tab {
-      grid-template-columns: var(--cols);
-      /* The column titles say it already; screen readers still get the label. Not the photo button, and not the line under the columns. */
-      & > :not(.col-span-full) label:not(.btn) { @apply sr-only; }
-      /* Too narrow for a name beside the numbers (a small laptop): the name goes on a line of its own above them. */
-      @container (width < 38rem) {
-        & > :first-child { grid-column: 1 / -1; }
-        & > :nth-child(2) { grid-column-start: 2; }
-      }
-    }
-  }
   .chip {
     @apply inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-[0.45em] rounded-pill border border-border bg-surface px-[1.1em] text-sm font-semibold whitespace-nowrap text-body transition-colors hover:border-action;
     &:is([aria-pressed="true"], [data-on]) { @apply border-action bg-action font-bold text-on-accent; }
@@ -370,37 +366,13 @@
   .row { @apply relative -mx-3 flex w-[calc(100%+1.5rem)] items-center gap-3 px-3 py-3 text-start; }
   .row + .row::before { content: ""; @apply absolute inset-x-3 top-0 h-px bg-line; }
   :is(a, button).row { @apply cursor-pointer rounded-control transition-colors hover:bg-tint -outline-offset-2; }
-  .row[aria-current="true"] { @apply bg-tint; }
-  .row[aria-current="page"] { @apply desk:bg-tint; }
+  .row[aria-current="true"] { @apply wide:bg-tint; }
   .row:is([aria-current="true"], a:hover, button:hover)::before, .row:is([aria-current="true"], a:hover, button:hover) + .row::before { opacity: 0; }
-  /* The list beside the chosen person ends where the window ends and scrolls by itself, so the page has nothing to scroll for it.
-     --above is the page's header and the room around it. A low tablet window has no space for that: there the page scrolls. */
-  .side-list {
-    --above: 11.875rem;
-    @media (width >= 43.75rem) and (height >= 44rem), (width >= 68.75rem) {
-      @apply sticky top-5 flex flex-col;
-      max-height: max(24rem, calc(100dvh - var(--above)));
-      & > div { @apply flex min-h-0 flex-col; }
-      & > div > * { @apply shrink-0; }
-      & .side-list-rows { @apply min-h-0 flex-1 overflow-y-auto overscroll-contain; }
-    }
-    @media (width >= 68.75rem) { --above: 8.875rem; top: 1.5rem; }
-  }
   .skeleton { @apply block rounded-small bg-bone motion-safe:animate-pulse; }
   /* Lists that are here in a blink never flash grey first. */
   .late { animation: arrive 150ms 200ms both; }
 
-  .nav-link { @apply flex min-h-12 items-center gap-3 rounded-pill px-4 text-[0.9375rem] font-semibold text-body transition-colors hover:bg-tint; }
-  .nav-link .lucide { @apply size-5; }
-  .nav-link[aria-current="page"] { @apply bg-action font-bold text-on-accent; }
-  /* Tablet: icon above its name; only the icon gets the green pill. */
-  .rail-link { @apply flex flex-col items-center gap-1 rounded-control py-1 text-xs font-semibold text-body; }
-  .rail-link > span:first-child { @apply inline-flex h-9 w-14 items-center justify-center rounded-pill transition-colors; }
-  .rail-link:hover > span:first-child { @apply bg-tint; }
-  .rail-link .lucide { @apply size-5; }
-  .rail-link[aria-current="page"] { @apply text-ink; }
-  .rail-link[aria-current="page"] > span:first-child { @apply bg-action text-on-accent; }
-  /* Phone: floating bar; the open page shows its name. One green pill (`--at`: which of the three) slides to it, and the
+  /* The floating bar; the open page shows its name. One green pill (`--at`: which of the three) slides to it, and the
      name slides open, both with the same timing so they arrive together. */
   .dock { @apply relative isolate flex h-16 min-w-0 flex-1 items-stretch gap-0.5 rounded-pill bg-surface p-1.5 shadow-dock; }
   .dock::before {
@@ -416,10 +388,9 @@
   .dock-label > span { @apply min-w-0 overflow-x-clip whitespace-nowrap; }
   .dock-link[aria-current="page"] { flex-grow: 1.8; color: var(--color-on-accent); }
   .dock-link[aria-current="page"] .dock-label { @apply ms-1.5 grid-cols-[1fr]; }
-  /* Buttons beside a page title: plain icons on a phone, round outlined ones elsewhere. */
-  .head-icon { @apply shrink-0 text-ink tab:border tab:border-border tab:bg-surface tab:hover:border-action tab:hover:bg-tint; }
-  .head-icon:last-child { @apply max-tab:-me-3; }
-  .head-icon .lucide { @apply max-tab:size-6; }
+  /* Buttons at the end of a page's top line: plain icons. */
+  .head-icon { @apply shrink-0 text-ink hover:bg-tint; }
+  .head-icon .lucide { @apply size-5.5; }
 }
 
 /* The login boxes are a little taller than the ones inside the app. */

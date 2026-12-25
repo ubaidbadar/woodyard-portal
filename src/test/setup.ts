@@ -10,6 +10,9 @@ class ResizeObserverStub {
 }
 globalThis.ResizeObserver ??= ResizeObserverStub;
 
+// Tests look at the app as on a phone: one page at a time. A test of the wide window sets its own width.
+window.innerWidth = 390;
+
 afterEach(() => {
   cleanup();
   localStorage.clear();

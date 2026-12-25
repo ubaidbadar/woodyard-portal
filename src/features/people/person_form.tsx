@@ -54,12 +54,11 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
   const noun = isWorkshop ? 'workshop' : preset === 'Labourer' ? 'labourer' : 'person';
   const asksRate = can('SeeRates') && (isWorkshop || chosen.includes('Labourer') || chosen.includes('Buyer'));
   const asksAdvance = isWorkshop && !existing && can('AddMoney');
-  return <FormLayout title={t(`${existing ? 'Edit' : 'Add'} ${noun}`)} subtitle={t('You can edit later')} form={form} boxes={['name', 'phone', 'types', 'city', 'opening', 'advanceNow']} onSubmit={submit} action={t(`Save ${noun}`)}
-    bar={{ label: t('Needed'), value: t(isWorkshop ? 'Name and city' : 'Name, type and city') }}>
+  return <FormLayout title={t(`${existing ? 'Edit' : 'Add'} ${noun}`)} form={form} boxes={['name', 'phone', 'types', 'city', 'opening', 'advanceNow']} onSubmit={submit} action={t(`Save ${noun}`)}>
     <Panel><div className="space-y-3.5">
       <FaceField base={base} id={p.photo} onChange={(photo) => set({ photo })} label={t('Add photo')} letters={initials(shown(p.names, urdu))} />
       {isWorkshop && <NameFields label="Workshop name" value={p.names} onChange={(names) => set({ names })} error={errorOf('name')} autoFocus={!existing} />}
-      <div className="grid items-start gap-3 tab:grid-cols-2">
+      <div className="grid items-start gap-3">
         {!isWorkshop && <TextField label={t('Name')} placeholder={t('Full name')} value={p.names.en} onText={(en) => set({ names: { en, ur: '' } })} error={errorOf('name')} required autoFocus={!existing} />}
         <PhoneField {...text('phone')} error={errorOf('phone')} />
       </div>
@@ -68,13 +67,13 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
         <Chips label={t('Type')} options={types.map((k) => [k, t(typeLabel[k])] as const)} value={chosen} onChange={(k) => setChosen(flip(chosen, k))} />
       </Group>}
       <CityField value={p.cityId} onChange={(cityId) => set({ cityId })} error={errorOf('city')} />
-      {(asksRate || asksAdvance) && <div className="grid items-start gap-3 tab:grid-cols-2">
+      {(asksRate || asksAdvance) && <div className="grid items-start gap-3">
         {asksRate && <NumberField label={t(chosen.includes('Labourer') ? 'Wage per munn' : 'Usual rate per munn')} placeholder="Rs 0" value={rate} onText={setRate} />}
         {asksAdvance && <NumberField label={t('Advance given now')} placeholder="Rs 0" value={advance} onText={setAdvance} error={errorOf('advanceNow')} />}
       </div>}
     </div></Panel>
     <Panel title={t('More details (optional)')}><div className="space-y-3.5">
-      <div className="grid items-start gap-3 tab:grid-cols-2">
+      <div className="grid items-start gap-3">
         <TextField label={t(isWorkshop ? 'Owner name' : "Father's name")} {...text('fatherName')} />
         <PhoneField label={t('Second phone')} {...text('phone2')} />
         <TextField label={t(isWorkshop ? 'Workshop address' : 'Address')} placeholder={t('Street, market or area')} {...text('area')} />
@@ -82,7 +81,7 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
       </div>
       {!existing && <Group label={t('Balance before using the app')}>
         <Chips label={t('Balance before using the app')} options={openings.map((o) => [o, t(o)] as const)} value={opening} onChange={setOpening} />
-        {opening !== 'None' && <div className="pt-1 tab:w-1/2"><NumberField label={t('How much')} placeholder="Rs 0" value={openingAmount} onText={setOpeningAmount} error={errorOf('opening')} /></div>}
+        {opening !== 'None' && <div className="pt-1"><NumberField label={t('How much')} placeholder="Rs 0" value={openingAmount} onText={setOpeningAmount} error={errorOf('opening')} /></div>}
       </Group>}
       <TextField label={t('Note')} {...text('note')} />
       <PhotosField label={t('CNIC photo')} ids={p.cnicPhoto ? [p.cnicPhoto] : []} onChange={(ids) => set({ cnicPhoto: ids.at(-1) ?? null })} />
