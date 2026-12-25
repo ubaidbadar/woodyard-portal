@@ -1,5 +1,5 @@
 import { Suspense, useEffect, type ComponentType } from 'react';
-import { Navigate, Route, Routes, useLocation, useParams } from 'react-router';
+import { Navigate, Route, Routes, useLocation, useParams, type Location } from 'react-router';
 import ErrorBoundary from '../../ui/error_boundary';
 import lazyPage from '../../utils/lazyPage';
 import Loading from '../shared/loading';
@@ -21,13 +21,17 @@ const More = page(() => import('./more'));
 const Home = page(() => import('../home/home'));
 const Setup = page(() => import('../start/setup'));
 const Warehouses = page(() => import('../stock/warehouses'));
+const WarehousePage = page(() => import('../stock/warehouse_page'));
 const WarehouseForm = page(() => import('../stock/warehouse_form'));
 const MoveStock = page(() => import('../stock/move_stock'));
 const CorrectStock = page(() => import('../stock/correct_stock'));
 const StockIn = page(() => import('../stock/stock_in'));
+const StockList = page(() => import('../stock/stock_list'));
+const StockInPage = page(() => import('../stock/stock_in_page'));
 const SendTruck = page(() => import('../stock/send_truck'));
 const TruckPage = page(() => import('../stock/truck_page'));
 const Directory = page(() => import('../people/directory'));
+const PersonPage = page(() => import('../people/person_detail'));
 const PersonForm = page(() => import('../people/person_form'));
 const Statement = page(() => import('../people/statement'));
 const Money = page(() => import('../money/money'));
@@ -60,15 +64,18 @@ function Edit({ of: Form }: { of: ComponentType }) {
 }
 
 export default function Pages() {
-  const { pathname } = useLocation();
-  const { settingUp } = useWorkspace();
   useEffect(() => {
     const timer = window.setTimeout(() => loads.forEach((load) => void load()), 2500);
     return () => window.clearTimeout(timer);
   }, []);
-  return <Shell>
-    <ErrorBoundary resetKey={pathname} fallback={({ error, reset }) => <PageError error={error} reset={reset} />}><Suspense fallback={<Loading shape="page" />}>
-      <Routes>
+  return <Shell page={(at) => <PageAt at={at} />} />;
+}
+
+/** The page of an address. A wide window shows two at once. */
+function PageAt({ at }: { at: Location }) {
+  const { settingUp } = useWorkspace();
+  return <ErrorBoundary resetKey={at.pathname} fallback={({ error, reset }) => <PageError error={error} reset={reset} />}><Suspense fallback={<Loading shape="page" />}>
+      <Routes location={at}>
         <Route index element={settingUp ? <Navigate to="/setup" replace /> : <Home />} />
         {/* The last step stays on screen until Home is ready to take its place. */}
         <Route path="setup/:step?" element={<><SetupDone settingUp={settingUp} /><Setup /></>} />
@@ -77,13 +84,19 @@ export default function Pages() {
           <Route path="warehouses/:id/edit" element={<Edit of={WarehouseForm} />} />
         </Route>
         <Route path="more" element={<More />} />
-        <Route path="warehouses/:id?" element={<Warehouses />} />
+        <Route path="warehouses" element={<Warehouses />} />
+        <Route path="warehouses/:id" element={<WarehousePage />} />
         <Route element={<Allowed any={['MoveStock']} />}>
           <Route path="move-stock" element={<MoveStock />} />
           <Route path="correct-stock" element={<CorrectStock />} />
         </Route>
         <Route element={<Allowed any={['AddStockIn']} />}><Route path="stock-in" element={<StockIn />} /></Route>
-        <Route element={<Allowed any={['SendTrucks']} />}><Route path="send-truck" element={<SendTruck />} /></Route>
+        <Route element={<Allowed any={['SendTrucks']} />}>
+          <Route path="send-truck" element={<SendTruck key="new" />} />
+          <Route element={<Allowed any={['EditOld']} />}><Route path="trucks/:id/edit" element={<SendTruck key="edit" />} /></Route>
+        </Route>
+        <Route path="stock-ins" element={<StockList />} />
+        <Route path="stock-ins/:id" element={<StockInPage />} />
         <Route path="trucks/:id" element={<TruckPage />} />
         {(['workshops', 'people'] as const).map((path) => <Route key={path} path={path}>
           <Route element={<Allowed any={['EditPeople']} />}>
@@ -91,7 +104,8 @@ export default function Pages() {
             <Route path=":id/edit" element={<Edit of={PersonForm as ComponentType} />} />
           </Route>
           <Route element={<Allowed any={['Export']} />}><Route path=":id/statement" element={<Statement workshops={path === 'workshops'} />} /></Route>
-          <Route path=":id?" element={<Directory key={path} workshops={path === 'workshops'} />} />
+          <Route index element={<Directory key={path} workshops={path === 'workshops'} />} />
+          <Route path=":id" element={<PersonPage workshops={path === 'workshops'} />} />
         </Route>)}
         <Route element={<Allowed any={['AddMoney']} />}>
           <Route path="money-in" element={<Money key="in" direction="in" />} />
@@ -114,6 +128,5 @@ export default function Pages() {
         <Route path="settings/:page/:id?" element={<SettingsPages />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </Suspense></ErrorBoundary>
-  </Shell>;
+  </Suspense></ErrorBoundary>;
 }

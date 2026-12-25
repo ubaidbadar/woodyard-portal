@@ -1,17 +1,18 @@
 import { useState } from 'react';
-import { Camera, Search } from 'lucide-react';
+import { Camera } from 'lucide-react';
 import { dayMonth, plural } from '../../data/format';
 import { slipLabel, type Slip, type SlipKind } from '../../data/model';
 import { toSlip } from '../../data/read';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { Chips, Modal, toast } from '../../ui';
-import { PhotosField, TextField } from '../shared/fields';
+import { CameraButton, usePhotos } from '../shared/fields';
 import Loading from '../shared/loading';
 import Page from '../shared/page';
-import { Empty, Panel, SaveError } from '../shared/parts';
+import { Empty, Notice, SaveError } from '../shared/parts';
 import Photo from '../shared/photo';
 import { useEntries, useRecords, useWorkspace } from '../workspace/workspace';
+import SearchField from '../shared/search_field';
 
 const kinds = [['All', 'All'], ['StockIn', 'Stock in'], ['Weighbridge', 'Weighbridge slip'], ['Receipt', 'Receipts'], ['Person', 'People'], ['Cnic', 'CNIC']] as const;
 type Kind = (typeof kinds)[number][0];
@@ -45,19 +46,18 @@ export default function Slips() {
   const [kind, setKind] = useState<Kind>('All');
   const [text, setText] = useState('');
   const saving = useSave();
-  const { busy, save } = saving;
+  const { save } = saving;
+  const { add, error } = usePhotos((ids) => void save(async () => { for (const id of ids) await repo.addSlip(id, kind === 'All' || kind === 'Person' || kind === 'Cnic' ? 'Receipt' : kind, text.trim() || 'Photo'); }, () => toast.success(t('Saved'))));
   const all = useSlips();
   const used = [...new Set((all ?? []).map((s) => s.kind))] as string[];
   const words = text.trim().toLowerCase();
   const shown = (all ?? []).filter((s) => (kind === 'All' || s.kind === kind) && (!words || s.title.toLowerCase().includes(words) || (s.day !== null && dayMonth(s.day).toLowerCase().includes(words))));
-  return <Page title={t('Slips and photos')} subtitle={all && `${all.length} ${t(plural(all.length, 'photo'))}`} back="/" plain>
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="w-full tab:max-w-md"><TextField type="search" icon={Search} aria-label={t('Search')} placeholder={t('Person, truck or date')} value={text} onText={setText} /></div>
-      <PhotosField label={t(busy ? 'Saving…' : 'Add photo')} ids={[]} onChange={(ids) => save(async () => { for (const id of ids) await repo.addSlip(id, kind === 'All' || kind === 'Person' || kind === 'Cnic' ? 'Receipt' : kind, text.trim() || 'Photo'); }, () => toast.success(t('Saved')))} />
-    </div>
+  return <Page title={t('Slips and photos')} subtitle={all && `${all.length} ${t(plural(all.length, 'photo'))}`} actions={<CameraButton label={t('Add photo')} onFiles={add} />}>
+    <SearchField placeholder={t('Person, truck or date')} value={text} onText={setText} />
+    {error && <Notice tone="bad">{error}</Notice>}
     <SaveError form={saving} />
     {used.length > 1 && <Chips label={t('Type')} options={kinds.filter(([key]) => key === 'All' || used.includes(key)).map(([key, label]) => [key, t(label)] as const)} value={kind} onChange={setKind} />}
-    {!all ? <Loading shape="photos" /> : shown.length === 0 ? <Panel><Empty icon={Camera} title={t(all.length ? 'Nothing found' : 'No photos')} text={t(all.length ? 'Try fewer filters or another name.' : 'Slips you add to entries show here.')} /></Panel>
-      : <ul className="grid grid-cols-3 gap-3 tab:grid-cols-4 desk:grid-cols-6">{shown.slice(0, 120).map((s) => <li key={s.id + s.kind} className="min-w-0"><SlipPhoto slip={s} /></li>)}</ul>}
+    {!all ? <Loading shape="photos" /> : shown.length === 0 ? <Empty icon={Camera} title={t(all.length ? 'Nothing found' : 'No photos')} text={t(all.length ? 'Try fewer filters or another name.' : 'Slips you add to entries show here.')} />
+      : <ul className="grid grid-cols-3 gap-3">{shown.slice(0, 120).map((s) => <li key={s.id + s.kind} className="min-w-0"><SlipPhoto slip={s} /></li>)}</ul>}
   </Page>;
 }

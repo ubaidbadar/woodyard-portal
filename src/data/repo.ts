@@ -6,6 +6,7 @@ import * as rules from './postings';
 import type { ExpenseDraft, PaymentDraft, PersonDelta, Posting, StockInDraft, TruckDraft } from './postings';
 import { putPhotos } from './photos';
 import { nameFields, anyName, fold, sameNames, tidy, type Names } from './names';
+import { toTruck } from './read';
 import { confirmSave } from './sync';
 import { ratePerMunn, UserError, type City, type Entry, type ExpenseType, type MeasureUnit, type Permission, type Person, type ReminderKind, type SlipKind,
   type Truck, type Warehouse } from './model';
@@ -68,8 +69,15 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
   }
 
   /** One line in the person's rate history, in the same batch as the change itself. The same fields as the phone app. */
-  function keepRate(batch: WriteBatch, of: DocumentReference, from: number | null, to: number | null, day = today()) {
-    if (from !== to) batch.set(doc(collection(db, `${of.path}/rates`)), { from, to, day, by: me.name, createdAt: serverTimestamp() });
+  function keepRate(batch: WriteBatch, of: DocumentReference, from: number | null, to: number | null, day = today(), entryId: string | null = null) {
+    if (from !== to) batch.set(doc(collection(db, `${of.path}/rates`)), { from, to, day, by: me.name, entryId, createdAt: serverTimestamp() });
+  }
+  /** The rates changed on a stock in or a truck become the usual ones, each with its line in the history. */
+  function keepRates(batch: WriteBatch, rates: [string, number][], day: string, entryId: string) {
+    for (const [id, rate] of rates) {
+      batch.update(personDoc(id), { rate: rateText(String(rate)) });
+      keepRate(batch, personDoc(id), ratePerMunn(byId.get(id)), rate, day, entryId);
+    }
   }
 
   /** Adds (sign 1) or takes back (sign -1, on cancel) the running totals of a posting. */
@@ -114,11 +122,53 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
     return entry.id;
   }
 
+  /** Takes back everything an entry did and marks it Cancelled. Entries are never deleted. When another one `replaced` it, ledgers show only that one. */
+  function takeBack(batch: WriteBatch, ref: DocumentReference, saved: DocumentData, reason: string, replaced = false) {
+    const fx = (saved.effects ?? {}) as Partial<Posting> & { lines?: string[] };
+    applyTotals(batch, { people: fx.people ?? {}, stock: fx.stock ?? {}, cash: fx.cash ?? 0, month: fx.month ?? {}, day: String(saved.day ?? today()) }, -1);
+    for (const path of fx.lines ?? []) batch.update(doc(db, path), { cancelled: true, replaced });
+    batch.update(ref, { status: 'Cancelled', cancelReason: reason, cancelledBy: me.name });
+    logChange(batch, String(saved.title ?? ''), 'Cancelled', { reason });
+  }
+
   async function post(p: Posting) {
     const batch = writeBatch(db);
     const id = addPosting(batch, p);
     await commit(batch);
     return id;
+  }
+
+  /** Takes back the old entry and posts the new one in one batch, so stock and balances never count both. */
+  async function changeTruck(draft: TruckDraft, id: string, into: Warehouse) {
+    const ref = at(`trucks/${id}`);
+    const old = toTruck({ ...(await getDoc(ref)).data(), id });
+    const entry = (await getDocs(query(collection(db, `${base}/entries`), where('refId', '==', id)))).docs
+      .find((found) => found.data().kind === 'Truck' && found.data().status !== 'Cancelled');
+    if (!entry) throw new UserError('This truck was cancelled.');
+    const saved = rules.changedTruck(old, draft, into);
+    // What the old entry took out of this warehouse is back before the new one leaves.
+    const posting = rules.truck(saved, byId, old.warehouseId === into.id ? { ...into, stockKg: into.stockKg + old.kg } : into);
+    const batch = writeBatch(db);
+    takeBack(batch, entry.ref, entry.data(), 'Truck changed', true);
+    const entryId = addPosting(batch, { ...posting, photos: draft.slipPhotos, payload: { ...posting.payload, photos: saved.photos } });
+    const { id: _id, ...fields } = saved;
+    batch.update(ref, fields);
+    keepRates(batch, rules.newRates(saved, byId), saved.day, entryId);
+    await commit(batch);
+    return { truck: saved, entryId };
+  }
+
+  async function changePayment(draft: PaymentDraft, id: string) {
+    const ref = at(`entries/${id}`);
+    const old = (await getDoc(ref)).data();
+    if (!old || old.status === 'Cancelled') throw new UserError('This entry was cancelled.');
+    const posting = rules.payment(draft, person(draft.personId));
+    const had = (old.photos ?? []) as string[];
+    const batch = writeBatch(db);
+    takeBack(batch, ref, old, 'Payment changed', true);
+    const entryId = addPosting(batch, { ...posting, refId: old.refId ?? null, photos: draft.photos.filter((photo) => !had.includes(photo)), payload: { ...posting.payload, photos: draft.photos } });
+    await commit(batch);
+    return entryId;
   }
 
   const one = async (write: (batch: WriteBatch) => void) => { const batch = writeBatch(db); write(batch); await commit(batch); };
@@ -134,24 +184,23 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
       const refs = new Map(added.map((p) => [p.id, at(`people/${p.id}`)]));
       for (const p of added) batch.set(refs.get(p.id)!, { ...personFields(p), balance: 0, createdAt: serverTimestamp() });
       const id = addPosting(batch, posting, refs);
-      for (const [workshopId, rate] of rules.newRates(draft, byId)) {
-        batch.update(personDoc(workshopId), { rate: rateText(String(rate)) });
-        keepRate(batch, personDoc(workshopId), ratePerMunn(byId.get(workshopId)), rate, draft.day);
-      }
+      keepRates(batch, rules.newRates(draft, byId), draft.day, id);
       await commit(batch);
       return id;
     },
 
-    async sendTruck(draft: TruckDraft): Promise<Truck> {
+    async sendTruck(draft: TruckDraft): Promise<{ truck: Truck; entryId: string }> {
       const from = warehouse(draft.warehouseId);
+      if (draft.id) return changeTruck(draft, draft.id, from);
       const ref = fresh('trucks');
       const saved = rules.newTruck(ref.id, draft, from, timeNow());
       const batch = writeBatch(db);
-      addPosting(batch, rules.truck(saved, byId, from));
+      const entryId = addPosting(batch, rules.truck(saved, byId, from));
       const { id: _id, ...fields } = saved;
       batch.set(ref, { ...fields, createdAt: serverTimestamp() });
+      keepRates(batch, rules.newRates(saved, byId), saved.day, entryId);
       await commit(batch);
-      return saved;
+      return { truck: saved, entryId };
     },
 
     async markDelivered(truckId: string) {
@@ -173,7 +222,7 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
       });
     },
 
-    savePayment: async (draft: PaymentDraft) => post(rules.payment(draft, person(draft.personId))),
+    savePayment: async (draft: PaymentDraft) => draft.changes ? changePayment(draft, draft.changes) : post(rules.payment(draft, person(draft.personId))),
     payWages: async (personId: string, fromAdvance: number, cash: number) => post(rules.wages(person(personId), fromAdvance, cash)),
     saveExpense: async (draft: ExpenseDraft, typeName: string, paidToId: string) => post(rules.expense(draft, typeName, byId.get(paidToId))),
     moveStock: async (fromId: string, toId: string, kg: number, truckNumber: string, cost: number, photos: string[]) =>
@@ -187,20 +236,13 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
       await commit(batch);
     },
 
-    /** Entries are never deleted: the effects stored on the entry are taken back and it is marked Cancelled. */
     async cancelEntry(entry: Entry, reason: string) {
       if (!reason.trim()) throw new UserError('Choose or type a reason.', 'reason');
       const ref = at(`entries/${entry.id}`);
       const saved: DocumentData | undefined = (await getDoc(ref)).data();
       if (!saved) throw new UserError('This entry was not found.');
       if (saved.status === 'Cancelled') return;
-      const fx = (saved.effects ?? {}) as Partial<Posting> & { lines?: string[] };
-      const batch = writeBatch(db);
-      applyTotals(batch, { people: fx.people ?? {}, stock: fx.stock ?? {}, cash: fx.cash ?? 0, month: fx.month ?? {}, day: String(saved.day ?? today()) }, -1);
-      for (const path of fx.lines ?? []) batch.update(doc(db, path), { cancelled: true });
-      batch.update(ref, { status: 'Cancelled', cancelReason: reason, cancelledBy: me.name });
-      logChange(batch, String(saved.title ?? ''), 'Cancelled', { reason });
-      await commit(batch);
+      await one((batch) => takeBack(batch, ref, saved, reason));
     },
 
     async savePerson(p: Person, openingBalance = 0, advanceNow = 0): Promise<string> {
@@ -257,12 +299,14 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
       batch.update(business, { photoCount: increment(1) });
     }),
 
-    async addReminder(personId: string, amount: number, day: string, note: string) {
+    async addReminder(personId: string, amount: number, day: string, note: string, photos: string[] = []) {
       const p = person(personId);
       const kind: ReminderKind = p.type === 'Buyer' ? 'ToTake' : p.type === 'Labourer' ? 'Wages' : 'ToPay';
-      await one((batch) => batch.set(fresh('reminders'), {
-        title: note.trim() || (kind === 'ToTake' ? 'Take payment' : 'Pay'), detail: p.name, amount, kind, day, personId, done: false,
-      }));
+      await one((batch) => {
+        batch.set(fresh('reminders'), { title: note.trim() || (kind === 'ToTake' ? 'Take payment' : 'Pay'), detail: p.name, amount, kind, day, personId, done: false, photos });
+        putPhotos(batch, base, photos);
+        if (photos.length) batch.update(business, { photoCount: increment(photos.length) });
+      });
     },
     setReminderDone: (id: string, done: boolean) => one((batch) => batch.update(at(`reminders/${id}`), { done })),
 

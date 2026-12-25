@@ -1,5 +1,6 @@
 import { fullDay, dayMonth, dayTitle, munnExact as munn, rs, signedRs, rsMinus, today, MINUS } from './format';
-import { advanceLeft, owedByMe, sum, typeLabel, type Entry, type LedgerLine, type Person, type Warehouse } from './model';
+import { advanceLeft, isDirect, owedByMe, pickupBill, sourceName, sum, typeLabel, type Entry, type LedgerLine, type Person, type Warehouse } from './model';
+import { stockCost, type StockInShare } from './stock_cost';
 import { moneyIn, moneyOut, sellerCounts, type StockReport, type StockShareOptions } from './reports';
 
 export type PrintTone = 'good' | 'bad' | undefined;
@@ -35,6 +36,13 @@ function language(words: PrintWords) {
 }
 const join = (parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' · ');
 
+/** The words for what adds to someone's account, what comes off it, and what is left; `below` when it went past nothing. */
+const ledgerWords = (type: Person['type']) => {
+  if (type === 'Workshop') return { tiles: ['Advance given', 'Used in bills'], left: 'Advance left', below: 'Left to pay', columns: ['Given', 'Used', 'Left'] };
+  const [plus, minus] = type === 'Buyer' ? ['Sold', 'Received'] : type === 'Labourer' ? ['Earned', 'Paid'] : ['Total bill', 'Paid'];
+  return { tiles: [plus, minus], left: 'Left to pay', below: 'Advance left', columns: [plus === 'Total bill' ? 'Bill' : plus, minus, 'Balance'] };
+};
+
 export function ledgerReport(p: Person, all: LedgerLine[], range: [string, string] | null, options: { details: boolean; balance: boolean }, words: PrintWords): PrintReport {
   const { t, short, period, common } = language(words);
   // The ledger comes newest first; paper reads oldest first.
@@ -44,21 +52,55 @@ export function ledgerReport(p: Person, all: LedgerLine[], range: [string, strin
   const reduced = sum(live, (l) => Math.max(0, -l.change));
   const first = lines[0];
   const last = lines.at(-1);
-  const opening = first ? first.balanceAfter - (first.cancelled ? 0 : first.change) : p.balance;
   const closing = last?.balanceAfter ?? p.balance;
+  const says = ledgerWords(p.type);
+  const [plus = '', minus = '', left = ''] = says.columns;
   const span = range ?? (first && last ? [first.day, last.day] as const : null);
   return {
     ...common, kind: t('STATEMENT OF ACCOUNT'), title: p.name, details: join([t(typeLabel[p.type]), p.city, p.phone, span && period(span[0], span[1])]),
+    // What was given, what was taken off it, and what is left. A figure of nothing is left out.
     figures: [
-      { label: t('Opening balance'), value: rsMinus(opening) }, { label: t('Added'), value: signedRs(added), tone: 'good' },
-      { label: t('Reduced'), value: MINUS + rs(reduced), tone: 'bad' }, { label: t(last?.measure === 'AdvanceLeft' ? 'Advance left' : 'Closing balance'), value: rsMinus(closing), tone: closing < 0 ? 'bad' : 'good', big: true },
+      ...(added > 0 ? [{ label: t(says.tiles[0]!), value: rs(added), tone: 'good' as const }] : []),
+      ...(reduced > 0 ? [{ label: t(says.tiles[1]!), value: MINUS + rs(reduced), tone: 'bad' as const }] : []),
+      { label: t(closing < 0 ? says.below : says.left), value: rs(Math.abs(closing)), tone: closing < 0 && p.type === 'Workshop' ? 'bad' : 'good', big: true },
     ],
-    header: [t('Date'), t('Description'), t('Added'), t('Reduced'), ...(options.balance ? [t('Balance')] : [])], textColumns: 2,
+    header: [t('Date'), t('Description'), t(plus), t(minus), ...(options.balance ? [t(left)] : [])], textColumns: 2,
     rows: lines.map((l) => [
       { text: short(l.day) }, { text: t(l.title) + (l.cancelled ? ` ${t('(cancelled)')}` : ''), sub: options.details ? join([l.detail, l.paid > 0 && rs(l.paid)]) : undefined },
       { text: l.change > 0 ? rs(l.change) : '', tone: 'good' }, { text: l.change < 0 ? rs(l.change) : '', tone: 'bad' }, ...(options.balance ? [{ text: rsMinus(l.balanceAfter) }] : []),
     ]),
     totals: [t('Totals'), '', rs(added), rs(reduced), ...(options.balance ? [rsMinus(closing)] : [])],
+  };
+}
+
+/** One payment, advance or stock in for the person it is about: the line itself and what is true now. */
+export const receiptReport = (p: Person, lines: LedgerLine[], words: PrintWords): PrintReport =>
+  ({ ...ledgerReport(p, lines, null, { details: true, balance: false }, words), kind: language(words).t('RECEIPT') });
+
+/** All of one stock in: who it was collected from, the labourers, what else was paid, and the full cost when nothing is left out. */
+export function stockInPrint(e: Entry, place: string, people: Map<string, Person>, o: StockInShare, words: PrintWords): PrintReport {
+  const { t, period, common } = language(words);
+  const cost = stockCost(e);
+  const all = o.rates && o.labourers && o.expenses;
+  const inMunn = (kg: number) => `${munn(kg)} ${t('munn')}`;
+  return {
+    ...common, kind: t('STOCK IN'), title: t('Stock in'), details: join([period(e.day, e.day), place]),
+    figures: [
+      { label: t('Munn collected'), value: inMunn(cost.kg), tone: 'good', big: true },
+      ...(all ? [{ label: t('Total cost'), value: rs(cost.total), tone: 'good' as const, big: true }] : []),
+      ...(o.rates ? [{ label: t('Sawdust'), value: rs(cost.sawdust) }] : []),
+    ],
+    header: [t('Workshop'), t('Munn'), ...(o.rates ? [t('Rate per munn'), t('Bill')] : [])], textColumns: 1,
+    rows: e.pickups.map((p) => [{ text: isDirect(p) ? t(sourceName(p, people)) : sourceName(p, people) }, { text: munn(p.kg) }, ...(o.rates ? [{ text: rs(p.rate) }, { text: rs(pickupBill(p)) }] : [])]),
+    totals: [t('Totals'), munn(cost.kg), ...(o.rates ? ['', rs(cost.sawdust)] : [])],
+    extra: o.labourers || o.expenses ? {
+      title: t(o.labourers && o.expenses ? 'Labourers and expenses' : o.labourers ? 'Labourers' : 'Expenses'), header: [t('Description'), t('Amount')],
+      rows: [
+        ...(o.labourers ? e.labourerIds.map((id): [string, string] => [`${people.get(id)?.name ?? t('Labourer')} · ${inMunn(cost.kgEach)}`, e.wages[id] ? rs(e.wages[id]) : t('No wage')]) : []),
+        ...(o.expenses ? e.costs.map((c): [string, string] => [t(c.label), rs(c.amount)]) : []),
+        ...(all ? [[`${t('Total cost')} · ${rs(cost.perMunn)} ${t('per munn')}`, rs(cost.total)] as [string, string]] : []),
+      ],
+    } : undefined,
   };
 }
 

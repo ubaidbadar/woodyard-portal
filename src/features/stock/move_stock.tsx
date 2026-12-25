@@ -29,28 +29,28 @@ export default function MoveStock() {
   const form = useSave({ toId: !to && 'Choose another warehouse', weight: kg <= 0 ? 'Type the weight' : from && kg > from.stockKg && 'There is not that much in this warehouse.' });
   const { save, errorOf } = form;
   const options = (list: Warehouse[]) => list.map((w) => ({ value: w.id, label: `${w.name} · ${munn(w.stockKg)} ${t('munn')}` }));
-  return <FormLayout title={t('Move stock')} subtitle={t('From one warehouse to another')} form={form} boxes={['toId', 'weight']} action={t('Move stock')}
+  return <FormLayout title={t('Move stock')} form={form} boxes={['toId', 'weight']} action={t('Move stock')}
     bar={{ label: t('Weight to move'), value: `${munn(kg)} ${t('munn')}` }}
     onSubmit={() => save(() => repo.moveStock(fromId, toId, kg, truck.trim(), rupees(cost), photos), () => { toast.success(`${t('Moved')} · ${munn(kg)} ${t('munn')}`); leave(`/warehouses/${fromId}`, '/warehouses'); })}
-    summary={<>
+    detailsTitle={t('Check before you save')} details={<>
       {from && <Line label={`${from.name} · ${t('after')}`} value={`${munn(from.stockKg)} → ${munn(from.stockKg - kg)}`} tone={kg > from.stockKg ? 'bad' : undefined} />}
       {to && <Line label={`${to.name} · ${t('after')}`} value={`${munn(to.stockKg)} → ${munn(to.stockKg + kg)}`} />}
       <Result label={t('Total stock')} value={`${munn(sum(everyWarehouse, (w) => w.stockKg))} ${t('munn')}`} />
       <p className="text-[0.8125rem] text-muted">{t('Total stock stays same')}</p>
     </>}>
     <Panel><div className="space-y-3.5">
-      <div className="grid gap-3 tab:grid-cols-2">
+      <div className="grid gap-3">
         <Select label={t('From warehouse')} value={fromId} options={options(warehouses)} onChange={(event) => { const next = event.target.value; if (next === toId) setTo(fromId); setFrom(next); }} />
         <Select label={t('To warehouse')} placeholder={t('Choose another warehouse')} value={toId} options={options(everyWarehouse.filter((w) => w.id !== fromId))} error={errorOf('toId')} onChange={(event) => setTo(event.target.value)} />
       </div>
       <WeightField label={t('Weight to move')} value={weight} onChange={setWeight} error={errorOf('weight')} />
     </div></Panel>
     <Panel><div className="space-y-3.5">
-      <div className="grid gap-3 tab:grid-cols-2">
+      <div className="grid gap-3">
         <TextField label={t('Truck (optional)')} placeholder="LEA-221" value={truck} onText={setTruck} />
         <NumberField label={t('Transport cost')} placeholder="Rs 0" value={cost} onText={setCost} />
       </div>
-      <PhotosField label={t('Add photo')} ids={photos} onChange={setPhotos} />
+      <PhotosField label={t('Photo')} ids={photos} onChange={setPhotos} />
     </div></Panel>
   </FormLayout>;
 }

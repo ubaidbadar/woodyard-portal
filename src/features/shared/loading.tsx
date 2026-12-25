@@ -17,12 +17,12 @@ const Lines = () => <>
 </>;
 const Table = () => <Card><Lines /></Card>;
 const Metric = () => <Card padding="none" className="space-y-3 px-4 py-4"><span className="skeleton h-3 w-1/2" /><span className="skeleton h-6 w-2/3" /></Card>;
-const Cards = () => <div className="grid grid-cols-2 gap-3 desk:grid-cols-4"><Metric /><Metric /><Metric /><Metric /></div>;
-const Details = () => <div className="grid items-start gap-4 desk:grid-cols-[1.55fr_1fr]"><div className="space-y-4"><span className="skeleton h-52 w-full rounded-card" /><Rows /></div><Table /></div>;
-const Photos = () => <div className="grid grid-cols-3 gap-3 tab:grid-cols-4 desk:grid-cols-6">{Array.from({ length: 12 }, (_, n) => <div key={n} className="space-y-2"><span className="skeleton aspect-square w-full rounded-control" /><span className="skeleton h-3 w-2/3" /></div>)}</div>;
+const Cards = () => <div className="grid grid-cols-2 gap-3"><Metric /><Metric /><Metric /><Metric /></div>;
+const Details = () => <div className="grid items-start gap-4"><div className="space-y-4"><span className="skeleton h-52 w-full rounded-card" /><Rows /></div><Table /></div>;
+const Photos = () => <div className="grid grid-cols-3 gap-3">{Array.from({ length: 12 }, (_, n) => <div key={n} className="space-y-2"><span className="skeleton aspect-square w-full rounded-control" /><span className="skeleton h-3 w-2/3" /></div>)}</div>;
 /** The title line every page has, then its numbers and its list. */
 const PageShape = () => <div className="space-y-4">
-  <div className="mb-5 flex items-center gap-3"><span className="skeleton h-8 w-40" /><span className="flex-1" /><span className="skeleton h-12 w-12 rounded-pill tab:w-56" /><span className="skeleton size-12 rounded-pill" /></div>
+  <div className="mb-5 flex items-center gap-3"><span className="skeleton h-8 w-40" /><span className="flex-1" /><span className="skeleton h-12 w-12 rounded-pill" /><span className="skeleton size-12 rounded-pill" /></div>
   <Cards /><Table />
 </div>;
 const ChipRow = () => <div className="flex flex-wrap gap-2">{['w-28', 'w-20', 'w-32', 'w-20'].map((width, n) => <span key={n} className={`skeleton h-11 rounded-pill ${width}`} />)}</div>;

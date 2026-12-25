@@ -13,10 +13,10 @@ export default function Waiting() {
   const { can } = useWorkspace();
   const online = useOnline();
   const entries = useWaitingEntries();
-  return <Page title={t('Sending entries')} subtitle={`${entries.length} ${t('waiting')}`} back="/" plain>
-    {!entries.length ? <Panel><Empty icon={CheckCircle2} title={t(online ? 'Everything is sent' : 'Nothing is waiting')} text={t(online ? 'All entries are saved online.' : 'What you add now is kept here and sent when the internet is back.')} /></Panel> : <>
+  return <Page title={t('Sending entries')} subtitle={`${entries.length} ${t('waiting')}`} back="/">
+    {!entries.length ? <Empty icon={CheckCircle2} title={t(online ? 'Everything is sent' : 'Nothing is waiting')} text={t(online ? 'All entries are saved online.' : 'What you add now is kept here and sent when the internet is back.')} /> : <>
       <Notice tone="wait" title={`${entries.length} ${t('entries are not sent yet.')}`}>{t('They are safe here. Nothing is lost. They will be sent when the internet is back.')}</Notice>
-      <div className="grid items-start gap-4 *:min-w-0 desk:grid-cols-[1.4fr_1fr]">
+      <div className="grid items-start gap-4 *:min-w-0">
         <Panel title={t('Waiting entries')}>{entries.map((e) => <div key={e.id} className="row">
           <RowText title={<bdi>{e.title}</bdi>} detail={<bdi>{[e.amount !== 0 && can('SeeMoneyTotals') && rs(e.amount), e.time].filter(Boolean).join(' · ')}</bdi>} />
           <span className="tag-wait">{t(online ? 'Sending' : 'No internet')}</span>

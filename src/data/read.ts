@@ -33,15 +33,21 @@ const toPickup = (p: DocumentData): Pickup => ({
   workshopId: str(p.workshopId), kg: number(p.kg), rate: number(p.rate), photos: strings(p.photos), ...(typeof p.seller === 'string' && { seller: p.seller }),
   ...(p.paidCash === true && { paidCash: true }), ...(typeof p.paidPart === 'number' && { paidPart: p.paidPart }),
 });
+/** What an entry gave each labourer, as it was worked out when it was saved. */
+const earned = (effects: unknown): Record<string, number> => {
+  const people = ((effects as { people?: Record<string, { wagesEarned?: number }> } | undefined)?.people) ?? {};
+  return Object.fromEntries(Object.entries(people).filter(([, d]) => d.wagesEarned).map(([id, d]) => [id, d.wagesEarned!]));
+};
 export const toEntry = (d: Raw): Entry => ({
   id: d.id, kind: d.kind ?? 'Expense', title: str(d.title), detail: str(d.detail), amount: number(d.amount), weightKg: number(d.weightKg),
   day: str(d.day) || today(), time: str(d.time), by: str(d.by), byUid: text(d.byUid), warehouseId: text(d.warehouseId), toWarehouseId: text(d.toWarehouseId),
   status: d.status ?? 'Done', photos: strings(d.photos), refId: text(d.refId), personIds: strings(d.personIds), labourerIds: strings(d.labourerIds),
   pickups: maps(d.pickups).map(toPickup).filter((p) => p.workshopId || isDirect(p)),
+  costs: toCosts(d.costs), wages: earned(d.effects), note: str(d.note),
   method: d.method ?? null, typeId: text(d.typeId),
 });
 export const toRateChange = (d: Raw): RateChange => ({
-  id: d.id, from: typeof d.from === 'number' ? d.from : null, to: typeof d.to === 'number' ? d.to : null, day: str(d.day) || today(), by: str(d.by),
+  id: d.id, from: typeof d.from === 'number' ? d.from : null, to: typeof d.to === 'number' ? d.to : null, day: str(d.day) || today(), by: str(d.by), entryId: text(d.entryId),
 });
 export const toTruck = (d: Raw): Truck => ({
   id: d.id, number: str(d.number), warehouseId: str(d.warehouseId), ownerId: text(d.ownerId), driver: str(d.driver), kg: number(d.kg),
@@ -50,7 +56,7 @@ export const toTruck = (d: Raw): Truck => ({
   avgCostPerMunn: number(d.avgCostPerMunn), step: d.step ?? 'OnRoad', day: str(d.day) || today(), time: str(d.time), photos: strings(d.photos),
 });
 export const toReminder = (d: Raw): Reminder => ({
-  id: d.id, title: str(d.title), detail: str(d.detail), amount: number(d.amount), kind: d.kind ?? 'ToTake', day: str(d.day) || today(), personId: text(d.personId), done: d.done === true,
+  id: d.id, title: str(d.title), detail: str(d.detail), amount: number(d.amount), kind: d.kind ?? 'ToTake', day: str(d.day) || today(), personId: text(d.personId), done: d.done === true, photos: strings(d.photos),
 });
 export const toCity = (d: Raw): Pick<City, 'id' | 'names' | 'hidden'> => ({ id: d.id, names: toNames(d), hidden: d.hidden === true });
 export const toExpenseType = (d: Raw): ExpenseType => ({ id: d.id, name: str(d.name), urdu: str(d.urdu), shown: d.shown !== false, order: number(d.order) });
@@ -75,16 +81,24 @@ export const toBusiness = (d: Raw): Business => ({
   setupDone: typeof d.onboardingSkipped === 'boolean' ? d.onboardingSkipped : number(d.entryCount) > 0,
 });
 
-/** Ledger lines arrive newest first; each balance is worked out backwards from the person's totals now. */
+/** What someone owed before the app comes before everything else, whatever day it was typed. */
+const isOpening = (d: Raw) => d.title === 'Opening balance';
+/**
+ * A ledger by the date of each line, newest first, with the balance after each one. The lines come in the order they were
+ * saved, but an entry can be saved today for a day last week; counted in that order the page and the PDF would not agree.
+ * The balances are worked out backwards from the person's totals now, so the newest line always shows what is true today.
+ */
 export function toLedger(p: Person, docs: Raw[]): LedgerLine[] {
   const now: Record<Measure, number> = { Balance: p.balance, AdvanceLeft: advanceLeft(p), WagesDue: wagesDue(p) };
-  return docs.map((d) => {
+  const dayOf = (d: Raw) => str(d.day) || today();
+  const sorted = docs.filter((d) => d.replaced !== true).sort((a, b) => Number(isOpening(a)) - Number(isOpening(b)) || dayOf(b).localeCompare(dayOf(a)));
+  return sorted.map((d) => {
     const measure: Measure = d.measure in now ? d.measure : 'Balance';
     const change = number(d.change);
     const cancelled = d.cancelled === true;
     const balanceAfter = now[measure];
     if (!cancelled) now[measure] = balanceAfter - change;
-    return { id: d.id, title: str(d.title), detail: str(d.detail), change, balanceAfter, day: str(d.day) || today(), hasSlip: d.hasSlip === true, cancelled, measure, paid: number(d.paid) };
+    return { id: d.id, title: str(d.title), detail: str(d.detail), change, balanceAfter, day: dayOf(d), hasSlip: d.hasSlip === true, cancelled, measure, entryId: str(d.entryId), paid: number(d.paid) };
   });
 }
 

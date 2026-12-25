@@ -20,7 +20,7 @@ export default function NameFields({ label, value, onChange, error, autoFocus, o
     dir={language === 'en' ? 'ltr' : 'rtl'} lang={language} autoComplete="off" value={value[language]} onText={(text) => onChange({ ...value, [language]: text })}
     onBlur={onLeave} error={first ? error : undefined} autoFocus={autoFocus && first} />;
   return <div className="space-y-1.5">
-    <div className="grid items-start gap-3 tab:grid-cols-2">{(urdu ? ['ur', 'en'] as const : ['en', 'ur'] as const).map((language, i) => box(language, i === 0))}</div>
+    <div className="grid items-start gap-3">{(urdu ? ['ur', 'en'] as const : ['en', 'ur'] as const).map((language, i) => box(language, i === 0))}</div>
     <p className="text-[0.8125rem] text-muted">{t('One name is enough.')}</p>
   </div>;
 }

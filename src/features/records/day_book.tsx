@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
-import { Camera, ChevronLeft, ChevronRight, FileText, Printer } from 'lucide-react';
-import { dayMonth, isDay, minutes, plural, rs, rsMinus, shiftDay, today } from '../../data/format';
+import { Link, useSearchParams } from 'react-router';
+import { ChevronLeft, ChevronRight, FileText, Printer, Search, type LucideIcon } from 'lucide-react';
+import { isDay, minutes, plural, rs, rsMinus, shiftDay, today } from '../../data/format';
 import { sum, type Entry, type EntryKind, type PayMethod } from '../../data/model';
+import { matchEntries } from '../../data/lists';
 import { monthRange, rangeTitle } from '../../data/reports';
 import { ID } from '../../hooks/useCollection';
 import { useLanguage } from '../../i18n/language';
@@ -10,10 +11,11 @@ import { Chips, Select } from '../../ui';
 import { DateField, Group } from '../shared/fields';
 import Filters, { ActiveFilters, FilterButton } from '../shared/filters';
 import Page from '../shared/page';
-import { Empty, Metric, Panel, QueryState } from '../shared/parts';
+import { Empty, Panel, QueryState } from '../shared/parts';
 import { useEntries, useRecords, useWorkspace } from '../workspace/workspace';
-import { EntryTable } from './entry_parts';
+import { EntryRows } from './entry_parts';
 import { flip } from '../../utils/flip';
+import SearchField from '../shared/search_field';
 
 const methods: PayMethod[] = ['Cash', 'Bank', 'JazzCash'];
 const kinds = [['StockIn', 'Stock in'], ['Truck', 'Truck sold'], ['MoneyIn', 'Money in'], ['MoneyOut', 'Money out'], ['Wages', 'Wages'], ['Expense', 'Expense'], ['Advance', 'Advance'], ['Move', 'Move stock'], ['Correction', 'Correct stock']] as const satisfies readonly (readonly [EntryKind, string])[];
@@ -23,7 +25,6 @@ const dayPattern = (text: string | null, fallback: string) => (text && isDay(tex
 /** Every entry of a day, or of several days, with the cash before and after. The days are in the address. */
 export default function DayBook() {
   const { t } = useLanguage();
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const { business, can, people, warehouses, mine } = useWorkspace();
   const now = today();
@@ -64,18 +65,15 @@ export default function DayBook() {
   const range = oneDay ? (from === now ? 'Today' : from === yesterday ? 'Yesterday' : 'Pick dates') : to === now && from === week ? '7 days' : to === now && from === month ? 'This month' : 'Pick dates';
   const [picking, setPicking] = useState(false);
 
-  return <Page title={t('Day book')} subtitle={rangeTitle(from, to)} menu={[
-    can('Export') && { label: t('Print or save PDF'), icon: Printer, onClick: () => void navigate(`/reports/business?from=${from}&to=${to}`) },
-    { label: t('Slips and photos'), icon: Camera, onClick: () => void navigate('/slips') },
-  ]}>
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-2 max-tab:w-full">
-        <button type="button" className="chip max-tab:flex-1 max-tab:justify-center" aria-label={t('Previous day')} onClick={() => go(shiftDay(from, -1))}><ChevronLeft aria-hidden="true" className="flip" /><bdi>{dayMonth(shiftDay(from, -1))}</bdi></button>
-        <span className="chip cursor-default max-tab:flex-1 max-tab:justify-center" aria-current="date" data-on><bdi>{oneDay ? dayMonth(from) : `${dayMonth(from)} – ${dayMonth(to)}`}</bdi></span>
-        <button type="button" className="chip max-tab:flex-1 max-tab:justify-center" aria-label={t('Next day')} disabled={to >= now} onClick={() => go(shiftDay(to, 1))}><bdi>{dayMonth(shiftDay(to, 1))}</bdi><ChevronRight aria-hidden="true" className="flip" /></button>
-      </div>
-      <div className="flex items-start gap-2 max-tab:ms-auto">
-        {(paidBy.size > 1 || method !== 'All') && <Chips label={t('Paid by')} options={[['All', t('All')] as const, ...methods.map((m) => [m, t(m)] as const)]} value={method} onChange={setMethod} />}
+  const pdf = t('Print or save PDF');
+  const arrow = (label: string, by: number, Icon: LucideIcon, off = false) => <button type="button" className="btn btn-icon bg-surface text-ink shadow-card" aria-label={t(label)} title={t(label)} disabled={off} onClick={() => go(shiftDay(by < 0 ? from : to, by))}><Icon aria-hidden="true" className="flip" /></button>;
+
+  const [text, setText] = useState('');
+  const search = <SearchField placeholder={t('Name, truck, amount')} value={text} onText={setText} />;
+  if (text.trim()) return <Page title={t('Day book')}>{search}<Found text={text} /></Page>;
+
+  return <Page title={t('Day book')} actions={<>
+    {can('Export') && <Link to={`/reports/business?from=${from}&to=${to}`} className="btn btn-icon head-icon" aria-label={pdf} title={pdf}><Printer aria-hidden="true" /></Link>}
         <Filters title="Filter day book" show={`${t('Show')} ${shown.length} ${t(plural(shown.length, 'entry', 'entries'))}`} onClear={() => { clear(); go(now); setPicking(false); }} component={({ open: show }) => <FilterButton count={active.length} onClick={show} />}>
           <Group label={t('Date')}><Chips label={t('Date')} options={(['Today', 'Yesterday', '7 days', 'This month', 'Pick dates'] as const).map((r) => [r, t(r)] as const)} value={picking ? 'Pick dates' : range}
             onChange={(r) => { setPicking(r === 'Pick dates'); if (r === 'Today') go(now); if (r === 'Yesterday') go(yesterday); if (r === '7 days') go(week, now); if (r === 'This month') go(month, now); }} /></Group>
@@ -86,16 +84,42 @@ export default function DayBook() {
           {adders.length > 1 && <Group label={t('Added by')}><Chips label={t('Added by')} options={[['', t('Everyone')] as const, ...adders.map((name) => [name, name] as const)]} value={filter.by} onChange={(by) => setFilter({ ...filter, by })} /></Group>}
           {(all.some((e) => e.status === 'Cancelled') || !filter.cancelled) && <Group label={t('Status')}><Chips label={t('Status')} options={[['yes', t('With cancelled')], ['no', t('Without cancelled')]] as const} value={filter.cancelled ? 'yes' : 'no'} onChange={(v) => setFilter({ ...filter, cancelled: v === 'yes' })} /></Group>}
         </Filters>
-      </div>
+  </>}>
+    {search}
+    <div className="flex items-center justify-between gap-3">
+      {arrow('Previous day', -1, ChevronLeft)}
+      <h2 className="h5 text-center" aria-current="date">{rangeTitle(from, to)}</h2>
+      {arrow('Next day', 1, ChevronRight, to >= now)}
     </div>
+    {money && <CashBanner loading={days.loading} opening={closing - came + went} closing={closing} came={came} went={went} />}
+    {(paidBy.size > 1 || method !== 'All') && <Chips label={t('Paid by')} options={[['All', t('All')] as const, ...methods.map((m) => [m, t(m)] as const)]} value={method} onChange={setMethod} />}
     <ActiveFilters filters={active} onClear={clear} />
-    {money && <div className="grid grid-cols-2 gap-3 desk:grid-cols-4">
-      <Metric label={t('Opening cash')} value={rsMinus(closing - came + went)} loading={days.loading} />
-      <Metric label={t('Money in')} value={rs(came)} tone="good" loading={days.loading} />
-      <Metric label={t('Money out')} value={rs(went)} tone="bad" loading={days.loading} />
-      <Metric label={t('Closing cash')} value={rsMinus(closing)} loading={days.loading} />
-    </div>}
-    <QueryState query={query} shape="table">{() => <Panel>{shown.length ? <EntryTable entries={shown} full dates={!oneDay} /> : all.length ? <Empty icon={FileText} title={t('No entry matches')} text={t('Try fewer filters.')}><button type="button" className="btn btn-outline" onClick={clear}>{t('Clear filters')}</button></Empty>
-      : <Empty icon={FileText} title={t('No entries')} text={t('Nothing was added on this day.')} />}</Panel>}</QueryState>
+    <QueryState query={query} shape="rows">{() => shown.length ? <Panel className="py-1.5!"><EntryRows entries={shown} dates={!oneDay} /></Panel> : all.length ? <Empty icon={FileText} title={t('No entry matches')} text={t('Try fewer filters.')}><button type="button" className="btn btn-outline" onClick={clear}>{t('Clear filters')}</button></Empty>
+      : <Empty icon={FileText} title={t('No entries')} text={t('Nothing was added on this day.')} />}</QueryState>
   </Page>;
+}
+
+/** What the search box found in the entries of all days, newest first. */
+function Found({ text }: { text: string }) {
+  const { t } = useLanguage();
+  const { people, mine } = useWorkspace();
+  const [shown, setShown] = useState(50);
+  const query = useEntries({ order: 'day', descending: true });
+  return <QueryState query={query} shape="rows">{(all) => {
+    const found = matchEntries(all.filter(mine), text, people);
+    return found.length ? <Panel className="py-1.5!"><EntryRows entries={found.slice(0, shown)} dates />
+      {found.length > shown && <button type="button" className="btn btn-ghost my-1.5 w-full" onClick={() => setShown(shown + 100)}>{t('Show more')}</button>}
+    </Panel> : <Empty icon={Search} title={t('Nothing found')} text={t('Try a name, a truck number or an amount.')} />;
+  }}</QueryState>;
+}
+
+/** The cash before and after, and what moved it. */
+function CashBanner({ opening, closing, came, went, loading }: { opening: number; closing: number; came: number; went: number; loading: boolean }) {
+  const { t } = useLanguage();
+  const show = (value: string) => <span className={`amount block text-start font-extrabold ${loading ? 'opacity-60' : ''}`}>{loading ? '…' : value}</span>;
+  return <section className="banner grid grid-cols-2 gap-x-3 gap-y-3.5">
+    <p className="text-sm">{t('Opening cash')}<b className="text-2xl">{show(rsMinus(opening))}</b></p>
+    <p className="text-end text-sm">{t('Closing cash')}<b className="text-2xl *:text-end!">{show(rsMinus(closing))}</b></p>
+    {([['Money in', came], ['Money out', went]] as const).map(([label, amount]) => <p key={label} className="rounded-control border border-on-accent/35 px-3.5 py-2 text-[0.8125rem]">{t(label)}<b className="text-lg">{show(rs(amount))}</b></p>)}
+  </section>;
 }

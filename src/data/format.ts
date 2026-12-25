@@ -20,6 +20,8 @@ export const signedMunn = (kg: number) => (kg >= 0 ? '+' : MINUS) + munn(Math.ab
 export const plural = (count: number, one: string, many = one + 's') => (count === 1 ? one : many);
 /** 0300 1234567 as WhatsApp wants it. */
 export const waNumber = (phone: string) => { const digits = phone.replace(/\D/g, ''); return digits.startsWith('0') ? '92' + digits.slice(1) : digits; };
+/** The number to send someone's PDF to: none when it is missing, too short, or "Same number on WhatsApp" is off. */
+export const whatsappOf = (p: { phone: string; whatsapp: boolean }) => { const number = waNumber(p.phone); return p.whatsapp && number.length >= 11 ? number : null; };
 export const initials = (name: string) =>
   name.split(/[ -]/).filter(Boolean).slice(0, 2).map((word) => [...word][0]?.toUpperCase()).join('');
 

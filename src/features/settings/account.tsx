@@ -42,7 +42,7 @@ function ChangePanel({ kind, ...tools }: OverlayProps & { kind: Kind }) {
 }
 const Change = withOverlay(ChangePanel) as (props: { kind: Kind; component: OverlayTrigger }) => React.ReactNode;
 
-export default function Account({ list }: { list?: boolean }) {
+export default function Account() {
   const { t } = useLanguage();
   const { me, business, switchBusiness } = useWorkspace();
   const { user } = useAuth();
@@ -50,7 +50,7 @@ export default function Account({ list }: { list?: boolean }) {
   if (!user) return null;
   const email = user.email && !user.email.endsWith('@phone.woodyard.app') ? user.email : '';
   const line = (label: string, value: string, action?: React.ReactNode) => <div className="row"><RowText title={t(label)} detail={<span className="wrap-anywhere">{value}</span>} />{action}</div>;
-  return <SettingsFrame title={t('Account')} list={list}>
+  return <SettingsFrame title={t('Account')}>
     <Panel><div className="flex items-center gap-4"><Face name={me.name} className="size-14 text-lg" /><div><p className="text-lg font-extrabold text-ink">{me.name}</p><p className="text-sm text-muted">{t(me.role)} · {business.name}</p></div></div></Panel>
     <Panel>
       {line('Sign in with', me.login)}

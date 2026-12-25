@@ -10,7 +10,8 @@ describe('what Stock in starts with', () => {
     const runs = [run(['c', 'b']), run(['b', 'd']), run(['b', 'c'])];
     expect(startWorkshops(runs, shops)).toEqual(['b', 'c', 'd']);
     expect(startWorkshops(runs, shops, 'e')).toEqual(['e', 'b', 'c']);
-    expect(startWorkshops([], shops)).toEqual([]);
+    // Before the first stock in, the first three wait there.
+    expect(startWorkshops([], shops)).toEqual(['a', 'b', 'c']);
   });
 
   it('takes the labourers of the newest run who are still there', () => {

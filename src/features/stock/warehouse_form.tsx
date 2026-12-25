@@ -28,7 +28,7 @@ export default function WarehouseForm() {
   const form = useSave({ name: !w.name.trim() && 'Type a name', city: !w.cityId && 'Choose the city' });
   const { errorOf, save } = form;
   const locate = () => navigator.geolocation.getCurrentPosition((at) => set({ pin: `${at.coords.latitude.toFixed(6)},${at.coords.longitude.toFixed(6)}` }), () => toast.error(t('Could not find where you are.')));
-  return <FormLayout title={t(existing ? 'Edit warehouse' : 'Add warehouse')} subtitle={t('Add as many as you need')} form={form} boxes={['name', 'city']} action={t('Save')} bar={{ label: t('Needed'), value: t('Name and city') }}
+  return <FormLayout title={t(existing ? 'Edit warehouse' : 'Add warehouse')} form={form} boxes={['name', 'city']} action={t('Save')}
     onSubmit={() => save(async () => {
       const saved = await repo.saveWarehouse({ ...w, rent: rupees(rent) }, typed(opening) * KG_PER_MUNN);
       toast.success(`${w.name.trim()} · ${t('Saved')}`);
@@ -37,7 +37,7 @@ export default function WarehouseForm() {
     })}>
     <Panel><div className="space-y-3.5">
       <TextField label={t('Warehouse name')} placeholder={t('Main warehouse')} value={w.name} onText={(name) => set({ name })} error={errorOf('name')} required autoFocus={!existing} />
-      <div className="grid items-start gap-3 tab:grid-cols-2">
+      <div className="grid items-start gap-3">
         <CityField value={w.cityId} onChange={(cityId) => set({ cityId })} error={errorOf('city')} />
         <NumberField label={t('Monthly rent')} placeholder="Rs 0" value={rent} onText={setRent} />
       </div>

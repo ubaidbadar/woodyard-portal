@@ -24,7 +24,7 @@ export default function Staff() {
   const member = query.data?.find((m) => m.id === id);
   if (member && member.role !== 'Owner') return <Member member={member} />;
   return <SettingsFrame title={t('Staff')} subtitle={t('Who can use this business and what they see')}
-    action={<Link to="/settings/staff/new" className="btn btn-outline"><Plus aria-hidden="true" />{t('Add staff')}</Link>}>
+    action={<Link to="/settings/staff/new" className="btn btn-icon head-icon" aria-label={t('Add staff')} title={t('Add staff')}><Plus aria-hidden="true" /></Link>}>
     <Panel><QueryState query={query}>{(list) => <>
       {[...list].sort((a, b) => Number(b.role === 'Owner') - Number(a.role === 'Owner')).map((m) => {
         const inside = <><Face name={m.name} /><RowText title={<>{m.name}{m.id === me.uid && ` · ${t('You')}`}</>} detail={[t(m.role), everyWarehouse.filter((w) => m.warehouseIds.includes(w.id)).map((w) => w.name).join(', '), m.login].filter(Boolean).join(' · ')} /></>;
@@ -45,7 +45,7 @@ function AddStaff() {
   const set = (field: keyof typeof box) => (text: string) => setBox({ ...box, [field]: text });
   const form = useSave({ name: !box.name.trim() && 'Type a name', login: !box.login.trim() && 'Type a phone number or email.', password: box.password.length < 6 && 'At least 6 letters or numbers.', warehouses: !ids.length && 'Choose at least one' });
   const { errorOf, save } = form;
-  return <FormLayout title={t('Add staff')} subtitle={t('Staff log in with their own password')} back="/settings/staff" form={form} boxes={['name', 'login', 'password', 'warehouses']} action={t('Save')} bar={{ label: t('Needed'), value: t('Name, phone, password') }}
+  return <FormLayout title={t('Add staff')} back="/settings/staff" form={form} boxes={['name', 'login', 'password', 'warehouses']} action={t('Save')}
     onSubmit={() => save(async () => {
       const made = await createStaffLogin(box.login, box.password, box.name, business, role);
       await repo.addStaffDocument(made.uid, { name: box.name.trim(), login: made.login, role, permissions: defaultPermissions(role) }, ids);
@@ -71,7 +71,7 @@ function Member({ member: m }: { member: StaffMember }) {
   const { warehouses, cities: saved, repo, me } = useWorkspace();
   const cities = saved.filter((city) => !city.hidden || m.cities.includes(city.id));
   const preset = presetOf(m.permissions);
-  return <SettingsFrame title={m.name} subtitle={[t(m.role), m.login].join(' · ')} back="/settings/staff" action={<Link to="/settings/staff" replace className="btn btn-outline max-desk:hidden">{t('All staff')}</Link>}>
+  return <SettingsFrame title={m.name} subtitle={[t(m.role), m.login].join(' · ')} back="/settings/staff">
     <div className="grid items-start gap-4 *:min-w-0 xl:grid-cols-2">
       <Panel title={t('What they see')}><div className="space-y-5">
         <Group label={t('Preset')}><Chips label={t('Preset')} options={[['Assistant', t('Assistant')], ['Manager', t('Manager')], ...(preset ? [] : [['Custom', t('Custom')] as const])] as const} value={preset ?? 'Custom'} onChange={(role) => { if (role === 'Assistant' || role === 'Manager') saveNow(repo.setPermissions(m.id, defaultPermissions(role))); }} /></Group>

@@ -3,6 +3,7 @@ import { SaveButton, SaveError } from '../shared/basics';
 import { rs } from '../../data/format';
 import type { Entry } from '../../data/model';
 import withOverlay, { type OverlayProps, type OverlayTrigger } from '../../hoc/withOverlay';
+import { afterClosing } from '../../hooks/overlayHistory';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { Chips, toast } from '../../ui';
@@ -20,14 +21,14 @@ function CancelEntryPanel({ entry, onDone, ...tools }: OverlayProps & { entry: E
   const [note, setNote] = useState('');
   const saving = useSave();
   const { busy, save } = saving;
-  const cancel = () => save(() => repo.cancelEntry(entry, reason + (note.trim() ? ` · ${note.trim()}` : '')), () => { toast.success(t('Entry cancelled')); tools.close(); onDone?.(); });
+  const cancel = () => save(() => repo.cancelEntry(entry, reason + (note.trim() ? ` · ${note.trim()}` : '')), () => { toast.success(t('Entry cancelled')); tools.close(); if (onDone) afterClosing(onDone); });
   return <Modal {...tools} title={t('Cancel this entry?')}>
     <div className="space-y-4">
       <p className="text-sm"><b className="text-ink"><bdi>{entry.title}{entry.amount !== 0 && can('SeeMoneyTotals') && ` · ${rs(entry.amount)}`}</bdi></b><br />{t('The entry stays in the book as Cancelled. Stock and balances go back as before.')}</p>
       <Group label={t('Why are you cancelling?')}><Chips label={t('Reason')} options={reasons.map((r) => [r, t(r)] as const)} value={reason} onChange={setReason} /></Group>
       <TextField label={t('Note (optional)')} value={note} onText={setNote} />
       <SaveError form={saving} />
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="sheet-end grid grid-cols-2 gap-2.5">
         <button type="button" className="btn btn-outline" disabled={busy} onClick={tools.close}>{t('Keep entry')}</button>
         <SaveButton form={saving} type="button" className="btn btn-delete" onClick={cancel}>{t('Cancel entry')}</SaveButton>
       </div>

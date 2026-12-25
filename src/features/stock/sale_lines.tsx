@@ -1,0 +1,36 @@
+import { munn, num, rs } from '../../data/format';
+import { pickupBill, rentShare, truckMoney, type Truck } from '../../data/model';
+import { useLanguage } from '../../i18n/language';
+import { Result } from '../shared/form_layout';
+import { Line } from '../shared/parts';
+import { useWorkspace } from '../workspace/workspace';
+
+type Money = Pick<Truck, 'kg' | 'drops' | 'avgCostPerMunn' | 'loadingLabour' | 'rent' | 'rentBy' | 'otherCosts'>;
+
+/** What a truck cost and what is left of the sale. */
+export function CostLines({ truck }: { truck: Money }) {
+  const { t } = useLanguage();
+  const { can } = useWorkspace();
+  const { sawdust, profit } = truckMoney(truck);
+  const rent = rentShare(truck.rent, truck.rentBy);
+  const minus = (amount: number) => `− ${rs(amount)}`;
+  return <>
+    {can('SeeProfit') && <Line label={t('Cost of sawdust')} value={minus(sawdust)} />}
+    {truck.loadingLabour > 0 && <Line label={t('Loading labour')} value={minus(truck.loadingLabour)} />}
+    {rent > 0 && <Line label={t('Truck rent')} value={minus(rent)} />}
+    {truck.otherCosts.map((c, i) => <Line key={i} label={t(c.label)} value={minus(c.amount)} />)}
+    {can('SeeProfit') && <Result label={t(profit >= 0 ? 'Profit' : 'Loss')} value={rs(profit)} tone={profit >= 0 ? 'good' : 'bad'} />}
+  </>;
+}
+
+/** How the sale is made up, for the bottom bar of Send truck. */
+export default function SaleLines({ truck }: { truck: Money }) {
+  const { t } = useLanguage();
+  const { byId } = useWorkspace();
+  return <>
+    <Line label={t('Total weight')} value={`${num(truck.kg)} ${t('kg')} = ${munn(truck.kg)} ${t('munn')}`} />
+    {truck.drops.map((d, i) => <div key={i}><Line label={byId.get(d.buyerId)?.name ?? t('Buyer')} value={rs(pickupBill(d))} /><p className="text-[0.8125rem] text-muted"><bdi>{munn(d.kg)} {t('munn')} × {rs(d.rate)}</bdi></p></div>)}
+    <Line label={t('Sale')} value={rs(truckMoney(truck).sale)} strong />
+    <CostLines truck={truck} />
+  </>;
+}

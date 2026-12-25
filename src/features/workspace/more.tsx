@@ -1,45 +1,43 @@
-import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Camera, ChevronRight, FileText, UserRound, type LucideIcon } from 'lucide-react';
-import { plural } from '../../data/format';
+import { ArrowDownToLine, Camera, ChevronRight, Factory, FileText, Settings2, Users, Warehouse, type LucideIcon } from 'lucide-react';
 import { useLanguage } from '../../i18n/language';
-import LanguageTabs from '../shared/language_tabs';
 import LogOutButton from '../shared/log_out_button';
 import Page from '../shared/page';
 import { Panel, RowText } from '../shared/parts';
-import ThemeRow from '../shared/theme_row';
-import { allowed, destinations } from './navigation';
-import { BusinessMark, SyncState } from './shell';
+import BusinessMark from './business_mark';
+import { usePane } from './panes';
 import { useWorkspace } from './workspace';
 
-function Row({ to, icon: Icon, label }: { to: string; icon: LucideIcon; label: string }) {
-  return <Link to={to} className="row min-h-15"><span className="icon-tile"><Icon aria-hidden="true" /></span><span className="flex-1 font-semibold text-ink">{label}</span><ChevronRight aria-hidden="true" className="flip text-muted" /></Link>;
+/** A line that opens another page, with its icon and an arrow. `on` marks the one that is open beside the list. */
+export function MenuRow({ to, icon: Icon, title, detail, replace }: { to: string; icon: LucideIcon; title: string; detail?: string; replace?: boolean }) {
+  const { open } = usePane();
+  return <Link to={to} replace={replace} className="row min-h-15" aria-current={open === to || undefined}>
+    <span className="icon-tile tone-plain"><Icon aria-hidden="true" /></span>
+    <RowText title={title} detail={detail && <bdi className="block truncate">{detail}</bdi>} />
+    <ChevronRight aria-hidden="true" className="flip text-muted" />
+  </Link>;
 }
-const Rows = ({ children }: { children: ReactNode }) => <Panel className="py-1.5">{children}</Panel>;
 
-/** The last tab of a phone: every other page, in the groups they belong to. */
+/** The last tab: the business, every other list, and logging out. */
 export default function More() {
   const { t } = useLanguage();
-  const { business, warehouses, me, can, switchBusiness } = useWorkspace();
-  const list = allowed(destinations, can);
-  const rows = (...paths: string[]) => list.filter((item) => paths.includes(item.to)).map((item) => <Row key={item.to} to={item.to} icon={item.icon} label={t(item.label)} />);
+  const { business, me, can, switchBusiness } = useWorkspace();
+  const inside = <><BusinessMark /><RowText title={business.name} detail={switchBusiness ? t('Switch business') : [t(me.role), business.phone].filter(Boolean).join(' · ')} /></>;
+  const arrow = <ChevronRight aria-hidden="true" className="flip text-muted" />;
+  const reports = can('SeeProfit') || can('SeeMoneyTotals');
   return <Page title={t('More')}>
-    <Rows><Link to="/settings" className="row min-h-15">
-      <BusinessMark className="size-10 rounded-full text-sm" />
-      <RowText title={business.name} detail={<>{t(me.role)} · {warehouses.length} {t(plural(warehouses.length, 'warehouse'))}</>} />
-      <ChevronRight aria-hidden="true" className="flip text-muted" />
-    </Link></Rows>
-    <Rows>
-      <div className="row min-h-15"><span className="flex-1 font-semibold text-ink">{t('Language')}</span><LanguageTabs /></div>
-      <ThemeRow />
-    </Rows>
-    <Rows>{rows('/warehouses', '/workshops', '/people', '/balances')}</Rows>
-    <Rows>{rows('/day-book', '/reminders')}<Row to="/slips" icon={Camera} label={t('Slips and photos')} /><Row to="/settings/history" icon={FileText} label={t('Change history')} /></Rows>
-    <Rows>
-      {rows('/settings')}<Row to="/settings/account" icon={UserRound} label={t('Account')} />
-      <div className="row min-h-13"><SyncState /></div>
-    </Rows>
-    {switchBusiness && <button type="button" className="btn btn-outline btn-large" onClick={switchBusiness}>{t('Switch business')}</button>}
-    <div className="flex justify-center pt-4"><LogOutButton /></div>
+    <Panel className="py-1.5!">{switchBusiness ? <button type="button" className="row min-h-15" onClick={switchBusiness}>{inside}{arrow}</button>
+      : me.role === 'Owner' ? <Link to="/settings/business" className="row min-h-15">{inside}{arrow}</Link> : <div className="row min-h-15">{inside}</div>}</Panel>
+    <Panel className="py-1.5!">
+      <MenuRow to="/people" icon={Users} title={t('People')} />
+      <MenuRow to="/warehouses" icon={Warehouse} title={t('Warehouses')} />
+      <MenuRow to="/workshops" icon={Factory} title={t('Workshops')} />
+      <MenuRow to="/stock-ins" icon={ArrowDownToLine} title={t('Stock list')} />
+      <MenuRow to="/day-book" icon={FileText} title={t('Day book')} />
+      {/* Everyone else finds the photos in Reports. */}
+      {!reports && <MenuRow to="/slips" icon={Camera} title={t('Slips and photos')} />}
+      <MenuRow to="/settings" icon={Settings2} title={t('Settings')} />
+    </Panel>
+    <div className="flex justify-center pt-1"><LogOutButton /></div>
   </Page>;
 }

@@ -1,10 +1,10 @@
-// What Stock in starts with, taken from the last stock ins: the same labourers as last time and the workshops
-// used most, so most days only the weights are typed. The same rules as the phone app's StockInHabits.kt.
+// What Stock in and Send truck start with, taken from the last ones: the same labourers as last time and the workshops
+// or buyers used most, so most days only the weights are typed. The same rules as the phone app's StockInHabits.kt.
 import { shiftDay } from './format';
-import { isDirect, type Entry } from './model';
+import { isDirect, type Entry, type Truck } from './model';
 
-/** How many workshops wait on the page; the others are behind "+". */
-export const STOCK_IN_ROWS = 3;
+/** How many workshops or buyers wait on the page; the others are behind "+". */
+const START_ROWS = 3;
 
 /** The stock ins of the last month, newest first. `entries` come newest saved first. */
 export const recentStockIns = (entries: Entry[], today: string) =>
@@ -25,9 +25,14 @@ export function lastLabourers(runs: Entry[], labourers: { id: string }[]) {
 }
 
 /** The workshops that start on the page: `first` (Stock in was opened from it), then the ones used most. */
-export function startWorkshops(runs: Entry[], workshops: { id: string }[], first?: string) {
-  const uses = runs.flatMap((run) => run.pickups.filter((p) => !isDirect(p)).map((p) => p.workshopId));
-  const used = mostUsedFirst(workshops, uses).map((p) => p.id).filter((id) => uses.includes(id));
-  const start = first && workshops.some((p) => p.id === first) ? [first, ...used] : used;
-  return [...new Set(start)].slice(0, STOCK_IN_ROWS);
+export const startWorkshops = (runs: Entry[], workshops: { id: string }[], first?: string) =>
+  startRows(workshops, runs.flatMap((run) => run.pickups.filter((p) => !isDirect(p)).map((p) => p.workshopId)), first);
+
+/** The buyers that start on Send truck: `first` (it was opened from their page), then the ones sold to most. */
+export const startBuyers = (trucks: Truck[], buyers: { id: string }[], first?: string) =>
+  startRows(buyers, trucks.flatMap((truck) => truck.drops.map((d) => d.buyerId)), first);
+
+function startRows(people: { id: string }[], uses: string[], first?: string) {
+  const used = mostUsedFirst(people, uses).map((p) => p.id);
+  return [...new Set([...(first && used.includes(first) ? [first] : []), ...used])].slice(0, START_ROWS);
 }

@@ -6,6 +6,7 @@ import { pathsFake, readFake, resetFake, seedFake } from '../test/fake_firestore
 import { convertCities } from './convert';
 import { today } from './format';
 import { blankPerson, type Entry, type Pickup } from './model';
+import { paymentOf } from './postings';
 import { toCity, toEntry, toLedger, toPerson, toWarehouse } from './read';
 import { inCities } from './lists';
 import { createRepo } from './repo';
@@ -99,6 +100,22 @@ describe('saves write the same records as the Android app', () => {
     expect(people()[0]).toMatchObject({ balance: 50000, advanceUsed: 0 });
   });
 
+  it('changing an advance counts it once, and the ledger shows only the right one', async () => {
+    const before = totals();
+    const wrong = { personId: 'ali', moneyIn: false, amount: 75000, method: 'Cash' as const, isAdvance: true, photos: ['a'], day };
+    await repo().savePayment(wrong);
+    const old = lastEntry();
+    expect(paymentOf(old)).toEqual({ ...wrong, changes: old.id });
+    await repo().savePayment({ ...paymentOf(old), amount: 7500, method: 'Bank' });
+    expect(entry(old.id).status).toBe('Cancelled');
+    expect(lastEntry()).toMatchObject({ kind: 'Advance', amount: -7500, method: 'Bank', photos: ['a'], status: 'Done' });
+    const lines = pathsFake(`${B}/workshops/ali/lines/`).map((path) => ({ id: path, ...readFake(path) }));
+    expect(toLedger(people()[0]!, lines).map((l) => l.change)).toEqual([7500]);
+    await expect(repo().savePayment({ ...paymentOf(old), amount: 1 })).rejects.toThrow('This entry was cancelled.');
+    await repo().cancelEntry(lastEntry(), 'Wrong amount');
+    expect(totals()).toEqual(before);
+  });
+
   it('cancelling any entry puts every total back', async () => {
     const before = totals();
     await stockIn();
@@ -114,7 +131,7 @@ describe('saves write the same records as the Android app', () => {
   });
 
   it('a truck sells to the buyer, takes stock out, and is marked delivered', async () => {
-    const saved = await repo().sendTruck({ warehouseId: 'w1', number: ' les-4521 ', driver: 'Aslam', ownerId: null, kg: 2000,
+    const { truck: saved } = await repo().sendTruck({ warehouseId: 'w1', number: ' les-4521 ', driver: 'Aslam', ownerId: null, kg: 2000,
       drops: [{ buyerId: 'madina', kg: 2000, rate: 520, receivedKg: null, paid: 0 }], loadingLabour: 500, rent: 3001, rentBy: 'Shared', otherCosts: [], slipPhotos: [], day });
     expect(saved.number).toBe('LES-4521');
     expect(people().at(-1)).toMatchObject({ balance: 26000, sold: 26000 });
@@ -124,6 +141,19 @@ describe('saves write the same records as the Android app', () => {
     await repo().markDelivered(saved.id);
     expect(lastEntry()).toMatchObject({ status: 'Done', detail: '50 munn to 1 buyer · delivered' });
     expect(readFake(`${B}/trucks/${saved.id}`)?.step).toBe('Delivered');
+  });
+
+  it('changing a truck counts nothing twice, and keeps its new rate with the entry', async () => {
+    const draft = { warehouseId: 'w1', number: 'LES-1', driver: '', ownerId: null, kg: 2000, drops: [{ buyerId: 'madina', kg: 2000, rate: 520, receivedKg: null, paid: 0 }],
+      loadingLabour: 500, rent: 0, rentBy: 'Me' as const, otherCosts: [], slipPhotos: [], day };
+    const { truck } = await repo().sendTruck(draft);
+    const { entryId } = await repo().sendTruck({ ...draft, id: truck.id, kg: 1000, drops: [{ ...draft.drops[0]!, kg: 1000, rate: 530 }], otherCosts: [{ label: 'Tea', amount: 100 }] });
+    expect(people().at(-1)).toMatchObject({ balance: 13250, sold: 13250, rate: 'Rs 530 per munn' });
+    expect(warehouses()[0]!.stockKg).toBe(3000);
+    expect(readFake(B)?.cash).toBe(1000 - 600);
+    expect(readFake(`${B}/months/${day.slice(0, 7)}`)).toMatchObject({ sales: 13250, soldKg: 1000, trucks: 1 });
+    expect(pathsFake(`${B}/trucks/`)).toHaveLength(1);
+    expect(pathsFake(`${B}/people/madina/rates/`).map((path) => readFake(path))).toContainEqual(expect.objectContaining({ to: 530, entryId }));
   });
 
   it('refuses more than the warehouse has', async () => {

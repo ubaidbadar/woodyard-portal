@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { LucideIcon } from 'lucide-react';
 import { initials } from '../../data/format';
+import type { PersonType } from '../../data/model';
 import { useLanguage } from '../../i18n/language';
 import type { FirebaseQuery } from '../../hooks/useFirestore';
 import { Card } from '../../ui';
@@ -11,7 +12,7 @@ import Photo from './photo';
 
 export { Bar, Notice, RowText, SaveButton, SaveError } from './basics';
 
-export type Tone = 'good' | 'bad' | undefined;
+export type Tone = 'good' | 'bad' | 'text-accent' | undefined;
 export const signTone = (value: number): Tone => (value > 0 ? 'good' : value < 0 ? 'bad' : undefined);
 
 /** White card with a title line and, on the right, a note or a button. */
@@ -26,13 +27,13 @@ export function Panel({ title, action, children, className = '' }: { title?: str
 }
 
 /** Small label over a big number; with `to` it opens the list behind that number. */
-export function Metric({ label, value, note, tone, loading, to }: { label: string; value: string; note?: string; tone?: Tone; loading?: boolean; to?: string }) {
+export function Metric({ label, value, note, tone, loading, to, small }: { label: string; value: string; note?: string; tone?: Tone; loading?: boolean; to?: string; small?: boolean }) {
   const inside = <>
     <span className="block text-[0.8125rem] font-medium text-muted">{label}</span>
-    <span className={`amount mt-0.5 block text-start text-xl font-extrabold tab:mt-0 tab:text-2xl ${tone ?? 'text-ink'}`}>{loading ? <span className="skeleton inline-block h-[0.8em] w-28 max-w-full align-middle" /> : value}</span>
+    <span className={`amount mt-0.5 block text-start font-extrabold ${small ? 'text-base' : 'text-xl'} ${tone ?? 'text-ink'}`}>{loading ? <span className="skeleton inline-block h-[0.8em] w-28 max-w-full align-middle" /> : value}</span>
     {note && <span className="block text-[0.8125rem] text-muted">{note}</span>}
   </>;
-  const look = 'grid min-w-0 content-center rounded-card bg-surface px-4 py-3.5 shadow-card';
+  const look = 'grid min-w-0 content-center rounded-card bg-surface py-3.5 shadow-card' + (small ? ' px-3' : ' px-4');
   return to ? <Link to={to} className={`${look} transition-colors hover:bg-tint`}>{inside}</Link> : <div className={look}>{inside}</div>;
 }
 
@@ -44,14 +45,17 @@ export function Line({ label, value, strong, tone }: { label: string; value: str
   </div>;
 }
 
+/** Each kind of person has its own colour, the same as in the phone app. */
+const faceTones: Partial<Record<PersonType, string>> = { Workshop: 'tone-workshop', Buyer: 'tone-buyer', Labourer: 'tone-labour', TruckOwner: 'tone-truck', Driver: 'tone-truck' };
+
 /** Someone's picture, or the first letters of their name. */
-export function Face({ name, photo, className = '' }: { name: string; photo?: string | null; className?: string }) {
+export function Face({ name, photo, type, className = '' }: { name: string; photo?: string | null; type?: PersonType; className?: string }) {
   const { base } = useWorkspace();
-  return photo ? <Photo base={base} id={photo} alt={name} className={`avatar ${className}`} /> : <span className={`avatar ${className}`} aria-hidden="true">{initials(name)}</span>;
+  return photo ? <Photo base={base} id={photo} alt={name} className={`avatar ${className}`} /> : <span className={`avatar ${type && faceTones[type] || ''} ${className}`} aria-hidden="true">{initials(name)}</span>;
 }
 
 export function Empty({ icon: Icon, title, text, children }: { icon: LucideIcon; title: string; text?: string; children?: ReactNode }) {
-  return <div className="flex flex-col items-center gap-1.5 px-4 py-6 text-center tab:gap-2 tab:py-10">
+  return <div className="flex flex-col items-center gap-1.5 px-4 py-6 text-center">
     <span className="icon-tile size-14 text-xl"><Icon aria-hidden="true" /></span>
     <p className="font-bold text-ink">{title}</p>
     {text && <p className="max-w-sm text-sm text-muted">{text}</p>}

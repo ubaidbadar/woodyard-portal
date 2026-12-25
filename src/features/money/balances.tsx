@@ -1,71 +1,107 @@
-import { Link, useNavigate } from 'react-router';
-import { Bell, Check, Printer } from 'lucide-react';
-import { int, rs, rsMinus, today } from '../../data/format';
+import type { ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { Check, Printer, Warehouse } from 'lucide-react';
+import { rs, rsMinus, today } from '../../data/format';
 import { advanceLeft, owedByMe, sum, typeLabel, type Person } from '../../data/model';
 import { balancesPrint } from '../../data/print';
 import { peopleIn } from '../../data/words';
 import { useLanguage } from '../../i18n/language';
 import { Modal } from '../../ui';
 import Page from '../shared/page';
-import { Bar, Empty, Face, Metric, Panel, RowText } from '../shared/parts';
+import { Bar, Empty, Face, RowText } from '../shared/parts';
 import { PrintButton } from '../shared/share_parts';
+import TabsCard from '../shared/tabs_card';
 import { useWorkspace } from '../workspace/workspace';
 
-/** Who owes whom: buyers to collect from, people to pay, and advances still out. */
+type Tab = 'take' | 'advance' | 'give';
+const pathOf = (p: Person) => `/${p.type === 'Workshop' ? 'workshops' : 'people'}/${p.id}`;
+
+/** Who owes whom, in three tabs: buyers to collect from, advances still out, and people to pay. */
 export default function Balances() {
   const { t } = useLanguage();
-  const navigate = useNavigate();
-  const { people, byId, warehouses, can } = useWorkspace();
+  const [params, setParams] = useSearchParams();
+  const { people, byId, can } = useWorkspace();
   const seeBuyers = can('SeeBuyerBalances');
   const seeAdvance = can('SeeAdvance');
   const buyers = people.filter((p) => p.type === 'Buyer' && p.balance > 0).sort((a, b) => b.balance - a.balance);
   const toGive = people.filter((p) => owedByMe(p) > 0).sort((a, b) => owedByMe(b) - owedByMe(a));
   const advances = people.filter((p) => (p.type === 'Workshop' || p.type === 'Labourer') && advanceLeft(p) > 0).sort((a, b) => advanceLeft(b) - advanceLeft(a));
-  const rents = warehouses.filter((w) => w.rent > 0);
-  // What a buyer owed before the app, so sold minus received still adds up.
-  const earlier = sum(buyers, (p) => p.balance - (p.sold - p.received));
-  const link = (p: Person) => `/${p.type === 'Workshop' ? 'workshops' : 'people'}/${p.id}`;
-  return <Modal title={t('Print or save PDF')} component={({ open }) => <Page title={t('Balances')} subtitle={t('Who owes you and whom you owe')} menu={[
-    { label: t('Reminders'), icon: Bell, onClick: () => void navigate('/reminders') }, can('Export') && { label: t('Print or save PDF'), icon: Printer, onClick: open }]}>
-    <div className="grid grid-cols-2 gap-3 tab:grid-cols-3">
-      {seeBuyers && <div className="max-tab:col-span-2"><Metric label={t('To take from buyers')} value={rs(sum(buyers, (p) => p.balance))} tone="good" note={`${t('Sold')} ${rs(sum(buyers, (p) => p.sold))} · ${t('Received')} ${rs(sum(buyers, (p) => p.received))}${earlier ? ` · ${t('Earlier balance')} ${rsMinus(earlier)}` : ''}`} /></div>}
-      {seeAdvance && <><Metric label={t('Advance out')} value={rs(sum(advances, advanceLeft))} /><Metric label={t('To give')} value={rs(sum(toGive, owedByMe))} tone="bad" /></>}
-    </div>
-    <div className="grid items-start gap-4 *:min-w-0 desk:grid-cols-[1.6fr_1fr_1fr]">
-      {seeBuyers && <Panel title={t('To take')} action={<span className="text-[0.8125rem] text-muted">{t('Green bar = received')}</span>}>
-        {buyers.length === 0 ? <Empty icon={Check} title={t('Nobody owes you')} text={t('When you send a truck, the buyer shows here until they pay.')} /> : <table className="table">
-          <thead><tr><th>{t('Buyer')}</th><th className="end max-tab:hidden">{t('Sold')}</th><th className="end max-tab:hidden">{t('Received')}</th><th className="end">{t('Still to take')}</th></tr></thead>
-          <tbody>{buyers.map((p) => <tr key={p.id}>
-            <td><Link to={link(p)} className="flex items-center gap-3"><Face name={p.name} photo={p.photo} /><RowText title={p.name} detail={p.city}><span className="mt-1 block tab:hidden"><Bar part={p.sold ? p.received / p.sold : 0} /></span></RowText></Link></td>
-            <td className="end max-tab:hidden"><span className="amount font-normal">{int(p.sold)}</span></td>
-            <td className="end max-tab:hidden"><span className="amount font-normal">{int(p.received)}</span><Bar part={p.sold ? p.received / p.sold : 0} /></td>
-            <td className="end whitespace-nowrap"><span className="amount good">{rs(p.balance)}</span></td>
-          </tr>)}</tbody>
-          <tfoot className="max-tab:hidden"><tr><td>{t('Total')}</td><td className="end"><span className="amount">{int(sum(buyers, (p) => p.sold))}</span></td><td className="end"><span className="amount">{int(sum(buyers, (p) => p.received))}</span></td><td className="end"><span className="amount">{rs(sum(buyers, (p) => p.balance))}</span></td></tr></tfoot>
-        </table>}
-      </Panel>}
-      {seeAdvance && <Panel title={t('To give')} action={can('AddMoney') && <Link to="/wages" className="btn btn-primary">{t('Pay wages')}</Link>}>
-        {toGive.length + rents.length === 0 && <Empty icon={Check} title={t('You owe nobody')} text={t('Wages, rent and unpaid bills show here.')} />}
-        {toGive.length + rents.length > 0 && <Owed head={['Who', 'Amount']} rows={[
-          ...toGive.map((p) => ({ id: p.id, to: can('AddMoney') ? (p.type === 'Labourer' ? `/wages/${p.id}` : `/money-out?person=${p.id}`) : link(p), name: p.name, note: `${t(typeLabel[p.type])} · ${p.city}`, amount: owedByMe(p), tone: 'bad' })),
-          ...rents.map((w) => ({ id: w.id, to: can('AddExpenses') ? '/expense' : `/warehouses/${w.id}`, name: w.name, note: t('Monthly rent · reminder, not in total'), amount: w.rent, tone: 'text-muted' }))]} />}
-      </Panel>}
-      {seeAdvance && <Panel title={t('Advance out')}>
-        {advances.length === 0 ? <Empty icon={Check} title={t('No advance given out')} />
-          : <Owed head={['With', 'Left']} rows={advances.map((p) => ({ id: p.id, to: link(p), name: p.name, note: p.type === 'Labourer' ? t('Cut when you pay wages') : p.city, amount: advanceLeft(p), tone: 'text-ink' }))} />}
-      </Panel>}
-    </div>
-  </Page>}><PrintButton start="Phone page" fileName={`Balances-${today()}`} build={(words) => {
-    const named = peopleIn(byId, words !== null);
-    const inWords = (list: Person[]) => list.map((p) => named.get(p.id) ?? p);
-    return balancesPrint({ toTake: seeBuyers ? inWords(buyers) : null, toGive: seeAdvance ? inWords(toGive) : null, advances: seeAdvance ? inWords(advances) : null }, words);
-  }} /></Modal>;
+  const tabs = [...(seeBuyers ? [['take', t('To take')] as const] : []), ...(seeAdvance ? [['advance', t('Advance')] as const, ['give', t('To give')] as const] : [])];
+  const asked = params.get('tab');
+  const tab = tabs.find(([key]) => key === asked)?.[0] ?? tabs[0]![0];
+  const print = t('Print or save PDF');
+  return <Page title={t('Balances')} actions={can('Export') && <Modal title={print} component={({ open }) => <button type="button" className="btn btn-icon head-icon" aria-label={print} title={print} onClick={open}><Printer aria-hidden="true" /></button>}>
+    <PrintButton start="Phone page" fileName={`Balances-${today()}`} build={(words) => {
+      const named = peopleIn(byId, words !== null);
+      const inWords = (list: Person[]) => list.map((p) => named.get(p.id) ?? p);
+      return balancesPrint({ toTake: seeBuyers ? inWords(buyers) : null, toGive: seeAdvance ? inWords(toGive) : null, advances: seeAdvance ? inWords(advances) : null }, words);
+    }} /></Modal>}>
+    <Total tab={tab} buyers={buyers} advances={advances} toGive={toGive} />
+    <TabsCard<Tab> label={t('Balances')} options={tabs} value={tab} onChange={(next) => setParams({ tab: next }, { replace: true })}>
+      {tab === 'take' ? <ToTake buyers={buyers} /> : tab === 'advance' ? <Advances people={advances} /> : <ToGive people={toGive} />}
+    </TabsCard>
+  </Page>;
 }
 
-function Owed({ head, rows }: { head: [string, string]; rows: { id: string; to: string; name: string; note: string; amount: number; tone: string }[] }) {
+/** What a buyer owed before the app, so sold minus received still adds up. */
+const earlierOf = (p: Person) => p.balance - (p.sold - p.received);
+
+function Total({ tab, buyers, advances, toGive }: { tab: Tab; buyers: Person[]; advances: Person[]; toGive: Person[] }) {
   const { t } = useLanguage();
-  return <table className="table">
-    <thead><tr><th>{t(head[0])}</th><th className="end">{t(head[1])}</th></tr></thead>
-    <tbody>{rows.map((r) => <tr key={r.id}><td><Link to={r.to} className="group block"><span className="block font-semibold text-ink group-hover:text-accent">{r.name}</span><span className="sub">{r.note}</span></Link></td><td className="end"><span className={`amount ${r.tone}`}>{rs(r.amount)}</span></td></tr>)}</tbody>
-  </table>;
+  const earlier = sum(buyers, earlierOf);
+  const of = (type: Person['type']) => rs(sum(advances.filter((p) => p.type === type), advanceLeft));
+  const [label, amount, line] = {
+    take: ['Total to take from buyers', sum(buyers, (p) => p.balance), `${t('Sold')} ${rs(sum(buyers, (p) => p.sold))} · ${t('Received')} ${rs(sum(buyers, (p) => p.received))}${earlier ? ` · ${t('Earlier balance')} ${rsMinus(earlier)}` : ''}`] as const,
+    advance: ['Advance still given out', sum(advances, advanceLeft), `${t('Workshops')} ${of('Workshop')} · ${t('Labour')} ${of('Labourer')}`] as const,
+    give: ['Total you have to give', sum(toGive, owedByMe), t('Wages, truck rent and unpaid bills')] as const,
+  }[tab];
+  return <section className="banner p-4!"><p className="text-sm">{t(label)}</p><p className="amount text-start text-[1.75rem] font-extrabold tracking-tight">{rs(amount)}</p><p className="text-[0.8125rem]"><bdi>{line}</bdi></p></section>;
+}
+
+const Heading = ({ title, note }: { title: string; note: string }) => { const { t } = useLanguage(); return <h2 className="section pt-3"><span>{t(title)}</span><span className="sub">{t(note)}</span></h2>; };
+
+function ToTake({ buyers }: { buyers: Person[] }) {
+  const { t } = useLanguage();
+  if (!buyers.length) return <Empty icon={Check} title={t('Nobody owes you')} text={t('When you send a truck, the buyer shows here until they pay.')} />;
+  return <>
+    <Heading title="Buyers" note="Green bar = received" />
+    {buyers.map((p) => <ProgressRow key={p.id} p={p} label="To take" amount={p.balance} tone="good" part={p.sold > 0 ? p.received / p.sold : 0}
+      figures={[['Sold', p.sold], ['Received', p.received], ...(earlierOf(p) ? [['Earlier balance', earlierOf(p)] as const] : []), ['Still to take', p.balance]]} />)}
+  </>;
+}
+
+function Advances({ people }: { people: Person[] }) {
+  const { t } = useLanguage();
+  if (!people.length) return <Empty icon={Check} title={t('No advance given out')} />;
+  const groups = [['Workshop', 'Workshops', 'Cut from their sawdust bills', 'Used in bills'], ['Labourer', 'Labourers', 'Cut when you pay wages', 'Cut from wages']] as const;
+  return <>{groups.map(([type, title, note, used]) => {
+    const list = people.filter((p) => p.type === type);
+    return list.length > 0 && <div key={type}><Heading title={title} note={note} />
+      {list.map((p) => <ProgressRow key={p.id} p={p} label="Advance left" amount={advanceLeft(p)} tone="text-accent" part={p.advanceGiven > 0 ? advanceLeft(p) / p.advanceGiven : 0}
+        figures={[['Given', p.advanceGiven], [used, p.advanceUsed], ['Left', advanceLeft(p)]]} />)}</div>;
+  })}</>;
+}
+
+/** A name with the main figure beside it, a bar, and the figures behind it. */
+function ProgressRow({ p, label, amount, tone, part, figures }: { p: Person; label: string; amount: number; tone: string; part: number; figures: (readonly [string, number])[] }) {
+  const { t } = useLanguage();
+  return <Link to={pathOf(p)} className="block space-y-2.5 border-b border-line py-3.5 last:border-b-0">
+    <span className="flex items-center gap-3"><Face name={p.name} photo={p.photo} type={p.type} /><RowText title={p.name} detail={p.city} />
+      <span className="text-end"><span className="sub">{t(label)}</span><span className={`amount text-[1.0625rem] ${tone}`}>{rs(amount)}</span></span></span>
+    <Bar part={part} />
+    <span className="grid auto-cols-fr grid-flow-col gap-2">{figures.map(([name, value], i) => <span key={name} className="min-w-0"><span className="sub text-xs">{t(name)}</span><span className={`amount block text-start text-sm ${i === figures.length - 1 ? tone : 'text-ink'}`}>{rsMinus(value)}</span></span>)}</span>
+  </Link>;
+}
+
+function ToGive({ people }: { people: Person[] }) {
+  const { t } = useLanguage();
+  const { warehouses, can } = useWorkspace();
+  const rents = warehouses.filter((w) => w.rent > 0);
+  if (!people.length && !rents.length) return <Empty icon={Check} title={t('You owe nobody')} text={t('Wages, rent and unpaid bills show here.')} />;
+  const row = (id: string, to: string, face: ReactNode, name: string, note: string, amount: number) => <Link key={id} to={to} className="row">{face}<RowText title={name} detail={note} /><span className="amount bad text-[0.9375rem]">{rs(amount)}</span></Link>;
+  return <>
+    <Heading title="Who to pay" note="Tap to pay" />
+      {people.map((p) => row(p.id, !can('AddMoney') ? pathOf(p) : p.type === 'Labourer' ? `/wages/${p.id}` : `/money-out?person=${p.id}`, <Face name={p.name} photo={p.photo} type={p.type} />, p.name, [t(typeLabel[p.type]), p.city].filter(Boolean).join(' · '), owedByMe(p)))}
+      {rents.map((w) => row(w.id, can('AddExpenses') ? `/expense?warehouse=${w.id}` : `/warehouses/${w.id}`, <span className="icon-tile"><Warehouse aria-hidden="true" /></span>, w.name, t('Monthly rent · reminder, not in total'), w.rent))}
+  </>;
 }

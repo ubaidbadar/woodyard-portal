@@ -10,7 +10,7 @@ import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { Chips } from '../../ui';
 import { Empty, Panel, QueryState, RowText, SaveButton, SaveError } from '../shared/parts';
-import { SyncState } from '../workspace/shell';
+import SyncState from '../workspace/sync_state';
 import { useEntryWords, useRecords, useWorkspace } from '../workspace/workspace';
 import SettingsFrame from './settings_frame';
 

@@ -12,7 +12,7 @@ import { Face, Panel, SaveButton, SaveError } from '../shared/parts';
 import QuickPersonFields, { blankQuick, nameOf, saveQuick } from '../shared/quick_person_fields';
 import AuthFrame from '../auth/auth_frame';
 import InChargeField from '../stock/in_charge_field';
-import { BusinessMark } from '../workspace/shell';
+import BusinessMark from '../workspace/business_mark';
 import { useWorkspace } from '../workspace/workspace';
 import LogOutButton from '../shared/log_out_button';
 import SetupSteps from './setup_steps';

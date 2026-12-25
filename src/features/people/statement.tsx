@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Navigate, useParams } from 'react-router';
-import { safeFileName, today } from '../../data/format';
+import { safeFileName, today, whatsappOf } from '../../data/format';
 import type { LedgerLine, Person } from '../../data/model';
 import { ledgerReport } from '../../data/print';
 import { toLedger } from '../../data/read';
@@ -23,7 +23,7 @@ export default function Statement({ workshops = false }: { workshops?: boolean }
   const person = byId.get(id ?? '');
   const lines = useRecords(person ? `${at}/${person.id}/lines` : null, (d) => d, { order: 'createdAt', descending: true, count: 300 });
   if (!person || !can(person.type === 'Buyer' ? 'SeeBuyerBalances' : 'SeeAdvance')) return <Navigate to={`/${at}`} replace />;
-  if (!lines.data) return <Page title={t('Account statement')} subtitle={person.name} back={`/${at}/${person.id}`} plain><QueryState query={lines} shape="table">{() => null}</QueryState></Page>;
+  if (!lines.data) return <Page title={t('Account statement')} subtitle={person.name} back={`/${at}/${person.id}`}><QueryState query={lines} shape="table">{() => null}</QueryState></Page>;
   return <Options person={person} back={`/${at}/${person.id}`} lines={toLedger(person, lines.data)} />;
 }
 
@@ -31,7 +31,7 @@ function Options({ person, back, lines }: { person: Person; back: string; lines:
   const { t } = useLanguage();
   const [range, setRange] = useState<{ period: Period; from: string; to: string }>({ period: 'All', from: monthStart(), to: today() });
   const [show, setShow] = useState({ balance: true, details: false });
-  return <PrintPage title={t('Account statement')} subtitle={person.name} back={back} fileName={`${safeFileName(person.name)}-ledger`}
+  return <PrintPage title={t('Account statement')} subtitle={person.name} back={back} whatsapp={whatsappOf(person)} fileName={`${safeFileName(person.names.en || person.name)}-ledger`}
     build={(words) => ledgerReport(personIn(person, words !== null), lines, periodRange(range.period, today(), range.from, range.to), show, words)}>
     <Group label={t('Period')}><PeriodPicker options={['All', 'This month', 'Last month']} {...range} onChange={(period, from, to) => setRange({ period, from, to })} /></Group>
     <Ticks always={['Dates and amounts']} onToggle={(key) => setShow({ ...show, [key]: !show[key as keyof typeof show] })} ticks={[

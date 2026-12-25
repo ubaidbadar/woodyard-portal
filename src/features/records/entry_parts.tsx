@@ -1,11 +1,14 @@
-import { useNavigate } from 'react-router';
+import type { ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { ArrowDownToLine, ArrowLeftRight, Banknote, HandCoins, ReceiptText, Scale, Truck, Users, type LucideIcon } from 'lucide-react';
 import { dayMonth, munn, rs, signedMunn, signedRs } from '../../data/format';
-import { sourceName, statusLabel, type Entry } from '../../data/model';
+import { sourceName, statusLabel, type Entry, type EntryKind } from '../../data/model';
+import { isPayment } from '../../data/postings';
 import type { OverlayProps, OverlayTrigger } from '../../hoc/withOverlay';
 import withOverlay from '../../hoc/withOverlay';
 import { useLanguage } from '../../i18n/language';
 import Modal from '../../ui/modal';
-import { Line, signTone } from '../shared/parts';
+import { Line, RowText, signTone } from '../shared/parts';
 import Photo from '../shared/photo';
 import CancelEntry from './cancel_entry';
 import { HIDDEN, useWorkspace } from '../workspace/workspace';
@@ -38,43 +41,40 @@ function EntryPanel({ entry, ...tools }: OverlayProps & { entry: Entry }) {
         {entry.photos.length > 0 && <div className="flex flex-wrap gap-2">{entry.photos.map((id) => <Photo key={id} base={base} id={id} alt={entry.title} className="size-24 rounded-control" />)}</div>}
         <div className="flex flex-wrap gap-3">
           {entry.kind === 'Truck' && entry.refId && <button className="btn btn-outline" onClick={() => { tools.close(); void navigate(`/trucks/${entry.refId}`); }}>{t('Open truck')}</button>}
+          {can('EditOld') && entry.status !== 'Cancelled' && isPayment(entry) && <button className="btn btn-outline" onClick={() => { tools.close(); void navigate(`/money-out?change=${entry.id}`); }}>{t('Edit payment')}</button>}
           {can('EditOld') && entry.status !== 'Cancelled' && <CancelEntry entry={entry} onDone={tools.close} component={({ open }) => <button className="btn btn-danger" onClick={open}>{t('Cancel this entry')}</button>} />}
         </div>
       </>
     </div>
   </Modal>;
 }
-const EntryModal = withOverlay(EntryPanel) as (props: { entry: Entry; component: OverlayTrigger }) => React.ReactNode;
+const EntryModal = withOverlay(EntryPanel) as (props: { entry: Entry; component: OverlayTrigger }) => ReactNode;
 
-/** The entry's title as a button that opens it. */
-export function EntryLink({ entry }: { entry: Entry }) {
-  return <EntryModal entry={entry} component={({ open }) => <button type="button" className="-my-2.5 cursor-pointer py-2.5 text-start font-semibold text-ink hover:text-accent" onClick={open}><bdi>{entry.title}</bdi></button>} />;
+const icons: Record<EntryKind, LucideIcon> = { StockIn: ArrowDownToLine, Truck, MoneyIn: Banknote, MoneyOut: HandCoins, Advance: HandCoins, Wages: Users, Expense: ReceiptText, Move: ArrowLeftRight, Correction: Scale };
+
+/** One line of any list of entries: what it was, when, and the number at the end. A tap opens it. */
+export function EntryRow({ entry: e, when, children }: { entry: Entry; when?: string; children: ReactNode }) {
+  const Icon = icons[e.kind];
+  const cancelled = e.status === 'Cancelled';
+  const inside = <>
+    <span className={`icon-tile ${cancelled ? 'opacity-60' : ''}`}><Icon aria-hidden="true" /></span>
+    <RowText title={<bdi className={cancelled ? 'text-muted line-through' : ''}>{e.title}</bdi>} detail={<bdi>{[when, e.detail].filter(Boolean).join(' · ')}</bdi>} />
+    <span className="text-end">{children}</span>
+  </>;
+  if (e.kind === 'StockIn' && !cancelled) return <Link to={`/stock-ins/${e.id}`} className="row">{inside}</Link>;
+  return <EntryModal entry={e} component={({ open }) => <button type="button" className="row" data-cancelled={cancelled || undefined} onClick={open}>{inside}</button>} />;
 }
 
-export function EntryAmount({ entry }: { entry: Entry }) {
+function Amount({ entry }: { entry: Entry }) {
   const { t } = useLanguage();
   const { can } = useWorkspace();
-  const weight = entry.weightKg !== 0 && <span className="amount">{signedMunn(entry.weightKg)} {t('munn')}</span>;
-  if (!can('SeeMoneyTotals')) return weight || <span className="font-semibold text-ink">{t(statusLabel[entry.status])}</span>;
+  const weight = entry.weightKg !== 0 && <span className="amount text-sm text-ink">{signedMunn(entry.weightKg)} {t('munn')}</span>;
+  if (!can('SeeMoneyTotals')) return weight || <span className="text-sm font-semibold text-ink">{t(statusLabel[entry.status])}</span>;
   if (!entry.amount) return weight || null;
-  return <span className={`amount ${entry.status === 'Cancelled' ? '' : signTone(entry.amount) ?? ''}`}>{signedRs(entry.amount)}</span>;
+  return <span className={`amount text-sm ${entry.status === 'Cancelled' ? 'text-muted' : signTone(entry.amount) ?? ''}`}>{signedRs(entry.amount)}</span>;
 }
 
-/** Entry, details and amount; details move under the title on a phone. */
-export function EntryTable({ entries, full, dates }: { entries: Entry[]; full?: boolean; dates?: boolean }) {
-  const { t } = useLanguage();
-  const { can } = useWorkspace();
-  const when = (e: Entry) => [dates && dayMonth(e.day), full && e.time].filter(Boolean).join(' · ');
-  return <table className="table">
-    <thead><tr>
-      {(full || dates) && <th className="max-tab:hidden">{t(dates ? 'Date' : 'Time')}</th>}<th>{t('Entry')}</th><th className="max-tab:hidden">{t('Details')}</th>{full && <th className="max-desk:hidden">{t('Added by')}</th>}<th className="end">{t(can('SeeMoneyTotals') ? 'Amount' : 'Weight')}</th>
-    </tr></thead>
-    <tbody>{entries.map((e) => <tr key={e.id} data-cancelled={e.status === 'Cancelled' || undefined}>
-      {(full || dates) && <td className="whitespace-nowrap max-tab:hidden"><bdi>{when(e)}</bdi></td>}
-      <td><EntryLink entry={e} /><span className="sub tab:hidden"><bdi>{[when(e), e.detail, full && e.by].filter(Boolean).join(' · ')}</bdi></span></td>
-      <td className="text-muted max-tab:hidden"><bdi>{e.detail}</bdi></td>
-      {full && <td className="max-desk:hidden">{e.by}</td>}
-      <td className="end whitespace-nowrap"><EntryAmount entry={e} /></td>
-    </tr>)}</tbody>
-  </table>;
+/** Entries under each other, as in the app. `dates` when they are of several days. */
+export function EntryRows({ entries, dates }: { entries: Entry[]; dates?: boolean }) {
+  return <>{entries.map((e) => <EntryRow key={e.id} entry={e} when={dates ? dayMonth(e.day) : e.time}><Amount entry={e} /></EntryRow>)}</>;
 }

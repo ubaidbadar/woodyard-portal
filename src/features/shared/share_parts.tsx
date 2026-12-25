@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { RowText, SaveButton } from './basics';
-import { FileText } from 'lucide-react';
+import { RowText, SaveButton, SaveError } from './basics';
+import { FileText, Share2 } from 'lucide-react';
 import type { Business } from '../../data/model';
 import { photoUrl } from '../../data/photos';
 import type { PrintReport, PrintWords } from '../../data/print';
@@ -11,7 +11,8 @@ import { loadUrdu, useLanguage } from '../../i18n/language';
 import { Checkbox, Chips } from '../../ui';
 import { useWorkspace } from '../workspace/workspace';
 import { DateField, Group } from './fields';
-import { printReport, type PrintBusiness, type PrintLook } from './print_report';
+import { sendPdf } from './send_file';
+import { printReport, reportFile, type PrintBusiness, type PrintLook } from './print_report';
 
 /** Quick ranges, then two dates when "Pick dates" is chosen. */
 export function PeriodPicker({ options, period, from, to, onChange }: { options: Period[]; period: Period; from: string; to: string; onChange: (period: Period, from: string, to: string) => void }) {
@@ -55,23 +56,28 @@ export function PaperChoices({ look, setLook, language, setLanguage }: ReturnTyp
 }
 
 /** Opens the browser's print window, where "Save as PDF" is one of the printers. */
-export function PrintNow({ form, off, onClick }: { form: Save; off?: boolean; onClick: () => void }) {
+export function PrintNow({ form, off, second, onClick }: { form: Save; off?: boolean; /** Another button is the main one. */ second?: boolean; onClick: () => void }) {
   const { t } = useLanguage();
   return <div className="space-y-2">
-    <SaveButton form={form} type="button" className="btn btn-primary btn-large" off={off} onClick={onClick}><FileText aria-hidden="true" />{t('Print or save PDF')}</SaveButton>
+    <SaveButton form={form} type="button" className={`btn btn-large ${second ? 'btn-outline' : 'btn-primary'}`} off={off} onClick={onClick}><FileText aria-hidden="true" />{t('Print or save PDF')}</SaveButton>
     <p className="text-center text-[0.8125rem] text-muted">{t('For a PDF, choose "Save as PDF" in the print window.')}</p>
   </div>;
 }
 
-/** Look, language and the print button, for a report inside a pop-up. */
-export function PrintButton({ build, fileName, start = 'Statement' }: { build: (words: PrintWords) => PrintReport | Promise<PrintReport>; fileName: string; start?: PrintLook }) {
+/** Look, language and the buttons, for a report inside a pop-up. With `send` the file itself comes first: the share menu of a phone, a download on a computer. */
+export function PrintButton({ build, fileName, start = 'Statement', send = false }: { send?: boolean; build: (words: PrintWords) => PrintReport | Promise<PrintReport>; fileName: string; start?: PrintLook }) {
   const { business, base } = useWorkspace();
   const choices = usePaperChoices(start);
   const saving = useSave();
+  const sending = useSave();
   const { save } = saving;
+  const { t } = useLanguage();
+  const make = async () => [await build(await printWords(choices.language)), await printBusiness(business, base)] as const;
   return <div className="space-y-4">
     <PaperChoices {...choices} />
-    <PrintNow form={saving} onClick={() => void save(async () => printReport(await build(await printWords(choices.language)), await printBusiness(business, base), choices.look, fileName))} />
+    {send && <SaveButton form={sending} type="button" className="btn btn-primary btn-large" onClick={() => void sending.save(async () => { const [report, owner] = await make(); await sendPdf(await reportFile(report, owner, fileName), null, t); })}><Share2 aria-hidden="true" />{t(sending.busy ? 'Preparing PDF…' : 'Share PDF')}</SaveButton>}
+    <SaveError form={sending} />
+    <PrintNow second={send} form={saving} onClick={() => void save(async () => { const [report, owner] = await make(); await printReport(report, owner, choices.look, fileName); })} />
   </div>;
 }
 
