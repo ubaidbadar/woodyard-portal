@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { Camera, ChevronRight, Factory, FileText, Settings2, Users, Warehouse, type LucideIcon } from 'lucide-react';
+import { ArrowDownToLine, Camera, ChevronRight, Factory, FileText, Settings2, Users, Warehouse, type LucideIcon } from 'lucide-react';
 import { useLanguage } from '../../i18n/language';
 import LogOutButton from '../shared/log_out_button';
 import Page from '../shared/page';
@@ -32,6 +32,7 @@ export default function More() {
       <MenuRow to="/people" icon={Users} title={t('People')} />
       <MenuRow to="/warehouses" icon={Warehouse} title={t('Warehouses')} />
       <MenuRow to="/workshops" icon={Factory} title={t('Workshops')} />
+      <MenuRow to="/stock-ins" icon={ArrowDownToLine} title={t('Stock list')} />
       <MenuRow to="/day-book" icon={FileText} title={t('Day book')} />
       {/* Everyone else finds the photos in Reports. */}
       {!reports && <MenuRow to="/slips" icon={Camera} title={t('Slips and photos')} />}

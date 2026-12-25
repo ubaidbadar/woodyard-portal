@@ -55,8 +55,8 @@ function Line({ l, p, seen }: { l: LedgerLine; p: Person; seen: boolean }) {
   const [Icon, tone]: [LucideIcon, string] = isStock(l) || isWages(l) ? [ArrowDownToLine, ''] : isTruck(l) ? [Truck, 'tone-buyer'] : [Banknote, l.title.startsWith('Advance given') ? 'tone-workshop' : l.change < 0 ? 'tone-bad' : ''];
   const words = l.measure === 'AdvanceLeft' ? (p.type === 'Workshop' && l.balanceAfter < 0 ? 'You owe' : 'Left') : l.measure === 'WagesDue' ? 'Due' : p.type === 'Workshop' ? (l.balanceAfter < 0 ? 'You owe' : 'Left') : 'Bal';
   const after = words === 'Left' || words === 'You owe' ? rs(l.balanceAfter) : rsMinus(l.balanceAfter);
-  // A payment opens on its page to be changed; anything else is opened from the day book.
-  const opens = can('EditOld') && !l.cancelled && l.entryId !== '' && /^(Advance given|Payment taken|Payment given) ·/.test(l.title);
+  // A stock in opens in full, a payment on its page to be changed; anything else is opened from the day book.
+  const opens = l.cancelled || l.entryId === '' ? '' : isStock(l) || isWages(l) ? `/stock-ins/${l.entryId}` : can('EditOld') && /^(Advance given|Payment taken|Payment given) ·/.test(l.title) ? `/money-out?change=${l.entryId}` : '';
   const parts = <>
     <span className={`icon-tile ${l.cancelled ? 'opacity-60' : tone}`}><Icon aria-hidden="true" /></span>
     <RowText title={<bdi className={l.cancelled ? 'text-muted line-through' : ''}>{t(l.title)}</bdi>} detail={<bdi>{[dayMonth(l.day), l.detail, l.paid > 0 && !onlyCash && seen && `${t('Paid')} ${rs(l.paid)}`, l.cancelled && t('Cancelled')].filter(Boolean).join(' · ')}</bdi>} />
@@ -65,7 +65,7 @@ function Line({ l, p, seen }: { l: LedgerLine; p: Person; seen: boolean }) {
       {seen && !l.cancelled && <span className="sub text-xs">{t(words)} <span className="amount font-normal">{after}</span></span>}
     </span>
   </>;
-  return opens ? <Link to={`/money-out?change=${l.entryId}`} className="row">{parts}</Link> : <div className="row" data-cancelled={l.cancelled || undefined}>{parts}</div>;
+  return opens ? <Link to={opens} className="row">{parts}</Link> : <div className="row" data-cancelled={l.cancelled || undefined}>{parts}</div>;
 }
 
 /** What was bought from a workshop, and its usual rate. */

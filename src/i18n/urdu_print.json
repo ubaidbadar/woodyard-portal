@@ -64,5 +64,12 @@
  "Bill": "بل",
  "Given": "دیا",
  "Used": "استعمال",
- "Left": "باقی"
+ "Left": "باقی",
+ "STOCK IN": "مال آمد",
+ "Sawdust": "برادہ",
+ "Collected from": "کہاں سے اٹھایا",
+ "Labourers and expenses": "مزدور اور خرچے",
+ "No wage": "مزدوری نہیں",
+ "Amount": "رقم",
+ "Total cost": "کل لاگت"
 }

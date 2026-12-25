@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { ArrowDownToLine, ArrowLeftRight, Banknote, HandCoins, ReceiptText, Scale, Truck, Users, type LucideIcon } from 'lucide-react';
 import { dayMonth, munn, rs, signedMunn, signedRs } from '../../data/format';
 import { sourceName, statusLabel, type Entry, type EntryKind } from '../../data/model';
@@ -56,11 +56,13 @@ const icons: Record<EntryKind, LucideIcon> = { StockIn: ArrowDownToLine, Truck, 
 export function EntryRow({ entry: e, when, children }: { entry: Entry; when?: string; children: ReactNode }) {
   const Icon = icons[e.kind];
   const cancelled = e.status === 'Cancelled';
-  return <EntryModal entry={e} component={({ open }) => <button type="button" className="row" data-cancelled={cancelled || undefined} onClick={open}>
+  const inside = <>
     <span className={`icon-tile ${cancelled ? 'opacity-60' : ''}`}><Icon aria-hidden="true" /></span>
     <RowText title={<bdi className={cancelled ? 'text-muted line-through' : ''}>{e.title}</bdi>} detail={<bdi>{[when, e.detail].filter(Boolean).join(' · ')}</bdi>} />
     <span className="text-end">{children}</span>
-  </button>} />;
+  </>;
+  if (e.kind === 'StockIn' && !cancelled) return <Link to={`/stock-ins/${e.id}`} className="row">{inside}</Link>;
+  return <EntryModal entry={e} component={({ open }) => <button type="button" className="row" data-cancelled={cancelled || undefined} onClick={open}>{inside}</button>} />;
 }
 
 function Amount({ entry }: { entry: Entry }) {

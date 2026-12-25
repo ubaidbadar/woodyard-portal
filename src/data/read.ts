@@ -33,11 +33,17 @@ const toPickup = (p: DocumentData): Pickup => ({
   workshopId: str(p.workshopId), kg: number(p.kg), rate: number(p.rate), photos: strings(p.photos), ...(typeof p.seller === 'string' && { seller: p.seller }),
   ...(p.paidCash === true && { paidCash: true }), ...(typeof p.paidPart === 'number' && { paidPart: p.paidPart }),
 });
+/** What an entry gave each labourer, as it was worked out when it was saved. */
+const earned = (effects: unknown): Record<string, number> => {
+  const people = ((effects as { people?: Record<string, { wagesEarned?: number }> } | undefined)?.people) ?? {};
+  return Object.fromEntries(Object.entries(people).filter(([, d]) => d.wagesEarned).map(([id, d]) => [id, d.wagesEarned!]));
+};
 export const toEntry = (d: Raw): Entry => ({
   id: d.id, kind: d.kind ?? 'Expense', title: str(d.title), detail: str(d.detail), amount: number(d.amount), weightKg: number(d.weightKg),
   day: str(d.day) || today(), time: str(d.time), by: str(d.by), byUid: text(d.byUid), warehouseId: text(d.warehouseId), toWarehouseId: text(d.toWarehouseId),
   status: d.status ?? 'Done', photos: strings(d.photos), refId: text(d.refId), personIds: strings(d.personIds), labourerIds: strings(d.labourerIds),
   pickups: maps(d.pickups).map(toPickup).filter((p) => p.workshopId || isDirect(p)),
+  costs: toCosts(d.costs), wages: earned(d.effects), note: str(d.note),
   method: d.method ?? null, typeId: text(d.typeId),
 });
 export const toRateChange = (d: Raw): RateChange => ({

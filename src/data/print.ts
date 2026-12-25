@@ -1,5 +1,6 @@
 import { fullDay, dayMonth, dayTitle, munnExact as munn, rs, signedRs, rsMinus, today, MINUS } from './format';
-import { advanceLeft, owedByMe, sum, typeLabel, type Entry, type LedgerLine, type Person, type Warehouse } from './model';
+import { advanceLeft, isDirect, owedByMe, pickupBill, sourceName, sum, typeLabel, type Entry, type LedgerLine, type Person, type Warehouse } from './model';
+import { stockCost, type StockInShare } from './stock_cost';
 import { moneyIn, moneyOut, sellerCounts, type StockReport, type StockShareOptions } from './reports';
 
 export type PrintTone = 'good' | 'bad' | undefined;
@@ -75,6 +76,33 @@ export function ledgerReport(p: Person, all: LedgerLine[], range: [string, strin
 /** One payment, advance or stock in for the person it is about: the line itself and what is true now. */
 export const receiptReport = (p: Person, lines: LedgerLine[], words: PrintWords): PrintReport =>
   ({ ...ledgerReport(p, lines, null, { details: true, balance: false }, words), kind: language(words).t('RECEIPT') });
+
+/** All of one stock in: who it was collected from, the labourers, what else was paid, and the full cost when nothing is left out. */
+export function stockInPrint(e: Entry, place: string, people: Map<string, Person>, o: StockInShare, words: PrintWords): PrintReport {
+  const { t, period, common } = language(words);
+  const cost = stockCost(e);
+  const all = o.rates && o.labourers && o.expenses;
+  const inMunn = (kg: number) => `${munn(kg)} ${t('munn')}`;
+  return {
+    ...common, kind: t('STOCK IN'), title: t('Stock in'), details: join([period(e.day, e.day), place]),
+    figures: [
+      { label: t('Munn collected'), value: inMunn(cost.kg), tone: 'good', big: true },
+      ...(all ? [{ label: t('Total cost'), value: rs(cost.total), tone: 'good' as const, big: true }] : []),
+      ...(o.rates ? [{ label: t('Sawdust'), value: rs(cost.sawdust) }] : []),
+    ],
+    header: [t('Workshop'), t('Munn'), ...(o.rates ? [t('Rate per munn'), t('Bill')] : [])], textColumns: 1,
+    rows: e.pickups.map((p) => [{ text: isDirect(p) ? t(sourceName(p, people)) : sourceName(p, people) }, { text: munn(p.kg) }, ...(o.rates ? [{ text: rs(p.rate) }, { text: rs(pickupBill(p)) }] : [])]),
+    totals: [t('Totals'), munn(cost.kg), ...(o.rates ? ['', rs(cost.sawdust)] : [])],
+    extra: o.labourers || o.expenses ? {
+      title: t(o.labourers && o.expenses ? 'Labourers and expenses' : o.labourers ? 'Labourers' : 'Expenses'), header: [t('Description'), t('Amount')],
+      rows: [
+        ...(o.labourers ? e.labourerIds.map((id): [string, string] => [`${people.get(id)?.name ?? t('Labourer')} · ${inMunn(cost.kgEach)}`, e.wages[id] ? rs(e.wages[id]) : t('No wage')]) : []),
+        ...(o.expenses ? e.costs.map((c): [string, string] => [t(c.label), rs(c.amount)]) : []),
+        ...(all ? [[`${t('Total cost')} · ${rs(cost.perMunn)} ${t('per munn')}`, rs(cost.total)] as [string, string]] : []),
+      ],
+    } : undefined,
+  };
+}
 
 export function stockPrint(r: StockReport, o: StockShareOptions, words: PrintWords): PrintReport {
   const { t, period, common, count } = language(words);

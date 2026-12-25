@@ -55,7 +55,10 @@ export interface Cost { label: string; amount: number }
 export interface Entry {
   id: string; kind: EntryKind; title: string; detail: string; amount: number; weightKg: number; day: string; time: string; by: string;
   byUid: string | null; warehouseId: string | null; toWarehouseId: string | null; status: EntryStatus; photos: string[]; refId: string | null;
-  personIds: string[]; pickups: Pickup[]; labourerIds: string[]; method: PayMethod | null; typeId: string | null;
+  personIds: string[]; pickups: Pickup[]; labourerIds: string[];
+  /** Only on a stock in: what else was paid for it, what each labourer earned, and the note. */
+  costs: Cost[]; wages: Record<string, number>; note: string;
+  method: PayMethod | null; typeId: string | null;
 }
 export interface TruckDrop { buyerId: string; kg: number; rate: number; receivedKg: number | null; paid: number }
 export interface Truck {
