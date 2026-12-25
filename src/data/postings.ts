@@ -1,6 +1,6 @@
 import { fullDay, munn, rs, today } from './format';
 import { sameNames } from './names';
-import { advanceLeft, blankPerson, blendAverage, cashPaid, isDirect, KG_PER_MUNN, onAccount, pickupBill, ratePerMunn, sum, typeLabel, truckMoney, UserError, wageFor, weOweMore } from './model';
+import { type Entry, advanceLeft, blankPerson, blendAverage, cashPaid, isDirect, KG_PER_MUNN, onAccount, pickupBill, ratePerMunn, sum, typeLabel, truckMoney, UserError, wageFor, weOweMore } from './model';
 import type { Cost, EntryKind, EntryStatus, Measure, PayMethod, Person, Pickup, RentBy, Truck, TruckDrop, Warehouse } from './model';
 
 /** Changes to one person's running totals; every field is added. */
@@ -189,7 +189,23 @@ export function truck(t: Truck, people: Map<string, Person>, warehouse: Warehous
   });
 }
 
-export interface PaymentDraft { personId: string; moneyIn: boolean; amount: number; method: PayMethod; isAdvance: boolean; photos: string[]; day: string }
+export interface PaymentDraft {
+  personId: string; moneyIn: boolean; amount: number; method: PayMethod; isAdvance: boolean; photos: string[]; day: string;
+  /** The saved entry this one takes the place of; none for a new payment. */
+  changes?: string;
+}
+
+/** A payment or an advance, which can be changed on the page it was made on. */
+export const isPayment = (e: Entry) => ['MoneyIn', 'MoneyOut', 'Advance'].includes(e.kind) && e.personIds.length === 1;
+/** What was typed for a saved payment. */
+export const paymentOf = (e: Entry): PaymentDraft => ({
+  personId: e.personIds[0]!, moneyIn: e.kind === 'MoneyIn', amount: Math.abs(e.amount), method: e.method ?? 'Cash', isAdvance: e.kind === 'Advance', photos: e.photos, day: e.day, changes: e.id,
+});
+/** The person as if this payment had never been saved: changing it counts from there. */
+export function without(d: PaymentDraft, p: Person): Person {
+  const { balance = 0, advanceGiven = 0, received = 0, wagesSettled = 0 } = payment(d, p).people[p.id]!;
+  return { ...p, balance: p.balance - balance, advanceGiven: p.advanceGiven - advanceGiven, received: p.received - received, wagesSettled: p.wagesSettled - wagesSettled };
+}
 
 export function payment(d: PaymentDraft, p: Person): Posting {
   if (d.amount <= 0) throw new UserError('Type the amount.', 'amount');

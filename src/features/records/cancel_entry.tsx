@@ -3,6 +3,7 @@ import { SaveButton, SaveError } from '../shared/basics';
 import { rs } from '../../data/format';
 import type { Entry } from '../../data/model';
 import withOverlay, { type OverlayProps, type OverlayTrigger } from '../../hoc/withOverlay';
+import { afterClosing } from '../../hooks/overlayHistory';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { Chips, toast } from '../../ui';
@@ -20,7 +21,7 @@ function CancelEntryPanel({ entry, onDone, ...tools }: OverlayProps & { entry: E
   const [note, setNote] = useState('');
   const saving = useSave();
   const { busy, save } = saving;
-  const cancel = () => save(() => repo.cancelEntry(entry, reason + (note.trim() ? ` · ${note.trim()}` : '')), () => { toast.success(t('Entry cancelled')); tools.close(); onDone?.(); });
+  const cancel = () => save(() => repo.cancelEntry(entry, reason + (note.trim() ? ` · ${note.trim()}` : '')), () => { toast.success(t('Entry cancelled')); tools.close(); if (onDone) afterClosing(onDone); });
   return <Modal {...tools} title={t('Cancel this entry?')}>
     <div className="space-y-4">
       <p className="text-sm"><b className="text-ink"><bdi>{entry.title}{entry.amount !== 0 && can('SeeMoneyTotals') && ` · ${rs(entry.amount)}`}</bdi></b><br />{t('The entry stays in the book as Cancelled. Stock and balances go back as before.')}</p>

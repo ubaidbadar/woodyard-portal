@@ -6,6 +6,7 @@ import { pathsFake, readFake, resetFake, seedFake } from '../test/fake_firestore
 import { convertCities } from './convert';
 import { today } from './format';
 import { blankPerson, type Entry, type Pickup } from './model';
+import { paymentOf } from './postings';
 import { toCity, toEntry, toLedger, toPerson, toWarehouse } from './read';
 import { inCities } from './lists';
 import { createRepo } from './repo';
@@ -97,6 +98,22 @@ describe('saves write the same records as the Android app', () => {
     expect(totals()).toEqual(before);
     await buy({ ...sawdust, workshopId: 'ali', paidCash: true });
     expect(people()[0]).toMatchObject({ balance: 50000, advanceUsed: 0 });
+  });
+
+  it('changing an advance counts it once, and the ledger shows only the right one', async () => {
+    const before = totals();
+    const wrong = { personId: 'ali', moneyIn: false, amount: 75000, method: 'Cash' as const, isAdvance: true, photos: ['a'], day };
+    await repo().savePayment(wrong);
+    const old = lastEntry();
+    expect(paymentOf(old)).toEqual({ ...wrong, changes: old.id });
+    await repo().savePayment({ ...paymentOf(old), amount: 7500, method: 'Bank' });
+    expect(entry(old.id).status).toBe('Cancelled');
+    expect(lastEntry()).toMatchObject({ kind: 'Advance', amount: -7500, method: 'Bank', photos: ['a'], status: 'Done' });
+    const lines = pathsFake(`${B}/workshops/ali/lines/`).map((path) => ({ id: path, ...readFake(path) }));
+    expect(toLedger(people()[0]!, lines).map((l) => l.change)).toEqual([7500]);
+    await expect(repo().savePayment({ ...paymentOf(old), amount: 1 })).rejects.toThrow('This entry was cancelled.');
+    await repo().cancelEntry(lastEntry(), 'Wrong amount');
+    expect(totals()).toEqual(before);
   });
 
   it('cancelling any entry puts every total back', async () => {

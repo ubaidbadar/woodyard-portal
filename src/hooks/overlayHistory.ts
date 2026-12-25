@@ -36,3 +36,9 @@ export function holdBack(close: () => void) {
     });
   };
 }
+
+/** Runs `then` once the pop-up that was just closed has left the history, so going back from the page does not collide with it. */
+export function afterClosing(then: () => void) {
+  if (mark()) window.addEventListener('popstate', () => window.setTimeout(then), { once: true });
+  else then();
+}

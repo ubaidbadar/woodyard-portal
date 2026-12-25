@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { ArrowDownToLine, Banknote, Camera, FileText, Truck, type LucideIcon } from 'lucide-react';
 import { dayMonth, munn, rs, rsMinus, signedRs, today } from '../../data/format';
 import { sum, type LedgerLine, type Person } from '../../data/model';
@@ -48,19 +49,23 @@ function Lines({ p, lines, seen }: { p: Person; lines: LedgerLine[]; seen: boole
 /** What it was and when, and at the end how it moved the balance and what the balance was after it. */
 function Line({ l, p, seen }: { l: LedgerLine; p: Person; seen: boolean }) {
   const { t } = useLanguage();
+  const { can } = useWorkspace();
   // Paid on the spot: the balance did not move, so it shows what was handed over.
   const onlyCash = l.paid > 0 && l.change === 0;
   const [Icon, tone]: [LucideIcon, string] = isStock(l) || isWages(l) ? [ArrowDownToLine, ''] : isTruck(l) ? [Truck, 'tone-buyer'] : [Banknote, l.title.startsWith('Advance given') ? 'tone-workshop' : l.change < 0 ? 'tone-bad' : ''];
   const words = l.measure === 'AdvanceLeft' ? (p.type === 'Workshop' && l.balanceAfter < 0 ? 'You owe' : 'Left') : l.measure === 'WagesDue' ? 'Due' : p.type === 'Workshop' ? (l.balanceAfter < 0 ? 'You owe' : 'Left') : 'Bal';
   const after = words === 'Left' || words === 'You owe' ? rs(l.balanceAfter) : rsMinus(l.balanceAfter);
-  return <div className="row" data-cancelled={l.cancelled || undefined}>
+  // A payment opens on its page to be changed; anything else is opened from the day book.
+  const opens = can('EditOld') && !l.cancelled && l.entryId !== '' && /^(Advance given|Payment taken|Payment given) ·/.test(l.title);
+  const parts = <>
     <span className={`icon-tile ${l.cancelled ? 'opacity-60' : tone}`}><Icon aria-hidden="true" /></span>
     <RowText title={<bdi className={l.cancelled ? 'text-muted line-through' : ''}>{t(l.title)}</bdi>} detail={<bdi>{[dayMonth(l.day), l.detail, l.paid > 0 && !onlyCash && seen && `${t('Paid')} ${rs(l.paid)}`, l.cancelled && t('Cancelled')].filter(Boolean).join(' · ')}</bdi>} />
     <span className="text-end">
       <span className={`amount block text-sm ${l.cancelled || onlyCash || !seen ? 'text-muted' : l.change >= 0 ? 'good' : 'bad'}`}>{!seen ? HIDDEN : onlyCash ? `${t('Paid')} ${rs(l.paid)}` : signedRs(l.change)}</span>
       {seen && !l.cancelled && <span className="sub text-xs">{t(words)} <span className="amount font-normal">{after}</span></span>}
     </span>
-  </div>;
+  </>;
+  return opens ? <Link to={`/money-out?change=${l.entryId}`} className="row">{parts}</Link> : <div className="row" data-cancelled={l.cancelled || undefined}>{parts}</div>;
 }
 
 /** What was bought from a workshop, and its usual rate. */

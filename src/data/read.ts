@@ -85,7 +85,7 @@ const isOpening = (d: Raw) => d.title === 'Opening balance';
 export function toLedger(p: Person, docs: Raw[]): LedgerLine[] {
   const now: Record<Measure, number> = { Balance: p.balance, AdvanceLeft: advanceLeft(p), WagesDue: wagesDue(p) };
   const dayOf = (d: Raw) => str(d.day) || today();
-  const sorted = [...docs].sort((a, b) => Number(isOpening(a)) - Number(isOpening(b)) || dayOf(b).localeCompare(dayOf(a)));
+  const sorted = docs.filter((d) => d.replaced !== true).sort((a, b) => Number(isOpening(a)) - Number(isOpening(b)) || dayOf(b).localeCompare(dayOf(a)));
   return sorted.map((d) => {
     const measure: Measure = d.measure in now ? d.measure : 'Balance';
     const change = number(d.change);

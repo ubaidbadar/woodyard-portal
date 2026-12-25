@@ -122,11 +122,11 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
     return entry.id;
   }
 
-  /** Takes back everything an entry did and marks it Cancelled. Entries are never deleted. */
-  function takeBack(batch: WriteBatch, ref: DocumentReference, saved: DocumentData, reason: string) {
+  /** Takes back everything an entry did and marks it Cancelled. Entries are never deleted. When another one `replaced` it, ledgers show only that one. */
+  function takeBack(batch: WriteBatch, ref: DocumentReference, saved: DocumentData, reason: string, replaced = false) {
     const fx = (saved.effects ?? {}) as Partial<Posting> & { lines?: string[] };
     applyTotals(batch, { people: fx.people ?? {}, stock: fx.stock ?? {}, cash: fx.cash ?? 0, month: fx.month ?? {}, day: String(saved.day ?? today()) }, -1);
-    for (const path of fx.lines ?? []) batch.update(doc(db, path), { cancelled: true });
+    for (const path of fx.lines ?? []) batch.update(doc(db, path), { cancelled: true, replaced });
     batch.update(ref, { status: 'Cancelled', cancelReason: reason, cancelledBy: me.name });
     logChange(batch, String(saved.title ?? ''), 'Cancelled', { reason });
   }
@@ -149,13 +149,26 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
     // What the old entry took out of this warehouse is back before the new one leaves.
     const posting = rules.truck(saved, byId, old.warehouseId === into.id ? { ...into, stockKg: into.stockKg + old.kg } : into);
     const batch = writeBatch(db);
-    takeBack(batch, entry.ref, entry.data(), 'Truck changed');
+    takeBack(batch, entry.ref, entry.data(), 'Truck changed', true);
     const entryId = addPosting(batch, { ...posting, photos: draft.slipPhotos, payload: { ...posting.payload, photos: saved.photos } });
     const { id: _id, ...fields } = saved;
     batch.update(ref, fields);
     keepRates(batch, rules.newRates(saved, byId), saved.day, entryId);
     await commit(batch);
     return { truck: saved, entryId };
+  }
+
+  async function changePayment(draft: PaymentDraft, id: string) {
+    const ref = at(`entries/${id}`);
+    const old = (await getDoc(ref)).data();
+    if (!old || old.status === 'Cancelled') throw new UserError('This entry was cancelled.');
+    const posting = rules.payment(draft, person(draft.personId));
+    const had = (old.photos ?? []) as string[];
+    const batch = writeBatch(db);
+    takeBack(batch, ref, old, 'Payment changed', true);
+    const entryId = addPosting(batch, { ...posting, refId: old.refId ?? null, photos: draft.photos.filter((photo) => !had.includes(photo)), payload: { ...posting.payload, photos: draft.photos } });
+    await commit(batch);
+    return entryId;
   }
 
   const one = async (write: (batch: WriteBatch) => void) => { const batch = writeBatch(db); write(batch); await commit(batch); };
@@ -209,7 +222,7 @@ export function createRepo({ bid, me, kgPerMunn, people, warehouses }: RepoConte
       });
     },
 
-    savePayment: async (draft: PaymentDraft) => post(rules.payment(draft, person(draft.personId))),
+    savePayment: async (draft: PaymentDraft) => draft.changes ? changePayment(draft, draft.changes) : post(rules.payment(draft, person(draft.personId))),
     payWages: async (personId: string, fromAdvance: number, cash: number) => post(rules.wages(person(personId), fromAdvance, cash)),
     saveExpense: async (draft: ExpenseDraft, typeName: string, paidToId: string) => post(rules.expense(draft, typeName, byId.get(paidToId))),
     moveStock: async (fromId: string, toId: string, kg: number, truckNumber: string, cost: number, photos: string[]) =>

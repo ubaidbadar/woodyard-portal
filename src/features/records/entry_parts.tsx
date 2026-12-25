@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { ArrowDownToLine, ArrowLeftRight, Banknote, HandCoins, ReceiptText, Scale, Truck, Users, type LucideIcon } from 'lucide-react';
 import { dayMonth, munn, rs, signedMunn, signedRs } from '../../data/format';
 import { sourceName, statusLabel, type Entry, type EntryKind } from '../../data/model';
+import { isPayment } from '../../data/postings';
 import type { OverlayProps, OverlayTrigger } from '../../hoc/withOverlay';
 import withOverlay from '../../hoc/withOverlay';
 import { useLanguage } from '../../i18n/language';
@@ -40,6 +41,7 @@ function EntryPanel({ entry, ...tools }: OverlayProps & { entry: Entry }) {
         {entry.photos.length > 0 && <div className="flex flex-wrap gap-2">{entry.photos.map((id) => <Photo key={id} base={base} id={id} alt={entry.title} className="size-24 rounded-control" />)}</div>}
         <div className="flex flex-wrap gap-3">
           {entry.kind === 'Truck' && entry.refId && <button className="btn btn-outline" onClick={() => { tools.close(); void navigate(`/trucks/${entry.refId}`); }}>{t('Open truck')}</button>}
+          {can('EditOld') && entry.status !== 'Cancelled' && isPayment(entry) && <button className="btn btn-outline" onClick={() => { tools.close(); void navigate(`/money-out?change=${entry.id}`); }}>{t('Edit payment')}</button>}
           {can('EditOld') && entry.status !== 'Cancelled' && <CancelEntry entry={entry} onDone={tools.close} component={({ open }) => <button className="btn btn-danger" onClick={open}>{t('Cancel this entry')}</button>} />}
         </div>
       </>
