@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { toEntry, toPerson, toTruck } from './read';
-import { balancesPrint, ledgerReport, stockPrint } from './print';
+import { balancesPrint, businessPrint, ledgerReport, stockPrint } from './print';
 import { monthRange, periodRange, profitReport, sellerCounts, stockReport } from './reports';
 import { column, workbook } from './xlsx';
 
@@ -40,6 +40,13 @@ describe('reports', () => {
     const paper = ledgerReport(people.get('b')!, [line('two', '2026-12-02', -40, 60), line('one', '2026-12-01', 100, 100)], null, { details: false, balance: true }, null);
     expect(paper.rows.map((row) => row[1]!.text)).toEqual(['one', 'two']);
     expect(paper.figures.map((f) => f.value)).toEqual(['Rs 100', '\u2212Rs 40', 'Rs 60']);
+  });
+  it('leaves what was cancelled out of every paper', () => {
+    const wrong = toEntry({ id: 'x', kind: 'Expense', day, title: 'Wrong', amount: -900, status: 'Cancelled' });
+    expect(businessPrint(day, day, [rent, wrong], [], [], true, null, null)).toEqual(businessPrint(day, day, [rent], [], [], true, null, null));
+    const line = (id: string, cancelled: boolean) => ({ id, title: id, detail: '', change: 100, balanceAfter: 100, day, hasSlip: false, cancelled, entryId: '', measure: 'Balance' as const, paid: 0 });
+    const paper = (lines: ReturnType<typeof line>[]) => ledgerReport(people.get('b')!, lines, null, { details: true, balance: true }, null);
+    expect(paper([line('wrong', true), line('right', false)])).toEqual(paper([line('right', false)]));
   });
   it('puts everyone on one line of the balances, and leaves out a list that may not be seen', () => {
     const buyer = { ...people.get('b')!, balance: 900 };
