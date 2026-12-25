@@ -117,7 +117,14 @@ describe('the portal, page by page', () => {
     const type = userEvent.setup();
     open('/stock-in');
     await type.click(await screen.findByRole('button', { name: 'Add workshop or cash purchase' }));
-    await type.click(await screen.findByRole('button', { name: /Bought with cash/ }));
+    // Several at once: tick them, then one button adds them all.
+    const list = within(await screen.findByRole('dialog', { name: 'Choose workshops' }));
+    expect(list.getByRole('button', { name: 'Choose workshops' })).toBeDisabled();
+    const free = list.getAllByRole('button', { pressed: false }).filter((row) => !row.textContent.includes('cash'))[0]!;
+    await type.click(list.getByRole('button', { name: /Bought with cash/ }));
+    expect(list.getByRole('button', { name: 'Add cash purchase' })).toBeEnabled();
+    await type.click(free);
+    await type.click(list.getByRole('button', { name: 'Add 1 workshop + cash' }));
     const cash = readFake('businesses/demo')!.cash as number;
     await type.type(screen.getByLabelText('Bought with cash, Kg'), '400');
     // No usual rate: the button asks for it and opens the row's sheet.

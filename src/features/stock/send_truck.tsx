@@ -19,7 +19,7 @@ import FormLayout from '../shared/form_layout';
 import Loading from '../shared/loading';
 import Page from '../shared/page';
 import { Line, RowText } from '../shared/parts';
-import PickPeople from '../shared/pick_people';
+import PickPeople, { addText } from '../shared/pick_people';
 import TabsCard from '../shared/tabs_card';
 import { HIDDEN, useRecords, useWorkspace } from '../workspace/workspace';
 import DropRate from './drop_rate';
@@ -49,7 +49,7 @@ export default function SendTruck() {
 }
 
 function TruckForm({ trucks, old }: { trucks: Truck[]; old?: Truck }) {
-  const { t } = useLanguage();
+  const { t, urdu } = useLanguage();
   const units = useUnits();
   const navigate = useNavigate();
   const goBack = useBack(old ? `/trucks/${old.id}` : '/');
@@ -102,8 +102,8 @@ function TruckForm({ trucks, old }: { trucks: Truck[]; old?: Truck }) {
     </Saved>;
   }
 
-  const picker = (component: OverlayTrigger) => <PickPeople title={t('Choose the buyer')} people={buyers.filter((b) => !rows.some((row) => buyerOf(row) === b.id))} chosen={[]} add="Buyer" component={component}
-    onChange={([id]) => { if (id) { list.add(newDrop(id)); clear(); } }} detail={(p) => p.city} />;
+  const picker = (component: OverlayTrigger) => <PickPeople title={t('Choose buyers')} people={buyers.filter((b) => !rows.some((row) => buyerOf(row) === b.id))} chosen={[]} add="Buyer" component={component}
+    adding={{ text: (ids) => addText(t, urdu, ids.length, 'buyer') }} onChange={(ids) => { list.add(ids.map(newDrop)); clear(); }} detail={(p) => p.city} />;
   const lastTrucks = trucks.filter((x, i) => x.number && trucks.findIndex((other) => other.number === x.number) === i).slice(0, LAST_TRUCKS);
   const owners = people.filter((p) => p.type === 'TruckOwner');
   const plus = t('Add buyer');

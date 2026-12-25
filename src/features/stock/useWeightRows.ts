@@ -18,11 +18,11 @@ export default function useWeightRows<T extends WeightCells>(start: () => T[]) {
   }, [gone]);
   return {
     rows, unit,
-    /** The row just added: its weight box takes the cursor. */
+    /** The first row just added: its weight box takes the cursor. */
     added,
     /** The row taken away a moment ago, for "Undo". */
     removed: gone && !rows.some((row) => row.id === gone.row.id) ? gone.row : undefined,
-    add: (row: T) => { setRows([...rows, row]); setAdded(row.id); },
+    add: (fresh: T[]) => { setRows([...rows, ...fresh]); setAdded(fresh[0]?.id ?? ''); },
     change: (next: T) => setRows(rows.map((row) => (row.id === next.id ? next : row))),
     remove: (row: T) => { setGone({ row, at: rows.indexOf(row) }); setRows(rows.filter((other) => other.id !== row.id)); },
     undo: () => { if (gone) setRows([...rows.slice(0, gone.at), gone.row, ...rows.slice(gone.at)]); setGone(undefined); },

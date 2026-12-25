@@ -15,7 +15,7 @@ import FormLayout, { Result } from '../shared/form_layout';
 import Loading from '../shared/loading';
 import Page from '../shared/page';
 import { Line, Notice, RowText } from '../shared/parts';
-import PickPeople from '../shared/pick_people';
+import PickPeople, { addText } from '../shared/pick_people';
 import TabsCard from '../shared/tabs_card';
 import { HIDDEN, useEntries, useWorkspace } from '../workspace/workspace';
 import LabourerChips from './labourer_chips';
@@ -41,8 +41,11 @@ export default function StockIn() {
   return <StockInForm key={round} runs={recentStockIns(entries, today())} onAgain={() => setRound(round + 1)} />;
 }
 
+/** The cash purchase among the ticked workshops. */
+const CASH = 'cash';
+
 function StockInForm({ runs, onAgain }: { runs: Entry[]; onAgain: () => void }) {
-  const { t } = useLanguage();
+  const { t, urdu } = useLanguage();
   const units = useUnits();
   const [params] = useSearchParams();
   const { warehouses, people, byId, business, repo, can } = useWorkspace();
@@ -95,12 +98,12 @@ function StockInForm({ runs, onAgain }: { runs: Entry[]; onAgain: () => void }) 
     </Saved>;
   }
 
-  const add = (row: Purchase) => { list.add(row); clear(); };
   const free = workshops.filter((w) => !rows.some((row) => row.id === w.id));
-  const picker = (component: OverlayTrigger) => <PickPeople title={t('Choose workshop')} people={free} chosen={[]} add="Workshop" component={component}
-    onChange={([id]) => { if (id) add(newRow(id)); }} detail={(p) => [p.city, rates && p.rate].filter(Boolean).join(' · ')}
+  const picker = (component: OverlayTrigger) => <PickPeople title={t('Choose workshops')} people={free} chosen={[]} add="Workshop" component={component}
+    adding={{ text: (ids) => addText(t, urdu, ids.filter((id) => id !== CASH).length, 'workshop', ids.includes(CASH)) }}
+    onChange={(ids) => { list.add(ids.map((id) => (id === CASH ? newRow() : newRow(id)))); clear(); }} detail={(p) => [p.city, rates && p.rate].filter(Boolean).join(' · ')}
     // A cash purchase has no usual rate, so only someone who may see rates can record one.
-    extra={rates ? { title: t('Bought with cash'), detail: t('Not from a workshop'), icon: Banknote, onPick: () => add(newRow()) } : undefined} />;
+    extra={rates ? { id: CASH, title: t('Bought with cash'), detail: t('Not from a workshop'), icon: Banknote } : undefined} />;
   const plus = t('Add workshop or cash purchase');
 
   return <FormLayout title={t('Stock in')} form={form} boxes={['day']} onSubmit={submit} off={!pickups.length}
