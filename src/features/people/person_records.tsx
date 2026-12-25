@@ -59,9 +59,9 @@ function Line({ l, p, seen }: { l: LedgerLine; p: Person; seen: boolean }) {
   const opens = l.cancelled || l.entryId === '' ? '' : isStock(l) || isWages(l) ? `/stock-ins/${l.entryId}` : can('EditOld') && /^(Advance given|Payment taken|Payment given) ·/.test(l.title) ? `/money-out?change=${l.entryId}` : '';
   const parts = <>
     <span className={`icon-tile ${l.cancelled ? 'opacity-60' : tone}`}><Icon aria-hidden="true" /></span>
-    <RowText title={<bdi className={l.cancelled ? 'text-muted line-through' : ''}>{t(l.title)}</bdi>} detail={<bdi>{[dayMonth(l.day), l.detail, l.paid > 0 && !onlyCash && seen && `${t('Paid')} ${rs(l.paid)}`, l.cancelled && t('Cancelled')].filter(Boolean).join(' · ')}</bdi>} />
+    <RowText title={<bdi>{t(l.title)}</bdi>} detail={<bdi>{[dayMonth(l.day), l.detail, l.paid > 0 && !onlyCash && seen && `${t('Paid')} ${rs(l.paid)}`, l.cancelled && t('Cancelled')].filter(Boolean).join(' · ')}</bdi>} />
     <span className="text-end">
-      <span className={`amount block text-sm ${l.cancelled || onlyCash || !seen ? 'text-muted' : l.change >= 0 ? 'good' : 'bad'}`}>{!seen ? HIDDEN : onlyCash ? `${t('Paid')} ${rs(l.paid)}` : signedRs(l.change)}</span>
+      <span className={`amount block text-sm ${onlyCash || !seen ? 'text-muted' : l.change >= 0 ? 'good' : 'bad'}`}>{!seen ? HIDDEN : onlyCash ? `${t('Paid')} ${rs(l.paid)}` : signedRs(l.change)}</span>
       {seen && !l.cancelled && <span className="sub text-xs">{t(words)} <span className="amount font-normal">{after}</span></span>}
     </span>
   </>;

@@ -22,7 +22,7 @@ function EntryPanel({ entry, ...tools }: OverlayProps & { entry: Entry }) {
   const rates = can('SeeRates');
   return <Modal {...tools} title={t('Entry')}>
     <div className="space-y-4">
-      <div>
+      <div data-cancelled={entry.status === 'Cancelled' || undefined}>
         <p className="font-bold text-ink">{entry.title}</p>
         {entry.detail && <p className="text-sm text-muted">{entry.detail}</p>}
       </div>
@@ -58,7 +58,7 @@ export function EntryRow({ entry: e, when, children }: { entry: Entry; when?: st
   const cancelled = e.status === 'Cancelled';
   const inside = <>
     <span className={`icon-tile ${cancelled ? 'opacity-60' : ''}`}><Icon aria-hidden="true" /></span>
-    <RowText title={<bdi className={cancelled ? 'text-muted line-through' : ''}>{e.title}</bdi>} detail={<bdi>{[when, e.detail].filter(Boolean).join(' · ')}</bdi>} />
+    <RowText title={<bdi>{e.title}</bdi>} detail={<bdi>{[when, e.detail].filter(Boolean).join(' · ')}</bdi>} />
     <span className="text-end">{children}</span>
   </>;
   if (e.kind === 'StockIn' && !cancelled) return <Link to={`/stock-ins/${e.id}`} className="row">{inside}</Link>;
@@ -71,7 +71,7 @@ function Amount({ entry }: { entry: Entry }) {
   const weight = entry.weightKg !== 0 && <span className="amount text-sm text-ink">{signedMunn(entry.weightKg)} {t('munn')}</span>;
   if (!can('SeeMoneyTotals')) return weight || <span className="text-sm font-semibold text-ink">{t(statusLabel[entry.status])}</span>;
   if (!entry.amount) return weight || null;
-  return <span className={`amount text-sm ${entry.status === 'Cancelled' ? 'text-muted' : signTone(entry.amount) ?? ''}`}>{signedRs(entry.amount)}</span>;
+  return <span className={`amount text-sm ${signTone(entry.amount) ?? ''}`}>{signedRs(entry.amount)}</span>;
 }
 
 /** Entries under each other, as in the app. `dates` when they are of several days. */
