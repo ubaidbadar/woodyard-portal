@@ -398,7 +398,8 @@
   .table tfoot > tr > * { @apply border-t border-b-0 border-border font-bold text-ink; }
   .table .end { @apply text-end; }
   .sub { @apply block text-[0.8125rem] font-normal text-muted; }
-  /* A cancelled entry: a line through all of its text, the name, the details and the amount. */
+  /* A cancelled entry: faded, with a line through all of its text, the name, the details and the amount. */
+  .row[data-cancelled] > * { opacity: 0.55; }
   [data-cancelled] :is(p, bdi, .amount) { @apply text-muted line-through; }
 
   /* A list line. Its colour reaches past the text on both sides; the line between two stays straight. */

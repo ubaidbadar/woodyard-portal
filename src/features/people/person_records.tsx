@@ -58,7 +58,7 @@ function Line({ l, p, seen }: { l: LedgerLine; p: Person; seen: boolean }) {
   // A stock in opens in full, a payment on its page to be changed; anything else is opened from the day book.
   const opens = l.cancelled || l.entryId === '' ? '' : isStock(l) || isWages(l) ? `/stock-ins/${l.entryId}` : can('EditOld') && /^(Advance given|Payment taken|Payment given) ·/.test(l.title) ? `/money-out?change=${l.entryId}` : '';
   const parts = <>
-    <span className={`icon-tile ${l.cancelled ? 'opacity-60' : tone}`}><Icon aria-hidden="true" /></span>
+    <span className={`icon-tile ${l.cancelled ? '' : tone}`}><Icon aria-hidden="true" /></span>
     <RowText title={<bdi>{t(l.title)}</bdi>} detail={<bdi>{[dayMonth(l.day), l.detail, l.paid > 0 && !onlyCash && seen && `${t('Paid')} ${rs(l.paid)}`, l.cancelled && t('Cancelled')].filter(Boolean).join(' · ')}</bdi>} />
     <span className="text-end">
       <span className={`amount block text-sm ${onlyCash || !seen ? 'text-muted' : l.change >= 0 ? 'good' : 'bad'}`}>{!seen ? HIDDEN : onlyCash ? `${t('Paid')} ${rs(l.paid)}` : signedRs(l.change)}</span>

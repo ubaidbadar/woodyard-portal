@@ -57,7 +57,7 @@ export function EntryRow({ entry: e, when, children }: { entry: Entry; when?: st
   const Icon = icons[e.kind];
   const cancelled = e.status === 'Cancelled';
   const inside = <>
-    <span className={`icon-tile ${cancelled ? 'opacity-60' : ''}`}><Icon aria-hidden="true" /></span>
+    <span className="icon-tile"><Icon aria-hidden="true" /></span>
     <RowText title={<bdi>{e.title}</bdi>} detail={<bdi>{[when, e.detail].filter(Boolean).join(' · ')}</bdi>} />
     <span className="text-end">{children}</span>
   </>;
