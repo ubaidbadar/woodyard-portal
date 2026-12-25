@@ -55,7 +55,7 @@ export function Face({ name, photo, type, className = '' }: { name: string; phot
 }
 
 export function Empty({ icon: Icon, title, text, children }: { icon: LucideIcon; title: string; text?: string; children?: ReactNode }) {
-  return <div className="flex flex-col items-center gap-1.5 px-4 py-6 text-center">
+  return <div className="flex flex-col items-center gap-1.5 px-4 py-8 text-center">
     <span className="icon-tile size-14 text-xl"><Icon aria-hidden="true" /></span>
     <p className="font-bold text-ink">{title}</p>
     {text && <p className="max-w-sm text-sm text-muted">{text}</p>}
