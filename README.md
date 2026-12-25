@@ -14,9 +14,10 @@ The portal does everything the Android app does for the office: stock in, trucks
 ## How it is built
 
 - `src/data/` is the business logic without any page: `postings.ts` (what each save changes), `repo.ts` (one batch per save, with the same documents, fields and `effects` as the Android app, so either can cancel the other's entries), `read.ts`, `reports.ts`, `print.ts`, `xlsx.ts`. **`postings.ts` mirrors the app's `Postings.kt`: change both together.**
-- `src/features/workspace/` opens a business and holds the menus; each other folder in `features/` is one part of the app.
+- `src/features/workspace/` opens a business and holds the two panes and the floating bar; each other folder in `features/` is one part of the app.
 - `src/i18n/urdu.json` is a copy of the app's Urdu words; `urdu_web.json` holds words only the web uses.
-- Layouts: phone below 700 px, icon rail from 700 px, full menu from 1100 px (`--breakpoint-tab`, `--breakpoint-desk`).
+- One layout everywhere, the phone app's. From 900 px (`--breakpoint-wide`, `WIDE` in `panes.ts`) the app stands on the left and the page opened from it on the right (`shell.tsx`, `panes.ts`).
+- The PDF for WhatsApp is the printed paper as one picture (`print_report.tsx`, `data/pdf.ts`); `html-to-image` draws it and is fetched only when a PDF is sent.
 - `yarn demo` opens every page with sample records and no Firebase project.
 
 Records are cached in the browser, so entries can be added without internet and are sent later. The Android repository's `firestore.rules` and indexes must be deployed; the portal adds none.
