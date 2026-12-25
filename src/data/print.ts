@@ -45,11 +45,10 @@ const ledgerWords = (type: Person['type']) => {
 
 export function ledgerReport(p: Person, all: LedgerLine[], range: [string, string] | null, options: { details: boolean; balance: boolean }, words: PrintWords): PrintReport {
   const { t, short, period, common } = language(words);
-  // The ledger comes newest first; paper reads oldest first.
-  const lines = all.filter((l) => !range || (l.day >= range[0] && l.day <= range[1])).reverse();
-  const live = lines.filter((l) => !l.cancelled);
-  const added = sum(live, (l) => Math.max(0, l.change));
-  const reduced = sum(live, (l) => Math.max(0, -l.change));
+  // The ledger comes newest first; paper reads oldest first. A cancelled line is nowhere on it, as if it was never made.
+  const lines = all.filter((l) => !l.cancelled && (!range || (l.day >= range[0] && l.day <= range[1]))).reverse();
+  const added = sum(lines, (l) => Math.max(0, l.change));
+  const reduced = sum(lines, (l) => Math.max(0, -l.change));
   const first = lines[0];
   const last = lines.at(-1);
   const closing = last?.balanceAfter ?? p.balance;
@@ -66,7 +65,7 @@ export function ledgerReport(p: Person, all: LedgerLine[], range: [string, strin
     ],
     header: [t('Date'), t('Description'), t(plus), t(minus), ...(options.balance ? [t(left)] : [])], textColumns: 2,
     rows: lines.map((l) => [
-      { text: short(l.day) }, { text: t(l.title) + (l.cancelled ? ` ${t('(cancelled)')}` : ''), sub: options.details ? join([l.detail, l.paid > 0 && rs(l.paid)]) : undefined },
+      { text: short(l.day) }, { text: t(l.title), sub: options.details ? join([l.detail, l.paid > 0 && rs(l.paid)]) : undefined },
       { text: l.change > 0 ? rs(l.change) : '', tone: 'good' }, { text: l.change < 0 ? rs(l.change) : '', tone: 'bad' }, ...(options.balance ? [{ text: rsMinus(l.balanceAfter) }] : []),
     ]),
     totals: [t('Totals'), '', rs(added), rs(reduced), ...(options.balance ? [rsMinus(closing)] : [])],
@@ -132,8 +131,8 @@ export function stockPrint(r: StockReport, o: StockShareOptions, words: PrintWor
 
 export function businessPrint(from: string, to: string, all: Entry[], warehouses: Warehouse[], ids: string[], money: boolean, stockNowKg: number | null, words: PrintWords): PrintReport {
   const { t, short, period, common, count } = language(words);
-  const entries = all.filter((e) => !ids.length || !e.warehouseId || ids.includes(e.warehouseId)).sort((a, b) => a.day.localeCompare(b.day));
-  const live = entries.filter((e) => e.status !== 'Cancelled');
+  // A cancelled entry is nowhere on paper, as if it was never made.
+  const live = all.filter((e) => e.status !== 'Cancelled' && (!ids.length || !e.warehouseId || ids.includes(e.warehouseId))).sort((a, b) => a.day.localeCompare(b.day));
   const [came, went] = [moneyIn(live), moneyOut(live)];
   const stock = [
     { label: t('Bought'), value: `${munn(sum(live.filter((e) => e.kind === 'StockIn'), (e) => e.weightKg))} ${t('munn')}` },
@@ -148,8 +147,8 @@ export function businessPrint(from: string, to: string, all: Entry[], warehouses
       { label: t('Net cash'), value: signedRs(came - went), tone: came < went ? 'bad' as const : 'good' as const },
     ] : []), ...stock],
     header: [t('Date'), t('Description'), ...(money ? [t('Money in'), t('Money out')] : [])], textColumns: 2,
-    rows: entries.map((e) => [
-      { text: short(e.day) }, { text: t(e.title) + (e.status === 'Cancelled' ? ` ${t('(cancelled)')}` : ''), sub: join([e.detail, e.weightKg !== 0 && `${munn(Math.abs(e.weightKg))} ${t('munn')}`]) },
+    rows: live.map((e) => [
+      { text: short(e.day) }, { text: t(e.title), sub: join([e.detail, e.weightKg !== 0 && `${munn(Math.abs(e.weightKg))} ${t('munn')}`]) },
       ...(money ? [{ text: e.amount > 0 ? rs(e.amount) : '', tone: 'good' as const }, { text: e.amount < 0 ? rs(e.amount) : '', tone: 'bad' as const }] : []),
     ]),
     totals: money ? [t('Totals'), '', rs(came), rs(went)] : undefined,
