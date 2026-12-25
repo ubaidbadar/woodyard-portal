@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { Plus, Search, Users } from 'lucide-react';
+import { Plus, Users } from 'lucide-react';
 import { plural } from '../../data/format';
 import { balanceFilters, citiesOf, matchPeople, peopleBalances, peopleSorts, peopleView, workshopSorts, workshopView, type BalanceFilter, type PeopleBalance, type PeopleSort, type WorkshopSort } from '../../data/lists';
 import { typeLabel, typePlural, type Person, type PersonType } from '../../data/model';
 import { useLanguage } from '../../i18n/language';
 import { Chips } from '../../ui';
 import { flip } from '../../utils/flip';
-import { Group, TextField } from '../shared/fields';
+import { Group } from '../shared/fields';
 import Filters, { ActiveFilters, FilterButton } from '../shared/filters';
 import Page from '../shared/page';
 import { Empty, Face, Panel, RowText } from '../shared/parts';
 import { usePane } from '../workspace/panes';
 import { useWorkspace } from '../workspace/workspace';
 import { standingOf } from './standing';
+import SearchField from '../shared/search_field';
 
 /** One line of a list of people: the name, what they are, and where they stand. */
 export function PersonRow({ person: p, open, replace, onClick }: { person: Person; open?: boolean; replace?: boolean; onClick?: () => void }) {
@@ -63,7 +64,7 @@ export default function Directory({ workshops }: { workshops: boolean }) {
 
   return <Page title={t(workshops ? 'Workshops' : 'People')} back="/more" actions={can('EditPeople') && <Link to={`${base}/new`} className="btn btn-icon head-icon" aria-label={addLabel} title={addLabel}><Plus aria-hidden="true" /></Link>}>
     <div className="flex gap-2">
-      <TextField type="search" icon={Search} aria-label={t('Search')} placeholder={t('Name, phone or city')} value={text} onText={setText} />
+      <SearchField placeholder={t('Name, phone or city')} value={text} onText={setText} />
       {(allCities.length > 1 || (workshops ? can('SeeAdvance') : seesMoney)) && <Filters show={`${t('Show')} ${shown.length} ${noun}`} onClear={clear} component={({ open: show }) => <FilterButton count={active.length} onClick={show} />}>
         {allCities.length > 1 && <Group label={t('City')}><Chips label={t('City')} options={allCities.map((city) => [city.id, `${city.name} ${city.count}`] as const)} value={cities} onChange={flipCity} /></Group>}
         {workshops ? can('SeeAdvance') && <Group label={t('Sort by')}><Chips label={t('Sort by')} options={workshopSorts.map((s) => [s, t(s)] as const)} value={sort} onChange={setSort} /></Group> : seesMoney && <>

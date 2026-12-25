@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { Plus, Search } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { alsoCalled, cityIdeas, completeCity, fold, namesMatch, noNames, sameNames, shown, tidy, toNames, type Names } from '../../data/names';
 import withOverlay, { type OverlayProps, type OverlayTrigger } from '../../hoc/withOverlay';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import Modal from '../../ui/modal';
 import { useWorkspace } from '../workspace/workspace';
-import { SaveButton, SaveError, TextField } from './basics';
+import { SaveButton, SaveError } from './basics';
 import ChooseBox from './choose_box';
 import NameFields from './name_fields';
 import { Mark } from './pick_people';
+import SearchField from './search_field';
 
 interface Choice { id: string; names: Names; uses?: number }
 interface PickCityProps {
@@ -54,7 +55,7 @@ function PickCityPanel({ cities, chosen, onChoose, onAdd, ...tools }: OverlayPro
   </div></Modal>;
   return <Modal {...tools} title={t('Choose city')}>
     <div className="space-y-3" onInput={clear}>
-      <TextField type="search" icon={Search} aria-label={t('Find a city')} placeholder={t('Find a city or type a new one')} value={text} onText={setText} autoFocus={cities.length > 5 || !cities.length} />
+      <SearchField label={t('Find a city')} placeholder={t('Find a city or type a new one')} value={text} onText={setText} autoFocus={cities.length > 5 || !cities.length} />
       {own.length > 0 && <div>{own.map((city) => <CityRow key={city.id} names={city.names} uses={city.uses} on={city.id === chosen} disabled={busy} onClick={() => { onChoose(city.id); tools.close(); }} />)}</div>}
       {ideas.length > 0 && <div>
         {cities.length > 0 && <p className="pt-1 text-[0.8125rem] font-semibold text-body">{t('Add another city')}</p>}

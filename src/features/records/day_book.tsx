@@ -8,13 +8,14 @@ import { monthRange, rangeTitle } from '../../data/reports';
 import { ID } from '../../hooks/useCollection';
 import { useLanguage } from '../../i18n/language';
 import { Chips, Select } from '../../ui';
-import { DateField, Group, TextField } from '../shared/fields';
+import { DateField, Group } from '../shared/fields';
 import Filters, { ActiveFilters, FilterButton } from '../shared/filters';
 import Page from '../shared/page';
 import { Empty, Panel, QueryState } from '../shared/parts';
 import { useEntries, useRecords, useWorkspace } from '../workspace/workspace';
 import { EntryRows } from './entry_parts';
 import { flip } from '../../utils/flip';
+import SearchField from '../shared/search_field';
 
 const methods: PayMethod[] = ['Cash', 'Bank', 'JazzCash'];
 const kinds = [['StockIn', 'Stock in'], ['Truck', 'Truck sold'], ['MoneyIn', 'Money in'], ['MoneyOut', 'Money out'], ['Wages', 'Wages'], ['Expense', 'Expense'], ['Advance', 'Advance'], ['Move', 'Move stock'], ['Correction', 'Correct stock']] as const satisfies readonly (readonly [EntryKind, string])[];
@@ -68,7 +69,7 @@ export default function DayBook() {
   const arrow = (label: string, by: number, Icon: LucideIcon, off = false) => <button type="button" className="btn btn-icon bg-surface text-ink shadow-card" aria-label={t(label)} title={t(label)} disabled={off} onClick={() => go(shiftDay(by < 0 ? from : to, by))}><Icon aria-hidden="true" className="flip" /></button>;
 
   const [text, setText] = useState('');
-  const search = <TextField type="search" icon={Search} aria-label={t('Search')} placeholder={t('Name, truck, amount')} value={text} onText={setText} />;
+  const search = <SearchField placeholder={t('Name, truck, amount')} value={text} onText={setText} />;
   if (text.trim()) return <Page title={t('Day book')}>{search}<Found text={text} /></Page>;
 
   return <Page title={t('Day book')} actions={<>

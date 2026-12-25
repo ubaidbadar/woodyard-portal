@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowDownToLine, Plus, Search } from 'lucide-react';
+import { ArrowDownToLine, Plus } from 'lucide-react';
 import { dayMonth, munn, rs, today } from '../../data/format';
 import { namesMatch, fold } from '../../data/names';
 import { sourceName, sum, type Entry } from '../../data/model';
 import { stockCost } from '../../data/stock_cost';
 import { useLanguage } from '../../i18n/language';
-import { TextField } from '../shared/fields';
 import Page from '../shared/page';
 import { Empty, Panel, QueryState, RowText } from '../shared/parts';
 import { usePane } from '../workspace/panes';
 import { moneyFor, useEntries, useWorkspace } from '../workspace/workspace';
+import SearchField from '../shared/search_field';
 
 /** Every stock in that was saved, newest first, with all it cost. One opens in full. */
 export default function StockList() {
@@ -24,7 +24,7 @@ export default function StockList() {
   const all = (query.data ?? []).filter((e) => e.status !== 'Cancelled' && mine(e)).sort((a, b) => b.day.localeCompare(a.day));
   const found = words ? all.filter(about) : all;
   return <Page title={t('Stock list')} back="/more" actions={can('AddStockIn') && <Link to="/stock-in" className="btn btn-icon head-icon" aria-label={t('Stock in')} title={t('Stock in')}><Plus aria-hidden="true" /></Link>}>
-    <TextField type="search" icon={Search} aria-label={t('Search')} placeholder={t('Workshop or labourer')} value={text} onText={setText} />
+    <SearchField placeholder={t('Workshop or labourer')} value={text} onText={setText} />
     <QueryState query={query} shape="rows">{() => found.length === 0 ? <Empty icon={ArrowDownToLine} title={t(words ? 'Nothing found' : 'No stock yet')} text={t(words ? 'Try another name.' : 'Every stock in you save shows here.')} /> : <>
       {!words && <Month entries={all.filter((e) => e.day.startsWith(today().slice(0, 7)))} />}
       <Panel className="py-1.5!">

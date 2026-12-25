@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Plus, Search, type LucideIcon } from 'lucide-react';
+import { Check, Plus, type LucideIcon } from 'lucide-react';
 import { matchPeople } from '../../data/lists';
 import { typeLabel, type Person, type PersonType } from '../../data/model';
 import type { OverlayProps, OverlayTrigger } from '../../hoc/withOverlay';
@@ -9,10 +9,10 @@ import { SegmentedControl } from '../../ui';
 import Modal from '../../ui/modal';
 import { flip } from '../../utils/flip';
 import ChooseBox from './choose_box';
-import { TextField } from './fields';
 import { useWorkspace } from '../workspace/workspace';
 import { Face, RowText } from './parts';
 import QuickPerson from './quick_person';
+import SearchField from './search_field';
 
 const addWords: Partial<Record<PersonType, { title: string; action: string }>> = {
   Labourer: { title: 'New labourer', action: 'Add labourer' }, Workshop: { title: 'New workshop', action: 'Add workshop' }, Buyer: { title: 'New buyer', action: 'Add buyer' },
@@ -57,7 +57,7 @@ function PickPeoplePanel({ title, people, chosen, several, everyone, onChange, d
   </Modal>;
   return <Modal {...tools} title={title} footer={several ? <div className="flex w-full gap-2.5">{chosen.length > 0 && <button type="button" className="btn btn-outline" onClick={() => onChange([])}>{t('Clear')}</button>}<button type="button" className="btn btn-primary flex-1" onClick={tools.close}>{t('Done')}{chosen.length > 0 && ` · ${chosen.length}`}</button></div> : undefined}>
     <div className="space-y-2">
-      {people.length > 3 && <TextField type="search" icon={Search} aria-label={t('Search')} placeholder={t('Name, phone or city')} value={text} onText={setText} autoFocus />}
+      {people.length > 3 && <SearchField placeholder={t('Name, phone or city')} value={text} onText={setText} autoFocus />}
       <div>
         {everyone && !text && <button type="button" className="row" aria-pressed={!chosen.length} onClick={() => onChange([])}><span className="flex-1 font-semibold text-ink">{everyone}</span><Mark on={!chosen.length} several={several} /></button>}
         {found.map((p) => {

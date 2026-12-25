@@ -1,17 +1,18 @@
 import { useState } from 'react';
-import { Camera, Search } from 'lucide-react';
+import { Camera } from 'lucide-react';
 import { dayMonth, plural } from '../../data/format';
 import { slipLabel, type Slip, type SlipKind } from '../../data/model';
 import { toSlip } from '../../data/read';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { Chips, Modal, toast } from '../../ui';
-import { CameraButton, TextField, usePhotos } from '../shared/fields';
+import { CameraButton, usePhotos } from '../shared/fields';
 import Loading from '../shared/loading';
 import Page from '../shared/page';
 import { Empty, Notice, SaveError } from '../shared/parts';
 import Photo from '../shared/photo';
 import { useEntries, useRecords, useWorkspace } from '../workspace/workspace';
+import SearchField from '../shared/search_field';
 
 const kinds = [['All', 'All'], ['StockIn', 'Stock in'], ['Weighbridge', 'Weighbridge slip'], ['Receipt', 'Receipts'], ['Person', 'People'], ['Cnic', 'CNIC']] as const;
 type Kind = (typeof kinds)[number][0];
@@ -52,7 +53,7 @@ export default function Slips() {
   const words = text.trim().toLowerCase();
   const shown = (all ?? []).filter((s) => (kind === 'All' || s.kind === kind) && (!words || s.title.toLowerCase().includes(words) || (s.day !== null && dayMonth(s.day).toLowerCase().includes(words))));
   return <Page title={t('Slips and photos')} subtitle={all && `${all.length} ${t(plural(all.length, 'photo'))}`} actions={<CameraButton label={t('Add photo')} onFiles={add} />}>
-    <TextField type="search" icon={Search} aria-label={t('Search')} placeholder={t('Person, truck or date')} value={text} onText={setText} />
+    <SearchField placeholder={t('Person, truck or date')} value={text} onText={setText} />
     {error && <Notice tone="bad">{error}</Notice>}
     <SaveError form={saving} />
     {used.length > 1 && <Chips label={t('Type')} options={kinds.filter(([key]) => key === 'All' || used.includes(key)).map(([key, label]) => [key, t(label)] as const)} value={kind} onChange={setKind} />}

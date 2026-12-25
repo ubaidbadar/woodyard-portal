@@ -5,13 +5,14 @@ import { matchEntries, matchPeople } from '../../data/lists';
 import { typeLabel } from '../../data/model';
 import { useLanguage } from '../../i18n/language';
 import { standingOf } from '../people/standing';
-import { Group, TextField } from '../shared/fields';
+import { Group } from '../shared/fields';
 import Loading from '../shared/loading';
 import Page from '../shared/page';
 import { Empty, Face, Panel, RowText } from '../shared/parts';
 import { useEntries, useWorkspace } from '../workspace/workspace';
 import { EntryRows } from './entry_parts';
 import { SlipPhoto, useSlips } from './slips';
+import SearchField from '../shared/search_field';
 
 const KEY = 'woodyard-searches';
 function readRecent(): string[] { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]') as string[]; } catch { return []; } }
@@ -34,7 +35,7 @@ export default function SearchPage() {
   const photos = words ? (slips ?? []).filter((s) => s.title.toLowerCase().includes(words)) : [];
   const recentWords = [...new Set(recentList)].slice(0, 6);
   return <Page title={t('Search')} subtitle={words ? `${t('Results for')} "${text.trim()}"` : undefined} back>
-    <TextField type="search" icon={SearchIcon} aria-label={t('Search')} placeholder={t('Name, truck, amount')} value={text} onText={(q) => setParams(q ? { q } : {}, { replace: true })} autoFocus />
+    <SearchField placeholder={t('Name, truck, amount')} value={text} onText={(q) => setParams(q ? { q } : {}, { replace: true })} autoFocus />
     {!words && recentWords.length > 0 && <Group label={t('Recent')}><div className="flex flex-wrap gap-2">{recentWords.map((name) => <button key={name} type="button" className="chip" onClick={() => setParams({ q: name }, { replace: true })}>{name}</button>)}</div></Group>}
     {words && recent.loading && !found.length ? <Loading /> : <div className="grid items-start gap-4 *:min-w-0">
       {found.length > 0 && <Panel title={t('People')}>{found.slice(0, 12).map((p) => {

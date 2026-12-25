@@ -121,6 +121,8 @@
 @custom-variant error (&:is([aria-invalid="true"], :user-invalid));
 
 @layer base {
+  /* The browser's own X; the search field has one in the app's look. */
+  input[type='search']::-webkit-search-cancel-button { display: none; }
   :root {
     --lift-card: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
     /* The floating bar lies over cards of its own colour, so it has an edge. */
