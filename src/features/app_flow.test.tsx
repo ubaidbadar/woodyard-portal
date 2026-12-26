@@ -326,12 +326,16 @@ describe('names in English and Urdu', () => {
     // The other cities of the business are found by either name.
     await type.type(await screen.findByLabelText('Find a city'), 'فیصل');
     expect(await screen.findByRole('button', { name: /Faisalabad/ })).toBeInTheDocument();
+    // Half a name finds it; adding just what was typed stays a small line.
+    await type.clear(screen.getByLabelText('Find a city'));
+    await type.type(screen.getByLabelText('Find a city'), 'tandl');
+    expect(await screen.findByRole('button', { name: /Tandlianwala/ })).toBeInTheDocument();
+    expect(screen.getByText('Not your city?')).toBeInTheDocument();
     await type.clear(screen.getByLabelText('Find a city'));
     await type.type(screen.getByLabelText('Find a city'), 'Kot Radha');
-    await type.click(await screen.findByRole('button', { name: /Add city: Kot Radha/ }));
-    expect(screen.getByLabelText('City name (English)')).toHaveValue('Kot Radha');
-    await type.type(screen.getByLabelText('City name (Urdu)'), 'کوٹ رادھا');
-    await type.click(screen.getByRole('button', { name: 'Add city' }));
+    expect(await screen.findByText('Not in the list yet.')).toBeInTheDocument();
+    // One press, without a second form.
+    await type.click(await screen.findByRole('button', { name: 'Add \u201cKot Radha\u201d' }));
     await waitFor(() => expect(screen.getByLabelText(/^City/)).toHaveTextContent('Kot Radha'));
     await type.click(screen.getAllByRole('button', { name: 'Save workshop' })[0]!);
     await waitFor(() => expect(pathsFake('businesses/demo/workshops/').map(readFake).find((d) => d?.urdu === 'بسم اللہ آرا')).toMatchObject({ name: '' }));
