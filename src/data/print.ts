@@ -94,7 +94,7 @@ export function stockInPrint(e: Entry, place: string, people: Map<string, Person
     rows: e.pickups.map((p) => [{ text: isDirect(p) ? t(sourceName(p, people)) : sourceName(p, people) }, { text: munn(p.kg) }, ...(o.rates ? [{ text: rs(p.rate) }, { text: rs(pickupBill(p)) }] : [])]),
     totals: [t('Totals'), munn(cost.kg), ...(o.rates ? ['', rs(cost.sawdust)] : [])],
     extras: o.labourers || o.expenses ? [{
-      title: t(o.labourers && o.expenses ? 'Labourers and expenses' : o.labourers ? 'Labourers' : 'Expenses'), header: [t('Description'), t('Amount')],
+      title: t(!o.labourers || !e.labourerIds.length ? 'Expenses' : o.expenses ? 'Labourers and expenses' : 'Labourers'), header: [t('Description'), t('Amount')],
       rows: [
         ...(o.labourers ? e.labourerIds.map((id): [string, string] => [`${people.get(id)?.name ?? t('Labourer')} · ${inMunn(cost.kgEach)}`, e.wages[id] ? rs(e.wages[id]) : t('No wage')]) : []),
         ...(o.expenses ? e.costs.map((c): [string, string] => [t(c.label), rs(c.amount)]) : []),

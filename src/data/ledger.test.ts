@@ -24,6 +24,8 @@ describe('one stock in', () => {
     const part = stockInPrint(e, 'Lahore', people, { rates: false, labourers: true, expenses: false }, null);
     expect(part.figures.map((f) => f.label)).toEqual(['Munn collected']);
     expect(JSON.stringify(part)).not.toContain('Total cost');
+    const titleOf = (labourerIds: string[]) => stockInPrint({ ...e, labourerIds }, 'Lahore', people, { rates: true, labourers: true, expenses: true }, null).extras?.[0]?.title;
+    expect([titleOf(['imran']), titleOf([])]).toEqual(['Labourers and expenses', 'Expenses']);
   });
 });
 
