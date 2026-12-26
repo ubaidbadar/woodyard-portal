@@ -131,7 +131,7 @@ function TruckForm({ trucks, old }: { trucks: Truck[]; old?: Truck }) {
         <NumberField label={t('Loading labour')} placeholder="Rs 0" value={box.loading} onText={(loading) => set({ loading })} />
         <NumberField label={t('Truck rent')} placeholder="Rs 0" value={box.rent} onText={(rent) => set({ rent })} />
       </div>
-      {truck.rent > 0 && <Group label={t('Who pays the rent')}><SegmentedControl<RentBy> tone="inset" aria-label={t('Who pays the rent')} options={(['Me', 'Buyer', 'Shared'] as const).map((by) => [by, t(rentLabel[by])] as const)} value={box.rentBy} onChange={(rentBy) => set({ rentBy })} /></Group>}
+      {truck.rent > 0 && <Group label={t('Who pays the rent')}><SegmentedControl<RentBy> aria-label={t('Who pays the rent')} options={(['Me', 'Buyer', 'Shared'] as const).map((by) => [by, t(rentLabel[by])] as const)} value={box.rentBy} onChange={(rentBy) => set({ rentBy })} /></Group>}
       <Costs costs={box.costs} onChange={(next) => set({ costs: next })} />
       <NumberField label={t('Total weight on truck (munn)')} placeholder={drops.length ? munn(sum(drops, (d) => d.kg)) : '0'} hint={t('Only when it is more than the buyers get')} value={box.munn} onText={(text) => set({ munn: text })} error={errorOf('munn')} />
     </MoreDetails>

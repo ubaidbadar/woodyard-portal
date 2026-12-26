@@ -51,7 +51,7 @@ Need something new (a color, a radius)? Add a **token** to `@theme` and use it; 
 | Checkbox/radio style control | `ChoiceField` from `ui/field.tsx` |
 | Any button | the `btn` classes in `index.css`, not a new component |
 | Value that is controlled **or** internal | `useControllableState` (`tabs.tsx`, `segmented_control.tsx`) |
-| Floating element next to an anchor (popover, menu, tooltip) | `useAnchoredPosition` + `useDismiss`, portaled with `createPortal(…, document.body)` (see `dropdown_menu.tsx`). A portaled popover sits at the end of `<body>`, so move focus into it and hand Tab back to the trigger (`getTabWrapTarget` in `utils/focus.ts`, see `date_picker.tsx`) |
+| Floating element next to an anchor (popover, menu, tooltip) | `useAnchoredPosition` + `useDismiss`, portaled with `createPortal(…, document.body)` (see `dropdown_menu.tsx`). A portaled popover sits at the end of `<body>`, so move focus into it and hand Tab back to the trigger (`getTabWrapTarget` in `utils/focus.ts`). The date picker is a `Modal`, not a popover |
 | Modal, drawer, sheet, confirm | the `base-overlays` skill, not custom state |
 | Toast | `toast.success/error/info/warning` from `ui/toast.tsx` |
 

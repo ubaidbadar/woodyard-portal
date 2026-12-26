@@ -14,12 +14,10 @@ export const sameDays = (a: Days, b: Days) => a.from === b.from && a.to === b.to
 
 /** The days most often asked for. A week starts on Monday. */
 export function usualDays(now: string) {
-  const month = (back: number) => { const [from, to] = monthRange(back, now); return { from, to }; };
   return {
     Today: { from: now, to: now },
     Week: { from: toDay(startOfISOWeek(parseISO(now))), to: now },
-    Month: month(0),
-    'Last month': month(1),
+    Month: monthOf(now, now),
     All: { from: FIRST, to: now },
   } satisfies Record<string, Days>;
 }

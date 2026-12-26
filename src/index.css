@@ -7,7 +7,7 @@
 
   --color-canvas: #f3f4f6;
   --color-surface: #fff;
-  --color-raised: #fff;   /* what lies over cards: the floating bar, the tabs of a page */
+  --color-raised: #fff;   /* what lies over cards: the floating bar */
   --color-ink: #101828;
   --color-body: #344054;
   --color-muted: #5b6270;
@@ -319,6 +319,10 @@
 }
 
 /* Custom utility for the hero gradient, since it's a one-off, not a themed color */
+/* The dark green of the brand: the panels, and what is chosen in the bottom bar and in tabs. */
+@utility bg-banner {
+  background: linear-gradient(120deg, var(--color-hero-start), var(--color-hero-mid) 55%, var(--color-hero-end));
+}
 @utility bg-hero {
   background: linear-gradient(180deg, var(--color-hero-start) 0%, var(--color-hero-mid) 55%, var(--color-canvas) 100%);
 }
@@ -358,19 +362,17 @@
   .sheet-body > :is(div, form) > .btn:last-child, .auth-form > .btn-large, form > .btn.w-full { display: flex; }
   /* The dark green panel of the app: stock, advance, profit. */
   .banner {
-    @apply rounded-panel p-5 text-on-accent shadow-card;
-    background: linear-gradient(120deg, var(--color-hero-start), var(--color-hero-mid) 55%, var(--color-hero-end));
+    @apply rounded-panel bg-banner p-5 text-on-accent shadow-card;
   }
   .bar { @apply block h-2 overflow-hidden rounded-pill bg-soft; }
   .bar::before { content: ""; width: var(--part); @apply block h-full rounded-pill bg-action; }
   .banner .bar:not([data-on-white] *) { @apply h-2.5 bg-on-accent/35; }
   .banner .bar:not([data-on-white] *)::before { @apply bg-on-accent; }
 
-  /* Pills to pick from: `aria-pressed` marks the chosen one, `data-soft` the ticked look of a multiple choice. */
+  /* Pills to pick from: `aria-pressed` marks what is chosen, in the dark green of the bottom bar. */
   .chip {
     @apply inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-[0.45em] rounded-pill border border-border bg-surface px-[1.1em] text-sm font-semibold whitespace-nowrap text-body transition-colors hover:border-action;
-    &:is([aria-pressed="true"], [data-on]) { @apply border-action bg-action font-bold text-on-accent; }
-    &[aria-pressed="true"][data-soft] { @apply bg-soft text-accent; }
+    &:is([aria-pressed="true"], [data-on]) { @apply border-transparent bg-banner bg-origin-border text-on-accent; }
     &:disabled { @apply cursor-not-allowed opacity-(--opacity-disabled); }
   }
   .avatar { @apply inline-flex size-[2.8em] shrink-0 items-center justify-center overflow-hidden rounded-full bg-soft text-[0.8125rem] font-bold text-accent; }
@@ -417,10 +419,9 @@
   .dock { @apply relative isolate flex h-16 min-w-0 flex-1 items-stretch gap-0.5 rounded-pill bg-raised p-1.5 shadow-dock; }
   .dock::before {
     --one: calc((100% - 0.75rem - (var(--tabs, 3) - 1) * 0.125rem) / (var(--tabs, 3) + 0.8)); /* the bar less its padding and gaps; the open tab has 1.8 shares */
-    content: ""; @apply absolute inset-y-1.5 -z-10 rounded-pill transition-[inset-inline-start] duration-300 ease-emphasized motion-reduce:transition-none;
+    content: ""; @apply absolute inset-y-1.5 -z-10 rounded-pill bg-banner transition-[inset-inline-start] duration-300 ease-emphasized motion-reduce:transition-none;
     inset-inline-start: calc(0.375rem + var(--at, 0) * (var(--one) + 0.125rem));
     width: calc(1.8 * var(--one));
-    background: linear-gradient(120deg, var(--color-hero-start), var(--color-hero-mid) 55%, var(--color-hero-end));
   }
   .dock-link { @apply inline-flex min-w-0 flex-1 items-center justify-center rounded-pill text-[0.9375rem] font-bold text-muted transition-[flex-grow,color] duration-300 ease-emphasized motion-reduce:transition-none; }
   .dock-link .lucide { @apply size-6; }

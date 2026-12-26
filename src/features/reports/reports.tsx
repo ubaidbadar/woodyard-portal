@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { format, parseISO } from 'date-fns';
-import { ArrowDownToLine, BarChart3, Camera, ChevronRight, FileDown, HandCoins, MapPin, ReceiptText, TrendingUp, Truck as TruckIcon, Upload, Users, type LucideIcon } from 'lucide-react';
+import { ArrowDownToLine, BarChart3, Camera, ChevronRight, FileDown, FileText, HandCoins, MapPin, ReceiptText, TrendingUp, Truck as TruckIcon, Upload, Users, type LucideIcon } from 'lucide-react';
 import { dayMonth, int, munn, plural, rs, rsMinus, today } from '../../data/format';
 import { wageFor } from '../../data/model';
 import { toExpenseType, toTruck } from '../../data/read';
@@ -59,6 +59,7 @@ export default function Reports() {
         <Metric small label={t('Wages')} value={total(r.wages)} note={`${r.labourers} ${t(plural(r.labourers, 'labourer'))}`} />
       </div>
       <Panel className="py-1.5!">
+        <MenuRow to="/day-book" icon={FileText} title={t('Day book')} />
         {profit && <Figures icon={TrendingUp} title="How the profit is made" rows={[
           [`${t('Sales')} · ${munn(r.soldKg)} ${t('munn')}`, rs(r.sales)], [t('Sawdust cost'), `− ${rs(r.sawdust)}`], [t('Loading, rent and truck costs'), `− ${rs(r.truckCosts)}`], [t('Expenses'), `− ${rs(r.expenses)}`], [t(r.profit >= 0 ? 'Profit' : 'Loss'), rs(r.profit)]]} />}
         {profit && <TruckProfits trucks={r.trucks} />}

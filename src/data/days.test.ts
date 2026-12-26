@@ -17,7 +17,7 @@ it('says the chosen days in a few words', () => {
 
 it('knows the usual days', () => {
   expect(usualDays(now).Week).toEqual({ from: '2026-03-09', to: now });
-  expect(usualDays(now)['Last month']).toEqual({ from: '2026-02-01', to: '2026-02-28' });
+  expect(usualDays(now).Month).toEqual({ from: '2026-03-01', to: now });
   expect(monthOf('2025-12-19', now)).toEqual({ from: '2025-12-01', to: '2025-12-31' });
   expect(monthOf('2026-03-02', now)).toEqual({ from: '2026-03-01', to: now });
 });

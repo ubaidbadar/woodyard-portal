@@ -29,13 +29,12 @@ export default function More() {
     <Panel className="py-1.5!">{switchBusiness ? <button type="button" className="row min-h-15" onClick={switchBusiness}>{inside}{arrow}</button>
       : me.role === 'Owner' ? <Link to="/settings/business" className="row min-h-15">{inside}{arrow}</Link> : <div className="row min-h-15">{inside}</div>}</Panel>
     <Panel className="py-1.5!">
+      <MenuRow to="/workshops" icon={Factory} title={t('Workshops')} />
       <MenuRow to="/people" icon={Users} title={t('People')} />
       <MenuRow to="/warehouses" icon={Warehouse} title={t('Warehouses')} />
-      <MenuRow to="/workshops" icon={Factory} title={t('Workshops')} />
       {reports && <MenuRow to="/reports" icon={BarChart3} title={t('Reports')} />}
-      <MenuRow to="/day-book" icon={FileText} title={t('Day book')} />
-      {/* Everyone else finds the photos in Reports. */}
-      {!reports && <MenuRow to="/slips" icon={Camera} title={t('Slips and photos')} />}
+      {/* Everyone else finds these two in Reports. */}
+      {!reports && <><MenuRow to="/day-book" icon={FileText} title={t('Day book')} /><MenuRow to="/slips" icon={Camera} title={t('Slips and photos')} /></>}
       <MenuRow to="/settings" icon={Settings2} title={t('Settings')} />
     </Panel>
     <div className="flex justify-center pt-1"><LogOutButton /></div>

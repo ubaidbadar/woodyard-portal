@@ -19,7 +19,7 @@ export { NumberField, PhoneField, TextField };
 export function DateField({ label, value, onText, error, future = false, variant }: { label: string; value: string; onText: (day: string) => void; error?: string; future?: boolean; variant?: 'text' }) {
   const { t } = useLanguage();
   const now = parseISO(today());
-  return <DatePicker label={label} variant={variant} error={error} selected={value && parseISO(value).toISOString()} onChange={(date) => onText(toDay(new Date(date)))} disablePast={future} max={future ? undefined : now}
+  return <DatePicker title={t('Choose date')} label={label} variant={variant} error={error} selected={value && parseISO(value).toISOString()} onChange={(date) => onText(toDay(new Date(date)))} disablePast={future} max={future ? undefined : now}
     shortcuts={future ? undefined : ['Today', 'Yesterday', '2 days ago'].map((words, back) => ({ label: t(words), date: subDays(now, back) }))} />;
 }
 
@@ -48,7 +48,7 @@ export function WeightField({ label, value, onChange, error }: { label: string; 
   const { t } = useLanguage();
   const box = (field: 'munn' | 'kg', name: string) => <NumberField label={value.unit === 'Mixed' ? name : undefined} aria-label={`${label}, ${name}`} placeholder="0" value={value[field]} onText={(text) => onChange({ ...value, [field]: text })} />;
   return <Group label={label} error={error}>
-    <SegmentedControl tone="inset" aria-label={t('Weight')} options={useUnits()} value={value.unit} onChange={(unit) => onChange({ ...value, unit })} />
+    <SegmentedControl aria-label={t('Weight')} options={useUnits()} value={value.unit} onChange={(unit) => onChange({ ...value, unit })} />
     <div className="grid auto-cols-fr grid-flow-col gap-3 pt-1">
       {value.unit !== 'Kg' && box('munn', t('Munn'))}
       {value.unit !== 'Munn' && box('kg', t('Kg'))}

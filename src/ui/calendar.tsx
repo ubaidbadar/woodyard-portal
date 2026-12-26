@@ -13,6 +13,7 @@ import {
   startOfDay,
 } from 'date-fns';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import ChipLine from './chip_line';
 
 const DAYS_SHOWN = 42; // six full weeks
 const WEEKDAYS = Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(new Date()), i));
@@ -30,8 +31,6 @@ export interface CalendarProps {
   range?: { from: Date; to: Date };
   /** Days with a dot under them, as yyyy-MM-dd. */
   marked?: ReadonlySet<string>;
-  /** Without its own white box, for inside a dialog. */
-  bare?: boolean;
   /** Moves focus into the calendar on mount (selected day, else today, else the first control), for popovers. */
   autoFocus?: boolean;
   className?: string;
@@ -45,7 +44,6 @@ export default function Calendar({
   shortcuts,
   range,
   marked,
-  bare = false,
   autoFocus = false,
   className = '',
 }: CalendarProps) {
@@ -62,7 +60,7 @@ export default function Calendar({
     if (!autoFocus || !root) return;
     // The selected day can be disabled (a past date), so fall back to something that can take focus.
     const target =
-      root.querySelector<HTMLElement>('button[aria-pressed="true"]:enabled') ??
+      root.querySelector<HTMLElement>('button[aria-pressed="true"]:enabled:not(.chip)') ??
       root.querySelector<HTMLElement>('button[aria-current="date"]:enabled') ??
       root.querySelector<HTMLElement>('button:enabled');
     target?.focus();
@@ -73,17 +71,9 @@ export default function Calendar({
       ref={rootRef}
       role="region"
       aria-label="Calendar"
-      className={`font-body ${bare ? '' : 'w-fit rounded-card border border-border bg-surface p-4 shadow-lg'} ${className}`}
+      className={`font-body ${className}`}
     >
-      {shortcuts && (
-        <div className="mb-3 flex justify-center gap-1.5">
-          {shortcuts.map(({ label, date }) => (
-            <button key={label} type="button" className="chip flex-1 px-2" data-on={(selected && isSameDay(date, selected)) || undefined} onClick={() => onSelect?.(date)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
+      {shortcuts && <ChipLine label="Usual days" items={shortcuts.map(({ label, date }) => ({ label, on: selected ? isSameDay(date, selected) : false, onClick: () => onSelect?.(date) }))} />}
       <div className="flex items-center justify-between mb-2">
         <MonthButton icon={ChevronLeft} label={choosingMonth ? 'Previous year' : 'Previous month'} onClick={() => setMonth(choosingMonth ? addYears(month, -1) : addMonths(month, -1))} />
         <button type="button" className="btn btn-ghost" aria-expanded={choosingMonth} onClick={() => setChoosingMonth(!choosingMonth)}>
@@ -93,7 +83,7 @@ export default function Calendar({
         <MonthButton icon={ChevronRight} label={choosingMonth ? 'Next year' : 'Next month'} onClick={() => setMonth(choosingMonth ? addYears(month, 1) : addMonths(month, 1))} />
       </div>
       {/* Both views have the height of six weeks, so the box never jumps. */}
-      <div className={`h-[18.5rem] ${bare ? 'w-full' : 'w-[19rem]'}`}>
+      <div className="h-[18.5rem]">
         {choosingMonth ? (
           <div className="grid h-full grid-cols-3 content-center gap-2">
             {Array.from({ length: 12 }, (_, i) => withMonth(month, i)).map((first) => (
@@ -193,7 +183,7 @@ function CalendarDay({ day, isCurrentMonth, isSelected, band = '', isMarked, isT
 }
 
 function dayStateClasses(isCurrentMonth: boolean, isSelected: boolean, isBlocked: boolean) {
-  if (isSelected) return 'bg-action font-bold text-on-accent';
+  if (isSelected) return 'bg-banner font-bold text-on-accent';
   if (isBlocked) return 'cursor-not-allowed text-muted/40';
   return `cursor-pointer font-medium hover:bg-soft hover:text-accent ${isCurrentMonth ? 'text-ink' : 'text-muted/70'}`;
 }
