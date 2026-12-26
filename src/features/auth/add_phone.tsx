@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Phone } from 'lucide-react';
 import type { User } from 'firebase/auth';
-import { addPhone } from '../../auth/account';
+import { addPhone, hasGoogle } from '../../auth/account';
 import { phoneMistake } from '../../auth/login_id';
 import { initials } from '../../data/format';
 import useSave from '../../hooks/useSave';
@@ -11,15 +11,15 @@ import { PhoneField, RowText, SaveButton, SaveError } from '../shared/basics';
 import LogOutButton from '../shared/log_out_button';
 import AuthFrame from './auth_frame';
 
-/** After signing up with Google, which gave the name and the email: only the phone number is missing. */
+/** For an account without a phone number, such as one made with Google, before its first business. */
 export default function AddPhone({ user }: { user: User }) {
   const { t } = useLanguage();
   const [phone, setPhone] = useState('');
   const saving = useSave({ phone: phoneMistake(phone) });
   const { errorOf, save, clear } = saving;
-  return <AuthFrame title={t('Your phone number')} hint={t('You signed up with Google, so we only need your phone number.')} action={<LogOutButton />}>
+  return <AuthFrame title={t('Your phone number')} hint={t(hasGoogle(user) ? 'You signed up with Google, so we only need your phone number.' : 'You can log in with it too.')} action={<LogOutButton />}>
     <form noValidate onInput={clear} className="auth-form" onSubmit={(event) => { event.preventDefault(); void save(() => addPhone(phone)); }}>
-      <GoogleAccount user={user} />
+      {hasGoogle(user) && <GoogleAccount user={user} />}
       <PhoneField label={t('Phone number')} icon={Phone} inputMode="tel" autoComplete="tel" value={phone} onText={setPhone} error={errorOf('phone')} />
       <SaveError form={saving} boxes={['phone']} />
       <SaveButton form={saving} className="btn btn-primary btn-large">{t('Continue')}</SaveButton>

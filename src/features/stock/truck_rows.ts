@@ -1,5 +1,5 @@
 // The buyers of a truck as they are typed on Send truck, and what they become. The same rules as the phone app's Drops.kt.
-import { num, rupees, typed } from '../../data/format';
+import { boxText, rupees } from '../../data/format';
 import { isDirect, KG_PER_MUNN, ratePerMunn, sum, type Cost, type Person, type RentBy, type Truck, type TruckDrop } from '../../data/model';
 import { newRow, type Purchase } from './stock_rows';
 import { weightKg, type WeightUnit } from '../shared/fields';
@@ -19,18 +19,18 @@ const money = (amount: number) => (amount > 0 ? String(amount) : '');
 export function truckBox(warehouseId: string, day: string, old?: Truck): TruckBox {
   if (!old) return { warehouseId, day, number: '', driver: '', ownerId: '', munn: '', loading: '', rent: '', rentBy: 'Me', costs: [], photos: [], collect: '', inside: '', less: '' };
   const spare = old.kg - sum(old.drops, (d) => d.kg);
-  return { warehouseId: old.warehouseId, day: old.day, number: old.number, driver: old.driver, ownerId: old.ownerId ?? '', munn: spare > 0.01 ? num(old.kg / KG_PER_MUNN) : '',
+  return { warehouseId: old.warehouseId, day: old.day, number: old.number, driver: old.driver, ownerId: old.ownerId ?? '', munn: spare > 0.01 ? boxText(old.kg / KG_PER_MUNN) : '',
     loading: money(old.loadingLabour), rent: money(old.rent), rentBy: old.rentBy, costs: old.otherCosts, photos: [],
     collect: money(old.collectCost), inside: money(old.insideRate), less: money(old.drops[0]?.less ?? 0) };
 }
 export const oldRows = (old: Truck): DropRow[] => old.drops.map((d, i) => {
   const before = old.drops.slice(0, i).filter((other) => other.buyerId === d.buyerId).length;
-  return { id: before ? `${d.buyerId}#${before + 1}` : d.buyerId, munn: '', kg: num(d.kg), rate: money(d.rate) };
+  return { id: before ? `${d.buyerId}#${before + 1}` : d.buyerId, munn: '', kg: boxText(d.kg), rate: money(d.rate) };
 });
 
 /** The purchases of a truck filled at the workshops, to be changed. */
 export const oldPurchases = (old: Truck): Purchase[] => old.pickups.map((p) => ({
-  ...newRow(isDirect(p) ? undefined : p.workshopId), kg: num(p.kg), rate: money(p.rate), seller: p.seller ?? '', pay: p.paidCash ? 'Cash' : p.paidPart !== undefined ? 'Part' : 'Account', part: money(p.paidPart ?? 0),
+  ...newRow(isDirect(p) ? undefined : p.workshopId), kg: boxText(p.kg), rate: money(p.rate), seller: p.seller ?? '', pay: p.paidCash ? 'Cash' : p.paidPart !== undefined ? 'Part' : 'Account', part: money(p.paidPart ?? 0),
 }));
 
 /** The buyer's own rate, or what they paid on the last truck; 0 when neither is known. `trucks` come newest first. */
@@ -45,4 +45,4 @@ export function toDrop(row: DropRow, unit: WeightUnit, usual: number, old?: Truc
 }
 
 /** What was weighed on the bridge, or else what the buyers get. */
-export const truckKg = (box: TruckBox, drops: TruckDrop[]) => typed(box.munn) * KG_PER_MUNN || sum(drops, (d) => d.kg);
+export const truckKg = (box: TruckBox, drops: TruckDrop[]) => weightKg({ unit: 'Munn', munn: box.munn, kg: '' }) || sum(drops, (d) => d.kg);

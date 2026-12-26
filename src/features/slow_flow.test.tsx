@@ -69,3 +69,18 @@ it('a new Google account is asked for its phone, and only for that', async () =>
   expect(screen.getByLabelText('Phone')).toHaveValue('0311 1112223');
   expect(readFake('logins/923111112223@phone.woodyard.app')).toEqual({ uid: 'google', authEmail: 'sana@gmail.com' });
 }, 20000);
+
+/** The database was emptied, but Firebase still knows the login. */
+it('an email login whose records are gone adds its phone and starts again', async () => {
+  const type = userEvent.setup();
+  render(<MemoryRouter initialEntries={['/login']}><App /></MemoryRouter>);
+  await type.click(await screen.findByRole('radio', { name: 'Email' }));
+  await type.type(screen.getByRole('textbox', { name: /Email/ }), 'old@gmail.com');
+  await type.type(screen.getByLabelText(/^Password/), 'secret1{Enter}');
+  expect(await screen.findByRole('heading', { name: 'Your phone number' })).toBeInTheDocument();
+  expect(screen.getByText('You can log in with it too.')).toBeInTheDocument();
+  await type.type(screen.getByRole('textbox', { name: /^Phone/ }), '0311 1112223{Enter}');
+  expect(await screen.findByLabelText(/Business name/)).toBeInTheDocument();
+  expect(readFake('users/u-old@gmail.com')).toEqual({ phone: '0311 1112223' });
+  expect(readFake('logins/923111112223@phone.woodyard.app')).toEqual({ uid: 'u-old@gmail.com', authEmail: 'old@gmail.com' });
+});

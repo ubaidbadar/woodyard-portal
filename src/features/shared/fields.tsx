@@ -36,7 +36,7 @@ export function Group({ label, action, error, children, ...props }: HTMLAttribut
 export type WeightUnit = 'Munn' | 'Kg' | 'Mixed';
 export interface Weight { unit: WeightUnit; munn: string; kg: string }
 export const noWeight: Weight = { unit: 'Kg', munn: '', kg: '' };
-export const weightKg = (w: Weight) => (w.unit === 'Kg' ? 0 : typed(w.munn) * KG_PER_MUNN) + (w.unit === 'Munn' ? 0 : typed(w.kg));
+export const weightKg = (w: Weight) => Number(((w.unit === 'Kg' ? 0 : typed(w.munn) * KG_PER_MUNN) + (w.unit === 'Munn' ? 0 : typed(w.kg))).toFixed(4));
 
 /** Kg, munn, or both. */
 export function useUnits() {

@@ -54,7 +54,7 @@ export async function createAccount(details: SignUp) {
   });
 }
 
-/** Google gives the name and the email, so only this is asked. */
+/** For an account without a phone number, such as one made with Google. */
 export async function addPhone(text: string) {
   const mistake = phoneMistake(text);
   if (mistake) throw new UserError(mistake, 'phone');
@@ -62,7 +62,8 @@ export async function addPhone(text: string) {
   const phone = parseLogin(text)!;
   if (await phoneTaken(phone)) throw phoneInUse();
   const batch = writeBatch(db);
-  batch.update(doc(db, `users/${user.uid}`), { phone: showLogin(phone.email) });
+  // Merged, not updated: a login can outlive its record.
+  batch.set(doc(db, `users/${user.uid}`), { phone: showLogin(phone.email) }, { merge: true });
   batch.set(phoneLine(phone), { uid: user.uid, authEmail: user.email });
   await batch.commit();
 }
@@ -141,7 +142,7 @@ export async function addEmail(email: string, login: string) {
   if (!mail || mail.phone) throw new UserError('Type an email like name@gmail.com.', 'email');
   await verifyBeforeUpdateEmail(user, mail.email).catch((error: unknown) => recentLogin(error, 'add the email'));
   const batch = writeBatch(db);
-  batch.update(doc(db, `users/${user.uid}`), { pendingEmail: mail.email });
+  batch.set(doc(db, `users/${user.uid}`), { pendingEmail: mail.email }, { merge: true });
   batch.set(phoneLine(phone), { uid: user.uid, authEmail: mail.email });
   await batch.commit();
 }
