@@ -10,7 +10,7 @@ import useSoon from '../../hooks/useSoon';
 import { useLanguage } from '../../i18n/language';
 import Saved from '../records/saved';
 import Costs, { realCosts } from '../shared/costs';
-import { DateField, NumberField, PhotosField, TextField } from '../shared/fields';
+import { DateField, MoneyField, PhotosField, TextField } from '../shared/fields';
 import FormLayout, { Result } from '../shared/form_layout';
 import Loading from '../shared/loading';
 import Page from '../shared/page';
@@ -119,7 +119,7 @@ function StockInForm({ runs, onAgain }: { runs: Entry[]; onAgain: () => void }) 
     </RowsCard>
     <LabourerChips labourers={labourers} last={last} chosen={labourerIds} onChange={setLabourers} />
     <MoreDetails empty={t('Rent, costs, note, slip photos')} filled={[spent > 0 && (rates ? rs(spent) : HIDDEN), details.note.trim() !== '' && t('Note'), details.photos.length > 0 && `${details.photos.length} ${t('photos')}`]}>
-      <NumberField label={t('Loader rickshaw rent')} placeholder="Rs 0" value={details.rent} onText={(text) => set({ rent: text })} />
+      <MoneyField label={t('Loader rickshaw rent')} value={details.rent} onText={(text) => set({ rent: text })} />
       <TextField label={t('Note (optional)')} placeholder={t('Anything to remember')} value={details.note} onText={(note) => set({ note })} />
       <Costs costs={details.costs} onChange={(next) => set({ costs: next })} />
       <PhotosField label={t('Slip photos')} ids={details.photos} onChange={(photos) => set({ photos })} />

@@ -7,7 +7,7 @@ import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { Toggle } from '../../ui';
 import Saved from '../records/saved';
-import { Group, NumberField } from '../shared/fields';
+import { Group, MoneyField } from '../shared/fields';
 import FormLayout from '../shared/form_layout';
 import { Line, Notice, Panel, RowText } from '../shared/parts';
 import { PersonField } from '../shared/pick_people';
@@ -61,8 +61,8 @@ function WagesForm({ person: p, onPerson }: { person?: Person; onPerson: (id: st
       {has > 0 && <Panel><div className="flex items-center gap-3"><RowText title={t('Cut from advance')} detail={t('Use his advance to pay the wages')} />
         <Toggle aria-label={t('Cut from advance')} checked={useAdvance} onChange={(event) => setUse(event.target.checked)} /></div></Panel>}
       <Group label={t('How much')}><div className="grid auto-cols-fr grid-flow-col gap-3">
-        {useAdvance && <NumberField label={t('Cut from advance')} placeholder="Rs 0" value={cut} onText={setCut} error={errorOf('fromAdvance')} />}
-        <NumberField label={t('Pay in cash')} placeholder="Rs 0" value={cash} onText={setCash} error={errorOf('cash')} />
+        {useAdvance && <MoneyField label={t('Cut from advance')} value={cut} onText={setCut} error={errorOf('fromAdvance')} />}
+        <MoneyField label={t('Pay in cash')} value={cash} onText={setCash} error={errorOf('cash')} />
       </div></Group>
       {inCash > owe && <Notice tone="wait" icon={TriangleAlert} title={`${rs(inCash - owe)} ${t('more than you owe him.')}`}>{t('You can still save it. He will then owe you this much.')}</Notice>}
       <Panel className="space-y-2.5">

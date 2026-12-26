@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
 import { alsoCalled, cityIdeas, completeCity, fold, namesMatch, noNames, sameNames, shown, tidy, toNames, type Names } from '../../data/names';
 import withOverlay, { type OverlayProps, type OverlayTrigger } from '../../hoc/withOverlay';
 import useSave from '../../hooks/useSave';
@@ -8,7 +7,6 @@ import Modal from '../../ui/modal';
 import { useWorkspace } from '../workspace/workspace';
 import { SaveButton, SaveError } from './basics';
 import ChooseBox from './choose_box';
-import NameFields from './name_fields';
 import { Mark } from './pick_people';
 import SearchField from './search_field';
 
@@ -29,30 +27,26 @@ function CityRow({ names, uses, on, disabled, onClick }: { names: Names; uses?: 
   return <button type="button" className="row" aria-pressed={on} disabled={disabled} onClick={onClick}>
     <span className="flex min-w-0 flex-1 items-baseline gap-2"><bdi className="truncate font-semibold text-ink">{shown(names, urdu)}</bdi><bdi className="truncate text-[0.8125rem] font-normal text-muted">{alsoCalled(names, urdu)}</bdi></span>
     {uses ? <span className="amount text-[0.8125rem] font-normal text-muted">{uses}</span> : null}
-    {on === undefined ? <Plus aria-hidden="true" className="text-muted" /> : <Mark on={on} />}
+    {on && <Mark on />}
   </button>;
 }
 
-/** Search in either language, pick, or add: a well-known city with one press, any other with one or two names. */
+/** Search in either language, then one press: on a city of the business, on a well-known one, or on "Add" when it is in neither. */
 function PickCityPanel({ cities, chosen, onChoose, onAdd, ...tools }: OverlayProps & PickCityProps) {
-  const { t } = useLanguage();
+  const { t, urdu } = useLanguage();
   const [text, setText] = useState('');
-  const [adding, setAdding] = useState<Names | null>(null);
   const saving = useSave();
-  const { busy, errorOf, save, clear } = saving;
+  const { busy, save, clear } = saving;
   const words = fold(text);
   const own = cities.filter((city) => namesMatch(city.names, words));
   const ideas = onAdd && (words || cities.length < IDEAS) ? cityIdeas.filter((idea) => namesMatch(idea, words) && !cities.some((city) => sameNames(city.names, idea))).slice(0, IDEAS) : [];
   const typed = toNames(text);
-  const isNew = words !== '' && ![...cities.map((city) => city.names), ...ideas].some((names) => sameNames(names, typed));
+  const isNew = onAdd && words.length > 1 && ![...cities.map((city) => city.names), ...ideas].some((names) => sameNames(names, typed));
   const add = (names: Names) => save(async () => { await onAdd!(tidy(names)); tools.close(); });
+  const none = !own.length && !ideas.length;
+  const quoted = `\u201c${text.trim()}\u201d`;
+  const label = urdu ? `${quoted} ${t('Add')}` : `${t('Add')} ${quoted}`;
 
-  if (adding && onAdd) return <Modal {...tools} title={t('Add city')}><div className="space-y-4" onInput={clear}>
-    <NameFields label="City name" value={adding} onChange={setAdding} error={errorOf('name')} onLeave={() => setAdding(completeCity(adding))} autoFocus />
-    <SaveError form={saving} boxes={['name']} />
-    <div className="flex gap-2.5"><button type="button" className="btn btn-outline" disabled={busy} onClick={() => { clear(); setAdding(null); }}>{t('Back')}</button>
-      <SaveButton form={saving} type="button" className="btn btn-primary flex-1" onClick={() => add(adding)}>{t('Add city')}</SaveButton></div>
-  </div></Modal>;
   return <Modal {...tools} title={t('Choose city')}>
     <div className="space-y-3" onInput={clear}>
       <SearchField label={t('Find a city')} placeholder={t('Find a city or type a new one')} value={text} onText={setText} autoFocus={cities.length > 5 || !cities.length} />
@@ -62,8 +56,13 @@ function PickCityPanel({ cities, chosen, onChoose, onAdd, ...tools }: OverlayPro
         {ideas.map((idea) => <CityRow key={idea.en} names={idea} disabled={busy} onClick={() => add(idea)} />)}
       </div>}
       <SaveError form={saving} />
-      {onAdd && isNew && <button type="button" className="btn btn-outline w-full" onClick={() => setAdding(completeCity(typed))}><Plus aria-hidden="true" />{t('Add city')}: <bdi>{text.trim()}</bdi></button>}
-      {!own.length && !ideas.length && !(onAdd && isNew) && <p className="py-4 text-center text-sm text-muted">{t(words ? 'Nothing found' : 'Type the name of the city.')}</p>}
+      {isNew ? none ? <>
+        <p className="text-sm text-muted">{t('Not in the list yet.')}</p>
+        <SaveButton form={saving} type="button" className="btn btn-primary btn-large w-full" onClick={() => add(completeCity(typed))}>{label}</SaveButton>
+      </> : <p className="text-[0.8125rem] text-muted">{t('Not your city?')}{' '}
+        {/* What was typed may be half of a name in the list, so adding it stays small until nothing matches. */}
+        <button type="button" className="min-h-10 cursor-pointer font-semibold text-accent" disabled={busy} onClick={() => add(completeCity(typed))}>{label}</button>
+      </p> : none && <p className="py-4 text-center text-sm text-muted">{t(words ? 'Nothing found' : 'Type the name of the city.')}</p>}
     </div>
   </Modal>;
 }

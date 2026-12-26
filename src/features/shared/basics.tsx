@@ -11,6 +11,8 @@ interface TextProps extends Omit<InputProps, 'value' | 'onChange'> { value: stri
 export const TextField = ({ onText, ...props }: TextProps) => <Input {...props} onChange={(event) => onText(event.target.value)} />;
 /** Numbers are typed as text ("1,200" is fine) with the number keyboard on phones. A minus or a letter does not go in. */
 export const NumberField = ({ onText, ...props }: TextProps) => <TextField inputMode="decimal" autoComplete="off" dir="ltr" {...props} onText={(text) => { const number = numberText(text); if (number !== null) onText(number); }} />;
+/** Rupees: "Rs" stands in the box, as in the app. */
+export const MoneyField = (props: TextProps) => <NumberField lead="Rs" {...props} />;
 /** Every phone number: the phone's number keys and the same example. */
 export function PhoneField({ label, ...props }: TextProps) {
   const { t } = useLanguage();

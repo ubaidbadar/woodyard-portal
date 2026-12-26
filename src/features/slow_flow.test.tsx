@@ -21,7 +21,7 @@ beforeEach(async () => { window.scrollTo = vi.fn(); resetFake(); await logout();
 afterEach(() => { slowAuth(0); slowFake(0); });
 
 /** Answers take time here and new records are refused until saved, like the real servers. */
-it('goes from sign-up to the first labourer without a grey page, an error or a step back', async () => {
+it('goes from sign-up to the first warehouse without a grey page, an error or a step back', async () => {
   const type = userEvent.setup();
   render(<MemoryRouter><App /></MemoryRouter>);
   await type.click(await screen.findByRole('link', { name: 'Create account' }));
@@ -35,17 +35,17 @@ it('goes from sign-up to the first labourer without a grey page, an error or a s
   watch.observe(document.body, { childList: true, subtree: true, characterData: true });
   await type.click(screen.getByRole('button', { name: 'Create account' }));
   await type.type(await screen.findByLabelText(/Business name/), 'Badar Traders');
-  expect(screen.getByLabelText('Phone')).toHaveValue('0311 1112223');
+  expect(screen.queryByLabelText('Phone')).not.toBeInTheDocument();
   await type.click(screen.getByLabelText(/City/));
   await type.click(await screen.findByRole('button', { name: /Lahore/ }));
   await type.click(screen.getByRole('button', { name: 'Next' }));
-  await waitFor(() => expect(heading()).toBe('Who works for you?'));
+  await waitFor(() => expect(heading()).toBe('Where do you keep the sawdust?'));
   // Whatever still arrives must not change the page.
   await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
   watch.disconnect();
   // The page being left may be noted once before it changes; whether it is depends on timing.
   if (seen[0] === 'Create account') seen.shift();
-  expect(seen).toEqual(['Your business', 'Who works for you?']);
+  expect(seen).toEqual(['Business details', 'Where do you keep the sawdust?']);
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 }, 20000);
 
@@ -66,6 +66,21 @@ it('a new Google account is asked for its phone, and only for that', async () =>
   await type.type(screen.getByLabelText('Phone number'), '0311 1112223');
   await type.click(screen.getByRole('button', { name: 'Continue' }));
   expect(await screen.findByLabelText(/Business name/)).toBeInTheDocument();
-  expect(screen.getByLabelText('Phone')).toHaveValue('0311 1112223');
+  expect(screen.queryByLabelText('Phone')).not.toBeInTheDocument();
   expect(readFake('logins/923111112223@phone.woodyard.app')).toEqual({ uid: 'google', authEmail: 'sana@gmail.com' });
 }, 20000);
+
+/** The database was emptied, but Firebase still knows the login. */
+it('an email login whose records are gone adds its phone and starts again', async () => {
+  const type = userEvent.setup();
+  render(<MemoryRouter initialEntries={['/login']}><App /></MemoryRouter>);
+  await type.click(await screen.findByRole('radio', { name: 'Email' }));
+  await type.type(screen.getByRole('textbox', { name: /Email/ }), 'old@gmail.com');
+  await type.type(screen.getByLabelText(/^Password/), 'secret1{Enter}');
+  expect(await screen.findByRole('heading', { name: 'Your phone number' })).toBeInTheDocument();
+  expect(screen.getByText('You can log in with it too.')).toBeInTheDocument();
+  await type.type(screen.getByRole('textbox', { name: /^Phone/ }), '0311 1112223{Enter}');
+  expect(await screen.findByLabelText(/Business name/)).toBeInTheDocument();
+  expect(readFake('users/u-old@gmail.com')).toEqual({ phone: '0311 1112223' });
+  expect(readFake('logins/923111112223@phone.woodyard.app')).toEqual({ uid: 'u-old@gmail.com', authEmail: 'old@gmail.com' });
+});

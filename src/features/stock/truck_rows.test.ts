@@ -1,0 +1,26 @@
+import { expect, it, vi } from 'vitest';
+import type { Truck } from '../../data/model';
+import { oldRows, toDrop, truckBox, truckKg } from './truck_rows';
+import { inUnit } from './weights';
+
+vi.mock('../../config/firestore', () => ({ db: {} }));
+
+const truck = (kg: number, sold: number) => ({ kg, warehouseId: 'w', day: '2026-12-25', number: 'LES-1', driver: '', ownerId: null, loadingLabour: 0, rent: 0, rentBy: 'Me', otherCosts: [], collectCost: 0, insideRate: 0, pickups: [],
+  drops: [{ buyerId: 'b', kg: sold, rate: 750, receivedKg: sold, paid: 0, less: 0 }] }) as unknown as Truck;
+/** Opened on "Edit truck" and saved without touching a weight. */
+const again = (old: Truck) => {
+  const drops = oldRows(old).map((row) => toDrop(row, 'Kg', 0, old));
+  return { kg: truckKg(truckBox('', '', old), drops), drops };
+};
+
+it('changing only the driver leaves every weight of the truck as it was', () => {
+  for (const [kg, sold] of [[1001, 980], [1001.5, 980.25], [12345.125, 12000.375], [980, 980]] as const) expect(again(truck(kg, sold))).toEqual({ kg, drops: truck(kg, sold).drops });
+  for (let kg = 41; kg < 3000; kg += 0.5) expect(again(truck(kg, 40)).kg).toBe(kg);
+});
+
+it('going through the weight tabs and back leaves the weight as it was', () => {
+  for (let kg = 0.5; kg < 3000; kg += 0.5) {
+    const row = inUnit(inUnit(inUnit({ id: 'a', munn: '', kg: String(kg) }, 'Kg', 'Munn'), 'Munn', 'Mixed'), 'Mixed', 'Kg');
+    expect(Number(row.kg.replace(/,/g, ''))).toBe(kg);
+  }
+});

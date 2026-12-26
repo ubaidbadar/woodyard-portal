@@ -10,7 +10,7 @@ import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { Card, Chips } from '../../ui';
 import { realCosts } from '../shared/costs';
-import { DateField, Group, NumberField, PhotosField } from '../shared/fields';
+import { DateField, Group, MoneyField, PhotosField } from '../shared/fields';
 import FormLayout from '../shared/form_layout';
 import IconButton from '../shared/icon_button';
 import { PersonLine, RowText } from '../shared/parts';
@@ -106,8 +106,8 @@ export default function StraightTruck({ trucks, old, box, set, from }: TruckForm
       {rates && partners && <div className="flex items-center justify-between gap-3 text-sm"><span className="text-body">{t('Price to my business')}</span>
         <DropRate name={t('Price to my business')} kg={kg} rate={truck.insideRate} usual={business.insideRate} onDone={(inside) => set({ inside })} component={({ open }) => <RateText id="inside" rate={truck.insideRate} missing={truck.insideRate <= 0 && kg > 0} onClick={open} />} /></div>}
       <div className="grid grid-cols-2 gap-3">
-        <NumberField label={t('Labour, rickshaw')} placeholder="Rs 0" value={box.collect} onText={(collect) => set({ collect })} />
-        <NumberField label={t('Truck rent')} placeholder="Rs 0" value={box.rent} onText={(rent) => set({ rent })} />
+        <MoneyField label={t('Labour, rickshaw')} value={box.collect} onText={(collect) => set({ collect })} />
+        <MoneyField label={t('Truck rent')} value={box.rent} onText={(rent) => set({ rent })} />
       </div>
     </Card>
     <PhotosField label={t('Weighbridge slip')} ids={box.photos} onChange={(photos) => set({ photos })} />
@@ -115,7 +115,7 @@ export default function StraightTruck({ trucks, old, box, set, from }: TruckForm
       {suppliers.length > 0 && <Group label={t('Who sells it with you')}><Chips label={t('Who sells it with you')} options={[...suppliers.map((p) => [p.id, p.name] as const), ['', t('Only me')] as const]} value={supply} onChange={setSupply} /></Group>}
       <DriverAndOwner box={box} set={set} />
       <RentAndCosts box={box} set={set} rent={truck.rent} />
-      {rates && <NumberField label={t('Buyer pays less by')} placeholder="Rs 0" hint={t('When you let some of the bill go')} value={box.less} onText={(less) => set({ less })} error={errorOf('less')} />}
+      {rates && <MoneyField label={t('Buyer pays less by')} hint={t('When you let some of the bill go')} value={box.less} onText={(less) => set({ less })} error={errorOf('less')} />}
     </MoreDetails>
   </FormLayout>;
 }

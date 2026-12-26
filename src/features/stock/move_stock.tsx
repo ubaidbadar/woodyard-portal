@@ -6,7 +6,7 @@ import { sum, type Warehouse } from '../../data/model';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { Select, toast } from '../../ui';
-import { NumberField, noWeight, PhotosField, TextField, WeightField, weightKg } from '../shared/fields';
+import { MoneyField, noWeight, PhotosField, TextField, WeightField, weightKg } from '../shared/fields';
 import FormLayout, { Result } from '../shared/form_layout';
 import { Line, Panel } from '../shared/parts';
 import { useWorkspace } from '../workspace/workspace';
@@ -48,7 +48,7 @@ export default function MoveStock() {
     <Panel className="space-y-3.5">
       <div className="grid gap-3">
         <TextField label={t('Truck (optional)')} placeholder="LEA-221" value={truck} onText={setTruck} />
-        <NumberField label={t('Transport cost')} placeholder="Rs 0" value={cost} onText={setCost} />
+        <MoneyField label={t('Transport cost')} value={cost} onText={setCost} />
       </div>
       <PhotosField label={t('Photo')} ids={photos} onChange={setPhotos} />
     </Panel>

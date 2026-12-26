@@ -18,6 +18,8 @@ interface FormLayoutProps {
   action: ReactNode;
   /** Beside the button: the number that matters. */
   bar?: { label: string; value: string; tone?: Tone };
+  /** Beside the button when there is no number: a few quiet words. */
+  note?: string;
   /** How that number is made up; a tap on it shows these lines. */
   details?: ReactNode;
   detailsTitle?: string;
@@ -34,7 +36,7 @@ interface FormLayoutProps {
 export const BottomBar = ({ children }: { children: ReactNode }) => <div data-bar className="foot space-y-3 rounded-t-panel bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-sheet">{children}</div>;
 
 /** Every form of the app: the questions, and one rounded bar at the bottom with the number that matters and the button. Ctrl + Enter saves. */
-export default function FormLayout({ title, back = true, menu, form, boxes = [], onSubmit, action, bar, details, detailsTitle, off = false, above, actions, children }: FormLayoutProps) {
+export default function FormLayout({ title, back = true, menu, form, boxes = [], onSubmit, action, bar, note, details, detailsTitle, off = false, above, actions, children }: FormLayoutProps) {
   const { t } = useLanguage();
   const { mistakes, clear } = form;
   const words = bar && <>
@@ -60,7 +62,8 @@ export default function FormLayout({ title, back = true, menu, form, boxes = [],
           {bar && (details
             ? <Modal title={detailsTitle} component={({ open }) => <button type="button" className="max-w-1/2 min-w-0 cursor-pointer text-start" onClick={open}>{words}</button>}><div className="space-y-2.5">{details}</div></Modal>
             : <div className="max-w-1/2 min-w-0">{words}</div>)}
-          <SaveButton form={form} data-save className="btn btn-primary min-h-13 min-w-0 flex-1" off={off || mistakes > 0}>{action}</SaveButton>
+          {note && <p className="min-w-0 flex-1 text-[0.8125rem] text-muted">{note}</p>}
+          <SaveButton form={form} data-save className={`btn btn-primary min-h-13 min-w-0 ${note ? 'px-8' : 'flex-1'}`} off={off || mistakes > 0}>{action}</SaveButton>
         </div>
       </BottomBar>
     </form>

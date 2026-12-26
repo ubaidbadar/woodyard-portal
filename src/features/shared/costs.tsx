@@ -4,7 +4,7 @@ import { rupees } from '../../data/format';
 import type { Cost } from '../../data/model';
 import { useLanguage } from '../../i18n/language';
 import { Modal } from '../../ui';
-import { Group, NumberField, TextField } from './fields';
+import { Group, MoneyField, TextField } from './fields';
 import IconButton, { RemoveButton } from './icon_button';
 
 /** What a trip often costs besides loading and rent: one tap puts it on the page. */
@@ -25,7 +25,7 @@ export default function Costs({ costs, onChange }: { costs: Cost[]; onChange: (c
     {more.length > 0 && <div className="flex flex-wrap gap-2">{more.map((label) => <button key={label} type="button" className="chip" onClick={() => { onChange([...costs, { label, amount: 0 }]); setAdded(label); }}>{t(label)}</button>)}</div>}
     {costs.map((cost, i) => <div key={cost.label + i} className="flex items-center gap-2 pt-1">
       <span className="min-w-0 flex-1 truncate font-semibold text-ink"><bdi>{t(cost.label)}</bdi></span>
-      <NumberField bare className="w-32!" aria-label={`${t(cost.label)}, ${t('Amount')}`} placeholder="Rs 0" autoFocus={cost.label === added} value={cost.amount ? String(cost.amount) : ''} onText={(text) => onChange(costs.map((other, at) => (at === i ? { ...cost, amount: rupees(text) } : other)))} />
+      <MoneyField bare className="w-32!" aria-label={`${t(cost.label)}, ${t('Amount')}`} autoFocus={cost.label === added} value={cost.amount ? String(cost.amount) : ''} onText={(text) => onChange(costs.map((other, at) => (at === i ? { ...cost, amount: rupees(text) } : other)))} />
       <RemoveButton label={`${t('Remove')} ${t(cost.label)}`} title={t('Remove')} onClick={() => onChange(costs.filter((_, at) => at !== i))} />
     </div>)}
   </Group>;
@@ -38,7 +38,7 @@ function CostForm({ onAdd }: { onAdd: (cost: Cost) => void }) {
   const ready = label.trim() !== '' && rupees(amount) > 0;
   return <div className="space-y-4">
     <TextField label={t('What for')} placeholder={t('Toll, repair')} value={label} onText={setLabel} autoFocus />
-    <NumberField label={t('Amount')} placeholder="Rs 0" value={amount} onText={setAmount} />
+    <MoneyField label={t('Amount')} value={amount} onText={setAmount} />
     <button type="button" className="btn btn-primary w-full" disabled={!ready} onClick={() => onAdd({ label: label.trim(), amount: rupees(amount) })}>{t('Add')}</button>
   </div>;
 }

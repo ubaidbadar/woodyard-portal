@@ -1,17 +1,18 @@
 import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { ChevronRight } from 'lucide-react';
 import useLeave from '../../hooks/useLeave';
-import { initials, rateText, rupees } from '../../data/format';
+import { rateText, rupees } from '../../data/format';
 import { blankPerson, ratePerMunn, typeLabel, type Person, type PersonType } from '../../data/model';
 import { anyName, shown } from '../../data/names';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
-import { Checkbox, Chips, toast } from '../../ui';
+import { Chips, Modal, SegmentedControl, toast } from '../../ui';
 import CityField from '../shared/city_field';
 import NameFields from '../shared/name_fields';
-import { FaceField, Group, NumberField, PhoneField, PhotosField, TextField } from '../shared/fields';
+import { FaceField, Group, MoneyField, PhoneField, PhotosField, SwitchRow, TextField } from '../shared/fields';
 import FormLayout from '../shared/form_layout';
-import { Panel } from '../shared/parts';
+import { RowText } from '../shared/parts';
 import { isCollector, usePeople, useWorkspace } from '../workspace/workspace';
 import { flip } from '../../utils/flip';
 import useFields from '../../hooks/useFields';
@@ -53,46 +54,45 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
   });
 
   const noun = isWorkshop ? 'workshop' : preset === 'Labourer' ? 'labourer' : 'person';
-  const asksRate = can('SeeRates') && (isWorkshop || chosen.includes('Labourer') || chosen.includes('Buyer'));
-  const asksAdvance = isWorkshop && !existing && can('AddMoney');
-  return <FormLayout title={t(`${existing ? 'Edit' : 'Add'} ${noun}`)} form={form} boxes={['name', 'phone', 'types', 'city', 'opening', 'advanceNow']} onSubmit={submit} action={t(`Save ${noun}`)}>
-    <Panel className="space-y-3.5">
-      <FaceField base={base} id={p.photo} onChange={(photo) => set({ photo })} label={t('Add photo')} letters={initials(shown(p.names, urdu))} />
-      {isWorkshop && <NameFields label="Workshop name" value={p.names} onChange={(names) => set({ names })} error={errorOf('name')} autoFocus={!existing} />}
-      <div className="grid items-start gap-3">
-        {!isWorkshop && <TextField label={t('Name')} placeholder={t('Full name')} value={p.names.en} onText={(en) => set({ names: { en, ur: '' } })} error={errorOf('name')} required autoFocus={!existing} />}
-        <PhoneField value={p.phone} onText={(phone) => set({ phone })} error={errorOf('phone')} />
-      </div>
-      <Checkbox label={t('Same number on WhatsApp')} checked={p.whatsapp} onChange={(event) => set({ whatsapp: event.target.checked })} />
-      {!isWorkshop && <Group label={t('Type (choose one or more)')} error={errorOf('types')}>
-        <Chips label={t('Type')} options={types.map((k) => [k, t(typeLabel[k])] as const)} value={chosen} onChange={(k) => setChosen(k === 'Partner' ? (chosen.includes(k) ? [] : [k]) : flip(chosen.filter((one) => one !== 'Partner'), k))} />
-      </Group>}
-      {chosen.includes('Partner') && <Group label={t('What he does')}>
-        <Chips label={t('What he does')} options={roles.map(([role, words]) => [role, t(words)] as const)} value={p.partnerRole ?? 'Collect'} onChange={(partnerRole) => set({ partnerRole })} />
-        <p className="sub pt-1">{t('He gets half of the profit on his side, once the buyer has paid.')}</p>
-      </Group>}
-      <CityField value={p.cityId} onChange={(cityId) => set({ cityId })} error={errorOf('city')} />
-      {(asksRate || asksAdvance || isWorkshop) && <div className="grid items-start gap-3">
-        {asksRate && <NumberField label={t(chosen.includes('Labourer') ? 'Wage per munn' : 'Usual rate per munn')} placeholder="Rs 0" value={rate} onText={setRate} />}
-        {isWorkshop && partners.length > 0 && <Group label={t('Profit of this workshop')}>
-          <Chips label={t('Profit of this workshop')} options={[...partners.map((one) => [one.id, `${t('Half with')} ${one.name}`] as const), ['', t('Only mine')] as const]} value={p.partnerId ?? ''} onChange={(partnerId) => set({ partnerId: partnerId || null })} />
-        </Group>}
-        {asksAdvance && <NumberField label={t('Advance given now')} placeholder="Rs 0" value={advance} onText={setAdvance} error={errorOf('advanceNow')} />}
-      </div>}
-    </Panel>
-    <Panel title={t('More details (optional)')}><div className="space-y-3.5">
-      <div className="grid items-start gap-3">
-        <TextField label={t(isWorkshop ? 'Owner name' : "Father's name")} value={p.fatherName} onText={(fatherName) => set({ fatherName })} />
-        <PhoneField label={t('Second phone')} value={p.phone2} onText={(phone2) => set({ phone2 })} />
-        <TextField label={t(isWorkshop ? 'Workshop address' : 'Address')} placeholder={t('Street, market or area')} value={p.area} onText={(area) => set({ area })} />
-        <TextField inputMode="numeric" dir="ltr" autoComplete="off" label={t('CNIC')} placeholder="35202-XXXXXXX-X" value={p.cnic} onText={(cnic) => set({ cnic })} />
-      </div>
+  const address = <TextField label={t(isWorkshop ? 'Workshop address' : 'Address')} placeholder={isWorkshop ? t('Street, market or area') : undefined} value={p.area} onText={(area) => set({ area })} />;
+  const secondPhone = <PhoneField label={t('Second phone')} value={p.phone2} onText={(phone2) => set({ phone2 })} />;
+  const rated = can('SeeRates');
+  const role = isWorkshop ? 'Usual rate per munn' : chosen.includes('Labourer') ? 'Wage per munn' : 'Usual rate per munn';
+  const rateBox = rated && <MoneyField label={t(role)} placeholder={isWorkshop ? t('Optional') : undefined} value={rate} onText={setRate} />;
+  return <FormLayout title={t(`${existing ? 'Edit' : 'Add'} ${noun}`)} form={form} boxes={['name', 'phone', 'types', 'city', 'advanceNow']} onSubmit={submit} action={t('Save')} note={t('You can edit later')}>
+    <FaceField base={base} id={p.photo} onChange={(photo) => set({ photo })} />
+    {isWorkshop ? <NameFields label="Workshop name" value={p.names} onChange={(names) => set({ names })} error={errorOf('name')} autoFocus={!existing} />
+      : <TextField label={t('Name')} value={p.names.en} onText={(en) => set({ names: { en, ur: '' } })} error={errorOf('name')} required autoFocus={!existing} />}
+    <PhoneField value={p.phone} onText={(phone) => set({ phone })} error={errorOf('phone')} />
+    {!isWorkshop && <Group label={t('Type (choose one or more)')} error={errorOf('types')}>
+      <Chips label={t('Type')} options={types.map((k) => [k, t(typeLabel[k])] as const)} value={chosen} onChange={(k) => setChosen(k === 'Partner' ? (chosen.includes(k) ? [] : [k]) : flip(chosen.filter((one) => one !== 'Partner'), k))} />
+    </Group>}
+    {chosen.includes('Partner') && <Group label={t('What he does')}>
+      <Chips label={t('What he does')} options={roles.map(([role, words]) => [role, t(words)] as const)} value={p.partnerRole ?? 'Collect'} onChange={(partnerRole) => set({ partnerRole })} />
+    </Group>}
+    <SwitchRow label={t('Same number on WhatsApp')} checked={p.whatsapp} onChange={(event) => set({ whatsapp: event.target.checked })} />
+    <CityField value={p.cityId} onChange={(cityId) => set({ cityId })} error={errorOf('city')} />
+    {isWorkshop && <div className="grid grid-cols-2 items-start gap-2.5 *:only:col-span-2">
+      {rateBox}
+      {!existing && can('AddMoney') && <MoneyField label={t('Advance given now')} placeholder={t('Optional')} value={advance} onText={setAdvance} error={errorOf('advanceNow')} />}
+    </div>}
+    {isWorkshop && partners.length > 0 && <Group label={t('Profit of this workshop')}>
+      <Chips label={t('Profit of this workshop')} options={[...partners.map((one) => [one.id, `${t('Half with')} ${one.name}`] as const), ['', t('Only mine')] as const]} value={p.partnerId ?? ''} onChange={(partnerId) => set({ partnerId: partnerId || null })} />
+    </Group>}
+    <Modal title={t('More details')} footer={(close) => <button type="button" className="btn btn-primary btn-large" onClick={close}>{t('Done')}</button>}
+      component={({ open }) => <button type="button" className="flex min-h-13 w-full cursor-pointer items-center gap-2 rounded-card bg-surface p-4 text-start shadow-card" onClick={open}>
+        <RowText title={t('More details (optional)')} detail={t(isWorkshop ? 'Owner name, address, photos, note' : 'CNIC, address, rate, balance')} /><ChevronRight aria-hidden="true" className="flip text-muted" />
+      </button>}><div className="space-y-3.5">
+      <TextField label={t(isWorkshop ? 'Owner name' : "Father's name")} value={p.fatherName} onText={(fatherName) => set({ fatherName })} />
+      {isWorkshop && address}
+      <TextField inputMode="numeric" dir="ltr" autoComplete="off" label={t('CNIC')} placeholder="35202-XXXXXXX-X" value={p.cnic} onText={(cnic) => set({ cnic })} />
+      <PhotosField label={t('CNIC photo')} ids={p.cnicPhoto ? [p.cnicPhoto] : []} onChange={(ids) => set({ cnicPhoto: ids.at(-1) ?? null })} />
+      {isWorkshop ? secondPhone : <>{address}<div className="grid grid-cols-2 items-start gap-2.5 *:only:col-span-2">{rateBox}{secondPhone}</div></>}
       {!existing && <Group label={t('Balance before using the app')}>
-        <Chips label={t('Balance before using the app')} options={openings.map((o) => [o, t(o)] as const)} value={opening} onChange={setOpening} />
-        {opening !== 'None' && <div className="pt-1"><NumberField label={t('How much')} placeholder="Rs 0" value={openingAmount} onText={setOpeningAmount} error={errorOf('opening')} /></div>}
+        <SegmentedControl aria-label={t('Balance before using the app')} options={openings.map((o) => [o, t(o)] as const)} value={opening} onChange={setOpening} />
+        {opening !== 'None' && <div className="pt-1"><MoneyField label={t('How much')} value={openingAmount} onText={setOpeningAmount} error={errorOf('opening')} /></div>}
       </Group>}
       <TextField label={t('Note')} value={p.note} onText={(note) => set({ note })} />
-      <PhotosField label={t('CNIC photo')} ids={p.cnicPhoto ? [p.cnicPhoto] : []} onChange={(ids) => set({ cnicPhoto: ids.at(-1) ?? null })} />
-    </div></Panel>
+    </div></Modal>
   </FormLayout>;
 }

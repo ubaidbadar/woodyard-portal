@@ -1,19 +1,18 @@
 import { useEffect, useEffectEvent, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { parseISO, subDays } from 'date-fns';
-import { Camera, Trash2 } from 'lucide-react';
+import { Camera, Pencil, Plus, Trash2 } from 'lucide-react';
 import { firebaseMessage } from '../../auth/firebase_error';
 import { choosePhoto } from '../../data/photos';
 import { toDay, today, typed } from '../../data/format';
 import { KG_PER_MUNN } from '../../data/model';
 import { useLanguage } from '../../i18n/language';
 import { FieldError } from '../../ui/field';
-import { DatePicker, SegmentedControl } from '../../ui';
+import { DatePicker, SegmentedControl, Toggle, type ToggleProps } from '../../ui';
 import { useWorkspace } from '../workspace/workspace';
 import Photo from './photo';
-import { Notice, NumberField, PhoneField, TextField } from './basics';
-import { RemoveButton } from './icon_button';
+import { MoneyField, Notice, NumberField, PhoneField, TextField } from './basics';
 
-export { NumberField, PhoneField, TextField };
+export { MoneyField, NumberField, PhoneField, TextField };
 
 /** A day as yyyy-MM-dd, shown as "19 Dec 2026". Entries cannot be dated after today; `future` is for reminders. */
 export function DateField({ label, value, onText, error, future = false, variant }: { label: string; value: string; onText: (day: string) => void; error?: string; future?: boolean; variant?: 'text' }) {
@@ -33,10 +32,13 @@ export function Group({ label, action, error, children, ...props }: HTMLAttribut
   </div>;
 }
 
+/** A white row with its switch at the end. */
+export const SwitchRow = (props: ToggleProps) => <Toggle {...props} className="flex! min-h-13 flex-row-reverse justify-between rounded-card bg-surface px-4 py-2.5 shadow-card" />;
+
 export type WeightUnit = 'Munn' | 'Kg' | 'Mixed';
 export interface Weight { unit: WeightUnit; munn: string; kg: string }
 export const noWeight: Weight = { unit: 'Kg', munn: '', kg: '' };
-export const weightKg = (w: Weight) => (w.unit === 'Kg' ? 0 : typed(w.munn) * KG_PER_MUNN) + (w.unit === 'Munn' ? 0 : typed(w.kg));
+export const weightKg = (w: Weight) => Number(((w.unit === 'Kg' ? 0 : typed(w.munn) * KG_PER_MUNN) + (w.unit === 'Munn' ? 0 : typed(w.kg))).toFixed(4));
 
 /** Kg, munn, or both. */
 export function useUnits() {
@@ -98,21 +100,29 @@ export function PhotosField({ label, ids, onChange }: { label: string; ids: stri
   </Group>;
 }
 
-/** One round picture: a face, a warehouse or a logo. A tap on it chooses another. */
-export function FaceField({ base, id, onChange, label, letters }: { base: string; id: string | null; onChange: (id: string | null) => void; label: string; letters: string }) {
+/** The one picture of a form, as in the app: round and in the middle, with a small plus or pencil on it and the words under it. A tap chooses another. */
+export function FaceField({ base, id, onChange, logo = false }: { base: string; id: string | null; onChange: (id: string | null) => void; /** The words say "logo". */ logo?: boolean }) {
   const { t } = useLanguage();
   const [error, setError] = useState('');
-  return <div className="space-y-2"><div className="flex items-center gap-3">
-    <label className="flex cursor-pointer items-center gap-3 rounded-pill has-focus-visible:outline-2">
-      <input type="file" accept="image/*" className="sr-only" aria-label={label} onChange={async (event) => {
-        const file = event.target.files?.[0];
-        event.target.value = '';
-        if (!file) return;
-        try { onChange(await choosePhoto(file, true)); setError(''); } catch (problem) { setError(firebaseMessage(problem)); }
-      }} />
-      {id ? <Photo base={base} id={id} alt="" className="size-16 rounded-full" /> : <span className="icon-tile size-16 text-xl font-extrabold" aria-hidden="true">{letters || <Camera />}</span>}
-      <span className="font-semibold text-accent">{t(id ? 'Change photo' : 'Add photo')}</span>
-    </label>
-    {id && <RemoveButton className="ms-auto -me-3" label={t('Remove photo')} onClick={() => onChange(null)} />}
-  </div>{error && <Notice tone="bad">{error}</Notice>}</div>;
+  const words = t(logo ? (id ? 'Change logo' : 'Add logo') : id ? 'Change photo' : 'Add photo');
+  const Badge = id ? Pencil : Plus;
+  return <div className="space-y-2">
+    <div className="flex flex-col items-center gap-1">
+      <label className="flex cursor-pointer flex-col items-center gap-2 rounded-card has-focus-visible:outline-2">
+        <input type="file" accept="image/*" className="sr-only" aria-label={words} onChange={async (event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (!file) return;
+          try { onChange(await choosePhoto(file, true)); setError(''); } catch (problem) { setError(firebaseMessage(problem)); }
+        }} />
+        <span className="relative" aria-hidden="true">
+          {id ? <Photo base={base} id={id} alt="" className="size-24 rounded-full" /> : <span className="icon-tile size-24 rounded-full text-[1.75rem]"><Camera /></span>}
+          <span className="absolute end-0 bottom-0 flex size-8.5 items-center justify-center rounded-full border-3 border-canvas bg-action text-sm text-on-accent"><Badge strokeWidth={2.4} /></span>
+        </span>
+        <span className="text-sm font-semibold text-accent" aria-hidden="true">{words}</span>
+      </label>
+      {id && <button type="button" className="btn btn-text bad min-h-9 text-sm" onClick={() => onChange(null)}>{t(logo ? 'Remove logo' : 'Remove photo')}</button>}
+    </div>
+    {error && <Notice tone="bad">{error}</Notice>}
+  </div>;
 }

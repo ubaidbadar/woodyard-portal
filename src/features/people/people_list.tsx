@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { UserPlus, Users } from 'lucide-react';
+import { Plus, Users } from 'lucide-react';
 import { typeLabel, type Person } from '../../data/model';
 import { useLanguage } from '../../i18n/language';
 import IconButton from '../shared/icon_button';
@@ -62,7 +62,7 @@ export default function PeopleList({ title, base, add, search, tool, children, p
   useEffect(() => { rows.current?.querySelector('[aria-current]')?.scrollIntoView?.({ block: 'nearest' }); }, []);
   const isOpen = (p: Person) => open === `${base}/${p.id}`;
 
-  return <Page title={title} back="/more" search={{ ...search, placeholder: t('Name, phone or city') }} actions={<>{tool}{can('EditPeople') && <IconButton icon={UserPlus} to={`${base}/new`} label={add} />}</>}>
+  return <Page title={title} back="/more" search={{ ...search, placeholder: t('Name, phone or city') }} actions={<>{tool}{can('EditPeople') && <IconButton icon={Plus} to={`${base}/new`} label={add} />}</>}>
     {children}
     {people.length > 0 ? <Panel className="py-1.5!"><div ref={rows}>
       <LongList key={about} items={people} first={Math.max(50, people.findIndex(isOpen) + 1)}>

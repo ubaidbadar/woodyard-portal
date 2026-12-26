@@ -10,6 +10,9 @@ export const int = (value: number) => whole.format(Math.abs(value) < 0.5 ? 0 : v
 /** 219.1725 as it reads, not the 219.17249999 a computer keeps after adding up. */
 const asTyped = (value: number) => Number(value.toFixed(8));
 export const num = (value: number) => decimal.format(asTyped(Math.abs(value) < 0.005 ? 0 : value));
+const full = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 });
+/** A saved weight as the text of its box. Nothing is rounded off, so a box that nobody touches gives the same weight back. */
+export const boxText = (value: number) => (value > 0.0005 ? full.format(asTyped(value)) : '');
 export const rs = (value: number) => 'Rs ' + int(Math.abs(value));
 export const rsMinus = (value: number) => (value < 0 ? MINUS : '') + rs(value);
 export const signedRs = (value: number) => (value >= 0 ? '+' : MINUS) + rs(value);
@@ -45,7 +48,7 @@ export function stamp(date: Date) {
 export function numberText(text: string): string | null {
   const plain = text.replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x6f0)).replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660))
     .replace(/\u066b/g, '.').replace(/[\u066c\u060c]/g, ',').replace(/^\s*rs\.?/i, '').replace(/\s/g, '');
-  return /^[\d,]{0,14}(\.\d{0,3})?$/.test(plain) ? plain : null;
+  return /^[\d,]{0,14}(\.\d{0,6})?$/.test(plain) ? plain : null;
 }
 /** Reads what a person types in a number box: "1,200" is 1200, anything unreadable is 0. */
 export const typed = (text: string) => { const value = Number(text.replace(/[,\s]/g, '')); return Number.isFinite(value) ? value : 0; };

@@ -13,6 +13,8 @@ const person = (kind: 'people' | 'workshops', id: string, name: string, cityId: 
   seedFake(`${B}/${kind}/${id}`, { name, urdu: '', nameLower: name.toLowerCase(), cityId, phone: '', whatsapp: true, type: 'Workshop', balance: 0, ...more });
 
 export async function seedDemo() {
+  // `?gone`: the login is still there, but the database was emptied.
+  if (location.search.includes('gone')) return;
   // `?new` starts like a new owner: no business yet.
   if (location.search.includes('new')) return seedFake('users/owner', { name: 'Rehan', login: '0300 1234567', businesses: {} });
   seedFake('users/owner', { name: 'Rehan', login: '0300 1234567', businesses: { demo: { name: 'WoodYard Traders', role: 'Owner', detail: '' } } });
