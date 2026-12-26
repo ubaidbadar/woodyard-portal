@@ -23,6 +23,7 @@ export const toPerson = (d: Raw, workshop = false): Person => ({
   cnic: str(d.cnic), whatsapp: d.whatsapp !== false, photo: text(d.photo), cnicPhoto: text(d.cnicPhoto), note: str(d.note),
   balance: number(d.balance), advanceGiven: number(d.advanceGiven), advanceUsed: number(d.advanceUsed), wagesEarned: number(d.wagesEarned),
   wagesSettled: number(d.wagesSettled), sold: number(d.sold), received: number(d.received),
+  partnerRole: d.type === 'Partner' ? (d.partnerRole === 'Supply' ? 'Supply' : 'Collect') : null, partnerId: workshop ? text(d.partnerId) : null, waiting: 0,
 });
 export const toWarehouse = (d: Raw): Warehouse => ({
   id: d.id, name: str(d.name), city: '', ...cityOf(d), address: str(d.address), stockKg: number(d.stockKg), inCharge: text(d.inCharge),
@@ -31,7 +32,7 @@ export const toWarehouse = (d: Raw): Warehouse => ({
 const toCosts = (v: unknown): Cost[] => maps(v).map((c) => ({ label: str(c.label), amount: number(c.amount) }));
 const toPickup = (p: DocumentData): Pickup => ({
   workshopId: str(p.workshopId), kg: number(p.kg), rate: number(p.rate), photos: strings(p.photos), ...(typeof p.seller === 'string' && { seller: p.seller }),
-  ...(p.paidCash === true && { paidCash: true }), ...(typeof p.paidPart === 'number' && { paidPart: p.paidPart }),
+  ...(p.paidCash === true && { paidCash: true }), ...(typeof p.paidPart === 'number' && { paidPart: p.paidPart }), ...(typeof p.partnerId === 'string' && { partnerId: p.partnerId }),
 });
 /** What an entry gave each labourer, as it was worked out when it was saved. */
 const earned = (effects: unknown): Record<string, number> => {
@@ -51,9 +52,10 @@ export const toRateChange = (d: Raw): RateChange => ({
 });
 export const toTruck = (d: Raw): Truck => ({
   id: d.id, number: str(d.number), warehouseId: str(d.warehouseId), ownerId: text(d.ownerId), driver: str(d.driver), kg: number(d.kg),
-  drops: maps(d.drops).map((p): TruckDrop => ({ buyerId: str(p.buyerId), kg: number(p.kg), rate: number(p.rate), receivedKg: typeof p.receivedKg === 'number' ? p.receivedKg : null, paid: number(p.paid) })),
+  drops: maps(d.drops).map((p): TruckDrop => ({ buyerId: str(p.buyerId), kg: number(p.kg), rate: number(p.rate), receivedKg: typeof p.receivedKg === 'number' ? p.receivedKg : null, paid: number(p.paid), less: number(p.less) })),
   loadingLabour: number(d.loadingLabour), rent: number(d.rent), rentBy: d.rentBy ?? 'Me', otherCosts: toCosts(d.otherCosts),
   avgCostPerMunn: number(d.avgCostPerMunn), step: d.step ?? 'OnRoad', day: str(d.day) || today(), time: str(d.time), photos: strings(d.photos),
+  pickups: maps(d.pickups).map(toPickup), collectCost: number(d.collectCost), insideRate: number(d.insideRate), supplyPartnerId: text(d.supplyPartnerId), cancelled: d.cancelled === true,
 });
 export const toReminder = (d: Raw): Reminder => ({
   id: d.id, title: str(d.title), detail: str(d.detail), amount: number(d.amount), kind: d.kind ?? 'ToTake', day: str(d.day) || today(), personId: text(d.personId), done: d.done === true, photos: strings(d.photos),
@@ -76,7 +78,7 @@ export const toStaff = (d: Raw): StaffMember => {
 export const toBusiness = (d: Raw): Business => ({
   id: d.id, name: str(d.name), phone: str(d.phone), officeAddress: str(d.officeAddress), cityId: cityOf(d).cityId, ownerUid: str(d.ownerUid),
   kgPerMunn: number(d.kgPerMunn) > 0 ? number(d.kgPerMunn) : 40, cash: number(d.cash), entryCount: number(d.entryCount), photoCount: number(d.photoCount),
-  logoPhotoId: text(d.logoPhotoId), 
+  logoPhotoId: text(d.logoPhotoId), insideRate: number(d.insideRate),
   // The owner is past the last setup step. Businesses made before this field was always written count once they have entries.
   setupDone: typeof d.onboardingSkipped === 'boolean' ? d.onboardingSkipped : number(d.entryCount) > 0,
 });

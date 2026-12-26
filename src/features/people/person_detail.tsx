@@ -10,12 +10,13 @@ import { BottomBar } from '../shared/form_layout';
 import Page from '../shared/page';
 import { Bar, Empty, Face } from '../shared/parts';
 import { useWorkspace } from '../workspace/workspace';
+import { PartnerCards, PartnerRecords, readyFor } from './partner_records';
 import Records from './person_records';
 
 const isWorkshop = (p: Person) => p.type === 'Workshop';
 
 /** "Buyer · Kasur · 0321 5550199" */
-const personLine = (p: Person, t: (text: string) => string) => [[p.type, ...p.extraTypes].map((k) => t(typeLabel[k])).join(', '), place(p), p.phone].filter(Boolean).join(' · ');
+const personLine = (p: Person, t: (text: string) => string) => [p.type === 'Partner' ? t(p.partnerRole === 'Supply' ? 'Supply partner' : 'Collecting partner') : [p.type, ...p.extraTypes].map((k) => t(typeLabel[k])).join(', '), place(p), p.phone].filter(Boolean).join(' · ');
 
 /** One person or workshop, as in the app: what stands between you, the ledger with its tabs, and at the bottom what usually comes next. */
 export default function PersonPage({ workshops }: { workshops: boolean }) {
@@ -35,8 +36,8 @@ export default function PersonPage({ workshops }: { workshops: boolean }) {
     can('Export') && seen && { label: t('Share ledger PDF'), icon: FileText, onClick: () => void navigate(`${base}/${p.id}/statement`) },
     { label: t('Remind'), icon: Bell, onClick: remind },
   ]}>
-    {seen && (isWorkshop(p) ? <AdvanceCard p={p} /> : p.type === 'Labourer' ? <LabourCards p={p} /> : <Owes p={p} />)}
-    <Records key={p.id} p={p} seen={seen} />
+    {seen && (isWorkshop(p) ? <AdvanceCard p={p} /> : p.type === 'Labourer' ? <LabourCards p={p} /> : p.type === 'Partner' ? <PartnerCards p={p} /> : <Owes p={p} />)}
+    {p.type === 'Partner' ? <PartnerRecords key={p.id} p={p} seen={seen} /> : <Records key={p.id} p={p} seen={seen} />}
     <Next p={p} />
   </Page>} />;
 }
@@ -86,8 +87,10 @@ function Next({ p }: { p: Person }) {
   const [first, main]: [Step, Step] = isWorkshop(p) ? [{ to: `/stock-in?workshop=${p.id}`, label: 'Stock in', needs: 'AddStockIn' }, advance]
     : p.type === 'Labourer' ? [advance, { to: `/wages/${p.id}`, label: 'Pay wages', needs: 'AddMoney' }]
       : p.type === 'Buyer' ? [{ to: `/send-truck?buyer=${p.id}`, label: 'Truck', needs: 'SendTrucks' }, { to: `/money-in?person=${p.id}`, label: 'Take payment', needs: 'AddMoney' }]
+        : p.type === 'Partner' ? [{ to: `/people/${p.id}/statement`, label: 'Share PDF', needs: 'Export' }, { to: `/money-out?person=${p.id}&amount=${readyFor(p)}`, label: readyFor(p) > 0 ? `${t('Pay')} ${rs(readyFor(p))}` : 'Pay', needs: 'AddMoney' }]
         : [{ to: '/expense', label: 'Expense', needs: 'AddExpenses' }, { to: `/money-out?person=${p.id}`, label: 'Pay', needs: 'AddMoney' }];
   const link = ({ to, label, needs }: Step, look: string, words: ReactNode = t(label)) => can(needs) && <Link to={to} className={`btn min-h-13 ${look}`}>{words}</Link>;
   if (!can(first.needs) && !can(main.needs)) return null;
-  return <BottomBar><div className="flex gap-3">{link(first, p.type === 'Labourer' ? 'btn-outline flex-1' : 'btn-outline', p.type === 'Labourer' ? undefined : `+ ${t(first.label)}`)}{link(main, 'btn-primary flex-1')}</div></BottomBar>;
+  const wide = p.type === 'Labourer' || p.type === 'Partner';
+  return <BottomBar><div className="flex gap-3">{link(first, wide ? 'btn-outline flex-1' : 'btn-outline', wide ? undefined : `+ ${t(first.label)}`)}{link(main, 'btn-primary flex-1')}</div></BottomBar>;
 }

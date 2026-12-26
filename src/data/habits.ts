@@ -6,9 +6,9 @@ import { isDirect, type Entry, type Truck } from './model';
 /** How many workshops or buyers wait on the page; the others are behind "+". */
 const START_ROWS = 3;
 
-/** The stock ins of the last month, newest first. `entries` come newest saved first. */
+/** The stock ins of the last month, newest first, without what went straight on a truck. `entries` come newest saved first. */
 export const recentStockIns = (entries: Entry[], today: string) =>
-  entries.filter((e) => e.kind === 'StockIn' && e.status !== 'Cancelled' && e.day >= shiftDay(today, -30) && e.day <= today)
+  entries.filter((e) => e.kind === 'StockIn' && !e.refId && e.status !== 'Cancelled' && e.day >= shiftDay(today, -30) && e.day <= today)
     .sort((a, b) => b.day.localeCompare(a.day));
 
 /** `people` with the ones used most first; the rest keep their order. */
@@ -31,6 +31,10 @@ export const startWorkshops = (runs: Entry[], workshops: { id: string }[], first
 /** The buyers that start on Send truck: `first` (it was opened from their page), then the ones sold to most. */
 export const startBuyers = (trucks: Truck[], buyers: { id: string }[], first?: string) =>
   startRows(buyers, trucks.flatMap((truck) => truck.drops.map((d) => d.buyerId)), first);
+
+/** The workshops that start on a truck filled at them: the ones on the last such trucks most. */
+export const startPickups = (trucks: Truck[], workshops: { id: string }[]) =>
+  startRows(workshops, trucks.flatMap((truck) => truck.pickups.map((p) => p.workshopId)));
 
 function startRows(people: { id: string }[], uses: string[], first?: string) {
   const used = mostUsedFirst(people, uses).map((p) => p.id);

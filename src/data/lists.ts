@@ -29,7 +29,7 @@ export function workshopView(list: Person[], filter: BalanceFilter, cities: stri
 export const peopleBalances = ['Any', 'Advance left', 'They owe me', 'I owe them', 'Settled'] as const;
 export type PeopleBalance = (typeof peopleBalances)[number];
 /** Workshops and buyers keep "they owe us" as plus, everyone else "we owe them". */
-export const theyOwe = (p: Person) => (p.type === 'Buyer' || p.type === 'Workshop' ? p.balance : -p.balance);
+export const theyOwe = (p: Person) => (p.type === 'Buyer' || p.type === 'Workshop' ? p.balance : p.waiting - p.balance);
 export const peopleSorts = ['Name', 'Most to take', 'Most to give'] as const;
 export type PeopleSort = (typeof peopleSorts)[number];
 

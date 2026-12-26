@@ -16,7 +16,7 @@ type Tab = 'Ledger' | 'Second' | 'Photos' | 'Details';
 const secondOf = (p: Person) => (p.type === 'Buyer' || p.type === 'TruckOwner' ? 'Trucks' : p.type === 'Workshop' ? 'Stock' : 'Jobs');
 const isWages = (l: LedgerLine) => /^wages (earned|· stock in)/i.test(l.title);
 const isStock = (l: LedgerLine) => l.title.startsWith('Stock in');
-const isTruck = (l: LedgerLine) => l.title.startsWith('Truck');
+export const isTruck = (l: LedgerLine) => l.title.startsWith('Truck');
 
 /** Ledger | Stock, Trucks or Jobs | Photos | Details, on top of the lines they show. */
 export default function Records({ p, seen }: { p: Person; seen: boolean }) {
@@ -37,7 +37,7 @@ export default function Records({ p, seen }: { p: Person; seen: boolean }) {
   </>;
 }
 
-function Lines({ p, lines, seen }: { p: Person; lines: LedgerLine[]; seen: boolean }) {
+export function Lines({ p, lines, seen }: { p: Person; lines: LedgerLine[]; seen: boolean }) {
   const { t } = useLanguage();
   if (!lines.length) return <Empty icon={FileText} title={t('Nothing here yet')} text={t('Entries show here.')} />;
   return <LongList items={lines} first={25}>{(l) => <Line key={l.id} l={l} p={p} seen={seen} />}</LongList>;
@@ -78,7 +78,7 @@ function Bought({ p }: { p: Person }) {
 }
 
 /** What is on the form, to read. */
-function Details({ p }: { p: Person }) {
+export function Details({ p }: { p: Person }) {
   const { t } = useLanguage();
   const { can } = useWorkspace();
   const facts = ([['Phone', p.phone || '—'], ['Second phone', p.phone2], [p.type === 'Workshop' ? 'Owner name' : "Father's name", p.fatherName], ['City', p.city], ['Address', p.area], ['CNIC', p.cnic], ['Usual rate', can('SeeRates') ? p.rate ?? '' : ''], ['Note', p.note]] as const).filter(([, value]) => value);

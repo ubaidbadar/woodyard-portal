@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { UserError } from '../../data/model';
@@ -24,10 +25,10 @@ export function Paper({ report: r, business, look }: { report: PrintReport; busi
       <tbody>{r.rows.map((row, i) => <tr key={i}>{row.map((c, k) => <td key={k} className={k >= r.textColumns ? 'n' : ''} data-tone={c.tone}>{k >= r.textColumns ? <bdi dir="ltr">{c.text}</bdi> : <bdi>{c.text}</bdi>}{c.sub && <small><bdi>{c.sub}</bdi></small>}</td>)}</tr>)}</tbody>
       {r.totals && <tbody className="totals"><tr>{r.totals.map((c, i) => <td key={i} className={i >= r.textColumns ? 'n' : ''}><bdi>{c}</bdi></td>)}</tr></tbody>}
     </table>
-    {r.extra && <><h2>{r.extra.title}</h2><table>
-      <thead><tr><th>{r.extra.header[0]}</th><th className="n">{r.extra.header[1]}</th></tr></thead>
-      <tbody>{r.extra.rows.map(([name, value]) => <tr key={name}><td>{name}</td><td className="n">{value}</td></tr>)}</tbody>
-    </table></>}
+    {r.extras?.map((extra, i) => <Fragment key={i}><h2>{extra.title}</h2><table>
+      <thead><tr><th>{extra.header[0]}</th><th className="n">{extra.header[1]}</th></tr></thead>
+      <tbody>{extra.rows.map(([name, value], k) => <tr key={k}><td>{name}</td><td className="n">{value}</td></tr>)}</tbody>
+    </table></Fragment>)}
     <footer><span>{r.note}</span><span>{r.made}</span></footer>
   </article>;
 }

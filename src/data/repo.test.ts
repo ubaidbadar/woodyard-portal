@@ -6,8 +6,9 @@ import { pathsFake, readFake, resetFake, seedFake } from '../test/fake_firestore
 import { convertCities } from './convert';
 import { today } from './format';
 import { blankPerson, type Entry, type Pickup } from './model';
-import { paymentOf } from './postings';
-import { toCity, toEntry, toLedger, toPerson, toWarehouse } from './read';
+import { fromStock, paymentOf } from './postings';
+import { paidOf, partnerTrucks, truckMoney, waitingFor } from './truck_money';
+import { toCity, toEntry, toLedger, toPerson, toTruck, toWarehouse } from './read';
 import { inCities } from './lists';
 import { createRepo } from './repo';
 import { cityList, cityNames, entryIn, placePerson, placeWarehouse } from './words';
@@ -19,7 +20,7 @@ const cities = () => cityNames(pathsFake(`${B}/cities/`).map((p) => toCity(raw(p
 const people = () => [...pathsFake(`${B}/workshops/`).filter((p) => p.split('/').length === 4).map((p) => toPerson(raw(p), true)),
   ...pathsFake(`${B}/people/`).filter((p) => p.split('/').length === 4).map((p) => toPerson(raw(p)))].map((p) => placePerson(p, cities(), false));
 const warehouses = () => pathsFake(`${B}/warehouses/`).map((p) => placeWarehouse(toWarehouse(raw(p)), cities(), false));
-const repo = () => createRepo({ bid: 'b1', me: { uid: 'u1', name: 'Rehan' }, kgPerMunn: 40, people: people(), warehouses: warehouses() });
+const repo = () => createRepo({ bid: 'b1', me: { uid: 'u1', name: 'Rehan' }, kgPerMunn: 40, insideRate: Number(readFake(B)?.insideRate ?? 0), people: people(), warehouses: warehouses() });
 const entry = (id: string): Entry => toEntry(raw(`${B}/entries/${id}`));
 const lastEntry = () => entry(pathsFake(`${B}/entries/`).at(-1)!.split('/').at(-1)!);
 
@@ -120,8 +121,8 @@ describe('saves write the same records as the Android app', () => {
     const before = totals();
     await stockIn();
     await repo().cancelEntry(lastEntry(), 'Entered twice');
-    await repo().sendTruck({ warehouseId: 'w1', number: 'les-1', driver: '', ownerId: null, kg: 400, drops: [{ buyerId: 'madina', kg: 400, rate: 500, receivedKg: null, paid: 0 }],
-      loadingLabour: 100, rent: 1000, rentBy: 'Shared', otherCosts: [], slipPhotos: [], day });
+    await repo().sendTruck({ warehouseId: 'w1', number: 'les-1', driver: '', ownerId: null, kg: 400, drops: [{ buyerId: 'madina', kg: 400, rate: 500, receivedKg: null, paid: 0, less: 0 }],
+      loadingLabour: 100, rent: 1000, rentBy: 'Shared', otherCosts: [], slipPhotos: [], day, ...fromStock });
     await repo().cancelEntry(lastEntry(), 'Wrong amount');
     await repo().savePayment({ personId: 'madina', moneyIn: true, amount: 700, method: 'Cash', isAdvance: false, photos: [], day });
     await repo().cancelEntry(lastEntry(), 'Other');
@@ -132,7 +133,7 @@ describe('saves write the same records as the Android app', () => {
 
   it('a truck sells to the buyer, takes stock out, and is marked delivered', async () => {
     const { truck: saved } = await repo().sendTruck({ warehouseId: 'w1', number: ' les-4521 ', driver: 'Aslam', ownerId: null, kg: 2000,
-      drops: [{ buyerId: 'madina', kg: 2000, rate: 520, receivedKg: null, paid: 0 }], loadingLabour: 500, rent: 3001, rentBy: 'Shared', otherCosts: [], slipPhotos: [], day });
+      drops: [{ buyerId: 'madina', kg: 2000, rate: 520, receivedKg: null, paid: 0, less: 0 }], loadingLabour: 500, rent: 3001, rentBy: 'Shared', otherCosts: [], slipPhotos: [], day, ...fromStock });
     expect(saved.number).toBe('LES-4521');
     expect(people().at(-1)).toMatchObject({ balance: 26000, sold: 26000 });
     expect(warehouses()[0]!.stockKg).toBe(2000);
@@ -144,8 +145,8 @@ describe('saves write the same records as the Android app', () => {
   });
 
   it('changing a truck counts nothing twice, and keeps its new rate with the entry', async () => {
-    const draft = { warehouseId: 'w1', number: 'LES-1', driver: '', ownerId: null, kg: 2000, drops: [{ buyerId: 'madina', kg: 2000, rate: 520, receivedKg: null, paid: 0 }],
-      loadingLabour: 500, rent: 0, rentBy: 'Me' as const, otherCosts: [], slipPhotos: [], day };
+    const draft = { warehouseId: 'w1', number: 'LES-1', driver: '', ownerId: null, kg: 2000, drops: [{ buyerId: 'madina', kg: 2000, rate: 520, receivedKg: null, paid: 0, less: 0 }],
+      loadingLabour: 500, rent: 0, rentBy: 'Me' as const, otherCosts: [], slipPhotos: [], day, ...fromStock };
     const { truck } = await repo().sendTruck(draft);
     const { entryId } = await repo().sendTruck({ ...draft, id: truck.id, kg: 1000, drops: [{ ...draft.drops[0]!, kg: 1000, rate: 530 }], otherCosts: [{ label: 'Tea', amount: 100 }] });
     expect(people().at(-1)).toMatchObject({ balance: 13250, sold: 13250, rate: 'Rs 530 per munn' });
@@ -260,5 +261,87 @@ describe('old records with the name of a city', () => {
     const after = pathsFake(B).map((path) => readFake(path));
     await convertCities('b1', 'u1');
     expect(pathsFake(B).map((path) => readFake(path))).toEqual(after);
+  });
+});
+
+describe('a truck filled at the workshops, shared with partners', () => {
+  beforeEach(() => {
+    seedFake(`${B}/people/usman`, { name: 'Usman', type: 'Partner', partnerRole: 'Collect', cityId: 'lhr' });
+    seedFake(`${B}/people/kamran`, { name: 'Kamran', type: 'Partner', partnerRole: 'Supply', cityId: 'lhr' });
+    seedFake(`${B}/workshops/ali`, { name: 'Ali Workshop', cityId: 'lhr', rate: 'Rs 400 per munn', balance: 50000, advanceGiven: 50000, partnerId: 'usman' });
+    seedFake(`${B}/workshops/rana`, { name: 'Rana Furniture', cityId: 'ksr', rate: 'Rs 400 per munn', balance: 0 });
+  });
+  const draft = {
+    warehouseId: '', number: 'LES-4521', driver: '', ownerId: null, kg: 4000, drops: [{ buyerId: 'madina', kg: 4000, rate: 750, receivedKg: null, paid: 0, less: 0 }], loadingLabour: 0, rent: 4000, rentBy: 'Me' as const, otherCosts: [],
+    slipPhotos: [], day, pickups: [{ workshopId: 'ali', kg: 2400, rate: 400, photos: [], partnerId: 'usman' }, { workshopId: 'rana', kg: 1600, rate: 400, photos: [] }], collectCost: 3000, insideRate: 550, supplyPartnerId: 'kamran',
+  };
+  const who = (id: string) => people().find((p) => p.id === id)!;
+  const trucks = () => pathsFake(`${B}/trucks/`).map((path) => toTruck(raw(path))).reverse();
+  /** Ready and waiting of a partner, as the pages show them. */
+  const his = (id: string) => {
+    const paid = paidOf(trucks(), (buyer) => who(buyer).balance);
+    const waiting = waitingFor([who(id)], trucks(), paid).get(id)!;
+    return { ready: who(id).balance - waiting, waiting, rows: partnerTrucks(who(id), trucks(), paid).map((row) => [row.share.amount, row.ready, row.due]) };
+  };
+  const pay = (personId: string, moneyIn: boolean, amount: number) => repo().savePayment({ personId, moneyIn, amount, method: 'Cash', isAdvance: false, photos: [], day });
+  const month = () => readFake(`${B}/months/${day.slice(0, 7)}`);
+
+  it('moves every balance once, and the inside price moves none', async () => {
+    const before = warehouses().map((w) => w.stockKg);
+    const { truck } = await repo().sendTruck(draft);
+    expect(truckMoney(truck)).toMatchObject({ sale: 75000, whole: 28000, collectProfit: 12000, supply: 16000, shared: 11600, profit: 16400 });
+    expect(who('ali')).toMatchObject({ balance: 26000, advanceUsed: 24000 });
+    expect(who('rana')).toMatchObject({ balance: -16000 });
+    expect(who('madina')).toMatchObject({ balance: 75000, sold: 75000 });
+    expect(who('usman')).toMatchObject({ balance: 3600, wagesEarned: 3600 });
+    expect(who('kamran')).toMatchObject({ balance: 8000, wagesEarned: 8000 });
+    expect(warehouses().map((w) => w.stockKg)).toEqual(before);
+    // Only the labour and the rent were paid.
+    expect(readFake(B)).toMatchObject({ cash: 1000 - 7000, insideRate: 550 });
+    expect(month()).toMatchObject({ bought: 40000, boughtKg: 4000, sales: 75000, soldKg: 4000, trucks: 1, costs: 7000, shares: 11600, profit: 16400, byCity: { lhr: 2400, ksr: 1600 } });
+  });
+
+  it('a share is ready as far as the buyer has paid, the oldest truck first', async () => {
+    await repo().sendTruck(draft);
+    expect(his('usman')).toEqual({ ready: 0, waiting: 3600, rows: [[3600, 0, 0]] });
+    await pay('madina', true, 37500);
+    expect(his('usman')).toEqual({ ready: 1800, waiting: 1800, rows: [[3600, 1800, 1800]] });
+    expect(his('kamran')).toEqual({ ready: 4000, waiting: 4000, rows: [[8000, 4000, 4000]] });
+    // A second truck does not take the money of the first.
+    await repo().sendTruck({ ...draft, number: 'LES-2' });
+    expect(his('usman')).toEqual({ ready: 1800, waiting: 5400, rows: [[3600, 0, 0], [3600, 1800, 1800]] });
+    await pay('usman', false, 1800);
+    expect(who('usman').wagesSettled).toBe(1800);
+    expect(his('usman')).toMatchObject({ ready: 0, rows: [[3600, 0, 0], [3600, 1800, 0]] });
+    await pay('madina', true, 112500);
+    expect(his('usman')).toEqual({ ready: 5400, waiting: 0, rows: [[3600, 3600, 3600], [3600, 3600, 1800]] });
+  });
+
+  it('changing or cancelling the truck puts everything right, and what was paid too much is cut from the next share', async () => {
+    const before = totals();
+    const { truck } = await repo().sendTruck(draft);
+    await repo().sendTruck({ ...draft, id: truck.id, drops: [{ ...draft.drops[0]!, less: 5000 }] });
+    expect(who('madina').balance).toBe(70000);
+    expect([who('usman').balance, who('kamran').balance]).toEqual([3600, 5500]);
+    expect(month()).toMatchObject({ bought: 40000, sales: 70000, profit: 13900, trucks: 1 });
+    await repo().cancelEntry(lastEntry(), 'Entered twice');
+    expect(totals()).toEqual(before);
+    expect(trucks()).toMatchObject([{ cancelled: true }]);
+    expect(pathsFake(`${B}/entries/`).map((path) => readFake(path)?.status)).toEqual(['Cancelled', 'Cancelled', 'Cancelled', 'Cancelled']);
+
+    await repo().sendTruck(draft);
+    await pay('madina', true, 75000);
+    await pay('usman', false, 3600);
+    await repo().cancelEntry(entry(pathsFake(`${B}/entries/`).at(-3)!.split('/').at(-1)!), 'Wrong amount');
+    expect(his('usman')).toMatchObject({ ready: -3600, waiting: 0 });
+  });
+
+  it('needs the price to your own business only when someone shares', async () => {
+    await expect(repo().sendTruck({ ...draft, insideRate: 0 })).rejects.toMatchObject({ field: 'insideRate' });
+    const mine = draft.pickups.map(({ partnerId: _none, ...p }) => p);
+    const { truck } = await repo().sendTruck({ ...draft, pickups: mine, supplyPartnerId: null, insideRate: 0 });
+    expect(truckMoney(truck)).toMatchObject({ shares: [], profit: 28000 });
+    await repo().shareWorkshops('usman', ['rana']);
+    expect([who('ali').partnerId, who('rana').partnerId]).toEqual([null, 'usman']);
   });
 });

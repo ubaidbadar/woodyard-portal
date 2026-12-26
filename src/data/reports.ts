@@ -1,5 +1,6 @@
 import { dayMonth, dayTitle, shiftDay } from './format';
-import { isDirect, pickupBill, sourceKey, sourceName, sum, truckMoney, type Entry, type LedgerLine, type Person, type Truck } from './model';
+import { isDirect, pickupBill, sourceKey, sourceName, sum, type Entry, type LedgerLine, type Person, type Truck } from './model';
+import { dropBill, truckMoney } from './truck_money';
 
 /** The first and last day of a month; `back` is how many months ago. */
 export function monthRange(back: number, todayIs: string): [string, string] {
@@ -23,7 +24,7 @@ const grouped = <T>(list: T[], key: (item: T) => string, value: (item: T) => num
 export function profitReport(all: Entry[], allTrucks: Truck[], people: Map<string, Person>, warehouseId: string, typeNames: Map<string, string>, wageOf: (labourerId: string, kg: number) => number) {
   const entries = live(all).filter((e) => !warehouseId || e.warehouseId === warehouseId);
   const cancelled = new Set(all.filter((e) => e.kind === 'Truck' && e.status === 'Cancelled').map((e) => e.refId));
-  const trucks = allTrucks.filter((t) => !cancelled.has(t.id) && (!warehouseId || t.warehouseId === warehouseId)).map((t) => ({ ...t, ...truckMoney(t) }));
+  const trucks = allTrucks.filter((t) => !t.cancelled && !cancelled.has(t.id) && (!warehouseId || t.warehouseId === warehouseId)).map((t) => ({ ...t, ...truckMoney(t) }));
   const stockIns = entries.filter((e) => e.kind === 'StockIn');
   const spent = entries.filter((e) => e.kind === 'Expense');
   const pickups = stockIns.flatMap((e) => e.pickups);
@@ -34,7 +35,7 @@ export function profitReport(all: Entry[], allTrucks: Truck[], people: Map<strin
   const sales = sum(trucks, (t) => t.sale);
   const cityBills = new Map(grouped(pickups, (p) => cityOf(p.workshopId), pickupBill));
   return {
-    trucks, sales, soldKg: sum(trucks, (t) => t.kg), sawdust: sum(trucks, (t) => t.sawdust), truckCosts: sum(trucks, (t) => t.costs), expenses,
+    trucks, sales, soldKg: sum(trucks, (t) => t.kg), sawdust: sum(trucks, (t) => t.sawdust), truckCosts: sum(trucks, (t) => t.costs), shared: sum(trucks, (t) => t.shared), expenses,
     profit: sum(trucks, (t) => t.profit) - expenses, boughtKg: sum(pickups, (p) => p.kg), bought: sum(pickups, pickupBill),
     wages: sum(stockIns, (e) => sum(e.labourerIds, (id) => wageOf(id, e.weightKg / e.labourerIds.length))),
     labourers: new Set(stockIns.flatMap((e) => e.labourerIds)).size,
@@ -44,7 +45,7 @@ export function profitReport(all: Entry[], allTrucks: Truck[], people: Map<strin
       const mine = pickups.filter((p) => sourceKey(p) === id);
       return { id, name: sourceName(mine[0]!, people), kg, bill: sum(mine, pickupBill) };
     }),
-    byBuyer: grouped(trucks.flatMap((t) => t.drops), (d) => people.get(d.buyerId)?.name ?? 'Buyer', pickupBill),
+    byBuyer: grouped(trucks.flatMap((t) => t.drops), (d) => people.get(d.buyerId)?.name ?? 'Buyer', dropBill),
     byType: grouped(spent, (e) => typeNames.get(e.typeId ?? '') ?? (e.title.split(' · ')[0] || 'Other'), (e) => -e.amount),
   };
 }

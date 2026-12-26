@@ -12,11 +12,12 @@ import NameFields from '../shared/name_fields';
 import { FaceField, Group, NumberField, PhoneField, PhotosField, TextField } from '../shared/fields';
 import FormLayout from '../shared/form_layout';
 import { Panel } from '../shared/parts';
-import { useWorkspace } from '../workspace/workspace';
+import { isCollector, usePeople, useWorkspace } from '../workspace/workspace';
 import { flip } from '../../utils/flip';
 import useFields from '../../hooks/useFields';
 
-const types: PersonType[] = ['Buyer', 'Labourer', 'TruckOwner', 'Driver', 'Other'];
+const types: PersonType[] = ['Buyer', 'Labourer', 'TruckOwner', 'Driver', 'Partner', 'Other'];
+const roles = [['Collect', 'Collects sawdust'], ['Supply', 'Sells to buyers']] as const;
 const openings = ['None', 'They owe me', 'I owe them'] as const;
 
 /** Add or edit a person or a workshop. The main questions come first, the optional ones after them. */
@@ -28,6 +29,7 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
   const [params] = useSearchParams();
   const { byId, repo, can, base, business, settingUp } = useWorkspace();
   const existing = id ? byId.get(id) : undefined;
+  const partners = usePeople(isCollector);
   const isWorkshop = workshop || existing?.type === 'Workshop';
   const preset = params.get('type') as PersonType | null;
   const [p, set] = useFields<Person>(existing ?? { ...blankPerson, cityId: business.cityId });
@@ -63,11 +65,18 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
       </div>
       <Checkbox label={t('Same number on WhatsApp')} checked={p.whatsapp} onChange={(event) => set({ whatsapp: event.target.checked })} />
       {!isWorkshop && <Group label={t('Type (choose one or more)')} error={errorOf('types')}>
-        <Chips label={t('Type')} options={types.map((k) => [k, t(typeLabel[k])] as const)} value={chosen} onChange={(k) => setChosen(flip(chosen, k))} />
+        <Chips label={t('Type')} options={types.map((k) => [k, t(typeLabel[k])] as const)} value={chosen} onChange={(k) => setChosen(k === 'Partner' ? (chosen.includes(k) ? [] : [k]) : flip(chosen.filter((one) => one !== 'Partner'), k))} />
+      </Group>}
+      {chosen.includes('Partner') && <Group label={t('What he does')}>
+        <Chips label={t('What he does')} options={roles.map(([role, words]) => [role, t(words)] as const)} value={p.partnerRole ?? 'Collect'} onChange={(partnerRole) => set({ partnerRole })} />
+        <p className="sub pt-1">{t('He gets half of the profit on his side, once the buyer has paid.')}</p>
       </Group>}
       <CityField value={p.cityId} onChange={(cityId) => set({ cityId })} error={errorOf('city')} />
-      {(asksRate || asksAdvance) && <div className="grid items-start gap-3">
+      {(asksRate || asksAdvance || isWorkshop) && <div className="grid items-start gap-3">
         {asksRate && <NumberField label={t(chosen.includes('Labourer') ? 'Wage per munn' : 'Usual rate per munn')} placeholder="Rs 0" value={rate} onText={setRate} />}
+        {isWorkshop && partners.length > 0 && <Group label={t('Profit of this workshop')}>
+          <Chips label={t('Profit of this workshop')} options={[...partners.map((one) => [one.id, `${t('Half with')} ${one.name}`] as const), ['', t('Only mine')] as const]} value={p.partnerId ?? ''} onChange={(partnerId) => set({ partnerId: partnerId || null })} />
+        </Group>}
         {asksAdvance && <NumberField label={t('Advance given now')} placeholder="Rs 0" value={advance} onText={setAdvance} error={errorOf('advanceNow')} />}
       </div>}
     </Panel>

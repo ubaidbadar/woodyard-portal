@@ -1,38 +1,34 @@
-import { useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import { munn, rs, rupees, today } from '../../data/format';
 import { startBuyers } from '../../data/habits';
-import { hasType, rentLabel, sum, truckMoney, type RentBy, type Truck } from '../../data/model';
+import { sum, type Truck } from '../../data/model';
+import { fromStock } from '../../data/postings';
 import { toTruck } from '../../data/read';
+import { isStraight, truckMoney } from '../../data/truck_money';
 import type { OverlayTrigger } from '../../hoc/withOverlay';
-import useBack from '../../hooks/useBack';
 import useDocument from '../../hooks/useDocument';
+import useFields from '../../hooks/useFields';
 import useSave from '../../hooks/useSave';
 import useSoon from '../../hooks/useSoon';
 import { useLanguage } from '../../i18n/language';
-import { SegmentedControl, Select, toast } from '../../ui';
-import Saved from '../records/saved';
-import Costs, { realCosts } from '../shared/costs';
-import { DateField, Group, NumberField, PhotosField, TextField } from '../shared/fields';
+import { realCosts } from '../shared/costs';
+import { DateField, NumberField, PhotosField } from '../shared/fields';
 import FormLayout from '../shared/form_layout';
 import Loading from '../shared/loading';
 import Page from '../shared/page';
-import { Line } from '../shared/parts';
 import PickPeople, { addText } from '../shared/pick_people';
-import { HIDDEN, useRecords, useWorkspace } from '../workspace/workspace';
+import { HIDDEN, isBuyer, usePeople, useRecords, useWorkspace } from '../workspace/workspace';
 import DropRow from './drop_row';
 import MoreDetails from './more_details';
+import RowsCard from './rows_card';
 import SaleLines from './sale_lines';
+import StraightTruck from './straight_truck';
+import { DriverAndOwner, RentAndCosts, TruckNumber, useSendTruck, type TruckFormProps } from './truck_form_parts';
 import { buyerOf, newDrop, oldRows, toDrop, truckBox, truckKg, usualRate, type DropRow as Row, type TruckBox } from './truck_rows';
 import useWeightRows from './useWeightRows';
 import WarehousePick from './warehouse_pick';
 import { askRate, UndoBar } from './weight_row';
 import { shownWeight } from './weights';
-import useFields from '../../hooks/useFields';
-import RowsCard from './rows_card';
-
-/** How many trucks used lately wait under the number box. */
-const LAST_TRUCKS = 6;
 
 /**
  * Sawdust sold out of one warehouse to one or more buyers. One page, like Stock in: the truck, a weight for each buyer, one
@@ -48,17 +44,27 @@ export default function SendTruck() {
   return <TruckForm trucks={trucks} old={old ?? undefined} />;
 }
 
+/** Out of a warehouse, or straight from the workshops. A new truck starts the way the last one was filled, and at the workshops when there is no stock. */
 function TruckForm({ trucks, old }: { trucks: Truck[]; old?: Truck }) {
+  const { t } = useLanguage();
+  const { warehouses } = useWorkspace();
+  const [box, set] = useFields<TruckBox>(() => {
+    const straight = (trucks[0] && isStraight(trucks[0])) || !warehouses.some((w) => w.stockKg > 0);
+    return truckBox(straight ? '' : warehouses[0]?.id ?? '', today(), old);
+  });
+  const straight = old ? isStraight(old) : box.warehouseId === '';
+  const from = !(old && straight) && <WarehousePick label={t('From')} value={box.warehouseId} onChange={(warehouseId) => set({ warehouseId })} workshops={!old} />;
+  const Form = straight ? StraightTruck : StockTruck;
+  return <Form trucks={trucks} old={old} box={box} set={set} from={from} />;
+}
+
+function StockTruck({ trucks, old, box, set, from }: TruckFormProps) {
   const { t, urdu } = useLanguage();
-  const navigate = useNavigate();
-  const goBack = useBack(old ? `/trucks/${old.id}` : '/');
   const [params] = useSearchParams();
-  const { warehouses, people, byId, repo, can } = useWorkspace();
+  const { warehouses, byId, can } = useWorkspace();
   const rates = can('SeeRates');
-  const buyers = people.filter((p) => hasType(p, 'Buyer'));
-  const [box, set] = useFields<TruckBox>(() => truckBox(warehouses[0]?.id ?? '', today(), old));
+  const buyers = usePeople(isBuyer);
   const { rows, unit, added, removed, ...list } = useWeightRows<Row>(() => (old ? oldRows(old) : startBuyers(trucks, buyers, params.get('buyer') ?? undefined).map(newDrop)));
-  const [sent, setSent] = useState<{ truck: Truck; entryId: string }>();
   const nameOf = (row: Row) => byId.get(buyerOf(row))?.name ?? '';
 
   const usual = (row: Row) => usualRate(byId.get(buyerOf(row)), trucks);
@@ -72,67 +78,47 @@ function TruckForm({ trucks, old }: { trucks: Truck[]; old?: Truck }) {
     kg, drops, loadingLabour: rupees(box.loading), rent: rupees(box.rent), rentBy: box.rentBy, otherCosts: costs,
     // A truck being changed keeps the cost it was sent at.
     avgCostPerMunn: old?.warehouseId === box.warehouseId ? old.avgCostPerMunn : warehouse?.avgCostPerMunn ?? 0,
+    ...fromStock,
   };
   const spent = truck.loadingLabour + truck.rent + sum(costs, (c) => c.amount);
   const noRate = rates && rows.find((_, i) => all[i]!.kg > 0 && all[i]!.rate <= 0);
 
   const form = useSave({ warehouse: !warehouse && 'Choose a warehouse', number: !box.number.trim() && 'Type the truck number', munn: sum(drops, (d) => d.kg) > kg + 0.01 && 'Buyers get more than is on the truck' });
-  const { errorOf, save, clear } = form;
+  const { errorOf, clear } = form;
+  const { send, sent } = useSendTruck(form, box, old);
   const submit = () => {
     if (!drops.length) return;
     // A missing rate opens its own sheet, which says what is wrong.
     if (noRate && box.number.trim()) return askRate(noRate.id);
-    void save(async () => {
-      const done = await repo.sendTruck({ ...truck, id: old?.id, warehouseId: box.warehouseId, number: box.number, driver: box.driver, ownerId: box.ownerId || null, slipPhotos: box.photos, day: box.day });
-      if (!old) return setSent(done);
-      // A changed truck goes back to its own page, which already shows the new figures.
-      toast.success(t('Saved'));
-      goBack();
-    });
+    send({ ...truck, warehouseId: box.warehouseId });
   };
 
-  if (sent) {
-    const money = truckMoney(sent.truck);
-    return <Saved title={t('Send truck')} text={t("The truck is on the road. The buyers' balances are updated.")} entryId={sent.entryId} again={t('Open truck')} onAgain={() => void navigate(`/trucks/${sent.truck.id}`, { replace: true })}>
-      <Line label={t('Truck')} value={sent.truck.number} /><Line label={t('Weight')} value={`${munn(sent.truck.kg)} ${t('munn')}`} /><Line label={t('Buyers')} value={String(sent.truck.drops.length)} />
-      {rates && <Line label={t('Sale')} value={rs(money.sale)} />}
-      {can('SeeProfit') && <Line label={t(money.profit >= 0 ? 'Profit' : 'Loss')} value={rs(money.profit)} tone={money.profit >= 0 ? 'good' : 'bad'} />}
-    </Saved>;
-  }
+  if (sent) return sent;
 
   const picker = (component: OverlayTrigger) => <PickPeople title={t('Choose buyers')} people={buyers.filter((b) => !rows.some((row) => buyerOf(row) === b.id))} chosen={[]} add="Buyer" component={component}
     adding={{ text: (ids) => addText(t, urdu, ids.length, 'buyer') }} onChange={(ids) => { list.add(ids.map(newDrop)); clear(); }} detail={(p) => p.city} />;
-  const lastTrucks = trucks.filter((x, i) => x.number && trucks.findIndex((other) => other.number === x.number) === i).slice(0, LAST_TRUCKS);
-  const owners = people.filter((p) => p.type === 'TruckOwner');
 
   return <FormLayout title={t(old ? 'Edit truck' : 'Send truck')} form={form} boxes={['number', 'munn', 'day']} onSubmit={submit} off={!drops.length}
     action={!drops.length ? t('Type a weight to send') : noRate ? t('Add rate') : t(old ? 'Save' : 'Send truck')}
     actions={<>
       <DateField variant="text" label={t('Date')} value={box.day} onText={(day) => set({ day })} error={errorOf('day')} />
-      <WarehousePick label={t('From warehouse')} value={box.warehouseId} onChange={(warehouseId) => set({ warehouseId })} />
+      {from}
     </>}
     bar={drops.length ? { label: shownWeight(kg, unit, t), value: rates ? rs(truckMoney(truck).sale) : HIDDEN } : undefined}
     detailsTitle={t('Total sale')} details={rates && <SaleLines truck={truck} />}
     above={removed && <UndoBar name={nameOf(removed)} onUndo={list.undo} />}>
-    <div className="space-y-2.5">
-      <TextField className="uppercase" label={t('Truck number')} placeholder="LES-4521" autoComplete="off" value={box.number} onText={(number) => set({ number })} error={errorOf('number')} />
-      {!old && lastTrucks.length > 0 && <div role="group" aria-label={t('Last trucks')} className="hide-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5">
-        {lastTrucks.map((x) => <button key={x.id} type="button" className="chip" aria-pressed={box.number.trim().toUpperCase() === x.number.toUpperCase()} onClick={() => set({ number: x.number, driver: x.driver, ownerId: x.ownerId ?? '' })}><bdi>{x.number}</bdi></button>)}
-      </div>}
-    </div>
+    <TruckNumber trucks={trucks} old={old} box={box} set={set} error={errorOf('number')} />
     <RowsCard title={t('Who buys it')} add={t('Add buyer')} picker={picker} unit={unit} onUnit={list.changeUnit} empty={!rows.length && [t('No buyer yet'), t('Tap to choose who buys it')]}>
       {rows.map((row, i) => <DropRow key={row.id} row={row} name={nameOf(row)} unit={unit} added={added === row.id} kg={all[i]!.kg} rate={all[i]!.rate} usual={usual(row)} onChange={list.change} onRemove={list.remove} />)}
     </RowsCard>
     <PhotosField label={t('Weighbridge slip')} ids={box.photos} onChange={(photos) => set({ photos })} />
     <MoreDetails error={errorOf('munn')} empty={t('Driver, truck rent, loading, other costs')} filled={[box.driver.trim(), spent > 0 && (rates ? rs(spent) : HIDDEN)]}>
-      <TextField label={t('Driver')} value={box.driver} onText={(driver) => set({ driver })} />
-      <Select label={t('Truck owner')} value={box.ownerId} options={[{ value: '', label: t('None') }, ...owners.map((p) => ({ value: p.id, label: p.name }))]} onChange={(event) => set({ ownerId: event.target.value })} />
+      <DriverAndOwner box={box} set={set} />
       <div className="grid grid-cols-2 gap-3">
         <NumberField label={t('Loading labour')} placeholder="Rs 0" value={box.loading} onText={(loading) => set({ loading })} />
         <NumberField label={t('Truck rent')} placeholder="Rs 0" value={box.rent} onText={(rent) => set({ rent })} />
       </div>
-      {truck.rent > 0 && <Group label={t('Who pays the rent')}><SegmentedControl<RentBy> aria-label={t('Who pays the rent')} options={(['Me', 'Buyer', 'Shared'] as const).map((by) => [by, t(rentLabel[by])] as const)} value={box.rentBy} onChange={(rentBy) => set({ rentBy })} /></Group>}
-      <Costs costs={box.costs} onChange={(next) => set({ costs: next })} />
+      <RentAndCosts box={box} set={set} rent={truck.rent} />
       <NumberField label={t('Total weight on truck (munn)')} placeholder={drops.length ? munn(sum(drops, (d) => d.kg)) : '0'} hint={t('Only when it is more than the buyers get')} value={box.munn} onText={(text) => set({ munn: text })} error={errorOf('munn')} />
     </MoreDetails>
   </FormLayout>;

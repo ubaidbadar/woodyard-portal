@@ -61,7 +61,7 @@ export default function Reports() {
       <Panel className="py-1.5!">
         <MenuRow to="/day-book" icon={FileText} title={t('Day book')} />
         {profit && <Figures icon={TrendingUp} title="How the profit is made" rows={[
-          [`${t('Sales')} · ${munn(r.soldKg)} ${t('munn')}`, rs(r.sales)], [t('Sawdust cost'), `− ${rs(r.sawdust)}`], [t('Loading, rent and truck costs'), `− ${rs(r.truckCosts)}`], [t('Expenses'), `− ${rs(r.expenses)}`], [t(r.profit >= 0 ? 'Profit' : 'Loss'), rs(r.profit)]]} />}
+          [`${t('Sales')} · ${munn(r.soldKg)} ${t('munn')}`, rs(r.sales)], [t('Sawdust cost'), `− ${rs(r.sawdust)}`], [t('Loading, rent and truck costs'), `− ${rs(r.truckCosts)}`], ...(r.shared > 0 ? [[t("Partners' shares"), `− ${rs(r.shared)}`] as [string, string]] : []), [t('Expenses'), `− ${rs(r.expenses)}`], [t(r.profit >= 0 ? 'Profit' : 'Loss'), rs(r.profit)]]} />}
         {profit && <TruckProfits trucks={r.trucks} />}
         <Figures icon={ArrowDownToLine} title="Purchase by workshop" rows={r.byWorkshop.map((w) => [w.name, `${munn(w.kg)} ${t('munn')} · ${total(w.bill)}`])} />
         <Figures icon={MapPin} title="Purchase by city" rows={r.byCity.map((c) => [c.city, `${munn(c.kg)} ${t('munn')} · ${total(c.bill)}`])} />

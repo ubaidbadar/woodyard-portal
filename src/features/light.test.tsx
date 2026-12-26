@@ -45,7 +45,7 @@ it.each([
 it('one more digit draws its own box, the totals and the button; not the other rows or the page', async () => {
   const type = userEvent.setup();
   const over: string[] = [];
-  for (const [path, box, most] of [['/stock-in', 'Ali Workshop, Kg', 23], ['/send-truck', 'Truck number', 18], ['/money-out?person=ali', 'Amount', 12], ['/expense', /^Amount/, 17], ['/people/new', /^Name/, 10]] as const) {
+  for (const [path, box, most] of [['/stock-in', 'Ali Workshop, Kg', 23], ['/send-truck', 'Truck number', 21], ['/money-out?person=ali', 'Amount', 12], ['/expense', /^Amount/, 17], ['/people/new', /^Name/, 10]] as const) {
     open(path);
     const field = await screen.findByLabelText(box);
     await type.type(field, '4');

@@ -2,7 +2,7 @@
 import { noNames, type Names } from './names';
 
 export type Role = 'Owner' | 'Manager' | 'Assistant';
-export type PersonType = 'Workshop' | 'Buyer' | 'Labourer' | 'TruckOwner' | 'Driver' | 'Staff' | 'Other';
+export type PersonType = 'Workshop' | 'Buyer' | 'Labourer' | 'TruckOwner' | 'Driver' | 'Partner' | 'Staff' | 'Other';
 export type EntryKind = 'StockIn' | 'Truck' | 'MoneyIn' | 'MoneyOut' | 'Advance' | 'Wages' | 'Expense' | 'Move' | 'Correction';
 export type EntryStatus = 'Done' | 'Paid' | 'PartPaid' | 'Unpaid' | 'Cancelled' | 'OnRoad';
 export type PayMethod = 'Cash' | 'Bank' | 'JazzCash' | 'Easypaisa' | 'Cheque';
@@ -12,10 +12,10 @@ export type ReminderKind = 'ToTake' | 'ToPay' | 'Wages';
 export type Measure = 'Balance' | 'AdvanceLeft' | 'WagesDue';
 
 export const typeLabel: Record<PersonType, string> = {
-  Workshop: 'Workshop', Buyer: 'Buyer', Labourer: 'Labourer', TruckOwner: 'Truck owner', Driver: 'Driver', Staff: 'Staff', Other: 'Other',
+  Workshop: 'Workshop', Buyer: 'Buyer', Labourer: 'Labourer', TruckOwner: 'Truck owner', Driver: 'Driver', Partner: 'Partner', Staff: 'Staff', Other: 'Other',
 };
 export const typePlural: Record<PersonType, string> = {
-  Workshop: 'Workshops', Buyer: 'Buyers', Labourer: 'Labour', TruckOwner: 'Truck owners', Driver: 'Drivers', Staff: 'Staff', Other: 'Others',
+  Workshop: 'Workshops', Buyer: 'Buyers', Labourer: 'Labour', TruckOwner: 'Truck owners', Driver: 'Drivers', Partner: 'Partners', Staff: 'Staff', Other: 'Others',
 };
 export const statusLabel: Record<EntryStatus, string> = {
   Done: 'Done', Paid: 'Paid', PartPaid: 'Part paid', Unpaid: 'Unpaid', Cancelled: 'Cancelled', OnRoad: 'On road',
@@ -33,6 +33,12 @@ export interface Person {
   id: string; name: string; names: Names; type: PersonType; extraTypes: PersonType[]; city: string; cityId: string; cityNames: Names; area: string; phone: string; phone2: string;
   fatherName: string; rate: string | null; cnic: string; whatsapp: boolean; photo: string | null; cnicPhoto: string | null; note: string;
   balance: number; advanceGiven: number; advanceUsed: number; wagesEarned: number; wagesSettled: number; sold: number; received: number;
+  /** Only on a partner: he collects from workshops, or he sells to buyers. What he earned is `wagesEarned`, what he was paid `wagesSettled`. */
+  partnerRole: 'Collect' | 'Supply' | null;
+  /** Only on a workshop: the partner who gets half of its profit; null when it is all yours. */
+  partnerId: string | null;
+  /** Only on a partner, worked out when it is read: the part of his balance that waits for the buyers' money. */
+  waiting: number;
 }
 export interface Warehouse {
   id: string; name: string; city: string; cityId: string; cityNames: Names; address: string; stockKg: number; inCharge: string | null; rent: number; capacityKg: number;
@@ -50,6 +56,8 @@ export interface Pickup {
   paidCash?: boolean;
   /** Part payment: the cash given now, the rest goes on the account. */
   paidPart?: number;
+  /** Only on a truck filled at the workshops: the partner who gets half of this workshop's profit. */
+  partnerId?: string;
 }
 export interface Cost { label: string; amount: number }
 export interface Entry {
@@ -60,10 +68,18 @@ export interface Entry {
   costs: Cost[]; wages: Record<string, number>; note: string;
   method: PayMethod | null; typeId: string | null;
 }
-export interface TruckDrop { buyerId: string; kg: number; rate: number; receivedKg: number | null; paid: number }
+export interface TruckDrop { buyerId: string; kg: number; rate: number; receivedKg: number | null; paid: number; /** What was let go of the bill. */ less: number }
 export interface Truck {
   id: string; number: string; warehouseId: string; ownerId: string | null; driver: string; kg: number; drops: TruckDrop[]; loadingLabour: number;
   rent: number; rentBy: RentBy; otherCosts: Cost[]; avgCostPerMunn: number; step: 'Loaded' | 'OnRoad' | 'Delivered'; day: string; time: string; photos: string[];
+  /** Filled straight at these workshops; empty when it came out of a warehouse, and then `warehouseId` is set. */
+  pickups: Pickup[];
+  /** Labour and rickshaw to collect it. */
+  collectCost: number;
+  /** The price per munn at which it goes to your own business; it divides the profit with the partners. */
+  insideRate: number;
+  supplyPartnerId: string | null;
+  cancelled: boolean;
 }
 export interface LedgerLine {
   id: string; title: string; detail: string; change: number; balanceAfter: number; day: string; hasSlip: boolean; cancelled: boolean; measure: Measure;
@@ -81,6 +97,8 @@ export interface Change { id: string; what: string; kind: 'Edited' | 'Cancelled'
 export interface Business {
   id: string; name: string; phone: string; officeAddress: string; cityId: string; ownerUid: string; kgPerMunn: number; cash: number;
   entryCount: number; photoCount: number; logoPhotoId: string | null; setupDone: boolean;
+  /** The usual price per munn to your own business; 0 until it is typed. */
+  insideRate: number;
 }
 export interface StaffMember {
   id: string; name: string; login: string; role: Role; warehouseIds: string[]; permissions: Permission[];
@@ -147,7 +165,7 @@ export function wageFor(p: Person | undefined, kg: number, kgPerMunn: number) {
 /** Workshops and buyers keep "they owe us" as plus; everyone else keeps "we owe them" as plus. */
 const theyOweIsPlus = (type: PersonType) => type === 'Workshop' || type === 'Buyer';
 export const weOweMore = (p: Person, rs: number) => (theyOweIsPlus(p.type) ? -rs : rs);
-export const owedByMe = (p: Person) => Math.max(0, theyOweIsPlus(p.type) ? -p.balance : p.balance);
+export const owedByMe = (p: Person) => Math.max(0, theyOweIsPlus(p.type) ? -p.balance : p.balance - p.waiting);
 
 export const hasType = (p: Person, type: PersonType) => p.type === type || p.extraTypes.includes(type);
 
@@ -163,12 +181,8 @@ export const sourceName = (p: Pickup, people: Map<string, Person>) => (isDirect(
 export const rentShare = (rent: number, by: RentBy) => (by === 'Me' ? rent : by === 'Buyer' ? 0 : Math.trunc(rent / 2));
 export const sum = <T>(list: T[], of: (item: T) => number) => list.reduce((total, item) => total + of(item), 0);
 
-export function truckMoney(t: Pick<Truck, 'kg' | 'drops' | 'avgCostPerMunn' | 'loadingLabour' | 'rent' | 'rentBy' | 'otherCosts'>) {
-  const sale = sum(t.drops, pickupBill);
-  const sawdust = Math.round((t.kg / KG_PER_MUNN) * t.avgCostPerMunn);
-  const costs = t.loadingLabour + rentShare(t.rent, t.rentBy) + sum(t.otherCosts, (c) => c.amount);
-  return { sale, sawdust, costs, profit: sale - sawdust - costs };
-}
+/** Someone shares in this truck. */
+export const hasPartner = (t: Pick<Truck, 'pickups' | 'supplyPartnerId'>) => t.supplyPartnerId !== null || t.pickups.some((p) => p.partnerId);
 
 /** Average cost per munn after stock arrives, mixed by weight. Unknown costs never pull the average to zero. */
 export function blendAverage(stockKg: number, average: number, addKg: number, addCost: number) {
@@ -181,5 +195,6 @@ export function blendAverage(stockKg: number, average: number, addKg: number, ad
 export const blankPerson: Person = {
   id: '', name: '', names: noNames, type: 'Buyer', extraTypes: [], city: '', cityId: '', cityNames: noNames, area: '', phone: '', phone2: '', fatherName: '', rate: null, cnic: '', whatsapp: true, photo: null,
   cnicPhoto: null, note: '', balance: 0, advanceGiven: 0, advanceUsed: 0, wagesEarned: 0, wagesSettled: 0, sold: 0, received: 0,
+  partnerRole: null, partnerId: null, waiting: 0,
 };
 export const blankWarehouse: Warehouse = { id: '', name: '', city: '', cityId: '', cityNames: noNames, address: '', stockKg: 0, inCharge: null, rent: 0, capacityKg: 0, avgCostPerMunn: 0, active: true, pin: '', photo: null };

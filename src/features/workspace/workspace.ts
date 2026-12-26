@@ -48,6 +48,11 @@ export function usePeople(of: (p: Person) => boolean): Person[] {
 export const isWorkshop = (p: Person) => p.type === 'Workshop';
 export const isLabourer = (p: Person) => p.type === 'Labourer' || p.extraTypes.includes('Labourer');
 
+export const isBuyer = (p: Person) => p.type === 'Buyer' || p.extraTypes.includes('Buyer');
+export const isTruckOwner = (p: Person) => p.type === 'TruckOwner';
+export const isCollector = (p: Person) => p.partnerRole === 'Collect';
+export const isSupplier = (p: Person) => p.partnerRole === 'Supply';
+
 export const HIDDEN = 'Rs ••••';
 /** Rupees when this person may see them, otherwise dots. */
 export const moneyFor = (workspace: Workspace, permission: Permission, amount: number, show = rs) => (workspace.can(permission) ? show(amount) : HIDDEN);

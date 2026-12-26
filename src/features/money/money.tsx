@@ -41,15 +41,15 @@ function ChangeMoney({ id }: { id: string }) {
 
 function NewMoney({ direction }: { direction: 'in' | 'out' }) {
   const [params] = useSearchParams();
-  const [start, setStart] = useState(() => ({ round: 0, personId: params.get('person') ?? '', kind: (direction === 'in' ? 'In' : params.has('advance') ? 'Advance' : 'Out') as PayKind }));
-  return <MoneyForm key={start.round} personId={start.personId} firstKind={start.kind} onAgain={(kind) => setStart({ round: start.round + 1, personId: '', kind })} />;
+  const [start, setStart] = useState(() => ({ round: 0, personId: params.get('person') ?? '', amount: Number(params.get('amount')) || 0, kind: (direction === 'in' ? 'In' : params.has('advance') ? 'Advance' : 'Out') as PayKind }));
+  return <MoneyForm key={start.round} personId={start.personId} firstKind={start.kind} firstAmount={start.amount} onAgain={(kind) => setStart({ round: start.round + 1, personId: '', amount: 0, kind })} />;
 }
 
 interface Done { entryId: string; person: Person; paid: number; after: { words: string; amount: number } }
 
-interface MoneyFormProps { personId: string; firstKind: PayKind; onAgain: (kind: PayKind) => void; old?: PaymentDraft; entry?: Entry }
+interface MoneyFormProps { personId: string; firstKind: PayKind; firstAmount?: number; onAgain: (kind: PayKind) => void; old?: PaymentDraft; entry?: Entry }
 
-function MoneyForm({ personId: opened, firstKind, onAgain, old, entry }: MoneyFormProps) {
+function MoneyForm({ personId: opened, firstKind, firstAmount, onAgain, old, entry }: MoneyFormProps) {
   const { t } = useLanguage();
   const { people, byId, repo, can } = useWorkspace();
   const back = useBack('/');
@@ -58,7 +58,7 @@ function MoneyForm({ personId: opened, firstKind, onAgain, old, entry }: MoneyFo
   const [personId, setPerson] = useState(opened);
   // Counts the choices, so the amount box takes the cursor after each one.
   const [picked, setPicked] = useState(0);
-  const [amount, setAmount] = useState(old ? int(old.amount) : '');
+  const [amount, setAmount] = useState(old || firstAmount ? int(old?.amount ?? firstAmount!) : '');
   const [method, setMethod] = useState<PayMethod>(old?.method ?? 'Cash');
   const [photos, setPhotos] = useState<string[]>(old?.photos ?? []);
   const [day, setDay] = useState(old?.day ?? today());

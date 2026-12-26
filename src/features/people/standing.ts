@@ -8,6 +8,7 @@ export function standingOf(p: Person, can: Workspace['can']): { value?: string; 
   if (!can(p.type === 'Buyer' ? 'SeeBuyerBalances' : 'SeeAdvance')) return null;
   const owe = owedByMe(p);
   if (owe > 0) return { value: rs(owe), label: 'You owe', tone: 'bad' };
+  if (p.type === 'Partner' && p.waiting > 0) return { value: rs(p.waiting), label: 'Waiting for buyer' };
   if (p.type === 'Buyer') return p.balance > 0 ? { value: rs(p.balance), label: 'Owes you', tone: 'good' } : { label: 'Settled' };
   if (advanceLeft(p) > 0) return { value: rs(advanceLeft(p)), label: 'Advance left', tone: 'good' };
   if (p.type === 'Labourer' && wagesDue(p) > 0) return { value: rs(wagesDue(p)), label: 'Wages due', tone: 'bad' };
