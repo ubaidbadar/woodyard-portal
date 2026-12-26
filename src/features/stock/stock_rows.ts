@@ -31,3 +31,6 @@ export function rowProblems(r: Purchase, p: Pickup, rates: boolean): Problems {
     part: p.paidPart !== undefined && p.kg > 0 && (p.paidPart <= 0 ? 'Type how much you paid now' : bill > 0 && p.paidPart >= bill && 'It must be less than the bill'),
   };
 }
+
+/** "40%", what a partner gets of this workshop's profit, or "Mine". */
+export const whoseText = (p: Pickup, t: (text: string) => string) => (p.partnerId ? `${p.partnerShare}%` : t('Mine'));

@@ -7,7 +7,7 @@ import { convertCities } from './convert';
 import { today } from './format';
 import { blankPerson, type Entry, type Pickup } from './model';
 import { fromStock, paymentOf } from './postings';
-import { paidOf, partnerTrucks, truckMoney, waitingFor } from './truck_money';
+import { entryShares, paidOf, partnerRows, sharedWith, truckMoney, waitingFor } from './truck_money';
 import { toCity, toEntry, toLedger, toPerson, toTruck, toWarehouse } from './read';
 import { inCities } from './lists';
 import { createRepo } from './repo';
@@ -45,7 +45,7 @@ beforeEach(() => {
 
 const stockIn = () => repo().saveStockIn({
   warehouseId: 'w1', day, labourerIds: ['imran', 'bilal'], pickups: [{ workshopId: 'ali', kg: 4000, rate: 350, photos: [] }],
-  costs: [{ label: 'Loader rickshaw', amount: 500 }], slipPhotos: [], note: '',
+  costs: [{ label: 'Loader rickshaw', amount: 500 }], slipPhotos: [], note: '', insideRate: 0,
 });
 
 describe('saves write the same records as the Android app', () => {
@@ -62,7 +62,7 @@ describe('saves write the same records as the Android app', () => {
     expect(readFake(`${B}/entries/${id}`)?.effects).toMatchObject({ lines: [`${B}/workshops/ali/lines/${id}_0`, `${B}/people/imran/lines/${id}_1`, `${B}/people/bilal/lines/${id}_2`] });
   });
 
-  const buy = (pickup: Pickup) => repo().saveStockIn({ warehouseId: 'w1', day, labourerIds: [], pickups: [pickup], costs: [], slipPhotos: [], note: '' });
+  const buy = (pickup: Pickup) => repo().saveStockIn({ warehouseId: 'w1', day, labourerIds: [], pickups: [pickup], costs: [], slipPhotos: [], note: '', insideRate: 0 });
   const sawdust = { workshopId: '', kg: 4000, rate: 400, photos: [] };
 
   it('a cash purchase paid now takes the cash and owes nobody', async () => {
@@ -273,15 +273,16 @@ describe('a truck filled at the workshops, shared with partners', () => {
   });
   const draft = {
     warehouseId: '', number: 'LES-4521', driver: '', ownerId: null, kg: 4000, drops: [{ buyerId: 'madina', kg: 4000, rate: 750, receivedKg: null, paid: 0, less: 0 }], loadingLabour: 0, rent: 4000, rentBy: 'Me' as const, otherCosts: [],
-    slipPhotos: [], day, pickups: [{ workshopId: 'ali', kg: 2400, rate: 400, photos: [], partnerId: 'usman' }, { workshopId: 'rana', kg: 1600, rate: 400, photos: [] }], collectCost: 3000, insideRate: 550, supplyPartnerId: 'kamran',
+    slipPhotos: [], day, pickups: [{ workshopId: 'ali', kg: 2400, rate: 400, photos: [], partnerId: 'usman' }, { workshopId: 'rana', kg: 1600, rate: 400, photos: [] }], collectCost: 3000, insideRate: 550, supplyPartnerId: 'kamran', supplyShare: 50,
   };
   const who = (id: string) => people().find((p) => p.id === id)!;
   const trucks = () => pathsFake(`${B}/trucks/`).map((path) => toTruck(raw(path))).reverse();
+  const stockIns = () => pathsFake(`${B}/entries/`).map((path) => toEntry(raw(path))).reverse();
   /** Ready and waiting of a partner, as the pages show them. */
   const his = (id: string) => {
     const paid = paidOf(trucks(), (buyer) => who(buyer).balance);
     const waiting = waitingFor([who(id)], trucks(), paid).get(id)!;
-    return { ready: who(id).balance - waiting, waiting, rows: partnerTrucks(who(id), trucks(), paid).map((row) => [row.share.amount, row.ready, row.due]) };
+    return { ready: who(id).balance - waiting, waiting, rows: partnerRows(who(id), trucks(), paid, stockIns()).map((row) => [row.share.amount, row.ready, row.due]) };
   };
   const pay = (personId: string, moneyIn: boolean, amount: number) => repo().savePayment({ personId, moneyIn, amount, method: 'Cash', isAdvance: false, photos: [], day });
   const month = () => readFake(`${B}/months/${day.slice(0, 7)}`);
@@ -343,5 +344,49 @@ describe('a truck filled at the workshops, shared with partners', () => {
     expect(truckMoney(truck)).toMatchObject({ shares: [], profit: 28000 });
     await repo().shareWorkshops('usman', ['rana']);
     expect([who('ali').partnerId, who('rana').partnerId]).toEqual([null, 'usman']);
+  });
+
+  it('each partner has his own percentage, and what was saved before keeps its own', async () => {
+    expect([who('usman').sharePercent, blankPerson.sharePercent]).toEqual([50, 50]);
+    await repo().savePerson({ ...who('usman'), sharePercent: 40 }, 0, 0);
+    expect(sharedWith('ali', new Map(people().map((p) => [p.id, p])))).toEqual({ partnerId: 'usman', partnerShare: 40 });
+    const { truck } = await repo().sendTruck(draft);
+    // Saved with no percentage, as before there was one: half.
+    expect(who('usman').balance).toBe(3600);
+    expect(sharedWith('ali', new Map(people().map((p) => [p.id, p])), trucks()[0]!.pickups)).toEqual({ partnerId: 'usman', partnerShare: 50 });
+    await repo().sendTruck({ ...draft, id: truck.id, pickups: [{ ...draft.pickups[0]!, partnerShare: 40 }, draft.pickups[1]!], supplyShare: 25 });
+    expect([who('usman').balance, who('kamran').balance]).toEqual([2880, 4000]);
+  });
+
+  const bought = { warehouseId: 'w1', day, labourerIds: [], costs: [{ label: 'Loader rickshaw rent', amount: 4500 }], slipPhotos: [], note: '', insideRate: 550,
+    pickups: [{ workshopId: 'ali', kg: 4000, rate: 400, photos: [], partnerId: 'usman', partnerShare: 40 }, { workshopId: 'rana', kg: 2000, rate: 345, photos: [] }] };
+
+  it('a stock in from a shared workshop gives him his share on that day, and it is part of what the sawdust cost', async () => {
+    const before = warehouses()[0]!;
+    await repo().saveStockIn(bought);
+    // 55,000 less 40,000 and two thirds of the rickshaw is 12,000; 40% of it is his.
+    expect(his('usman')).toEqual({ ready: 4800, waiting: 0, rows: [[4800, 4800, 4800]] });
+    expect(entryShares(stockIns()[0]!)).toMatchObject([{ partnerId: 'usman', percent: 40, kg: 4000, inside: 55000, labour: 3000, profit: 12000, amount: 4800 }]);
+    expect(stockIns()[0]!.wages).toEqual({});
+    const now = warehouses()[0]!;
+    const cost = (w: { stockKg: number; avgCostPerMunn: number }) => (w.stockKg / 40) * w.avgCostPerMunn;
+    expect(cost(now) - cost(before)).toBeCloseTo(40000 + 17250 + 4500 + 4800, 0);
+    expect(readFake(B)).toMatchObject({ insideRate: 550 });
+    await pay('usman', false, 1800);
+    expect(his('usman')).toEqual({ ready: 3000, waiting: 0, rows: [[4800, 4800, 3000]] });
+    // With a truck whose buyer has not paid, only that share waits.
+    await repo().sendTruck(draft);
+    expect(his('usman')).toMatchObject({ ready: 3000, waiting: 3600 });
+    await repo().cancelEntry(entry(stockIns().find((e) => e.kind === 'StockIn' && !e.refId)!.id), 'Entered twice');
+    expect(his('usman')).toMatchObject({ ready: -1800, waiting: 3600, rows: [[3600, 0, 0]] });
+  });
+
+  it('a loss is not his, sawdust of your own shares nothing, and a shared one needs both prices', async () => {
+    await repo().saveStockIn({ ...bought, insideRate: 400 });
+    expect(who('usman').balance).toBe(0);
+    await repo().saveStockIn({ ...bought, insideRate: 0, pickups: [bought.pickups[1]!] });
+    expect(his('usman').rows).toEqual([[0, 0, 0]]);
+    await expect(repo().saveStockIn({ ...bought, insideRate: 0 })).rejects.toMatchObject({ field: 'insideRate' });
+    await expect(repo().saveStockIn({ ...bought, pickups: [{ ...bought.pickups[0]!, rate: 0 }] })).rejects.toThrow('Type the rate');
   });
 });

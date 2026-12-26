@@ -24,7 +24,7 @@ const clean = (delta: PersonDelta) => Object.fromEntries(Object.entries(delta).f
 /** What the person form saves; the totals are never written here. */
 const personFields = (p: Person) => ({
   ...nameFields(p.names), type: p.type, extraTypes: p.extraTypes, cityId: p.cityId, area: p.area.trim(), phone: p.phone.trim(), fatherName: p.fatherName.trim(),
-  ...(p.type === 'Partner' && { partnerRole: p.partnerRole ?? 'Collect' }), ...(p.type === 'Workshop' && { partnerId: p.partnerId }),
+  ...(p.type === 'Partner' && { partnerRole: p.partnerRole ?? 'Collect', sharePercent: p.sharePercent }), ...(p.type === 'Workshop' && { partnerId: p.partnerId }),
   rate: p.rate, note: p.note, cnic: p.cnic, phone2: p.phone2, whatsapp: p.whatsapp, photo: p.photo, cnicPhoto: p.cnicPhoto,
 });
 
@@ -84,6 +84,9 @@ export function createRepo({ bid, me, kgPerMunn, insideRate, people, warehouses 
       keepRate(batch, personDoc(id), ratePerMunn(byId.get(id)), rate, day, entryId);
     }
   }
+
+  /** The price to your own business is kept for the next stock in or truck. */
+  const keepInsideRate = (batch: WriteBatch, rate: number) => { if (rate !== insideRate) batch.update(business, { insideRate: rate }); };
 
   /** Stock and average cost of each warehouse as the writes of one batch leave them: a changed truck comes back and goes out again in one. */
   const inBatch = new WeakMap<WriteBatch, Map<string, { kg: number; average: number }>>();
@@ -166,8 +169,7 @@ export function createRepo({ bid, me, kgPerMunn, insideRate, people, warehouses 
     const posting = rules.truck(saved, known, from);
     const entryId = addPosting(batch, { ...posting, photos, payload: { ...posting.payload, photos: saved.photos } });
     keepRates(batch, rules.newRates(saved, byId), saved.day, entryId);
-    // The price to your own business is kept for the next truck.
-    if (hasPartner(saved) && saved.insideRate !== insideRate) batch.update(business, { insideRate: saved.insideRate });
+    if (hasPartner(saved)) keepInsideRate(batch, saved.insideRate);
     return entryId;
   }
 
@@ -214,6 +216,7 @@ export function createRepo({ bid, me, kgPerMunn, insideRate, people, warehouses 
       for (const p of added) batch.set(refs.get(p.id)!, { ...personFields(p), balance: 0, createdAt: serverTimestamp() });
       const id = addPosting(batch, posting, refs);
       keepRates(batch, rules.newRates(draft, byId), draft.day, id);
+      if (draft.pickups.some((p) => p.partnerId)) keepInsideRate(batch, draft.insideRate);
       await commit(batch);
       return id;
     },
@@ -305,7 +308,7 @@ export function createRepo({ bid, me, kgPerMunn, insideRate, people, warehouses 
       return ref.id;
     },
 
-    /** Half of the profit of these workshops goes to this partner; the ones taken off his list are all yours again. Trucks already saved keep what was agreed then. */
+    /** This partner shares the profit of these workshops; the ones taken off his list are all yours again. Trucks already saved keep what was agreed then. */
     shareWorkshops: (partnerId: string, ids: string[]) => one((batch) => {
       for (const p of people.filter((x) => x.type === 'Workshop')) {
         const shared = ids.includes(p.id);

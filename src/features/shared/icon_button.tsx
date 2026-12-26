@@ -6,7 +6,7 @@ const looks = {
   /** On the top line of a page. */
   head: 'head-icon',
   /** At the end of a line on the page: its icon, not its empty edge, lines up with the cards. */
-  end: 'btn-ghost -me-3 shrink-0 text-ink',
+  end: 'btn-ghost -me-4 shrink-0 text-ink',
   /** Takes away what it stands beside. */
   quiet: 'btn-ghost shrink-0 text-muted',
   ghost: 'btn-ghost',

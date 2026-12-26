@@ -35,7 +35,9 @@ export interface Person {
   balance: number; advanceGiven: number; advanceUsed: number; wagesEarned: number; wagesSettled: number; sold: number; received: number;
   /** Only on a partner: he collects from workshops, or he sells to buyers. What he earned is `wagesEarned`, what he was paid `wagesSettled`. */
   partnerRole: 'Collect' | 'Supply' | null;
-  /** Only on a workshop: the partner who gets half of its profit; null when it is all yours. */
+  /** Only on a partner: how much of the profit on his side is his, in percent. What is saved keeps the percentage of its day. */
+  sharePercent: number;
+  /** Only on a workshop: the partner who shares its profit; null when it is all yours. */
   partnerId: string | null;
   /** Only on a partner, worked out when it is read: the part of his balance that waits for the buyers' money. */
   waiting: number;
@@ -59,8 +61,8 @@ export interface Pickup {
   paidCash?: boolean;
   /** Part payment: the cash given now, the rest goes on the account. */
   paidPart?: number;
-  /** Only on a truck filled at the workshops: the partner who gets half of this workshop's profit. */
-  partnerId?: string;
+  /** The partner who shares this workshop's profit, and his percentage on that day. */
+  partnerId?: string; partnerShare?: number;
 }
 export interface Cost { label: string; amount: number }
 export interface Entry {
@@ -69,6 +71,8 @@ export interface Entry {
   personIds: string[]; pickups: Pickup[]; labourerIds: string[];
   /** Only on a stock in: what else was paid for it, what each labourer earned, and the note. */
   costs: Cost[]; wages: Record<string, number>; note: string;
+  /** Only on a stock in with a shared workshop: the price per munn to your own business. */
+  insideRate: number;
   method: PayMethod | null; typeId: string | null;
   /** What it did to the cash in hand. */
   cash: number;
@@ -84,6 +88,8 @@ export interface Truck {
   /** The price per munn at which it goes to your own business; it divides the profit with the partners. */
   insideRate: number;
   supplyPartnerId: string | null;
+  /** His percentage on that day. */
+  supplyShare: number;
   cancelled: boolean;
 }
 export interface LedgerLine {
@@ -186,6 +192,8 @@ export const sourceName = (p: Pickup, people: Map<string, Person>) => (isDirect(
 export const rentShare = (rent: number, by: RentBy) => (by === 'Me' ? rent : by === 'Buyer' ? 0 : Math.trunc(rent / 2));
 export const sum = <T>(list: T[], of: (item: T) => number) => list.reduce((total, item) => total + of(item), 0);
 
+/** Until something else is typed, a partner gets half. */
+export const HALF = 50;
 /** Someone shares in this truck. */
 export const hasPartner = (t: Pick<Truck, 'pickups' | 'supplyPartnerId'>) => t.supplyPartnerId !== null || t.pickups.some((p) => p.partnerId);
 
@@ -227,6 +235,6 @@ export function settled(p: Person): Person {
 export const blankPerson: Person = {
   id: '', name: '', names: noNames, type: 'Buyer', extraTypes: [], city: '', cityId: '', cityNames: noNames, area: '', phone: '', phone2: '', fatherName: '', rate: null, cnic: '', whatsapp: true, photo: null,
   cnicPhoto: null, note: '', balance: 0, advanceGiven: 0, advanceUsed: 0, wagesEarned: 0, wagesSettled: 0, sold: 0, received: 0,
-  partnerRole: null, partnerId: null, waiting: 0,
+  partnerRole: null, sharePercent: HALF, partnerId: null, waiting: 0,
 };
 export const blankWarehouse: Warehouse = { id: '', name: '', city: '', cityId: '', cityNames: noNames, address: '', stockKg: 0, inCharge: null, rent: 0, capacityKg: 0, avgCostPerMunn: 0, active: true, pin: '', photo: null, fullCost: true };

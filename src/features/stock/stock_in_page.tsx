@@ -6,6 +6,7 @@ import { cashPaid, isDirect, onAccount, pickupBill, sourceName, sum, type Entry,
 import { toEntry } from '../../data/read';
 import { stockInPrint } from '../../data/print';
 import { stockCost, type StockInShare } from '../../data/stock_cost';
+import { entryShares } from '../../data/truck_money';
 import { peopleIn } from '../../data/words';
 import useDocument from '../../hooks/useDocument';
 import { useLanguage } from '../../i18n/language';
@@ -18,6 +19,7 @@ import Photo from '../shared/photo';
 import { PrintButton, Ticks } from '../shared/share_parts';
 import { HIDDEN, moneyFor, useWorkspace } from '../workspace/workspace';
 import IconButton from '../shared/icon_button';
+import StockShares from './stock_shares';
 
 /** One stock in, with all of it: who it was collected from, the labourers, everything paid for it, and the photos. */
 export default function StockInPage() {
@@ -72,6 +74,7 @@ function Detail({ entry: e }: { entry: Entry }) {
       {e.costs.map((c, i) => <Line key={i} label={t(c.label)} value={total(c.amount)} />)}
       <div className="border-t border-line pt-2.5"><Line strong label={t('Total cost')} value={total(cost.total)} /></div>
     </Panel>
+    {can('SeeRates') && can('SeeProfit') && <StockShares shares={entryShares(e)} card="bg-surface shadow-card" />}
 
     {e.note && <Panel title={t('Note')}><p className="text-sm">{e.note}</p></Panel>}
     {e.photos.length > 0 && <Panel title={t('Slip photos')}><div className="grid grid-cols-4 gap-2">{e.photos.map((id) => <Photo key={id} base={base} id={id} alt={t('Slip photos')} className="aspect-square w-full rounded-control" />)}</div></Panel>}

@@ -6,7 +6,7 @@ import { Result } from '../shared/form_layout';
 import { Line } from '../shared/parts';
 import { useWorkspace } from '../workspace/workspace';
 
-/** What a truck cost and what is left of the sale, before any partner gets his half. */
+/** What a truck cost and what is left of the sale, before any partner gets his share. */
 export function CostLines({ truck }: { truck: TruckFigures }) {
   const { t } = useLanguage();
   const { can } = useWorkspace();

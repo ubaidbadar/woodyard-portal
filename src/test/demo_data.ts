@@ -47,9 +47,9 @@ export async function seedDemo() {
   const day = (back: number) => shiftDay(today(), -back);
   const pay = (personId: string, moneyIn: boolean, amount: number, isAdvance: boolean, back: number, method: 'Cash' | 'Bank' = 'Cash') => repo().savePayment({ personId, moneyIn, amount, method, isAdvance, photos: [], day: day(back) });
   const collect = (warehouseId: string, back: number, pickups: [string, number, number][]) => repo().saveStockIn({ warehouseId, day: day(back), labourerIds: ['bashir', 'bilal', 'sajid'],
-    pickups: pickups.map(([workshopId, munn, rate]) => ({ workshopId, kg: munn * 40, rate, photos: [] })), costs: [{ label: 'Loader rickshaw', amount: 1500 }], slipPhotos: [], note: '' });
+    pickups: pickups.map(([workshopId, munn, rate]) => ({ workshopId, kg: munn * 40, rate, photos: [] })), costs: [{ label: 'Loader rickshaw', amount: 1500 }], slipPhotos: [], note: '', insideRate: 550 });
   const send = (number: string, back: number, drops: [string, number, number][]) => repo().sendTruck({ warehouseId: 'lhr', number, driver: 'Aslam', ownerId: 'karim', kg: drops.reduce((n, d) => n + d[1] * 40, 0),
-    drops: drops.map(([buyerId, munn, rate]) => ({ buyerId, kg: munn * 40, rate, receivedKg: null, paid: 0, less: 0 })), loadingLabour: 4500, rent: 18000, rentBy: 'Me', otherCosts: [{ label: 'Toll tax', amount: 600 }], slipPhotos: [], day: day(back), pickups: [], collectCost: 0, insideRate: 0, supplyPartnerId: null });
+    drops: drops.map(([buyerId, munn, rate]) => ({ buyerId, kg: munn * 40, rate, receivedKg: null, paid: 0, less: 0 })), loadingLabour: 4500, rent: 18000, rentBy: 'Me', otherCosts: [{ label: 'Toll tax', amount: 600 }], slipPhotos: [], day: day(back), pickups: [], collectCost: 0, insideRate: 0, supplyPartnerId: null, supplyShare: 50 });
   await pay('ali', false, 80000, true, 12);
   await collect('fsd', 9, [['hamid', 90, 345], ['rana', 40, 340]]);
   const first = await send('LEA-221', 6, [['madina', 200, 520]]);
@@ -64,11 +64,11 @@ export async function seedDemo() {
   await repo().addReminder('ghazi', 100000, shiftDay(today(), 2), 'Promised on phone');
   if (!location.search.includes('partners')) return;
   // `?partners`: two partners and two trucks filled at the workshops.
-  person('people', 'usman', 'Usman', 'lahore', { type: 'Partner', partnerRole: 'Collect', phone: '0301 2345678' });
+  person('people', 'usman', 'Usman', 'lahore', { type: 'Partner', partnerRole: 'Collect', sharePercent: 40, phone: '0301 2345678' });
   person('people', 'kamran', 'Kamran', 'lahore', { type: 'Partner', partnerRole: 'Supply' });
   await repo().shareWorkshops('usman', ['ali', 'noor']);
   const straight = (number: string, back: number, pickups: [string, number, number, boolean][], rate: number) => repo().sendTruck({ warehouseId: '', number, driver: 'Aslam', ownerId: null, kg: pickups.reduce((n, p) => n + p[1] * 40, 0),
-    pickups: pickups.map(([workshopId, munn, price, shared]) => ({ workshopId, kg: munn * 40, rate: price, photos: [], ...(shared && { partnerId: 'usman' }) })), collectCost: 3000, insideRate: 550, supplyPartnerId: 'kamran',
+    pickups: pickups.map(([workshopId, munn, price, shared]) => ({ workshopId, kg: munn * 40, rate: price, photos: [], ...(shared && { partnerId: 'usman', partnerShare: 40 }) })), collectCost: 3000, insideRate: 550, supplyPartnerId: 'kamran', supplyShare: 50,
     drops: [{ buyerId: 'madina', kg: pickups.reduce((n, p) => n + p[1] * 40, 0), rate, receivedKg: null, paid: 0, less: 0 }], loadingLabour: 0, rent: 4000, rentBy: 'Me', otherCosts: [], slipPhotos: [], day: day(back) });
   await straight('LEB-880', 1, [['ali', 80, 400, true]], 750);
   await straight('LES-7000', 0, [['ali', 60, 400, true], ['rana', 40, 400, false]], 750);
