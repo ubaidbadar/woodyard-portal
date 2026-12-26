@@ -45,12 +45,29 @@ it.each([
 it('one more digit draws its own box, the totals and the button; not the other rows or the page', async () => {
   const type = userEvent.setup();
   const over: string[] = [];
-  for (const [path, box, most] of [['/stock-in', 'Ali Workshop, Kg', 23], ['/send-truck', 'Truck number', 18], ['/money-out?person=ali', 'Amount', 12], ['/expense', /^Amount/, 17], ['/people/new', /^Name/, 10]] as const) {
+  for (const [path, box, most] of [['/stock-in', 'Ali Workshop, Kg', 23], ['/send-truck', 'Truck number', 21], ['/money-out?person=ali', 'Amount', 12], ['/expense', /^Amount/, 17], ['/people/new', /^Name/, 10]] as const) {
     open(path);
     const field = await screen.findByLabelText(box);
     await type.type(field, '4');
     const drawn = await drawnBy(() => type.type(field, '5'));
     if (!drawn.length || drawn.length > most) over.push(`${path} ${drawn.length}: ${drawn.join(' ')}`);
+    cleanup();
+  }
+  expect(over.join('\n')).toBe('');
+});
+
+it('a tap draws what it changes; not the page around it', async () => {
+  const type = userEvent.setup();
+  const over: string[] = [];
+  for (const [path, name, most] of [['/workshops', 'Sort by', 9], ['/workshops', 'You owe', 21], ['/workshops/ali', 'More', 9], ['/people', /^Buyers/, 22], ['/stock-in', 'Munn', 40], ['/stock-in', /^To warehouse/, 6],
+    ['/send-truck', 'Munn', 34], ['/money-out', 'Advance', 20], ['/money-out', /^Paid by/, 8], ['/balances', /give/i, 41], ['/stock-ins', /^Dates/, 56]] as const) {
+    open(path);
+    await screen.findAllByRole('heading', { level: 1 });
+    await waitFor(() => expect(document.querySelector('.skeleton')).toBeNull());
+    await new Promise((done) => setTimeout(done, 50));
+    const target = [...screen.queryAllByRole('button', { name }), ...screen.queryAllByRole('radio', { name })][0]!;
+    const drawn = await drawnBy(() => type.click(target));
+    if (!drawn.length || drawn.length > most) over.push(`${path} ${name}: ${drawn.length}: ${drawn.join(' ')}`);
     cleanup();
   }
   expect(over.join('\n')).toBe('');

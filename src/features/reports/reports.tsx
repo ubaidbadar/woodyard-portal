@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router';
 import { format, parseISO } from 'date-fns';
 import { ArrowDownToLine, BarChart3, Camera, ChevronRight, FileDown, FileText, HandCoins, MapPin, ReceiptText, TrendingUp, Truck as TruckIcon, Upload, Users, type LucideIcon } from 'lucide-react';
 import { dayMonth, int, munn, plural, rs, rsMinus, today } from '../../data/format';
-import { wageFor } from '../../data/model';
 import { toExpenseType, toTruck } from '../../data/read';
 import { monthRange, profitReport, rangeTitle } from '../../data/reports';
 import { useLanguage } from '../../i18n/language';
@@ -24,7 +23,7 @@ export default function Reports() {
   const { t } = useLanguage();
   const beside = usePane().open.startsWith('/reports/');
   const workspace = useWorkspace();
-  const { warehouses, byId, business, can } = workspace;
+  const { warehouses, byId, can } = workspace;
   const [choice, setChoice] = useState<Choice>('0');
   const [dates, setDates] = useState({ from: monthRange(0, today())[0], to: today() });
   const [warehouseId, setWarehouse] = useState('');
@@ -35,7 +34,7 @@ export default function Reports() {
   const types = useRecords('expenseTypes', toExpenseType);
   const month = (back: number) => t(format(parseISO(monthRange(back, today())[0]), 'MMMM'));
   const names = new Map((types.data ?? []).map((type) => [type.id, type.name]));
-  const r = entries.data && trucks.data ? profitReport(entries.data, trucks.data, byId, warehouseId, names, (id, kg) => wageFor(byId.get(id), kg, business.kgPerMunn)) : null;
+  const r = entries.data && trucks.data ? profitReport(entries.data, trucks.data, byId, warehouseId, names) : null;
   const profit = can('SeeProfit');
   const total = (amount: number) => moneyFor(workspace, 'SeeMoneyTotals', amount);
   const error = entries.error ?? trucks.error;
@@ -61,7 +60,7 @@ export default function Reports() {
       <Panel className="py-1.5!">
         <MenuRow to="/day-book" icon={FileText} title={t('Day book')} />
         {profit && <Figures icon={TrendingUp} title="How the profit is made" rows={[
-          [`${t('Sales')} · ${munn(r.soldKg)} ${t('munn')}`, rs(r.sales)], [t('Sawdust cost'), `− ${rs(r.sawdust)}`], [t('Loading, rent and truck costs'), `− ${rs(r.truckCosts)}`], [t('Expenses'), `− ${rs(r.expenses)}`], [t(r.profit >= 0 ? 'Profit' : 'Loss'), rs(r.profit)]]} />}
+          [`${t('Sales')} · ${munn(r.soldKg)} ${t('munn')}`, rs(r.sales)], [t('Sawdust cost'), `− ${rs(r.sawdust)}`], [t('Loading, rent and truck costs'), `− ${rs(r.truckCosts)}`], ...(r.shared > 0 ? [[t("Partners' shares"), `− ${rs(r.shared)}`] as [string, string]] : []), [t('Expenses'), `− ${rs(r.expenses)}`], [t(r.profit >= 0 ? 'Profit' : 'Loss'), rs(r.profit)]]} />}
         {profit && <TruckProfits trucks={r.trucks} />}
         <Figures icon={ArrowDownToLine} title="Purchase by workshop" rows={r.byWorkshop.map((w) => [w.name, `${munn(w.kg)} ${t('munn')} · ${total(w.bill)}`])} />
         <Figures icon={MapPin} title="Purchase by city" rows={r.byCity.map((c) => [c.city, `${munn(c.kg)} ${t('munn')} · ${total(c.bill)}`])} />

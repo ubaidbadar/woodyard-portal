@@ -16,7 +16,7 @@ import Loading from '../shared/loading';
 import Page from '../shared/page';
 import { Line, Notice } from '../shared/parts';
 import PickPeople, { addText } from '../shared/pick_people';
-import { HIDDEN, useEntries, useWorkspace } from '../workspace/workspace';
+import { HIDDEN, isLabourer, isWorkshop, useEntries, usePeople, useWorkspace } from '../workspace/workspace';
 import LabourerChips from './labourer_chips';
 import MoreDetails from './more_details';
 import PurchaseRow from './purchase_row';
@@ -48,10 +48,10 @@ const CASH = 'cash';
 function StockInForm({ runs, onAgain }: { runs: Entry[]; onAgain: () => void }) {
   const { t, urdu } = useLanguage();
   const [params] = useSearchParams();
-  const { warehouses, people, byId, business, repo, can } = useWorkspace();
+  const { warehouses, byId, business, repo, can } = useWorkspace();
   const rates = can('SeeRates');
-  const labourers = mostUsedFirst(people.filter((p) => p.type === 'Labourer' || p.extraTypes.includes('Labourer')), runs.flatMap((run) => run.labourerIds));
-  const workshops = people.filter((p) => p.type === 'Workshop');
+  const labourers = mostUsedFirst(usePeople(isLabourer), runs.flatMap((run) => run.labourerIds));
+  const workshops = usePeople(isWorkshop);
 
   const [warehouseId, setWarehouse] = useState(warehouses[0]?.id ?? '');
   const [day, setDay] = useState(today);

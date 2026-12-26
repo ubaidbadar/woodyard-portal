@@ -1,10 +1,11 @@
 import { Link, useParams } from 'react-router';
 import { Check, FileText, Pencil, Truck as TruckIcon } from 'lucide-react';
 import { dayMonth, munn, plural, rs } from '../../data/format';
-import { pickupBill, truckMoney, type Truck, type TruckDrop } from '../../data/model';
+import type { Truck, TruckDrop } from '../../data/model';
+import { dropBill, isStraight, truckMoney } from '../../data/truck_money';
 import { toTruck } from '../../data/read';
 import useDocument from '../../hooks/useDocument';
-import useSave from '../../hooks/useSave';
+import useSave, { type Save } from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { Card, toast } from '../../ui';
 import CancelEntry from '../records/cancel_entry';
@@ -14,6 +15,7 @@ import { Empty, Face, Line, Notice, Panel, QueryState, RowText, SaveButton, Save
 import Photo from '../shared/photo';
 import { HIDDEN, useEntries, useWorkspace } from '../workspace/workspace';
 import { CostLines } from './sale_lines';
+import StraightTruck from './straight_truck_page';
 import IconButton from '../shared/icon_button';
 
 const steps = [['Loaded', 'Loaded'], ['OnRoad', 'On road'], ['Delivered', 'Delivered']] as const;
@@ -23,7 +25,7 @@ const stepOf = (truck: Truck) => steps.findIndex(([step]) => step === truck.step
 export default function TruckPage() {
   const { t } = useLanguage();
   const { id } = useParams();
-  const { base, can } = useWorkspace();
+  const { base, byId, can } = useWorkspace();
   const query = useDocument(`${base}/trucks/${id}`, toTruck);
   // A changed truck has its old entry too, which is cancelled.
   const entries = useEntries({ where: [['refId', '==', id ?? '']] }).data?.filter((e) => e.kind === 'Truck');
@@ -32,18 +34,19 @@ export default function TruckPage() {
   const cancelled = Boolean(entries?.length) && !entry;
   // Changing a truck takes back its old entry, which not everyone may do.
   const edit = truck && !cancelled && can('SendTrucks') && can('EditOld');
-  const page = (cancel?: () => void) => <Page title={`${t('Truck')} ${truck?.number ?? ''}`}
+  const straight = truck && isStraight(truck);
+  const page = (cancel?: () => void) => <Page title={`${t('Truck')} ${truck?.number ?? ''}`} subtitle={straight && [dayMonth(truck.day), `${munn(truck.kg)} ${t('munn')}`, byId.get(truck.drops[0]?.buyerId ?? '')?.name].filter(Boolean).join(' · ')}
     actions={edit && <IconButton icon={Pencil} to={`/trucks/${truck.id}/edit`} label={t('Edit truck')} />}
     menu={[cancel && { label: t('Cancel this entry'), icon: FileText, danger: true, onClick: cancel }]}>
     {cancelled && <Notice tone="bad" title={t('This truck was cancelled.')}>{t('Stock and balances went back as before.')}</Notice>}
-    <QueryState query={query} shape="details">{(found) => found ? <Detail truck={found} cancelled={cancelled} /> : <Empty icon={TruckIcon} title={t('This truck was removed.')} />}</QueryState>
+    <QueryState query={query} shape="details">{(found) => found ? straight ? <StraightTruck truck={found} cancelled={cancelled} /> : <Detail truck={found} cancelled={cancelled} /> : <Empty icon={TruckIcon} title={t('This truck was removed.')} />}</QueryState>
   </Page>;
   return entry && can('EditOld') ? <CancelEntry entry={entry} component={({ open }) => page(open)} /> : page();
 }
 
 function Detail({ truck, cancelled }: { truck: Truck; cancelled: boolean }) {
   const { t } = useLanguage();
-  const { byId, everyWarehouse, can, repo, base } = useWorkspace();
+  const { byId, everyWarehouse, can, repo } = useWorkspace();
   const saving = useSave();
   const { save } = saving;
   const at = stepOf(truck);
@@ -70,10 +73,16 @@ function Detail({ truck, cancelled }: { truck: Truck; cancelled: boolean }) {
       <Line label={t('Sale')} value={can('SeeRates') ? rs(truckMoney(truck).sale) : HIDDEN} />
       <CostLines truck={truck} />
     </Panel>
-    <Panel><PhotosField label={`${t('Weighbridge slips and photos')} · ${truck.photos.length}`} ids={[]} onChange={(ids) => void save(() => repo.addTruckPhotos(truck.id, ids))} />
-      {truck.photos.length > 0 && <div className="mt-2 grid grid-cols-4 gap-2">{truck.photos.map((id) => <Photo key={id} base={base} id={id} alt={t('Weighbridge slip')} className="aspect-square w-full rounded-control" />)}</div>}
-    </Panel>
+    <TruckPhotos truck={truck} save={save} />
   </>;
+}
+
+export function TruckPhotos({ truck, save }: { truck: Truck; save: Save['save'] }) {
+  const { t } = useLanguage();
+  const { repo, base } = useWorkspace();
+  return <Panel><PhotosField label={`${t('Weighbridge slips and photos')} · ${truck.photos.length}`} ids={[]} onChange={(ids) => void save(() => repo.addTruckPhotos(truck.id, ids))} />
+    {truck.photos.length > 0 && <div className="mt-2 grid grid-cols-4 gap-2">{truck.photos.map((id) => <Photo key={id} base={base} id={id} alt={t('Weighbridge slip')} className="aspect-square w-full rounded-control" />)}</div>}
+  </Panel>;
 }
 
 /** What one buyer gets, and what it comes to. */
@@ -85,6 +94,6 @@ function Drop({ drop: d }: { drop: TruckDrop }) {
   const box = (label: string, value: string) => <span className="min-w-0 rounded-control bg-canvas px-3 py-2"><span className="sub">{t(label)}</span><span className="amount block text-start text-ink">{value}</span></span>;
   return <Card padding="none"><Link to={`/people/${d.buyerId}`} className="block space-y-2.5 rounded-card p-3.5 transition-colors hover:bg-tint">
     <span className="flex items-center gap-3"><Face name={buyer?.name ?? '?'} photo={buyer?.photo} type="Buyer" /><RowText title={buyer?.name ?? t('Buyer')} detail={buyer?.city} /></span>
-    <span className="grid grid-cols-3 gap-2">{box('Sent', `${munn(d.kg)} ${t('munn')}`)}{box('Rate', rates ? rs(d.rate) : HIDDEN)}{box('Amount', rates ? rs(pickupBill(d)) : HIDDEN)}</span>
+    <span className="grid grid-cols-3 gap-2">{box('Sent', `${munn(d.kg)} ${t('munn')}`)}{box('Rate', rates ? rs(d.rate) : HIDDEN)}{box('Amount', rates ? rs(dropBill(d)) : HIDDEN)}</span>
   </Link></Card>;
 }

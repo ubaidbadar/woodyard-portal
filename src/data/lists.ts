@@ -15,21 +15,21 @@ const byName = (a: { name: string }, b: { name: string }) => a.name.toLowerCase(
 
 export const balanceFilters = ['All', 'Advance left', 'You owe', 'Settled'] as const;
 export type BalanceFilter = (typeof balanceFilters)[number];
-export const workshopSorts = ['Name', 'Most advance left', 'Most owed'] as const;
+export const workshopSorts = ['Name', 'Most advance left', 'You owe most'] as const;
 export type WorkshopSort = (typeof workshopSorts)[number];
 
 export const matchesBalance = (p: Person, filter: BalanceFilter) =>
   filter === 'All' || (filter === 'Advance left' ? p.balance > 0 : filter === 'You owe' ? p.balance < 0 : p.balance === 0);
 
 export function workshopView(list: Person[], filter: BalanceFilter, cities: string[], sort: WorkshopSort) {
-  const order = sort === 'Name' ? 0 : sort === 'Most owed' ? 1 : -1;
+  const order = sort === 'Name' ? 0 : sort === 'You owe most' ? 1 : -1;
   return inCities(list.filter((p) => matchesBalance(p, filter)), cities).sort((a, b) => order * (a.balance - b.balance) || byName(a, b));
 }
 
 export const peopleBalances = ['Any', 'Advance left', 'They owe me', 'I owe them', 'Settled'] as const;
 export type PeopleBalance = (typeof peopleBalances)[number];
 /** Workshops and buyers keep "they owe us" as plus, everyone else "we owe them". */
-export const theyOwe = (p: Person) => (p.type === 'Buyer' || p.type === 'Workshop' ? p.balance : -p.balance);
+export const theyOwe = (p: Person) => (p.type === 'Buyer' || p.type === 'Workshop' ? p.balance : p.waiting - p.balance);
 export const peopleSorts = ['Name', 'Most to take', 'Most to give'] as const;
 export type PeopleSort = (typeof peopleSorts)[number];
 

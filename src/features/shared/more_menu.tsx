@@ -6,5 +6,5 @@ import IconButton from './icon_button';
 /** The three dots and their drop-down menu, the same on a phone, a tablet and a desktop. */
 export default function MoreMenu({ items }: { items: DropdownMenuItem[] }) {
   const { t } = useLanguage();
-  return <DropdownMenu items={items} trigger={<IconButton icon={Ellipsis} label={t('More')} aria-haspopup="menu" />} />;
+  return <DropdownMenu label={t('More')} items={items} trigger={(props) => <IconButton icon={Ellipsis} label={t('More')} {...props} />} />;
 }

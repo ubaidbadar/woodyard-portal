@@ -22,7 +22,7 @@ describe('reports', () => {
   it('profit is truck profit minus expenses, without cancelled trucks', () => {
     const truck = (id: string) => toTruck({ id, warehouseId: 'w', day, kg: 400, avgCostPerMunn: 300, drops: [{ buyerId: 'b', kg: 400, rate: 500 }], loadingLabour: 100 });
     const cancelled = toEntry({ id: 'c', kind: 'Truck', status: 'Cancelled', refId: 't2', day });
-    expect(profitReport([stock, rent, cancelled], [truck('t1'), truck('t2')], people, 'w', new Map([['tea', 'Tea and food']]), () => 0)).toMatchObject({
+    expect(profitReport([stock, rent, cancelled], [truck('t1'), truck('t2')], people, 'w', new Map([['tea', 'Tea and food']]))).toMatchObject({
       sales: 5000, sawdust: 3000, truckCosts: 100, expenses: 500, profit: 1400, byType: [['Tea and food', 500]], weekly: [0, 0, 0, 1900],
     });
   });
@@ -60,7 +60,7 @@ describe('reports', () => {
     expect(r.workshops.map((w) => [w.name, w.kg, w.direct])).toEqual([['Ali Workshop', 4000, false], ['akram', 800, true], ['Cash purchase', 400, true]]);
     expect(sellerCounts(r)).toEqual([[1, 'workshop'], [2, 'cash sellers']]);
     expect(stockPrint(r, all, null).header[0]).toBe('Seller');
-    expect(profitReport([stock, cash], [], people, '', new Map(), () => 0)).toMatchObject({ boughtKg: 5200, bought: 45000 });
+    expect(profitReport([stock, cash], [], people, '', new Map())).toMatchObject({ boughtKg: 5200, bought: 45000 });
   });
   it('makes a zip Excel can read', async () => {
     expect(column(27)).toBe('AB');

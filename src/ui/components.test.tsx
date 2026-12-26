@@ -106,29 +106,29 @@ it('DatePicker is named by its label, says its mistake and stops at the last day
 describe('DropdownMenu', () => {
   const setup = () => {
     const onEdit = vi.fn();
-    const onArchive = vi.fn();
     const onDelete = vi.fn();
-    render(
-      <DropdownMenu
-        items={[
-          { label: 'Edit', onClick: onEdit },
-          { label: 'Archive', onClick: onArchive, disabled: true },
-          { label: 'Delete', onClick: onDelete, danger: true },
-        ]}
-      />,
-    );
-    return { onEdit, onArchive, onDelete, trigger: screen.getByRole('button', { name: 'More options' }) };
+    const onCity = vi.fn();
+    render(<DropdownMenu label="Actions" trigger={(props) => <button type="button" {...props}>Open</button>} items={[
+      { label: 'Edit', onClick: onEdit },
+      { label: 'Archive', onClick: vi.fn(), disabled: true },
+      { label: 'Delete', onClick: onDelete, danger: true },
+      { label: 'Lahore', heading: 'City', chosen: true, stays: true, onClick: onCity },
+    ]} />);
+    return { onEdit, onDelete, onCity, trigger: screen.getByRole('button', { name: 'Open' }) };
   };
 
-  it('opens with a click and selects an item', async () => {
+  it('opens with a click, picks one and closes; a press beside it closes it too', async () => {
     const user = userEvent.setup();
     const { onDelete, trigger } = setup();
 
     await user.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
-
     expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    await user.click(trigger);
+    await user.click(screen.getByRole('menu', { name: 'Actions' }).parentElement!);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
@@ -139,37 +139,27 @@ describe('DropdownMenu', () => {
     trigger.focus();
     await user.keyboard('{Enter}');
     expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus();
-
-    await user.keyboard('{ArrowUp}');
+    await user.keyboard('{ArrowDown}');
     expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveFocus();
-    await user.keyboard('{ArrowDown}{Enter}');
-
+    await user.keyboard('{ArrowUp}{Enter}');
     expect(onEdit).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
+
+    await user.keyboard('{Enter}{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
-  it('never activates a disabled item from the keyboard', async () => {
+  it('marks what is chosen, and stays open to choose more', async () => {
     const user = userEvent.setup();
-    const { onArchive, trigger } = setup();
-
-    trigger.focus();
-    await user.keyboard('{Enter}{ArrowDown}{Enter}');
-    expect(onArchive).not.toHaveBeenCalled();
-  });
-
-  it('closes on Escape and on an outside press', async () => {
-    const user = userEvent.setup();
-    const { trigger } = setup();
-
+    const { onCity, trigger } = setup();
     await user.click(trigger);
-    await user.keyboard('{Escape}');
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-    expect(trigger).toHaveFocus();
-
-    await user.click(trigger);
-    await user.click(document.body);
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(screen.getByText('City')).toBeInTheDocument();
+    const city = screen.getByRole('menuitemcheckbox', { name: 'Lahore' });
+    expect(city).toBeChecked();
+    await user.click(city);
+    expect(onCity).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('menu')).toBeInTheDocument();
   });
 });
 

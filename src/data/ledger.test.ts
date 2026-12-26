@@ -20,10 +20,12 @@ describe('one stock in', () => {
   it('its PDF holds what was ticked, and a total only when nothing is left out', () => {
     const full = stockInPrint(e, 'Lahore', people, { rates: true, labourers: true, expenses: true }, null);
     expect(full.rows.map((row) => row.map((cell) => cell.text))).toEqual([['Haji Nisar', '100', 'Rs 350', 'Rs 35,000'], ['Akram', '50', 'Rs 340', 'Rs 17,000']]);
-    expect(full.extra?.rows).toEqual([['Labourer · 75 munn', 'Rs 1,500'], ['Labourer · 75 munn', 'No wage'], ['Loader rickshaw', 'Rs 1,500'], ['Total cost · Rs 367 per munn', 'Rs 55,000']]);
+    expect(full.extras?.[0]?.rows).toEqual([['Labourer · 75 munn', 'Rs 1,500'], ['Labourer · 75 munn', 'No wage'], ['Loader rickshaw', 'Rs 1,500'], ['Total cost · Rs 367 per munn', 'Rs 55,000']]);
     const part = stockInPrint(e, 'Lahore', people, { rates: false, labourers: true, expenses: false }, null);
     expect(part.figures.map((f) => f.label)).toEqual(['Munn collected']);
     expect(JSON.stringify(part)).not.toContain('Total cost');
+    const titleOf = (labourerIds: string[]) => stockInPrint({ ...e, labourerIds }, 'Lahore', people, { rates: true, labourers: true, expenses: true }, null).extras?.[0]?.title;
+    expect([titleOf(['imran']), titleOf([])]).toEqual(['Labourers and expenses', 'Expenses']);
   });
 });
 

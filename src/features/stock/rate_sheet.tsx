@@ -7,6 +7,7 @@ import type { OverlayTrigger } from '../../hoc/withOverlay';
 import { Group, NumberField, PhoneField, TextField, type WeightUnit } from '../shared/fields';
 import { HIDDEN, useWorkspace } from '../workspace/workspace';
 import { rowProblems, toPickup, type Pay, type Purchase } from './stock_rows';
+import RateForm from './rate_form';
 import useFields from '../../hooks/useFields';
 
 interface Props { name: string; row: Purchase; workshop?: Person; unit: WeightUnit; onDone: (row: Purchase) => void }
@@ -14,10 +15,10 @@ interface Props { name: string; row: Purchase; workshop?: Person; unit: WeightUn
 /** The rate and how it is paid. Both are rarely changed, so they wait behind the rate under the name. */
 export default function RateSheet({ component, ...props }: Props & { component: OverlayTrigger }) {
   const { t } = useLanguage();
-  return <Modal title={t('Rate and payment')} component={component}>{(close) => <RateForm {...props} close={close} />}</Modal>;
+  return <Modal title={t('Rate and payment')} component={component}>{(close) => <PurchaseRateForm {...props} close={close} />}</Modal>;
 }
 
-function RateForm({ name, row, workshop, unit, onDone, close }: Props & { close: () => void }) {
+function PurchaseRateForm({ name, row, workshop, unit, onDone, close }: Props & { close: () => void }) {
   const { t } = useLanguage();
   const { can } = useWorkspace();
   const usual = ratePerMunn(workshop);
@@ -37,11 +38,7 @@ function RateForm({ name, row, workshop, unit, onDone, close }: Props & { close:
   const part = ['Part', t('Part cash')] as const;
   const cash = ['Cash', t('Cash now')] as const;
 
-  // Not a <form>: this pop-up sits inside the Stock in form.
-  return <div className="space-y-4" onInput={clear}>
-    <p className="font-bold text-ink"><bdi>{name}</bdi></p>
-    <NumberField label={t('Rate per munn')} value={draft.rate} onText={(rate) => set({ rate })} error={errorOf('rate')}
-      hint={usual !== null ? `${t('Usual rate')} ${rs(usual)}. ${t('A new rate is kept for next time.')}` : undefined} />
+  return <RateForm name={name} usual={usual} value={draft.rate} onText={(rate) => set({ rate })} error={errorOf('rate')} onInput={clear} onDone={done}>
     {/* Owing someone who is not a workshop means saving them, which needs "Edit people". */}
     {(!draft.cash || can('EditPeople')) && <Group label={t('Payment')}>
       <Chips label={t('Payment')} options={draft.cash ? [cash, part, account] : [account, part, cash]} value={draft.pay} onChange={(pay: Pay) => set({ pay })} />
@@ -51,6 +48,5 @@ function RateForm({ name, row, workshop, unit, onDone, close }: Props & { close:
     {draft.cash && draft.pay !== 'Cash' && <PhoneField label={t('Phone (optional)')} value={draft.phone} onText={(phone) => set({ phone })} />}
     {bill > 0 && <p className="flex flex-wrap items-baseline justify-between gap-2"><span className="font-bold text-ink">{t('Bill')} <span className="amount">{rs(bill)}</span></span>
       <span className="text-[0.8125rem] font-semibold text-muted">{after}</span></p>}
-    <button type="button" className="btn btn-primary w-full" onClick={done}>{t('Done')}</button>
-  </div>;
+  </RateForm>;
 }

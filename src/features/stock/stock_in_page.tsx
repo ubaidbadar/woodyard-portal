@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, Link } from 'react-router';
+import { Link, Navigate, useParams } from 'react-router';
 import { ArrowDownToLine, FileText, Share2 } from 'lucide-react';
 import { dayMonth, munn, plural, rs } from '../../data/format';
 import { cashPaid, isDirect, onAccount, pickupBill, sourceName, sum, type Entry, type Pickup } from '../../data/model';
@@ -27,6 +27,8 @@ export default function StockInPage() {
   const query = useDocument(`${base}/entries/${id}`, toEntry);
   const entry = query.data;
   const cancelled = entry?.status === 'Cancelled';
+  // It went straight on a truck, which shows all of it.
+  if (entry?.refId && !cancelled) return <Navigate to={`/trucks/${entry.refId}`} replace />;
   const page = (cancel?: () => void) => <Page title={t('Stock in')} back="/stock-ins" actions={entry && !cancelled && can('Export') && <ShareStock entry={entry} />} menu={[cancel && { label: t('Cancel this entry'), icon: FileText, danger: true, onClick: cancel }]}>
     {cancelled && <Notice tone="bad" title={t('This entry was cancelled.')}>{t('Stock and balances went back as before.')}</Notice>}
     <QueryState query={query} shape="details">{(found) => found ? <Detail entry={found} /> : <Empty icon={ArrowDownToLine} title={t('Nothing found')} />}</QueryState>
