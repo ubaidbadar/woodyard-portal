@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
-import { ChevronDown } from 'lucide-react';
 import { int, fullDay, rs, rupees, today } from '../../data/format';
 import { payMethods, type Entry, type PayMethod, type Person } from '../../data/model';
 import { isPayment, paymentOf, without, type PaymentDraft } from '../../data/postings';
@@ -9,10 +8,11 @@ import useBack from '../../hooks/useBack';
 import useDocument from '../../hooks/useDocument';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
-import { Card, DropdownMenu, toast } from '../../ui';
+import { Card, toast } from '../../ui';
 import CancelEntry from '../records/cancel_entry';
 import Saved from '../records/saved';
 import { DateField, NumberField, PhotosField } from '../shared/fields';
+import PickMenu from '../shared/pick_menu';
 import FormLayout, { Result } from '../shared/form_layout';
 import Page from '../shared/page';
 import { Line, QueryState } from '../shared/parts';
@@ -113,8 +113,7 @@ function MoneyForm({ personId: opened, firstKind, onAgain, old, entry }: MoneyFo
         </div>
       </div>
       <div className="mt-2 flex items-center justify-between gap-3">
-        <DropdownMenu align="left" items={payMethods.map((one) => ({ label: t(one), onClick: () => setMethod(one) }))}
-          trigger={<button type="button" className="inline-flex min-h-11 cursor-pointer items-center gap-1 text-sm font-semibold text-body" aria-label={`${t('Paid by')}: ${t(method)}`} aria-haspopup="menu">{t(method)}<ChevronDown aria-hidden="true" className="text-muted" /></button>} />
+        <PickMenu label={t('Paid by')} align="start" options={payMethods.map((one) => [one, t(one)] as const)} value={method} onChange={setMethod} className="text-sm text-body!" />
         {due > 0 && due !== paid && <button type="button" className="btn btn-text" onClick={() => setAmount(int(due))}>{t('All')} {rs(due)}</button>}
       </div>
     </Card>

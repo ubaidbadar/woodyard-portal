@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router';
 import { Search as SearchIcon } from 'lucide-react';
 import { matchEntries, matchPeople } from '../../data/lists';
 import { useLanguage } from '../../i18n/language';
-import { PersonRow } from '../people/directory';
+import { PersonRow } from '../people/people_list';
 import { Group } from '../shared/fields';
 import Loading from '../shared/loading';
 import Page from '../shared/page';
@@ -36,7 +36,7 @@ export default function SearchPage() {
     <SearchField placeholder={t('Name, truck, amount')} value={text} onText={(q) => setParams(q ? { q } : {}, { replace: true })} autoFocus />
     {!words && recentWords.length > 0 && <Group label={t('Recent')}><div className="flex flex-wrap gap-2">{recentWords.map((name) => <button key={name} type="button" className="chip" onClick={() => setParams({ q: name }, { replace: true })}>{name}</button>)}</div></Group>}
     {words && recent.loading && !found.length ? <Loading /> : <div className="grid items-start gap-4 *:min-w-0">
-      {found.length > 0 && <Panel title={t('People')}>{found.slice(0, 12).map((p) => <PersonRow key={p.id} person={p} mixed onClick={remember} />)}</Panel>}
+      {found.length > 0 && <Panel title={t('People')}>{found.slice(0, 12).map((p) => <PersonRow key={p.id} person={p} onClick={remember} />)}</Panel>}
       {entries.length > 0 && <Panel title={t('Entries')}><EntryRows key={words} entries={entries} dates /></Panel>}
       {photos.length > 0 && <Panel title={t('Photos')}><div className="grid grid-cols-4 gap-2">{photos.slice(0, 16).map((s) => <SlipPhoto key={s.id + s.kind} slip={s} />)}</div></Panel>}
     </div>}

@@ -1,190 +1,102 @@
-import {
-  useRef,
-  useState,
-  type ButtonHTMLAttributes,
-  type ElementType,
-  type KeyboardEvent,
-  type ReactNode,
-  type Ref,
-} from 'react';
+import { useState, type CSSProperties, type ElementType, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { MoreVertical } from 'lucide-react';
-import { useAnchoredPosition, type Placement } from '../hooks/useAnchoredPosition';
-import { useDismiss } from '../hooks/useDismiss';
+import { Check } from 'lucide-react';
+import useShow from '../hooks/useShow';
 
+/** How near the menu comes to the side of the screen, where the cards end too, and to its button. */
+const SIDE = 16;
 const GAP = 8;
-const OPEN_KEYS = ['Enter', ' ', 'ArrowDown'];
 
-export interface DropdownMenuItem extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> {
+export interface DropdownMenuItem {
   label: string;
   onClick: () => void;
   icon?: ElementType;
   danger?: boolean;
+  disabled?: boolean;
+  /** One of a choice: true shows the check mark. */
+  chosen?: boolean;
+  /** The menu stays open after a tap, to choose more. */
+  stays?: boolean;
+  /** Small grey words above this item, where a group begins. */
+  heading?: string;
 }
 
 export interface DropdownMenuProps {
-  trigger?: ReactNode;
+  /** What a screen reader calls the menu. */
+  label: string;
   items: DropdownMenuItem[];
-  align?: 'left' | 'right';
-  className?: string;
+  /** The side of the button that the menu lines up with. */
+  align?: 'start' | 'end';
+  /** The button: spread these on it. */
+  trigger: (props: { onClick: (event: MouseEvent<HTMLElement>) => void; 'aria-haspopup': 'menu'; 'aria-expanded': boolean }) => ReactNode;
 }
 
-export default function DropdownMenu({ trigger, items, align = 'right', className = '' }: DropdownMenuProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(-1);
-  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+/** Under the button, or above it where there is more room, in line with the button and with the cards. */
+function placeAt(button: HTMLElement, align: 'start' | 'end'): CSSProperties {
+  const at = button.getBoundingClientRect();
+  // On the top line of a page the menu ends where the cards end, whichever icon opened it.
+  const line = button.closest('header')?.getBoundingClientRect() ?? at;
+  const { clientWidth: width, clientHeight: height } = document.documentElement;
+  const right = (align === 'end') !== (getComputedStyle(button).direction === 'rtl');
+  const under = height - at.bottom - GAP - SIDE;
+  const over = at.top - GAP - SIDE;
+  return {
+    ...(right ? { right: Math.max(SIDE, width - line.right) } : { left: Math.max(SIDE, line.left) }),
+    ...(under >= Math.min(over, 240) ? { top: at.bottom + GAP, maxHeight: under } : { bottom: height - at.top + GAP, maxHeight: over }),
+  };
+}
 
-  const placeMenu: Placement = (anchor, menu) => {
-    const spaceBelow = window.innerHeight - anchor.bottom;
-    const opensUp = spaceBelow < menu.height && anchor.top > spaceBelow;
-    const rightAligned = anchor.right - menu.width;
-    // Flip to the other edge when the preferred alignment would overflow the viewport.
-    const edge =
-      align === 'right'
-        ? rightAligned < 0 ? anchor.left : rightAligned
-        : anchor.left + menu.width > window.innerWidth ? rightAligned : anchor.left;
-    // Never past the screen, however long the menu is.
-    const left = Math.max(GAP, Math.min(edge, window.innerWidth - menu.width - GAP));
-    const top = Math.max(GAP, opensUp ? anchor.top - menu.height - GAP : anchor.bottom + GAP);
+/** A small menu under its button: more actions, or a choice of a few words. It is as wide as its words. Long lists are a `BottomSheet`. */
+export default function DropdownMenu({ label, items, align = 'end', trigger }: DropdownMenuProps) {
+  const { state, open, close } = useShow();
+  const [place, setPlace] = useState<CSSProperties>();
+  const [byKey, setByKey] = useState(false);
+  const isOpen = state === 'active';
 
-    return { top, left };
+  const show = (event: MouseEvent<HTMLElement>) => {
+    setPlace(placeAt(event.currentTarget, align));
+    // A press of Enter is a click without a mouse: the first item is ready then.
+    setByKey(event.detail === 0);
+    open();
   };
 
-  const { anchorRef, floatingRef, floatingStyle } = useAnchoredPosition<HTMLDivElement>(isOpen, placeMenu);
-
-  const open = (index = -1) => {
-    setIsOpen(true);
-    setActiveIndex(index);
+  const move = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === 'Tab') return close();
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const buttons = [...event.currentTarget.querySelectorAll<HTMLElement>('button:enabled')];
+    const now = buttons.indexOf(document.activeElement as HTMLElement);
+    buttons.at(now < 0 ? Math.min(step, 0) : (now + step) % buttons.length)?.focus();
   };
 
-  const close = () => {
-    setIsOpen(false);
-    setActiveIndex(-1);
-  };
-
-  const focusTrigger = () => anchorRef.current?.querySelector('button')?.focus();
-
-  const focusItem = (index: number) => {
-    setActiveIndex(index);
-    itemRefs.current[index]?.focus();
-  };
-
-  const select = (item: DropdownMenuItem) => {
-    if (item.disabled) return;
-    item.onClick();
-    close();
-  };
-
-  useDismiss(isOpen, [anchorRef, floatingRef], (reason) => {
-    close();
-    if (reason === 'escape') focusTrigger();
-  });
-
-  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (!isOpen) {
-      if (OPEN_KEYS.includes(e.key)) {
-        e.preventDefault();
-        open(0);
-      }
-      return;
-    }
-
-    switch (e.key) {
-      case 'ArrowDown':
-        e.preventDefault();
-        focusItem((activeIndex + 1) % items.length);
-        break;
-      case 'ArrowUp':
-        e.preventDefault();
-        focusItem((activeIndex - 1 + items.length) % items.length);
-        break;
-      case 'Enter':
-      case ' ':
-        e.preventDefault();
-        if (items[activeIndex]) {
-          select(items[activeIndex]);
-          focusTrigger();
-        }
-        break;
-      case 'Tab':
-        close();
-        break;
-    }
-  };
-
-  return (
-    <>
-      <div className={`inline-block cursor-pointer ${className}`} ref={anchorRef} onKeyDown={handleKeyDown} onClick={() => (isOpen ? close() : open())}>
-        {trigger || (
-          <button
-            type="button"
-            className="btn btn-ghost btn-icon"
-            aria-label="More options"
-            aria-haspopup="menu"
-            aria-expanded={isOpen}
-          >
-            <MoreVertical aria-hidden="true" />
-          </button>
-        )}
+  return <>
+    {trigger({ onClick: show, 'aria-haspopup': 'menu', 'aria-expanded': isOpen })}
+    {isOpen && createPortal(<div className="fixed inset-0 z-50" onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
+      <div role="menu" aria-label={label} tabIndex={-1} ref={byKey ? focusFirst : focusSelf} style={place} onKeyDown={move}
+        className="absolute min-w-38 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-card border border-line bg-surface p-1.5 text-start shadow-menu outline-hidden animate-pop-in motion-reduce:animate-none">
+        {items.map((item) => <MenuItem key={item.label} item={item} close={close} />)}
       </div>
-
-      {isOpen &&
-        createPortal(
-          <div
-            ref={floatingRef}
-            style={floatingStyle}
-            onKeyDown={handleKeyDown}
-            role="menu"
-            aria-orientation="vertical"
-            className="z-50 w-62 max-w-[calc(100vw-1.5rem)] rounded-card border border-line bg-surface p-1.5 text-start shadow-lg animate-pop-in motion-reduce:animate-none"
-          >
-            {items.map((item, index) => (
-              <MenuItem
-                key={`${item.label}-${index}`}
-                ref={(el) => {
-                  itemRefs.current[index] = el;
-                }}
-                item={item}
-                isActive={index === activeIndex}
-                onSelect={() => select(item)}
-                onHover={() => focusItem(index)}
-              />
-            ))}
-          </div>,
-          document.body,
-        )}
-    </>
-  );
+    </div>, document.body)}
+  </>;
 }
 
-interface MenuItemProps {
-  ref: Ref<HTMLButtonElement>;
-  item: DropdownMenuItem;
-  isActive: boolean;
-  onSelect: () => void;
-  onHover: () => void;
-}
+const focusSelf = (menu: HTMLElement | null) => menu?.focus();
+const focusFirst = (menu: HTMLElement | null) => menu?.querySelector<HTMLElement>('button:enabled')?.focus();
 
-function MenuItem({ ref, item, isActive, onSelect, onHover }: MenuItemProps) {
-  const { label, icon: Icon, danger, className = '', onClick, ...buttonProps } = item;
-  // The active item is always the focused one (hover moves focus too), so focus alone drives the highlight.
-  const toneClasses = danger ? 'text-danger-600 focus:bg-danger-50' : 'text-ink focus:bg-tint';
-
-  return (
-    <button
-      ref={ref}
-      type="button"
-      onClick={onSelect}
-      onMouseEnter={onHover}
-      // Opening from the keyboard activates the first item; focus it as it mounts.
-      autoFocus={isActive}
-      className={`flex min-h-12 w-full items-center gap-3 rounded-pill px-3.5 text-start text-[0.9375rem] font-semibold transition-colors outline-hidden cursor-pointer disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) ${toneClasses} ${className}`}
-      role="menuitem"
-      tabIndex={isActive ? 0 : -1}
-      {...buttonProps}
-    >
+function MenuItem({ item, close }: { item: DropdownMenuItem; close: () => void }) {
+  const { label, icon: Icon, danger, disabled, chosen, stays, heading, onClick } = item;
+  const choice = chosen !== undefined;
+  const look = danger ? 'text-danger-600 hover:bg-danger-50 focus-visible:bg-danger-50' : `hover:bg-tint focus-visible:bg-tint ${chosen ? 'font-bold text-ink' : 'text-body'}`;
+  return <>
+    {/* The same room above these words as under the last item. */}
+    {heading && <p className="px-3.5 pt-3 pb-0.5 text-[0.8125rem] text-muted">{heading}</p>}
+    <button type="button" role={!choice ? 'menuitem' : stays ? 'menuitemcheckbox' : 'menuitemradio'} aria-checked={choice ? chosen : undefined} tabIndex={-1} disabled={disabled}
+      onClick={() => { if (!stays) close(); onClick(); }}
+      className={`flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-pill px-3.5 text-start text-[0.9375rem] font-semibold whitespace-nowrap transition-colors outline-hidden disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) ${choice && !chosen ? 'pe-11' : ''} ${look}`}>
       {Icon && <Icon aria-hidden="true" className="size-4.5" />}
       {label}
+      {chosen && <Check aria-hidden="true" className="ms-auto size-4.5 text-accent" />}
     </button>
-  );
+  </>;
 }

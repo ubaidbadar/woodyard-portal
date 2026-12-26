@@ -44,7 +44,7 @@ describe('the portal, page by page', () => {
     expect((await screen.findAllByRole('button', { name: 'Type a weight to save' }))[0]).toBeDisabled();
     expect(screen.getByText('Same as last time')).toBeInTheDocument();
     await type.click(screen.getByRole('button', { name: /^To warehouse/ }));
-    await type.click(screen.getByRole('menuitem', { name: 'Lahore' }));
+    await type.click(screen.getByRole('menuitemradio', { name: 'Lahore' }));
     await type.type(screen.getByLabelText('Ali Workshop, Kg'), '400');
     await type.click(screen.getAllByRole('button', { name: 'Save' })[0]!);
     expect(await screen.findByText('1 workshop')).toBeInTheDocument();
@@ -286,6 +286,21 @@ describe('the portal, page by page', () => {
     for (const name of ['Next', 'Next', 'Finish']) { await type.click(await screen.findByRole('button', { name })); await act(() => new Promise((resolve) => setTimeout(resolve, 550))); }
     expect(await screen.findByText('You are ready.')).toBeInTheDocument();
     expect(readFake('businesses/demo')?.onboardingSkipped).toBe(true);
+  });
+
+  it('sorts the workshops from a menu, and says "Settled" instead of Rs 0', async () => {
+    const type = userEvent.setup();
+    open('/workshops');
+    const names = () => main().getAllByRole('link').filter((link) => /^\/workshops\/(?!new)/.test(link.getAttribute('href')!)).map((link) => link.textContent!);
+    await screen.findByRole('link', { name: /Ali Workshop/ });
+    expect(names().some((name) => /Rs 0/.test(name))).toBe(false);
+    const byName = names();
+    await type.click(main().getByRole('button', { name: 'Sort by' }));
+    expect(screen.getByRole('menuitemradio', { name: 'Name' })).toBeChecked();
+    await type.click(screen.getByRole('menuitemradio', { name: 'You owe most' }));
+    expect(names()).not.toEqual(byName);
+    expect(names()[0]).toMatch(/You owe/);
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 
   it('has Workshops first in More, and the day book in Reports', async () => {

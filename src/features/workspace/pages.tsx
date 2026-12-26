@@ -30,7 +30,8 @@ const StockList = page(() => import('../stock/stock_list'));
 const StockInPage = page(() => import('../stock/stock_in_page'));
 const SendTruck = page(() => import('../stock/send_truck'));
 const TruckPage = page(() => import('../stock/truck_page'));
-const Directory = page(() => import('../people/directory'));
+const Workshops = page(() => import('../people/workshops'));
+const People = page(() => import('../people/people'));
 const PersonPage = page(() => import('../people/person_detail'));
 const PersonForm = page(() => import('../people/person_form'));
 const Statement = page(() => import('../people/statement'));
@@ -104,7 +105,7 @@ function PageAt({ at }: { at: Location }) {
             <Route path=":id/edit" element={<Edit of={PersonForm as ComponentType} />} />
           </Route>
           <Route element={<Allowed any={['Export']} />}><Route path=":id/statement" element={<Statement workshops={path === 'workshops'} />} /></Route>
-          <Route index element={<Directory key={path} workshops={path === 'workshops'} />} />
+          <Route index element={path === 'workshops' ? <Workshops /> : <People />} />
           <Route path=":id" element={<PersonPage workshops={path === 'workshops'} />} />
         </Route>)}
         <Route element={<Allowed any={['AddMoney']} />}>
