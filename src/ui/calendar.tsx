@@ -13,6 +13,7 @@ import {
   startOfDay,
 } from 'date-fns';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import ChipLine from './chip_line';
 
 const DAYS_SHOWN = 42; // six full weeks
 const WEEKDAYS = Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(new Date()), i));
@@ -62,7 +63,7 @@ export default function Calendar({
     if (!autoFocus || !root) return;
     // The selected day can be disabled (a past date), so fall back to something that can take focus.
     const target =
-      root.querySelector<HTMLElement>('button[aria-pressed="true"]:enabled') ??
+      root.querySelector<HTMLElement>('button[aria-pressed="true"]:enabled:not(.chip)') ??
       root.querySelector<HTMLElement>('button[aria-current="date"]:enabled') ??
       root.querySelector<HTMLElement>('button:enabled');
     target?.focus();
@@ -75,15 +76,7 @@ export default function Calendar({
       aria-label="Calendar"
       className={`font-body ${bare ? '' : 'w-fit rounded-card border border-border bg-surface p-4 shadow-lg'} ${className}`}
     >
-      {shortcuts && (
-        <div className="mb-3 flex justify-center gap-1.5">
-          {shortcuts.map(({ label, date }) => (
-            <button key={label} type="button" className="chip flex-1 px-2" data-on={(selected && isSameDay(date, selected)) || undefined} onClick={() => onSelect?.(date)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
+      {shortcuts && <ChipLine label="Usual days" items={shortcuts.map(({ label, date }) => ({ label, on: selected ? isSameDay(date, selected) : false, onClick: () => onSelect?.(date) }))} />}
       <div className="flex items-center justify-between mb-2">
         <MonthButton icon={ChevronLeft} label={choosingMonth ? 'Previous year' : 'Previous month'} onClick={() => setMonth(choosingMonth ? addYears(month, -1) : addMonths(month, -1))} />
         <button type="button" className="btn btn-ghost" aria-expanded={choosingMonth} onClick={() => setChoosingMonth(!choosingMonth)}>

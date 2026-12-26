@@ -12,6 +12,7 @@ export { default as Checkbox, type CheckboxProps } from './checkbox';
 export { default as ChecklistItem, type ChecklistStatus } from './checklist_item';
 export { default as ConfirmModal } from './confirm_modal/modal';
 export type { ConfirmModalProps } from './confirm_modal';
+export { default as ChipLine, type ChipLineProps } from './chip_line';
 export { default as Chips, type ChipsProps } from './chips';
 export { default as DatePicker, type DatePickerProps } from './date_picker';
 export { DialogFooter, type DialogFooterProps } from './dialog_parts';

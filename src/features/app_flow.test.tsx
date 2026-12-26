@@ -195,7 +195,7 @@ describe('the portal, page by page', () => {
     expect(main().getByText('Total cost')).toBeInTheDocument();
     await type.click(dates);
     const sheet = within(await screen.findByRole('dialog', { name: 'Choose dates' }));
-    await type.click(sheet.getByRole('radio', { name: 'All' }));
+    await type.click(sheet.getByRole('button', { name: 'All' }));
     await type.click(sheet.getByRole('button', { name: /^Show \d+ stocks?$/ }));
     expect(await screen.findByRole('button', { name: 'Dates: All dates' })).toBeInTheDocument();
     // One tap is one day.

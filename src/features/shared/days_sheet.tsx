@@ -5,7 +5,7 @@ import { between, daysLabel, sameDays, usualDays, type Days, type Usual } from '
 import { toDay, today } from '../../data/format';
 import { useLanguage } from '../../i18n/language';
 import type { OverlayTrigger } from '../../hoc/withOverlay';
-import { Modal, SegmentedControl } from '../../ui';
+import { ChipLine, Modal } from '../../ui';
 import Calendar from '../../ui/calendar';
 import { pickTextClasses } from '../../utils/styles';
 import ChooseBox from './choose_box';
@@ -33,16 +33,15 @@ function Choose({ days, onPick, all, marked, button, close }: DaysProps & { clos
   const [chosen, setChosen] = useState(days);
   // The first day is chosen; the next one is the other end.
   const [half, setHalf] = useState(false);
-  // A tab also turns the calendar to its month.
+  // A chip also turns the calendar to its month.
   const [turned, setTurned] = useState(0);
   const now = today();
   const usual = usualDays(now);
   const names = (Object.keys(usual) as Usual[]).filter((name) => all || name !== 'All');
   const pick = (day: string) => { setChosen(half ? between(chosen.from, day) : between(day, day)); setHalf(!half); };
   return <div>
-    <SegmentedControl<Usual | ''> fit aria-label={t('Period')} options={names.map((name) => [name, t(name)] as const)} value={names.find((name) => sameDays(usual[name], chosen)) ?? ''}
-      onChange={(name) => { if (name) setChosen(usual[name]); setHalf(false); setTurned(turned + 1); }} />
-    <Calendar key={turned} bare className="mt-3" range={{ from: parseISO(chosen.from), to: parseISO(chosen.to) }} marked={marked} disablePast={false} max={parseISO(now)} onSelect={(date) => pick(toDay(date))} />
+    <ChipLine label={t('Period')} items={names.map((name) => ({ label: t(name), on: sameDays(usual[name], chosen), onClick: () => { setChosen(usual[name]); setHalf(false); setTurned(turned + 1); } }))} />
+    <Calendar key={turned} bare range={{ from: parseISO(chosen.from), to: parseISO(chosen.to) }} marked={marked} disablePast={false} max={parseISO(now)} onSelect={(date) => pick(toDay(date))} />
     <p className="mt-2 text-[0.8125rem] text-muted">{t(marked?.size ? 'Tap one day, or a first and last day. Dots show stock.' : 'Tap one day, or a first and last day.')}</p>
     <button type="button" className="btn btn-primary btn-large" onClick={() => { onPick(chosen); close(); }}>{button ? button(chosen) : t('Show')}</button>
   </div>;

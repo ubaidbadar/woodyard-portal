@@ -31,7 +31,7 @@ interface FormLayoutProps {
 }
 
 /** The rounded bar at the bottom of a form or of a person's page. */
-export const BottomBar = ({ children }: { children: ReactNode }) => <div className="foot space-y-3 rounded-t-panel bg-surface px-4 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] shadow-sheet">{children}</div>;
+export const BottomBar = ({ children }: { children: ReactNode }) => <div className="foot space-y-3 rounded-t-panel bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-sheet">{children}</div>;
 
 /** Every form of the app: the questions, and one rounded bar at the bottom with the number that matters and the button. Ctrl + Enter saves. */
 export default function FormLayout({ title, back = true, menu, form, boxes = [], onSubmit, action, bar, details, detailsTitle, off = false, above, actions, children }: FormLayoutProps) {
