@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Plus } from 'lucide-react';
 import { munn, rs, typed } from '../../data/format';
-import { blankWarehouse, hasType, KG_PER_MUNN, UserError } from '../../data/model';
+import { blankWarehouse, KG_PER_MUNN, UserError } from '../../data/model';
 import useLeave from '../../hooks/useLeave';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
@@ -18,15 +18,14 @@ import LogOutButton from '../shared/log_out_button';
 import SetupSteps from './setup_steps';
 import useFields from '../../hooks/useFields';
 
-type StepKey = 'labourers' | 'warehouses' | 'workshops';
+type StepKey = 'warehouses' | 'workshops';
 interface Step { key: StepKey; title: string; hint: string; one: string; add: string; needed?: boolean }
 
 /**
- * Steps 2 to 4; step 1, the business itself, is new_business.tsx. Labourers and workshops can also be added while saving a
- * stock in; a warehouse cannot, so that step is needed.
+ * Steps 2 and 3; step 1, the business itself, is new_business.tsx. Workshops can also be added while saving a stock in, as
+ * labourers are; a warehouse cannot, so that step is needed.
  */
-const steps: [Step, Step, Step] = [
-  { key: 'labourers', title: 'Who works for you?', hint: 'Add your labourers one by one. Only the name is needed.', one: 'New labourer', add: 'Add labourer' },
+const steps: [Step, Step] = [
   { key: 'warehouses', title: 'Where do you keep the sawdust?', hint: 'Add at least one. Every stock in goes to a warehouse.', one: 'New warehouse', add: 'Add warehouse', needed: true },
   { key: 'workshops', title: 'Which workshops do you buy from?', hint: 'Their price fills in by itself on every stock in.', one: 'New workshop', add: 'Add workshop' },
 ];
@@ -40,7 +39,6 @@ function useAdded(): Record<StepKey, Item[]> {
   const { t } = useLanguage();
   const { everyone, warehouses } = useWorkspace();
   return {
-    labourers: everyone.filter((p) => hasType(p, 'Labourer')).map((p) => ({ id: p.id, name: p.name, photo: p.photo, detail: line(p.phone, p.city, p.rate), edit: `/people/${p.id}/edit` })),
     warehouses: warehouses.map((w) => ({ id: w.id, name: w.name, photo: w.photo, detail: line(w.city, `${munn(w.stockKg)} ${t('munn')}`, w.inCharge), edit: `/warehouses/${w.id}/edit` })),
     workshops: everyone.filter((p) => p.type === 'Workshop').map((p) => ({ id: p.id, name: p.name, photo: p.photo, detail: line(p.city, p.rate, p.advanceGiven > 0 && rs(p.advanceGiven)), edit: `/workshops/${p.id}/edit` })),
   };
@@ -59,7 +57,7 @@ function AddedList({ items }: { items: Item[] }) {
 }
 
 /**
- * The first visit to a new business: labourers, then warehouses, then workshops. Each step is one small form that empties
+ * The first visit to a new business: warehouses, then workshops. Each step is one small form that empties
  * after "Add", with everything added so far below it. Every "Add" is saved at once, so closing the page loses nothing.
  */
 export default function Setup() {
@@ -70,10 +68,10 @@ export default function Setup() {
   const added = useAdded();
   const { step: asking } = useParams();
   // The step is in the address, so the browser's Back works; without one it opens on the last step with something in it.
-  const [first] = useState(() => (!added.warehouses.length ? 0 : added.workshops.length ? 2 : 1));
+  const [first] = useState(() => (added.workshops.length ? 1 : 0));
   const asked = steps.findIndex((one) => one.key === asking);
   // Typing a later step into the address does not get past the warehouse.
-  const index = asked < 0 ? first : Math.min(added.warehouses.length ? 2 : 1, asked);
+  const index = added.warehouses.length ? (asked < 0 ? first : asked) : 0;
   const step = steps[index] ?? steps[0];
   const items = added[step.key];
 
@@ -100,13 +98,11 @@ export default function Setup() {
     await repo.finishSetup();
   }
   async function add() {
-    if (step.key === 'labourers') await saveQuick(repo, 'Labourer', form);
-    else if (step.key === 'workshops') await saveQuick(repo, 'Workshop', form);
+    if (step.key === 'workshops') await saveQuick(repo, 'Workshop', form);
     else if (!written) throw new UserError('Type a name', 'name');
     else if (!form.cityId) throw new UserError('Choose the city', 'city');
     else await repo.saveWarehouse({ ...blankWarehouse, name: nameOf(form), cityId: form.cityId, inCharge: form.inCharge }, typed(form.stock) * KG_PER_MUNN);
-    // Labourers usually earn the same, so the wage stays for the next one.
-    set({ ...empty, rate: step.key === 'labourers' ? form.rate : '' });
+    set(empty);
     fields.current?.querySelector('input')?.focus();
   }
   /** "Next" also saves what is typed but not added yet. */
@@ -124,13 +120,13 @@ export default function Setup() {
             <NumberField label={t('Stock there now (munn)')} value={form.stock} onText={(stock) => set({ stock })} />
             <CityField value={form.cityId} onChange={(cityId) => set({ cityId })} error={errorOf('city')} />
             <InChargeField value={form.inCharge} onChange={(inCharge) => set({ inCharge })} />
-          </> : <QuickPersonFields key={step.key} type={step.key === 'labourers' ? 'Labourer' : 'Workshop'} form={form} onForm={set} errorOf={errorOf} />}
+          </> : <QuickPersonFields type="Workshop" form={form} onForm={set} errorOf={errorOf} />}
           <SaveError form={saving} boxes={['name', 'city', 'phone']} />
           <button className="btn btn-outline w-full" disabled={busy}><Plus aria-hidden="true" />{t(step.add)}</button>
         </div>
       </Panel>
     </form>
     {items.length > 0 && <AddedList items={items} />}
-    <SaveButton form={saving} type="button" className="btn btn-primary btn-large" off={!written && !items.length} onClick={finish}>{t(index === 2 ? 'Finish' : 'Next')}</SaveButton>
+    <SaveButton form={saving} type="button" className="btn btn-primary btn-large" off={!written && !items.length} onClick={finish}>{t(index === steps.length - 1 ? 'Finish' : 'Next')}</SaveButton>
   </AuthFrame>;
 }

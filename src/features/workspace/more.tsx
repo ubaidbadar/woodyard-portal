@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { BarChart3, Camera, ChevronRight, Factory, FileText, Settings2, Users, Warehouse, type LucideIcon } from 'lucide-react';
+import { BarChart3, Camera, ChevronRight, FileText, Settings2, Users, Warehouse, type LucideIcon } from 'lucide-react';
 import { useLanguage } from '../../i18n/language';
 import LogOutButton from '../shared/log_out_button';
 import Page from '../shared/page';
@@ -29,7 +29,6 @@ export default function More() {
     <Panel className="py-1.5!">{switchBusiness ? <button type="button" className="row min-h-15" onClick={switchBusiness}>{inside}{arrow}</button>
       : me.role === 'Owner' ? <Link to="/settings/business" className="row min-h-15">{inside}{arrow}</Link> : <div className="row min-h-15">{inside}</div>}</Panel>
     <Panel className="py-1.5!">
-      <MenuRow to="/workshops" icon={Factory} title={t('Workshops')} />
       <MenuRow to="/people" icon={Users} title={t('People')} />
       <MenuRow to="/warehouses" icon={Warehouse} title={t('Warehouses')} />
       {reports && <MenuRow to="/reports" icon={BarChart3} title={t('Reports')} />}

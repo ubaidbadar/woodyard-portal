@@ -221,14 +221,14 @@ describe('the portal, page by page', () => {
     await waitFor(() => expect(main().getByText('Tea and food').closest('[data-cancelled]')).toHaveTextContent(/Tea and food.*cash.*Rs 1,200/));
   });
 
-  it('sets up a new business: details, labourers, warehouses, workshops, then Home', async () => {
+  it('sets up a new business: details, warehouses, workshops, then Home', async () => {
     const type = userEvent.setup();
     resetFake();
     seedFake('users/owner', { name: 'Rehan', login: '0300 1234567', businesses: {} });
     open('/');
     await type.type(await screen.findByLabelText(/Business name/), 'Test Yard');
     // Typed once already, when the account was made.
-    expect(screen.getByLabelText('Phone')).toHaveValue('0300 1234567');
+    expect(screen.queryByLabelText('Phone')).not.toBeInTheDocument();
     // A well-known city takes one press and brings its Urdu name along.
     await type.click(screen.getByLabelText(/City/));
     await type.type(await screen.findByLabelText('Find a city'), 'lah');
@@ -236,25 +236,12 @@ describe('the portal, page by page', () => {
     await waitFor(() => expect(screen.getByLabelText(/City/)).toHaveTextContent('Lahore'));
     await type.click(screen.getByRole('button', { name: 'Next' }));
 
-    expect(await screen.findByRole('heading', { name: 'Who works for you?' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Where do you keep the sawdust?' })).toBeInTheDocument();
+    expect(screen.getByText('Step 2 of 3')).toBeInTheDocument();
+    expect(Object.values((readFake('users/owner')!.businesses as Record<string, unknown>)).length).toBe(1);
+    expect(readFake(pathsFake('businesses/').find((path) => path.split('/').length === 2)!)?.phone).toBe('0300 1234567');
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
-    await type.type(screen.getByLabelText(/^Name/), 'Bashir');
-    await type.type(screen.getByLabelText('Wage per munn'), '20');
-    await type.click(screen.getByRole('button', { name: 'Add labourer' }));
-    expect(await screen.findByRole('link', { name: 'Edit Bashir' })).toBeInTheDocument();
-    // The form is empty for the next one and the wage stays; Next saves what is typed but not added.
-    expect(screen.getByLabelText(/^Name/)).toHaveValue('');
-    expect(screen.getByLabelText('Wage per munn')).toHaveValue('20');
-    await type.type(screen.getByLabelText(/^Name/), 'Bilal');
-    await type.click(screen.getByRole('button', { name: 'Next' }));
-
-    expect(await screen.findByRole('heading', { name: 'Where do you keep the sawdust?' })).toBeInTheDocument();
-    await type.click(screen.getByRole('button', { name: 'Back' }));
-    expect(await screen.findByRole('link', { name: 'Edit Bilal' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument();
-    await act(() => new Promise((resolve) => setTimeout(resolve, 550)));
-    await type.click(screen.getByRole('button', { name: 'Next' }));
     await type.type(await screen.findByLabelText(/Warehouse name/), 'Main warehouse');
     expect(screen.queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument();
     // A labourer added from here is chosen at once, and the typed warehouse stays.
@@ -266,6 +253,12 @@ describe('the portal, page by page', () => {
     await type.type(screen.getByLabelText('Stock there now (munn)'), '200');
     await type.click(screen.getByRole('button', { name: 'Next' }));
 
+    // Back shows what is there already, and the typed step is not lost.
+    await screen.findByLabelText('Workshop name (English)');
+    await type.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await screen.findByRole('link', { name: 'Edit Main warehouse' })).toBeInTheDocument();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 550)));
+    await type.click(screen.getByRole('button', { name: 'Next' }));
     await type.type(await screen.findByLabelText('Workshop name (English)'), 'Ali Workshop');
     await type.type(screen.getByLabelText('Rate per munn'), '350');
     await type.type(screen.getByLabelText('Advance given now'), '50000');
@@ -281,9 +274,9 @@ describe('the portal, page by page', () => {
   it('opens Home after every step is skipped', async () => {
     const type = userEvent.setup();
     seedFake('businesses/demo', { ...readFake('businesses/demo'), onboardingSkipped: false });
-    open('/setup/labourers');
+    open('/setup/warehouses');
     // A second press right after the first counts as a double click.
-    for (const name of ['Next', 'Next', 'Finish']) { await type.click(await screen.findByRole('button', { name })); await act(() => new Promise((resolve) => setTimeout(resolve, 550))); }
+    for (const name of ['Next', 'Finish']) { await type.click(await screen.findByRole('button', { name })); await act(() => new Promise((resolve) => setTimeout(resolve, 550))); }
     expect(await screen.findByText('You are ready.')).toBeInTheDocument();
     expect(readFake('businesses/demo')?.onboardingSkipped).toBe(true);
   });
@@ -303,10 +296,12 @@ describe('the portal, page by page', () => {
     expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  it('has Workshops first in More, and the day book in Reports', async () => {
+  it('has Workshops in the bottom bar, the other lists in More, and the day book in Reports', async () => {
     open('/more');
-    const rows = (await screen.findByRole('link', { name: /^Workshops/ })).parentElement!;
-    expect(within(rows).getAllByRole('link').map((link) => link.textContent)).toEqual(['Workshops', 'People', 'Warehouses', 'Reports', 'Settings']);
+    const bar = within(await screen.findByRole('navigation', { name: 'Menu' }));
+    expect(bar.getAllByRole('link').map((link) => link.getAttribute('aria-label'))).toEqual(['Home', 'Stock', 'Workshops', 'More']);
+    const rows = (await screen.findByRole('link', { name: /^People/ })).parentElement!;
+    expect(within(rows).getAllByRole('link').map((link) => link.textContent)).toEqual(['People', 'Warehouses', 'Reports', 'Settings']);
     cleanup();
     open('/reports');
     expect(await screen.findByRole('link', { name: 'Day book' })).toHaveAttribute('href', '/day-book');

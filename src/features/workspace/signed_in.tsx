@@ -20,8 +20,8 @@ import PastLogin from './past_login';
 interface Profile { name: string; login: string; phone: string; businesses: MyBusiness[] }
 const toProfile = (d: Record<string, unknown>): Profile => ({
   name: String(d.name ?? ''), login: String(d.login ?? ''), phone: String(d.phone ?? ''),
-  businesses: Object.entries((d.businesses ?? {}) as Record<string, { name?: string; role?: Role; detail?: string }>)
-    .map(([id, b]) => ({ id, name: b.name ?? '', role: b.role ?? 'Assistant', detail: b.detail ?? '' })).sort((a, b) => a.name.localeCompare(b.name)),
+  businesses: Object.entries((d.businesses ?? {}) as Record<string, { name?: string; role?: Role; detail?: string; logoPhotoId?: string | null }>)
+    .map(([id, b]) => ({ id, name: b.name ?? '', role: b.role ?? 'Assistant', detail: b.detail ?? '', logo: b.logoPhotoId ?? null })).sort((a, b) => a.name.localeCompare(b.name)),
 });
 
 const KEY = 'woodyard-business';

@@ -41,7 +41,7 @@ export default function Page({ title, heading = title, subtitle, lead, back = tr
   const pane = usePane();
   const side = pane.kind === 'side';
   useEffect(() => { if (!side) document.title = `${title} · ${business.name}`; }, [title, business.name, side]);
-  // The three tabs have nowhere to go back to, nor does a page beside the list it came from.
+  // The tabs have nowhere to go back to, nor does a page beside the list it came from.
   const arrow = !tabs.some((tab) => tab.to === pathname) && !(pane.kind === 'main' && pane.still);
   const more = menu.filter((item) => !!item);
   const [searching, setSearching] = useState(Boolean(search?.text));
