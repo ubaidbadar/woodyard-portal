@@ -45,14 +45,15 @@ interface PeopleListProps {
   people: Person[];
   /** Changes when the list is about other people, so it starts at its top again. */
   about: string;
-  row: (person: Person) => Pick<PersonRowProps, 'detail' | 'plain'>;
+  /** Under a workshop's name. */
+  detail?: (person: Person) => string;
   /** Some are hidden: what to say when all of them are, and how to see them again. */
   hidden: false | { title: string; clear: () => void };
   none: string;
 }
 
 /** The Workshops page and the People page: search, a way to add one, and the list. */
-export default function PeopleList({ title, base, add, search, tool, children, people, about, row, hidden, none }: PeopleListProps) {
+export default function PeopleList({ title, base, add, search, tool, children, people, about, detail, hidden, none }: PeopleListProps) {
   const { t } = useLanguage();
   const { open } = usePane();
   const { can } = useWorkspace();
@@ -65,7 +66,7 @@ export default function PeopleList({ title, base, add, search, tool, children, p
     {children}
     {people.length > 0 ? <Panel className="py-1.5!"><div ref={rows}>
       <LongList key={about} items={people} first={Math.max(50, people.findIndex(isOpen) + 1)}>
-        {(p) => <PersonRow key={p.id} person={p} {...row(p)} replace={open.startsWith(`${base}/`)} open={isOpen(p)} />}
+        {(p) => <PersonRow key={p.id} person={p} detail={detail?.(p)} plain={detail !== undefined} replace={open.startsWith(`${base}/`)} open={isOpen(p)} />}
       </LongList>
     </div></Panel>
       : hidden ? <Empty icon={Users} title={hidden.title} text={t('Try fewer filters or another name.')}><button className="btn btn-outline" onClick={hidden.clear}>{t('Clear filters')}</button></Empty>
