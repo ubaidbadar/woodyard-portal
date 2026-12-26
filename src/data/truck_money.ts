@@ -8,10 +8,10 @@ import { HALF, hasPartner, KG_PER_MUNN, pickupBill, rentShare, sum, type Entry, 
  * price, less what it was bought for and the labour. Supply: it is sold to the buyer, less the inside price and the truck's
  * costs. A partner gets his percentage of his side. The inside price only divides the profit; it is never cash and never a sale.
  *
- * A stock in from a shared workshop has the collecting side alone. The sawdust is then yours, so his share is ready on that day,
- * and it is part of what that sawdust cost you.
+ * What leaves a warehouse knows how much of it was shared (lots.ts): that part gets the sale by weight, less the truck's costs, and the
+ * partner has his percentage of what is left after its cost. Stock ins from before that kept his share themselves, at an inside price.
  */
-export type TruckFigures = Pick<Truck, 'kg' | 'drops' | 'avgCostPerMunn' | 'loadingLabour' | 'rent' | 'rentBy' | 'otherCosts' | 'pickups' | 'collectCost' | 'insideRate' | 'supplyPartnerId' | 'supplyShare'>;
+export type TruckFigures = Pick<Truck, 'kg' | 'drops' | 'avgCostPerMunn' | 'loadingLabour' | 'rent' | 'rentBy' | 'otherCosts' | 'pickups' | 'collectCost' | 'insideRate' | 'supplyPartnerId' | 'supplyShare' | 'parts'>;
 export type PartnerRole = 'Collect' | 'Supply';
 /** What one partner gets: `percent` of the `profit` on his side. */
 export interface Share {
@@ -47,8 +47,9 @@ function collectShare(partnerId: string, pickups: Pickup[], labour: number, insi
 }
 const partnersOf = (pickups: Pickup[]) => [...new Set(pickups.map((p) => p.partnerId))].filter((id): id is string => Boolean(id));
 
-/** Who shares in a stock in. `spent` is the wages and everything else paid to bring it, divided by weight over all of it. */
+/** Who shares in a stock in that was saved with an inside price. `spent` is the wages and everything else paid to bring it, divided by weight over all of it. */
 export function stockShares(pickups: Pickup[], spent: number, insideRate: number): Share[] {
+  if (insideRate <= 0) return [];
   const labour = splitBy(spent, pickups.map((p) => p.kg));
   return partnersOf(pickups).map((id) => {
     const his = pickups.filter((p) => p.partnerId === id);
@@ -70,14 +71,16 @@ export function sharedWith(workshopId: string, people: Map<string, Person>, agre
 
 export function truckMoney(t: TruckFigures) {
   const sale = sum(t.drops, dropBill);
-  const sawdust = isStraight(t) ? sum(t.pickups, pickupBill) : Math.round((t.kg / KG_PER_MUNN) * t.avgCostPerMunn);
+  const sawdust = isStraight(t) ? sum(t.pickups, pickupBill) : t.parts.length ? sum(t.parts, (p) => p.cost) : Math.round((t.kg / KG_PER_MUNN) * t.avgCostPerMunn);
   /** What it took to bring it to the buyer; `costs` has the labour of collecting too. */
   const sendCosts = t.loadingLabour + rentShare(t.rent, t.rentBy) + sum(t.otherCosts, (c) => c.amount);
   const costs = sendCosts + t.collectCost;
   const whole = sale - sawdust - costs;
 
-  const partners = isStraight(t) && hasPartner(t);
-  const inside = partners ? pickupBill({ kg: t.kg, rate: t.insideRate }) : 0;
+  // Two sides, with the inside price between them.
+  const sides = isStraight(t) && hasPartner(t);
+  const partners = sides || t.parts.some((p) => p.partnerId);
+  const inside = sides ? pickupBill({ kg: t.kg, rate: t.insideRate }) : 0;
   const kgs = t.pickups.map((p) => p.kg);
   const moved = splitBy(inside, kgs);
   const labour = splitBy(t.collectCost, kgs);
@@ -85,8 +88,18 @@ export function truckMoney(t: TruckFigures) {
   const collected = t.pickups.map((p, i) => ({ pickup: p, bill: pickupBill(p), labour: labour[i]!, inside: moved[i]!, profit: moved[i]! - pickupBill(p) - labour[i]! }));
   const supply = sale - inside - sendCosts;
 
-  const shares: Share[] = [];
-  if (partners) {
+  /** Out of a warehouse: whose sawdust it was, and what that part was sold for after the truck's costs. All yours while nothing there is shared. */
+  const parts = isStraight(t) ? [] : t.parts.length ? t.parts : [{ partnerId: null, percent: HALF, kg: t.kg, cost: sawdust }];
+  const takings = splitBy(sale - sendCosts, parts.map((p) => p.kg));
+  const stockSides = parts.map((part, i) => {
+    const profit = takings[i]! - part.cost;
+    const share = part.partnerId ? partOf(profit, part.percent) : 0;
+    return { part, taking: takings[i]!, profit, share, kept: profit - share };
+  });
+
+  const shares: Share[] = stockSides.filter((s) => s.part.partnerId).map(({ part, taking, profit, share }) =>
+    ({ partnerId: part.partnerId!, role: 'Collect', percent: part.percent, kg: part.kg, profit, amount: share, pickups: [], labour: 0, inside: taking, insideRate: 0 }));
+  if (sides) {
     for (const id of partnersOf(t.pickups)) {
       const his = collected.filter((c) => c.pickup.partnerId === id);
       shares.push(collectShare(id, his.map((c) => c.pickup), sum(his, (c) => c.labour), sum(his, (c) => c.inside), t.insideRate));
@@ -94,7 +107,7 @@ export function truckMoney(t: TruckFigures) {
     if (t.supplyPartnerId) shares.push({ partnerId: t.supplyPartnerId, role: 'Supply', percent: t.supplyShare, kg: t.kg, profit: supply, amount: partOf(supply, t.supplyShare), pickups: [], labour: 0, inside, insideRate: t.insideRate });
   }
   const shared = sum(shares, (s) => s.amount);
-  return { sale, sawdust, costs, sendCosts, whole, partners, inside, collected, collectProfit: sum(collected, (c) => c.profit), supply, shares, shared, /** Yours, after the partners. */ profit: whole - shared };
+  return { sale, sawdust, costs, sendCosts, whole, partners, sides, stockSides, inside, collected, collectProfit: sum(collected, (c) => c.profit), supply, shares, shared, /** Yours, after the partners. */ profit: whole - shared };
 }
 
 /** What a partner may have of his share now: as much of it as the buyer has paid of the sale. */
@@ -108,6 +121,7 @@ export function paidOf(trucks: Truck[], owes: (buyerId: string) => number): Map<
   const left = new Map<string, number>();
   const paid = new Map<string, number>();
   for (const t of newestFirst(trucks)) {
+    if (t.paidNow) { paid.set(t.id, sum(t.drops, dropBill)); continue; }
     for (const d of t.drops) {
       const bill = dropBill(d);
       const owed = left.get(d.buyerId) ?? Math.max(0, owes(d.buyerId));

@@ -13,6 +13,8 @@ export interface DropdownMenuItem {
   icon?: ElementType;
   danger?: boolean;
   disabled?: boolean;
+  /** The icon stands at the end, where the check marks are. */
+  iconEnd?: boolean;
   /** One of a choice: true shows the check mark. */
   chosen?: boolean;
   /** The menu stays open after a tap, to choose more. */
@@ -85,7 +87,7 @@ const focusSelf = (menu: HTMLElement | null) => menu?.focus();
 const focusFirst = (menu: HTMLElement | null) => menu?.querySelector<HTMLElement>('button:enabled')?.focus();
 
 function MenuItem({ item, close }: { item: DropdownMenuItem; close: () => void }) {
-  const { label, icon: Icon, danger, disabled, chosen, stays, heading, onClick } = item;
+  const { label, icon: Icon, danger, disabled, chosen, stays, heading, iconEnd, onClick } = item;
   const choice = chosen !== undefined;
   const look = danger ? 'text-danger-600 hover:bg-danger-50 focus-visible:bg-danger-50' : `hover:bg-tint focus-visible:bg-tint ${chosen ? 'font-bold text-ink' : 'text-body'}`;
   return <>
@@ -94,8 +96,9 @@ function MenuItem({ item, close }: { item: DropdownMenuItem; close: () => void }
     <button type="button" role={!choice ? 'menuitem' : stays ? 'menuitemcheckbox' : 'menuitemradio'} aria-checked={choice ? chosen : undefined} tabIndex={-1} disabled={disabled}
       onClick={() => { if (!stays) close(); onClick(); }}
       className={`flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-pill px-3.5 text-start text-[0.9375rem] font-semibold whitespace-nowrap transition-colors outline-hidden disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) ${choice && !chosen ? 'pe-11' : ''} ${look}`}>
-      {Icon && <Icon aria-hidden="true" className="size-4.5" />}
+      {Icon && !iconEnd && <Icon aria-hidden="true" className="size-4.5" />}
       {label}
+      {Icon && iconEnd && <Icon aria-hidden="true" className="ms-auto size-4.5" />}
       {chosen && <Check aria-hidden="true" className="ms-auto size-4.5 text-accent" />}
     </button>
   </>;

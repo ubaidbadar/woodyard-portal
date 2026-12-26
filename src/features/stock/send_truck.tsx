@@ -3,7 +3,8 @@ import { munn, rs, rupees, today } from '../../data/format';
 import { startBuyers } from '../../data/habits';
 import { sum, type Truck } from '../../data/model';
 import { fromStock } from '../../data/postings';
-import { toTruck } from '../../data/read';
+import { toLot, toTruck } from '../../data/read';
+import { ownBusinessId, take, type StockPart } from '../../data/lots';
 import { isStraight, truckMoney } from '../../data/truck_money';
 import type { OverlayTrigger } from '../../hoc/withOverlay';
 import useDocument from '../../hooks/useDocument';
@@ -41,7 +42,7 @@ export default function SendTruck() {
   const trucks = useSoon(useRecords('trucks', toTruck, { order: 'createdAt', descending: true, count: 50 }));
   const old = useDocument(id ? `${base}/trucks/${id}` : null, toTruck).data;
   if (!trucks || (id && !old)) return <Page title={t(id ? 'Edit truck' : 'Send truck')}><Loading /></Page>;
-  return <TruckForm trucks={trucks} old={old ?? undefined} />;
+  return <TruckForm trucks={trucks.filter((x) => !x.soldTo)} old={old ?? undefined} />;
 }
 
 /** Out of a warehouse, or straight from the workshops. A new truck starts the way the last one was filled, and at the workshops when there is no stock. */
@@ -63,7 +64,8 @@ function StockTruck({ trucks, old, box, set, from }: TruckFormProps) {
   const [params] = useSearchParams();
   const { warehouses, byId, can } = useWorkspace();
   const rates = can('SeeRates');
-  const buyers = usePeople(isBuyer);
+  const buyers = usePeople(isBuyer).filter((p) => !ownBusinessId(p));
+  const lots = useRecords('lots', toLot, { where: [['kg', '>', 0]] }).data ?? [];
   const { rows, unit, added, removed, ...list } = useWeightRows<Row>(() => (old ? oldRows(old) : startBuyers(trucks, buyers, params.get('buyer') ?? undefined).map(newDrop)));
   const nameOf = (row: Row) => byId.get(buyerOf(row))?.name ?? '';
 
@@ -78,8 +80,10 @@ function StockTruck({ trucks, old, box, set, from }: TruckFormProps) {
     kg, drops, loadingLabour: rupees(box.loading), rent: rupees(box.rent), rentBy: box.rentBy, otherCosts: costs,
     // A truck being changed keeps the cost it was sent at.
     avgCostPerMunn: old?.warehouseId === box.warehouseId ? old.avgCostPerMunn : Math.round(warehouse?.avgCostPerMunn ?? 0),
-    ...fromStock,
+    ...fromStock, parts: [] as StockPart[],
   };
+  // A truck being changed keeps what it took while its weight stays the same.
+  if (warehouse) truck.parts = old?.warehouseId === warehouse.id && old.kg === kg ? old.parts : take(lots, warehouse, Math.min(kg, warehouse.stockKg)).parts;
   const spent = truck.loadingLabour + truck.rent + sum(costs, (c) => c.amount);
   const noRate = rates && rows.find((_, i) => all[i]!.kg > 0 && all[i]!.rate <= 0);
 

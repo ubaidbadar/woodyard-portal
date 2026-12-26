@@ -14,7 +14,7 @@ import IconButton from './icon_button';
 interface PageProps {
   title: string;
   /** Stands on top instead of the title, which then only names the browser tab. */
-  heading?: string;
+  heading?: ReactNode;
   subtitle?: ReactNode;
   /** A picture before the title: the business, a person, a warehouse. */
   lead?: ReactNode;

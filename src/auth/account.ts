@@ -75,13 +75,10 @@ const expenseTypes = [
 
 export interface NewBusiness { name: string; phone: string; city: Names; officeAddress: string; logoPhotoId: string | null }
 
-/** One business per owner. Everything it starts with is one batch, so it is never half made. */
+/** Everything it starts with is one batch, so it is never half made. */
 export async function createBusiness(details: NewBusiness, me: { name: string; login: string }): Promise<string> {
   const { uid } = current();
   if (!navigator.onLine) throw new UserError('Connect to the internet to create your business.');
-  const profile = (await getDoc(doc(db, `users/${uid}`))).data();
-  const mine = Object.values((profile?.businesses ?? {}) as Record<string, { role?: string }>);
-  if (mine.some((business) => business.role === 'Owner')) throw new UserError('You already have a business.');
   const name = details.name.trim();
   const id = crypto.randomUUID().replace(/-/g, '').slice(0, 20);
   const base = `businesses/${id}`;

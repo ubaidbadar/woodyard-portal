@@ -15,6 +15,7 @@ import { Empty, Face, Line, Notice, Panel, QueryState, RowText, SaveButton, Save
 import Photo from '../shared/photo';
 import { HIDDEN, useEntries, useWorkspace } from '../workspace/workspace';
 import { CostLines } from './sale_lines';
+import StockSides from './stock_sides';
 import StraightTruck from './straight_truck_page';
 import IconButton from '../shared/icon_button';
 
@@ -33,9 +34,9 @@ export default function TruckPage() {
   const truck = query.data;
   const cancelled = Boolean(entries?.length) && !entry;
   // Changing a truck takes back its old entry, which not everyone may do.
-  const edit = truck && !cancelled && can('SendTrucks') && can('EditOld');
-  const straight = truck && isStraight(truck);
-  const page = (cancel?: () => void) => <Page title={`${t('Truck')} ${truck?.number ?? ''}`} subtitle={straight && [dayMonth(truck.day), `${munn(truck.kg)} ${t('munn')}`, byId.get(truck.drops[0]?.buyerId ?? '')?.name].filter(Boolean).join(' · ')}
+  const edit = truck && !truck.soldTo && !cancelled && can('SendTrucks') && can('EditOld');
+  const straight = truck && (isStraight(truck) || truck.soldTo);
+  const page = (cancel?: () => void) => <Page title={!truck ? t('Truck') : `${t(truck.soldTo ? 'Sold to' : 'Truck')} ${truck.number}`} subtitle={straight && [dayMonth(truck.day), `${munn(truck.kg)} ${t('munn')}`, !truck.soldTo && byId.get(truck.drops[0]?.buyerId ?? '')?.name].filter(Boolean).join(' · ')}
     actions={edit && <IconButton icon={Pencil} to={`/trucks/${truck.id}/edit`} label={t('Edit truck')} />}
     menu={[cancel && { label: t('Cancel this entry'), icon: FileText, danger: true, onClick: cancel }]}>
     {cancelled && <Notice tone="bad" title={t('This truck was cancelled.')}>{t('Stock and balances went back as before.')}</Notice>}
@@ -73,6 +74,7 @@ function Detail({ truck, cancelled }: { truck: Truck; cancelled: boolean }) {
       <Line label={t('Sale')} value={can('SeeRates') ? rs(truckMoney(truck).sale) : HIDDEN} />
       <CostLines truck={truck} />
     </Panel>
+    {truckMoney(truck).partners && can('SeeProfit') && <><h2 className="section">{t('Who gets what')}</h2><Card className="space-y-3"><StockSides truck={truck} paid={t('Sale, less truck costs')} /></Card></>}
     <TruckPhotos truck={truck} save={save} />
   </>;
 }

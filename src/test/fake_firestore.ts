@@ -63,7 +63,7 @@ function run(q: Query) {
       const v = get(row, rule.field!);
       if (rule.op === 'array-contains') return Array.isArray(v) && v.includes(rule.value);
       if (v === undefined) return false;
-      return rule.op === '==' ? v === rule.value : rule.op === '>=' ? plain(v) >= plain(rule.value) : plain(v) <= plain(rule.value);
+      return rule.op === '==' ? v === rule.value : rule.op === '>' ? plain(v) > plain(rule.value) : rule.op === '>=' ? plain(v) >= plain(rule.value) : plain(v) <= plain(rule.value);
     });
     if (rule.type === 'orderBy') rows = rows.filter((row) => get(row, rule.field!) !== undefined).sort((a, b) => {
       const [x, y] = [plain(get(a, rule.field!)), plain(get(b, rule.field!))];

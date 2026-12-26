@@ -326,6 +326,55 @@ describe('the portal, page by page', () => {
   });
 });
 
+describe('two businesses of one owner', () => {
+  beforeEach(async () => {
+    window.history.replaceState({}, '', '/?partners');
+    resetFake();
+    await seedDemo();
+    window.history.replaceState({}, '', '/');
+  });
+  const start = async (path: string) => { open(path); await userEvent.click(await screen.findByRole('button', { name: /WoodYard Traders/ })); };
+
+  it('sells stock to the other business: oldest first, the partner gets his part, and it is in stock there', async () => {
+    const type = userEvent.setup();
+    await start('/sell-stock');
+    await type.click(await screen.findByRole('button', { name: /^From/ }));
+    await type.click(screen.getByRole('menuitemradio', { name: 'Gujranwala' }));
+    await type.type(screen.getByLabelText('Weight, Kg'), '18400');
+    await type.click(screen.getAllByRole('button', { name: 'Add rate' })[0]!);
+    await type.type(await screen.findByLabelText('Rate per munn'), '550');
+    await type.click(screen.getByRole('button', { name: 'Done' }));
+    // 400 munn were there before; the 60 bought from Usman's workshop came last: 33,000 less 25,200, and 40% of that.
+    await type.click(screen.getByRole('button', { name: /253,000/ }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('With Usman, 60 munnTrading paysRs 33,000Workshop and labour− Rs 25,200Usman gets 40%Rs 3,120');
+    await type.keyboard('{Escape}');
+    const balance = readFake('businesses/demo/people/usman')!.balance as number;
+    const cash = readFake('businesses/demo')!.cash as number;
+    await type.click(screen.getAllByRole('button', { name: 'Save' })[0]!);
+    expect(await screen.findByText('It is sold here, and it is in stock there.')).toBeInTheDocument();
+    expect(readFake('businesses/demo/warehouses/guj')!.stockKg).toBe(0);
+    expect(readFake('businesses/demo')!.cash).toBe(cash + 253_000);
+    expect(readFake('businesses/demo/people/usman')!.balance).toBe(balance + 3_120);
+    expect(readFake('businesses/trading/warehouses/shop')).toMatchObject({ stockKg: 18_400, avgCostPerMunn: 550 });
+    expect(readFake('businesses/trading')!.cash).toBe(200_000 - 253_000);
+  });
+
+  it('opens the other business from its name on Home', async () => {
+    const type = userEvent.setup();
+    await start('/');
+    await type.click(await screen.findByRole('button', { name: /WoodYard Traders/ }));
+    expect(await screen.findByRole('menuitem', { name: 'Add business' })).toBeInTheDocument();
+    await type.click(screen.getByRole('menuitemradio', { name: 'Trading' }));
+    expect(await screen.findByText('Rs 200,000')).toBeInTheDocument();
+  });
+
+  it('asks no selling price on a stock in', async () => {
+    await start('/stock-in');
+    expect((await screen.findAllByText(/40%/)).length).toBe(2);
+    expect(screen.queryByText('Price to my business')).toBeNull();
+  });
+});
+
 describe('names in English and Urdu', () => {
   it('adds a workshop with an Urdu name in a city typed by hand', async () => {
     const type = userEvent.setup();

@@ -6,6 +6,7 @@ import type { Business, City, Entry, Permission, Person, Role, Warehouse } from 
 import { toEntry } from '../../data/read';
 import { entryIn } from '../../data/words';
 import type { Repo } from '../../data/repo';
+import type { MyBusiness } from '../start/choose_business';
 
 /** The open business: who is looking, what they may see, and the lists almost every page needs. */
 export interface Workspace {
@@ -29,6 +30,10 @@ export interface Workspace {
   repo: Repo;
   /** Set when this login works in more than one business. */
   switchBusiness?: () => void;
+  /** Every business of this login, to go to another one or add one. */
+  businesses: MyBusiness[];
+  openBusiness: (id: string) => void;
+  addBusiness: () => void;
 }
 export const WorkspaceContext = createContext<Workspace | null>(null);
 
@@ -52,6 +57,12 @@ export const isBuyer = (p: Person) => p.type === 'Buyer' || p.extraTypes.include
 export const isTruckOwner = (p: Person) => p.type === 'TruckOwner';
 export const isCollector = (p: Person) => p.partnerRole === 'Collect';
 export const isSupplier = (p: Person) => p.partnerRole === 'Supply';
+
+/** The other businesses of the same owner, which stock can be sold to. */
+export function useOthersOwned(): MyBusiness[] {
+  const { me, businesses, business } = useWorkspace();
+  return me.role === 'Owner' ? businesses.filter((b) => b.role === 'Owner' && b.id !== business.id) : [];
+}
 
 export const HIDDEN = 'Rs ••••';
 /** Rupees when this person may see them, otherwise dots. */

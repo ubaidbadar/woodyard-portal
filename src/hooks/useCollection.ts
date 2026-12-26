@@ -3,7 +3,7 @@ import { db } from '../config/firestore';
 import useFirestore, { type FirebaseQuery } from './useFirestore';
 
 export interface CollectionOptions {
-  where?: [field: string, op: WhereFilterOp, value: string][];
+  where?: [field: string, op: WhereFilterOp, value: string | number][];
   order?: string;
   descending?: boolean;
   count?: number;
