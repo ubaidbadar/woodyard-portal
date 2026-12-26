@@ -95,6 +95,14 @@ it('SegmentedControl shows the labels of [value, label] pairs and reports the va
   expect(onChange).toHaveBeenCalledWith('out');
 });
 
+it('SegmentedControl gives a longer word more room and puts the pill under the chosen one', () => {
+  const { container } = render(<SegmentedControl fit aria-label="Period" options={['Today', 'Last month']} value="Last month" />);
+  // 5 + 3 and 10 + 3 of 21 parts.
+  const pill = container.querySelector<HTMLElement>('[aria-hidden]')!;
+  expect(parseFloat(pill.style.width)).toBeCloseTo((13 / 21) * 100);
+  expect(parseFloat(pill.style.insetInlineStart)).toBeCloseTo((8 / 21) * 100);
+});
+
 it('DatePicker is named by its label, says its mistake and stops at the last day', async () => {
   const onChange = vi.fn();
   render(<DatePicker label="Date" error="Choose the date" disablePast={false} max={new Date(2026, 11, 19)} selected="2026-12-19" onChange={onChange} />);

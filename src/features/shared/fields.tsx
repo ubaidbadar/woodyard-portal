@@ -48,7 +48,7 @@ export function WeightField({ label, value, onChange, error }: { label: string; 
   const { t } = useLanguage();
   const box = (field: 'munn' | 'kg', name: string) => <NumberField label={value.unit === 'Mixed' ? name : undefined} aria-label={`${label}, ${name}`} placeholder="0" value={value[field]} onText={(text) => onChange({ ...value, [field]: text })} />;
   return <Group label={label} error={error}>
-    <SegmentedControl tone="inset" aria-label={t('Weight')} options={useUnits()} value={value.unit} onChange={(unit) => onChange({ ...value, unit })} />
+    <SegmentedControl aria-label={t('Weight')} options={useUnits()} value={value.unit} onChange={(unit) => onChange({ ...value, unit })} />
     <div className="grid auto-cols-fr grid-flow-col gap-3 pt-1">
       {value.unit !== 'Kg' && box('munn', t('Munn'))}
       {value.unit !== 'Munn' && box('kg', t('Kg'))}

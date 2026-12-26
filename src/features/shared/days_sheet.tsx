@@ -40,7 +40,7 @@ function Choose({ days, onPick, all, marked, button, close }: DaysProps & { clos
   const names = (Object.keys(usual) as Usual[]).filter((name) => all || name !== 'All');
   const pick = (day: string) => { setChosen(half ? between(chosen.from, day) : between(day, day)); setHalf(!half); };
   return <div>
-    <SegmentedControl<Usual | ''> fit tone="inset" aria-label={t('Period')} options={names.map((name) => [name, t(name)] as const)} value={names.find((name) => sameDays(usual[name], chosen)) ?? ''}
+    <SegmentedControl<Usual | ''> fit aria-label={t('Period')} options={names.map((name) => [name, t(name)] as const)} value={names.find((name) => sameDays(usual[name], chosen)) ?? ''}
       onChange={(name) => { if (name) setChosen(usual[name]); setHalf(false); setTurned(turned + 1); }} />
     <Calendar key={turned} bare className="mt-3" range={{ from: parseISO(chosen.from), to: parseISO(chosen.to) }} marked={marked} disablePast={false} max={parseISO(now)} onSelect={(date) => pick(toDay(date))} />
     <p className="mt-2 text-[0.8125rem] text-muted">{t(marked?.size ? 'Tap one day, or a first and last day. Dots show stock.' : 'Tap one day, or a first and last day.')}</p>

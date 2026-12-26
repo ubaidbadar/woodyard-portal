@@ -7,7 +7,8 @@
 
   --color-canvas: #f3f4f6;
   --color-surface: #fff;
-  --color-raised: #fff;   /* what lies over cards: the floating bar, the tabs of a page */
+  --color-raised: #fff;   /* what lies over cards: the floating bar */
+  --color-track: #e4e7ec;   /* behind the tabs: seen on a card and on the page */
   --color-ink: #101828;
   --color-body: #344054;
   --color-muted: #5b6270;
@@ -155,6 +156,7 @@
     /* A shadow does not show on a dark page: a thin edge does its work. */
     --lift-card: inset 0 0 0 1px var(--color-line);
     --color-raised: #2a332b;
+    --color-track: #2a332b;
     --color-workshop: #3a2c10; --color-workshop-ink: #fcd34d;
     --color-buyer: #0e3540; --color-buyer-ink: #67e8f9;
     --color-labour: #2c2350; --color-labour-ink: #c4b5fd;

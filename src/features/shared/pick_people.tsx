@@ -61,7 +61,7 @@ function PickPeoplePanel({ title, people, adding: together, detail, everyone, ad
   const [type, setType] = useState(types[0]);
   const words = types.length > 1 ? addWords.Other : type && addWords[type];
   if (adding && type && words) return <Modal {...tools} title={t(words.title)}>
-    {types.length > 1 && <SegmentedControl tone="solid" aria-label={t(words.title)} className="mb-4" options={types.map((kind) => [kind, t(typeLabel[kind])] as const)} value={type} onChange={setType} />}
+    {types.length > 1 && <SegmentedControl aria-label={t(words.title)} className="mb-4" options={types.map((kind) => [kind, t(typeLabel[kind])] as const)} value={type} onChange={setType} />}
     <QuickPerson key={type} type={type} action={addWords[type]!.action} onAdded={(_name, id) => { onChange(several ? [...chosen, id] : [id]); if (several) setAdding(false); else close(); }} />
   </Modal>;
   const footer = together ? <button type="button" className="btn btn-primary btn-large" disabled={!ticked.length} onClick={() => { props.onChange(ticked); close(); }}>{ticked.length ? together.text(ticked) : title}</button>
