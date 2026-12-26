@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, configure, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, configure, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 
@@ -286,6 +286,15 @@ describe('the portal, page by page', () => {
     for (const name of ['Next', 'Next', 'Finish']) { await type.click(await screen.findByRole('button', { name })); await act(() => new Promise((resolve) => setTimeout(resolve, 550))); }
     expect(await screen.findByText('You are ready.')).toBeInTheDocument();
     expect(readFake('businesses/demo')?.onboardingSkipped).toBe(true);
+  });
+
+  it('has Workshops first in More, and the day book in Reports', async () => {
+    open('/more');
+    const rows = (await screen.findByRole('link', { name: /^Workshops/ })).parentElement!;
+    expect(within(rows).getAllByRole('link').map((link) => link.textContent)).toEqual(['Workshops', 'People', 'Warehouses', 'Reports', 'Settings']);
+    cleanup();
+    open('/reports');
+    expect(await screen.findByRole('link', { name: 'Day book' })).toHaveAttribute('href', '/day-book');
   });
 
   it.each(['/warehouses', '/workshops/ali', '/people/madina', '/reports', '/reports/stock', '/reports/business', '/day-book', '/slips', '/reminders', '/search?q=ali', '/send-truck', '/money-in', '/money-out', '/waiting', '/people/madina/statement', '/workshops/ali/statement',
