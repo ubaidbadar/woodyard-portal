@@ -12,7 +12,7 @@ import useSave from '../../hooks/useSave';
 import useSoon from '../../hooks/useSoon';
 import { useLanguage } from '../../i18n/language';
 import { realCosts } from '../shared/costs';
-import { DateField, NumberField, PhotosField } from '../shared/fields';
+import { DateField, MoneyField, NumberField, PhotosField } from '../shared/fields';
 import FormLayout from '../shared/form_layout';
 import Loading from '../shared/loading';
 import Page from '../shared/page';
@@ -115,8 +115,8 @@ function StockTruck({ trucks, old, box, set, from }: TruckFormProps) {
     <MoreDetails error={errorOf('munn')} empty={t('Driver, truck rent, loading, other costs')} filled={[box.driver.trim(), spent > 0 && (rates ? rs(spent) : HIDDEN)]}>
       <DriverAndOwner box={box} set={set} />
       <div className="grid grid-cols-2 gap-3">
-        <NumberField label={t('Loading labour')} placeholder="Rs 0" value={box.loading} onText={(loading) => set({ loading })} />
-        <NumberField label={t('Truck rent')} placeholder="Rs 0" value={box.rent} onText={(rent) => set({ rent })} />
+        <MoneyField label={t('Loading labour')} value={box.loading} onText={(loading) => set({ loading })} />
+        <MoneyField label={t('Truck rent')} value={box.rent} onText={(rent) => set({ rent })} />
       </div>
       <RentAndCosts box={box} set={set} rent={truck.rent} />
       <NumberField label={t('Total weight on truck (munn)')} placeholder={drops.length ? munn(sum(drops, (d) => d.kg)) : '0'} hint={t('Only when it is more than the buyers get')} value={box.munn} onText={(text) => set({ munn: text })} error={errorOf('munn')} />

@@ -245,12 +245,13 @@ describe('the portal, page by page', () => {
     await type.type(await screen.findByLabelText(/Warehouse name/), 'Main warehouse');
     expect(screen.queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument();
     // A labourer added from here is chosen at once, and the typed warehouse stays.
-    await type.click(screen.getByRole('button', { name: 'New labourer' }));
+    await type.click(screen.getByLabelText('In charge'));
+    await type.click(await screen.findByRole('button', { name: 'New labourer' }));
     const popup = within(await screen.findByRole('dialog'));
     await type.type(popup.getByLabelText(/^Name/), 'Karim');
     await type.click(popup.getByRole('button', { name: 'Add labourer' }));
-    await waitFor(() => expect(screen.getByLabelText('In charge')).toHaveValue('Karim'));
-    await type.type(screen.getByLabelText('Stock there now (munn)'), '200');
+    await waitFor(() => expect(screen.getByLabelText('In charge')).toHaveTextContent('Karim'));
+    await type.type(screen.getByLabelText('Stock now'), '200');
     await type.click(screen.getByRole('button', { name: 'Next' }));
 
     // Back shows what is there already, and the typed step is not lost.
@@ -318,7 +319,7 @@ describe('names in English and Urdu', () => {
   it('adds a workshop with an Urdu name in a city typed by hand', async () => {
     const type = userEvent.setup();
     open('/workshops/new');
-    await type.click((await screen.findAllByRole('button', { name: 'Save workshop' }))[0]!);
+    await type.click((await screen.findAllByRole('button', { name: 'Save' }))[0]!);
     expect(await screen.findByText('Type a name')).toBeInTheDocument();
     await type.type(screen.getByLabelText('Workshop name (Urdu)'), 'بسم اللہ آرا');
     expect(screen.queryByText('Type a name')).not.toBeInTheDocument();
@@ -337,7 +338,7 @@ describe('names in English and Urdu', () => {
     // One press, without a second form.
     await type.click(await screen.findByRole('button', { name: 'Add \u201cKot Radha\u201d' }));
     await waitFor(() => expect(screen.getByLabelText(/^City/)).toHaveTextContent('Kot Radha'));
-    await type.click(screen.getAllByRole('button', { name: 'Save workshop' })[0]!);
+    await type.click(screen.getAllByRole('button', { name: 'Save' })[0]!);
     await waitFor(() => expect(pathsFake('businesses/demo/workshops/').map(readFake).find((d) => d?.urdu === 'بسم اللہ آرا')).toMatchObject({ name: '' }));
   });
 

@@ -20,8 +20,8 @@ interface ChooseBoxProps {
 export default function ChooseBox({ label, bare, text, placeholder = '', icon: Icon, required, error, className = '', onClick }: ChooseBoxProps) {
   const { errorId, controlProps } = useFieldControl(undefined, error);
   return <FieldShell controlId={controlProps.id} errorId={errorId} label={bare ? undefined : label} required={required} error={error}>
-    <button type="button" {...controlProps} aria-label={`${label}: ${text || placeholder}`} onClick={onClick} className={`${formInputBaseClasses} choose-box flex h-12 cursor-pointer items-center gap-2.5 text-start ${className}`}>
-      {Icon && <Icon aria-hidden="true" className="shrink-0 text-muted" />}
+    <button type="button" {...controlProps} aria-label={`${label}: ${text || placeholder}`} onClick={onClick} className={`${formInputBaseClasses} choose-box flex h-12 cursor-pointer items-center gap-1 pe-2.5! text-start ${className}`}>
+      {Icon && <Icon aria-hidden="true" className="me-1.5 shrink-0 text-muted" />}
       <bdi className={`min-w-0 flex-1 truncate ${text ? '' : 'text-subtle'}`}>{text || placeholder}</bdi>
       <ChevronDown aria-hidden="true" className="shrink-0 text-muted" />
     </button>

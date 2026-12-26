@@ -45,7 +45,7 @@ it('goes from sign-up to the first warehouse without a grey page, an error or a 
   watch.disconnect();
   // The page being left may be noted once before it changes; whether it is depends on timing.
   if (seen[0] === 'Create account') seen.shift();
-  expect(seen).toEqual(['Your business', 'Where do you keep the sawdust?']);
+  expect(seen).toEqual(['Business details', 'Where do you keep the sawdust?']);
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 }, 20000);
 

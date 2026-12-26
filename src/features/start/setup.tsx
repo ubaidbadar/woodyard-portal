@@ -10,12 +10,12 @@ import CityField from '../shared/city_field';
 import { NumberField, TextField } from '../shared/fields';
 import { Face, Panel, SaveButton, SaveError } from '../shared/parts';
 import QuickPersonFields, { blankQuick, nameOf, saveQuick } from '../shared/quick_person_fields';
-import AuthFrame from '../auth/auth_frame';
 import InChargeField from '../stock/in_charge_field';
 import BusinessMark from '../workspace/business_mark';
 import { useWorkspace } from '../workspace/workspace';
-import LogOutButton from '../shared/log_out_button';
-import SetupSteps from './setup_steps';
+import IconButton from '../shared/icon_button';
+import { Card } from '../../ui';
+import SetupFrame from './setup_frame';
 import useFields from '../../hooks/useFields';
 
 type StepKey = 'warehouses' | 'workshops';
@@ -108,25 +108,25 @@ export default function Setup() {
   /** "Next" also saves what is typed but not added yet. */
   const finish = () => save(async () => { if (written) await add(); await next(); });
 
-  return <AuthFrame title={t(step.title)} hint={t(step.hint)} back={index > 0 ? goBack : undefined} action={<>
-    {!step.needed && items.length === 0 && <button type="button" className="btn btn-text" disabled={busy} onClick={() => save(next)}>{t('Skip')}</button>}<LogOutButton /></>}
-    mark={<span className="flex min-w-0 items-center gap-2.5"><BusinessMark className="size-10 text-sm" /><strong className="min-w-0 truncate text-lg">{business.name}</strong></span>}>
-    <SetupSteps step={index + 2} />
+  return <SetupFrame step={index + 2} title={t(step.title)} hint={t(step.hint)} back={index > 0 ? goBack : undefined}
+    top={<><BusinessMark className="size-9" /><strong className="min-w-0 truncate text-xl">{business.name}</strong></>}
+    skip={!step.needed && items.length === 0 && <button type="button" className="btn btn-text min-h-11 px-2 text-accent" disabled={busy} onClick={() => save(next)}>{t('Skip')}</button>}
+    button={<SaveButton form={saving} type="button" className="btn btn-primary btn-large" off={!written && !items.length} onClick={finish}>{t(index === steps.length - 1 ? 'Finish' : 'Next')}</SaveButton>}>
     <form noValidate onInput={clear} onSubmit={(event) => { event.preventDefault(); void save(add); }}>
-      <Panel title={t(step.one)}>
-        <div ref={fields} className="space-y-4">
-          {step.key === 'warehouses' ? <>
-            <TextField label={t('Warehouse name')} placeholder={t('Main warehouse')} value={form.names.en} onText={(en) => set({ names: { en, ur: '' } })} error={errorOf('name')} required autoFocus />
-            <NumberField label={t('Stock there now (munn)')} value={form.stock} onText={(stock) => set({ stock })} />
+      <Card><div ref={fields} className="space-y-3">
+        {/* The button may be taller than the words without pushing the card apart. */}
+        <div className="flex h-6 items-center justify-between gap-3"><h2 className="text-[0.9375rem] font-bold">{t(step.one)}</h2><IconButton icon={Plus} look="end" type="submit" label={t(step.add)} disabled={busy} /></div>
+        {step.key === 'warehouses' ? <>
+          <TextField label={t('Warehouse name')} placeholder={t('Main warehouse')} value={form.names.en} onText={(en) => set({ names: { en, ur: '' } })} error={errorOf('name')} required autoFocus />
+          <div className="grid grid-cols-2 items-start gap-2.5">
+            <NumberField label={t('Stock now')} rightElement={<span className="text-muted">{t('munn')}</span>} className="pe-16!" value={form.stock} onText={(stock) => set({ stock })} />
             <CityField value={form.cityId} onChange={(cityId) => set({ cityId })} error={errorOf('city')} />
-            <InChargeField value={form.inCharge} onChange={(inCharge) => set({ inCharge })} />
-          </> : <QuickPersonFields type="Workshop" form={form} onForm={set} errorOf={errorOf} />}
-          <SaveError form={saving} boxes={['name', 'city', 'phone']} />
-          <button className="btn btn-outline w-full" disabled={busy}><Plus aria-hidden="true" />{t(step.add)}</button>
-        </div>
-      </Panel>
+          </div>
+          <InChargeField value={form.inCharge} onChange={(inCharge) => set({ inCharge })} />
+        </> : <QuickPersonFields type="Workshop" form={form} onForm={set} errorOf={errorOf} />}
+        <SaveError form={saving} boxes={['name', 'city', 'phone']} />
+      </div></Card>
     </form>
     {items.length > 0 && <AddedList items={items} />}
-    <SaveButton form={saving} type="button" className="btn btn-primary btn-large" off={!written && !items.length} onClick={finish}>{t(index === steps.length - 1 ? 'Finish' : 'Next')}</SaveButton>
-  </AuthFrame>;
+  </SetupFrame>;
 }

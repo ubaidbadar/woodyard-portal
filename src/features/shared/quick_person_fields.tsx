@@ -7,7 +7,7 @@ import { useLanguage } from '../../i18n/language';
 import { canPickContact, pickContact } from '../../utils/contacts';
 import { useWorkspace } from '../workspace/workspace';
 import CityField from './city_field';
-import { NumberField, PhoneField, TextField } from './fields';
+import { MoneyField, PhoneField, TextField } from './fields';
 import NameFields from './name_fields';
 import IconButton from './icon_button';
 
@@ -38,19 +38,17 @@ export default function QuickPersonFields({ type, form, onForm, errorOf }: Props
     const contact = await pickContact();
     if (contact) onForm({ names: named(contact.name), phone: contact.phone });
   }
+  const contacts = (named: (name: string) => Names) => canPickContact() && <IconButton icon={ContactRound} look="end" label={t('From contacts')} onClick={() => fromContacts(named)} />;
   return <>
-    {type === 'Workshop' ? <>
-      <NameFields label="Workshop name" value={form.names} onChange={(names) => onForm({ names })} error={errorOf('name')} autoFocus />
-      {canPickContact() && <button type="button" className="btn btn-outline w-full" onClick={() => fromContacts(toNames)}><ContactRound aria-hidden="true" />{t('From contacts')}</button>}
-    </> : <div className="flex items-end gap-2">
-      <TextField label={t('Name')} value={form.names.en} onText={(en) => onForm({ names: { en, ur: '' } })} error={errorOf('name')} required autoFocus />
-      {canPickContact() && <IconButton icon={ContactRound} look="outline" label={t('From contacts')} onClick={() => fromContacts((en) => ({ en, ur: '' }))} />}
-    </div>}
-    <PhoneField {...text('phone')} error={errorOf('phone')} />
-    <CityField value={form.cityId} onChange={(cityId) => onForm({ cityId })} error={errorOf('city')} />
-    <div className="grid grid-cols-2 gap-3 *:only:col-span-2">
-      {can('SeeRates') && <NumberField label={t(rateLabel[type] ?? 'Usual rate per munn')} {...text('rate')} />}
-      {type === 'Workshop' && can('AddMoney') && <NumberField label={t('Advance given now')} {...text('advance')} />}
+    {type === 'Workshop' ? <NameFields label="Workshop name" value={form.names} onChange={(names) => onForm({ names })} error={errorOf('name')} autoFocus trailing={contacts(toNames)} />
+      : <TextField label={t('Name')} value={form.names.en} onText={(en) => onForm({ names: { en, ur: '' } })} error={errorOf('name')} required autoFocus rightElement={contacts((en) => ({ en, ur: '' }))} />}
+    <div className="grid grid-cols-2 items-start gap-2.5">
+      <PhoneField {...text('phone')} error={errorOf('phone')} />
+      <CityField value={form.cityId} onChange={(cityId) => onForm({ cityId })} error={errorOf('city')} />
+    </div>
+    <div className="grid grid-cols-2 gap-2.5 *:only:col-span-2">
+      {can('SeeRates') && <MoneyField label={t(rateLabel[type] ?? 'Usual rate per munn')} placeholder={t('Optional')} {...text('rate')} />}
+      {type === 'Workshop' && can('AddMoney') && <MoneyField label={t('Advance given now')} placeholder={t('Optional')} {...text('advance')} />}
     </div>
   </>;
 }
