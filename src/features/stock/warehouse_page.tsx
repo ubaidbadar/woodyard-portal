@@ -20,10 +20,10 @@ export default function WarehousePage() {
   const { warehouses, everyWarehouse, can } = useWorkspace();
   const w = warehouses.find((item) => item.id === id);
   if (!w) return <Page title={t('Warehouses')} back="/warehouses"><Empty icon={WarehouseIcon} title={t('Not found')} text={t('It may have been removed, or you do not have access.')}><Link to="/warehouses" className="btn btn-outline">{t('Show all')}</Link></Empty></Page>;
-  const map = w.pin || [w.address, w.city].filter(Boolean).join(', ');
+  const map = [w.address, w.city].filter(Boolean).join(', ');
   const icon = (to: string, label: string, Icon: typeof Scale) => <IconButton icon={Icon} to={to} label={t(label)} />;
   return <Page title={w.name || w.city} back="/warehouses" lead={<WarehouseFace warehouse={w} />}
-    subtitle={<>{[w.city, w.address].filter(Boolean).join(' · ')}{(w.pin || w.address) && <> · <a className="font-semibold text-accent hover:underline" href={`https://www.google.com/maps?q=${encodeURIComponent(map)}`} target="_blank" rel="noreferrer">{t('Map')}</a></>}</>}
+    subtitle={<>{[w.city, w.address].filter(Boolean).join(' · ')}{w.address && <> · <a className="font-semibold text-accent hover:underline" href={`https://www.google.com/maps?q=${encodeURIComponent(map)}`} target="_blank" rel="noreferrer">{t('Map')}</a></>}</>}
     actions={<>{can('MoveStock') && icon(`/correct-stock?warehouse=${w.id}`, 'Correct stock', Scale)}{can('ManageStaff') && icon(`/warehouses/${w.id}/edit`, 'Edit warehouse', Pencil)}</>}>
     <StockBanner w={w} />
     {can('MoveStock') && everyWarehouse.length > 1 && <Link className="btn btn-primary btn-large" to={`/move-stock?from=${w.id}`}><ArrowLeftRight aria-hidden="true" />{t('Move stock')}</Link>}

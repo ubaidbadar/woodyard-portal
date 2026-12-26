@@ -45,7 +45,7 @@ export interface Person {
 export interface Warehouse {
   id: string; name: string; city: string; cityId: string; cityNames: Names; address: string; stockKg: number; inCharge: string | null; rent: number; capacityKg: number;
   /** With the labour and everything else paid to bring it in. */
-  avgCostPerMunn: number; active: boolean; pin: string; photo: string | null;
+  avgCostPerMunn: number; active: boolean; photo: string | null;
   /** False until the cost of an old warehouse is counted again (see convertCosts). */
   fullCost: boolean;
 }
@@ -237,4 +237,4 @@ export const blankPerson: Person = {
   cnicPhoto: null, note: '', balance: 0, advanceGiven: 0, advanceUsed: 0, wagesEarned: 0, wagesSettled: 0, sold: 0, received: 0,
   partnerRole: null, sharePercent: HALF, partnerId: null, waiting: 0,
 };
-export const blankWarehouse: Warehouse = { id: '', name: '', city: '', cityId: '', cityNames: noNames, address: '', stockKg: 0, inCharge: null, rent: 0, capacityKg: 0, avgCostPerMunn: 0, active: true, pin: '', photo: null, fullCost: true };
+export const blankWarehouse: Warehouse = { id: '', name: '', city: '', cityId: '', cityNames: noNames, address: '', stockKg: 0, inCharge: null, rent: 0, capacityKg: 0, avgCostPerMunn: 0, active: true, photo: null, fullCost: true };
