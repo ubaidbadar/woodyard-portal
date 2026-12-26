@@ -183,6 +183,8 @@ export function partnerPrint(p: Person, all: PartnerTruck[], range: [string, str
   const { t, short, period, common } = language(words);
   const rows = all.filter(({ truck }) => !range || (truck.day >= range[0] && truck.day <= range[1])).reverse();
   const inMunn = (kg: number) => `${munn(kg)} ${t('munn')}`;
+  /** Kept left to right inside Urdu, so the words after it stay in their order. */
+  const number = ({ truck }: PartnerTruck) => (words ? `\u2066${truck.number}\u2069` : truck.number);
   const at = (word: string, rate: number) => `${t(word)} ${t('at')} ${rs(rate)}`;
   const names = (list: string[]) => [...new Set(list)].join(', ');
   const share = (list: PartnerTruck[]) => sum(list, (row) => row.share.amount);
@@ -213,8 +215,8 @@ export function partnerPrint(p: Person, all: PartnerTruck[], range: [string, str
       { label: t('Your share in all'), value: rs(p.wagesEarned) }, { label: t('Paid to you'), value: rs(p.wagesSettled) },
     ],
     header: [t('Date'), t('Truck'), t('Your half'), t('Ready')], textColumns: 2,
-    rows: rows.map((row) => [{ text: short(row.truck.day) }, { text: `${row.truck.number} · ${inMunn(row.share.kg)}`, sub: about(row) }, { text: rs(row.share.amount), tone: 'good' }, { text: rs(row.ready) }]),
+    rows: rows.map((row) => [{ text: short(row.truck.day) }, { text: `${number(row)} · ${inMunn(row.share.kg)}`, sub: about(row) }, { text: rs(row.share.amount), tone: 'good' }, { text: rs(row.ready) }]),
     totals: [t('Totals'), '', rs(share(rows)), rs(sum(rows, (row) => row.ready))],
-    extras: details ? [...rows].reverse().map((row) => ({ title: `${row.truck.number} · ${short(row.truck.day)}`, header: [t('Description'), t('Amount')], rows: working(row) })) : undefined,
+    extras: details ? [...rows].reverse().map((row) => ({ title: `${number(row)} · ${short(row.truck.day)}`, header: [t('Description'), t('Amount')], rows: working(row) })) : undefined,
   };
 }
