@@ -31,8 +31,6 @@ export interface CalendarProps {
   range?: { from: Date; to: Date };
   /** Days with a dot under them, as yyyy-MM-dd. */
   marked?: ReadonlySet<string>;
-  /** Without its own white box, for inside a dialog. */
-  bare?: boolean;
   /** Moves focus into the calendar on mount (selected day, else today, else the first control), for popovers. */
   autoFocus?: boolean;
   className?: string;
@@ -46,7 +44,6 @@ export default function Calendar({
   shortcuts,
   range,
   marked,
-  bare = false,
   autoFocus = false,
   className = '',
 }: CalendarProps) {
@@ -74,7 +71,7 @@ export default function Calendar({
       ref={rootRef}
       role="region"
       aria-label="Calendar"
-      className={`font-body ${bare ? '' : 'w-fit rounded-card border border-border bg-surface p-4 shadow-lg'} ${className}`}
+      className={`font-body ${className}`}
     >
       {shortcuts && <ChipLine label="Usual days" items={shortcuts.map(({ label, date }) => ({ label, on: selected ? isSameDay(date, selected) : false, onClick: () => onSelect?.(date) }))} />}
       <div className="flex items-center justify-between mb-2">
@@ -86,7 +83,7 @@ export default function Calendar({
         <MonthButton icon={ChevronRight} label={choosingMonth ? 'Next year' : 'Next month'} onClick={() => setMonth(choosingMonth ? addYears(month, 1) : addMonths(month, 1))} />
       </div>
       {/* Both views have the height of six weeks, so the box never jumps. */}
-      <div className={`h-[18.5rem] ${bare ? 'w-full' : 'w-[19rem]'}`}>
+      <div className="h-[18.5rem]">
         {choosingMonth ? (
           <div className="grid h-full grid-cols-3 content-center gap-2">
             {Array.from({ length: 12 }, (_, i) => withMonth(month, i)).map((first) => (

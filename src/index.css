@@ -372,7 +372,7 @@
   /* Pills to pick from: `aria-pressed` marks what is chosen, in the dark green of the bottom bar. */
   .chip {
     @apply inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-[0.45em] rounded-pill border border-border bg-surface px-[1.1em] text-sm font-semibold whitespace-nowrap text-body transition-colors hover:border-action;
-    &:is([aria-pressed="true"], [data-on]) { @apply border-transparent bg-banner bg-origin-border font-bold text-on-accent; }
+    &:is([aria-pressed="true"], [data-on]) { @apply border-transparent bg-banner bg-origin-border text-on-accent; }
     &:disabled { @apply cursor-not-allowed opacity-(--opacity-disabled); }
   }
   .avatar { @apply inline-flex size-[2.8em] shrink-0 items-center justify-center overflow-hidden rounded-full bg-soft text-[0.8125rem] font-bold text-accent; }

@@ -19,7 +19,7 @@ export { NumberField, PhoneField, TextField };
 export function DateField({ label, value, onText, error, future = false, variant }: { label: string; value: string; onText: (day: string) => void; error?: string; future?: boolean; variant?: 'text' }) {
   const { t } = useLanguage();
   const now = parseISO(today());
-  return <DatePicker label={label} variant={variant} error={error} selected={value && parseISO(value).toISOString()} onChange={(date) => onText(toDay(new Date(date)))} disablePast={future} max={future ? undefined : now}
+  return <DatePicker title={t('Choose date')} label={label} variant={variant} error={error} selected={value && parseISO(value).toISOString()} onChange={(date) => onText(toDay(new Date(date)))} disablePast={future} max={future ? undefined : now}
     shortcuts={future ? undefined : ['Today', 'Yesterday', '2 days ago'].map((words, back) => ({ label: t(words), date: subDays(now, back) }))} />;
 }
 

@@ -239,27 +239,19 @@ describe('DatePicker', () => {
 
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(new Date(onChange.mock.lastCall?.[0]).getDate()).toBe(15);
-    expect(screen.queryByRole('region', { name: 'Calendar' })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(trigger).toHaveFocus();
   });
 
-  it('closes on Escape, and tabbing past its last control returns to the trigger', async () => {
+  it('opens in a pop-up with its title, and closes on Escape', async () => {
     const user = userEvent.setup();
     render(<DatePicker selected={today()} />);
     const trigger = screen.getByRole('button', { expanded: false });
 
     await user.click(trigger);
+    expect(screen.getByRole('dialog', { name: 'Choose date' })).toBeInTheDocument();
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('region', { name: 'Calendar' })).not.toBeInTheDocument();
-    expect(trigger).toHaveFocus();
-
-    await user.click(trigger);
-    const enabledDays = within(screen.getByRole('region', { name: 'Calendar' }))
-      .getAllByRole('button')
-      .filter((button) => !(button as HTMLButtonElement).disabled);
-    enabledDays.at(-1)!.focus();
-    await user.tab();
-    expect(screen.queryByRole('region', { name: 'Calendar' })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(trigger).toHaveFocus();
   });
 
