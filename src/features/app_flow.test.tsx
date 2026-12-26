@@ -212,6 +212,15 @@ describe('the portal, page by page', () => {
     expect(screen.getByRole('heading', { name: 'Stock' })).toBeInTheDocument();
   });
 
+  it('crosses out the whole of a cancelled entry', async () => {
+    const type = userEvent.setup();
+    open('/day-book');
+    await type.click(await screen.findByRole('button', { name: /Tea and food/ }));
+    await type.click(await screen.findByRole('button', { name: 'Cancel this entry' }));
+    await type.click(await screen.findByRole('button', { name: 'Cancel entry' }));
+    await waitFor(() => expect(main().getByText('Tea and food').closest('[data-cancelled]')).toHaveTextContent(/Tea and food.*cash.*Rs 1,200/));
+  });
+
   it('sets up a new business: details, labourers, warehouses, workshops, then Home', async () => {
     const type = userEvent.setup();
     resetFake();
