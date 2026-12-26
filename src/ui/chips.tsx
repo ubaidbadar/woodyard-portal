@@ -17,7 +17,7 @@ export default function Chips<T extends string>({ options, value, onChange, labe
   return <div role="group" aria-label={label} className={`flex flex-wrap gap-2 ${className}`}>
     {options.map(([key, text]) => {
       const on = several ? value.includes(key) : value === key;
-      return <button key={key} type="button" className="chip" aria-pressed={on} data-soft={several || undefined} onClick={() => onChange(key)}>
+      return <button key={key} type="button" className="chip" aria-pressed={on} onClick={() => onChange(key)}>
         {several && on && <span aria-hidden="true">✓</span>}{text}
       </button>;
     })}

@@ -193,7 +193,7 @@ function CalendarDay({ day, isCurrentMonth, isSelected, band = '', isMarked, isT
 }
 
 function dayStateClasses(isCurrentMonth: boolean, isSelected: boolean, isBlocked: boolean) {
-  if (isSelected) return 'bg-action font-bold text-on-accent';
+  if (isSelected) return 'bg-banner font-bold text-on-accent';
   if (isBlocked) return 'cursor-not-allowed text-muted/40';
   return `cursor-pointer font-medium hover:bg-soft hover:text-accent ${isCurrentMonth ? 'text-ink' : 'text-muted/70'}`;
 }

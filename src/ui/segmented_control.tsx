@@ -18,7 +18,7 @@ export interface SegmentedControlProps<T extends string = string> {
 }
 
 /**
- * The one look of all tabs: the box of the search field, and the dark green of the bottom bar on the chosen one.
+ * The one look of all tabs: the light grey of the page with a thin edge, and the dark green of the bottom bar on the chosen one.
  * A native radio group: the browser provides arrow-key navigation, checked state and form semantics.
  */
 export default function SegmentedControl<T extends string>({ options, value, defaultValue, onChange, fit = false, small = false, className = '', 'aria-label': ariaLabel }: SegmentedControlProps<T>) {
@@ -33,7 +33,7 @@ export default function SegmentedControl<T extends string>({ options, value, def
   const sum = (part: number[]) => part.reduce((total, share) => total + share, 0);
   const percent = (part: number[]) => `${(sum(part) * 100) / sum(shares)}%`;
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className={`flex rounded-pill border border-border bg-surface p-0.5 ${className}`}>
+    <div role="radiogroup" aria-label={ariaLabel} className={`flex rounded-pill border border-border bg-canvas p-0.5 ${className}`}>
       <div className="relative grid w-full" style={{ gridTemplateColumns: shares.map((share) => `minmax(${fit ? 0 : 'auto'}, ${share}fr)`).join(' ') }}>
         {/* The pill slides from the start side, so it also works right to left. */}
         {activeIndex >= 0 && <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 rounded-pill bg-banner transition-[inset-inline-start,width] duration-300 ease-emphasized motion-reduce:transition-none"
