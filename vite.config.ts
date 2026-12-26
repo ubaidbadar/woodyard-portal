@@ -3,6 +3,7 @@ import { defineConfig } from 'vitest/config';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
+import onePathIcons from './src/build/one_path_icons.ts';
 
 const fake = (name: string) => fileURLToPath(new URL(`./src/test/${name}.ts`, import.meta.url));
 /** `yarn demo` shows every page with sample records: Firebase is replaced by a small in-memory copy. */
@@ -14,7 +15,7 @@ const demo = {
 };
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss(), ...(mode === 'demo' ? [demo] : [])],
+  plugins: [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss(), onePathIcons(), ...(mode === 'demo' ? [demo] : [])],
   server: {
     port: 3000,
     host: true,

@@ -11,7 +11,7 @@ import Modal from '../../ui/modal';
 import { flip } from '../../utils/flip';
 import ChooseBox from './choose_box';
 import { useWorkspace } from '../workspace/workspace';
-import { Face, RowText } from './parts';
+import { PersonLine, RowText } from './parts';
 import QuickPerson from './quick_person';
 import SearchField from './search_field';
 
@@ -74,8 +74,7 @@ function PickPeoplePanel({ title, people, adding: together, detail, everyone, ad
         {found.map((p) => {
           const on = chosen.includes(p.id);
           return <button key={p.id} type="button" className="row" aria-pressed={on} onClick={() => choose(p.id)}>
-            <Face name={p.name} photo={p.photo} type={p.type} />
-            <RowText title={p.name} detail={detail(p)} />
+            <PersonLine person={p} detail={detail(p)} />
             <Mark on={on} several={several} />
           </button>;
         })}

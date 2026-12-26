@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { format, parseISO } from 'date-fns';
 import { ArrowDownToLine, BarChart3, Camera, ChevronRight, FileDown, HandCoins, MapPin, ReceiptText, TrendingUp, Truck as TruckIcon, Upload, Users, type LucideIcon } from 'lucide-react';
 import { dayMonth, int, munn, plural, rs, rsMinus, today } from '../../data/format';
@@ -15,6 +15,7 @@ import { Line, Metric, Notice, Panel, RowText } from '../shared/parts';
 import { MenuRow } from '../workspace/more';
 import { usePane } from '../workspace/panes';
 import { moneyFor, useEntries, useRecords, useWorkspace } from '../workspace/workspace';
+import IconButton from '../shared/icon_button';
 
 type Choice = '0' | '1' | '2' | 'custom';
 
@@ -40,7 +41,7 @@ export default function Reports() {
   const error = entries.error ?? trucks.error;
 
   const pdf = t('Print or save PDF');
-  return <Page title={t('Reports')} back="/more" subtitle={rangeTitle(from, to)} actions={can('Export') && <Link to={`/reports/business?from=${from}&to=${to}`} className="btn btn-icon head-icon" aria-label={pdf} title={pdf}><FileDown aria-hidden="true" /></Link>}>
+  return <Page title={t('Reports')} back="/more" subtitle={rangeTitle(from, to)} actions={can('Export') && <IconButton icon={FileDown} to={`/reports/business?from=${from}&to=${to}`} label={pdf} />}>
     <Chips label={t('Period')} options={[['0', month(0)], ['1', month(1)], ['2', month(2)], ['custom', t('Custom')]] as const} value={choice} onChange={setChoice} />
     {choice === 'custom' && <div className="grid grid-cols-2 gap-3"><DateField label={t('From')} value={dates.from} onText={(day) => day && setDates({ ...dates, from: day })} /><DateField label={t('To')} value={dates.to} onText={(day) => day && setDates({ ...dates, to: day })} /></div>}
     {warehouses.length > 1 && <Select aria-label={t('Warehouse')} value={warehouseId} options={[{ value: '', label: t('All warehouses') }, ...warehouses.map((w) => ({ value: w.id, label: w.name || w.city }))]} onChange={(event) => setWarehouse(event.target.value)} />}

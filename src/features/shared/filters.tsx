@@ -3,6 +3,7 @@ import { SlidersHorizontal, X } from 'lucide-react';
 import withOverlay, { type OverlayProps, type OverlayTrigger } from '../../hoc/withOverlay';
 import { useLanguage } from '../../i18n/language';
 import OverlayPanel from '../../ui/overlay_panel';
+import IconButton from './icon_button';
 
 interface FiltersProps {
   title?: string;
@@ -20,7 +21,7 @@ function FiltersPanel({ title = 'Filters', show, onClear, children, state, close
     <div className="flex shrink-0 items-center gap-2 px-5 pt-1.5 pb-2">
       <h2 className="h4 flex-1">{t(title)}</h2>
       <button type="button" className="btn btn-text text-sm text-accent" onClick={onClear}>{t('Clear all')}</button>
-      <button type="button" className="btn btn-ghost btn-icon -me-2" aria-label={t('Close')} onClick={close}><X aria-hidden="true" /></button>
+      <IconButton icon={X} look="ghost" className="-me-2" label={t('Close')} onClick={close} />
     </div>
     <div className="flex-1 space-y-4 overflow-y-auto px-5 pb-4">{children}</div>
     <div className="shrink-0 border-t border-line px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))]"><button type="button" className="btn btn-primary btn-large" onClick={close}>{show}</button></div>

@@ -10,21 +10,22 @@ import { flip } from '../../utils/flip';
 import { Group } from '../shared/fields';
 import Filters, { ActiveFilters, FilterButton } from '../shared/filters';
 import Page from '../shared/page';
-import { Empty, Face, Panel, RowText } from '../shared/parts';
+import { EndFigure, Empty, Panel, PersonLine } from '../shared/parts';
 import { usePane } from '../workspace/panes';
 import { useWorkspace } from '../workspace/workspace';
 import { standingOf } from './standing';
+import IconButton from '../shared/icon_button';
+import LongList from '../shared/long_list';
 
 /** One line of a list of people: the name, what they are, and where they stand. */
-export function PersonRow({ person: p, open, replace, onClick }: { person: Person; open?: boolean; replace?: boolean; onClick?: () => void }) {
+export function PersonRow({ person: p, mixed, open, replace, onClick }: { person: Person; /** Among people of every kind, a workshop says that it is one. */ mixed?: boolean; open?: boolean; replace?: boolean; onClick?: () => void }) {
   const { t } = useLanguage();
   const { can } = useWorkspace();
   const standing = standingOf(p, can);
   const workshop = p.type === 'Workshop';
   return <Link to={`/${workshop ? 'workshops' : 'people'}/${p.id}`} replace={replace} onClick={onClick} className="row" aria-current={open || undefined}>
-    <Face name={p.name} photo={p.photo} type={p.type} />
-    <RowText title={p.name} detail={workshop ? p.city : [t(typeLabel[p.type]), p.city].filter(Boolean).join(' · ')} />
-    {standing && <span className="text-end"><span className={`amount block text-sm ${standing.tone ?? 'text-ink'}`}>{standing.value}</span><span className="sub text-xs">{t(standing.label)}</span></span>}
+    <PersonLine person={p} detail={workshop && !mixed ? p.city : [t(typeLabel[p.type]), p.city].filter(Boolean).join(' · ')} />
+    {standing && <EndFigure value={standing.value} tone={standing.tone} note={t(standing.label)} />}
   </Link>;
 }
 
@@ -55,6 +56,7 @@ export default function Directory({ workshops }: { workshops: boolean }) {
   const rows = useRef<HTMLDivElement>(null);
   useEffect(() => { rows.current?.querySelector('[aria-current]')?.scrollIntoView?.({ block: 'nearest' }); }, []);
 
+  const isOpen = (p: Person) => open === `${base}/${p.id}`;
   const flipCity = (city: string) => setCities(flip(cities, city));
   const seesMoney = can('SeeAdvance') || can('SeeBuyerBalances');
   const active = [...allCities.filter((city) => cities.includes(city.id)).map(({ id, name }) => ({ label: name, remove: () => flipCity(id) })), ...(owes === 'Any' ? [] : [{ label: t(owes), remove: () => setOwes('Any') }]),
@@ -69,12 +71,16 @@ export default function Directory({ workshops }: { workshops: boolean }) {
           <Group label={t('Sort by')}><Chips label={t('Sort by')} options={peopleSorts.map((s) => [s, t(s)] as const)} value={order} onChange={setOrder} /></Group>
         </>}
       </Filters>}
-      {can('EditPeople') && <Link to={`${base}/new`} className="btn btn-icon head-icon" aria-label={addLabel} title={addLabel}><Plus aria-hidden="true" /></Link>}
+      {can('EditPeople') && <IconButton icon={Plus} to={`${base}/new`} label={addLabel} />}
     </>}>
     {workshops ? can('SeeAdvance') && all.length > 1 && <Chips label={t('Balance')} options={balanceFilters.map((f) => [f, t(f)] as const)} value={balance} onChange={setBalance} />
       : types.length > 1 && <Chips label={t('Type')} options={[['All', `${t('All')} ${all.length}`] as const, ...types.map((k) => [k, `${t(typePlural[k])} ${all.filter((p) => p.type === k || p.extraTypes.includes(k)).length}`] as const)]} value={type} onChange={setType} />}
     <ActiveFilters filters={active} onClear={clear} />
-    {shown.length > 0 ? <Panel className="py-1.5!"><div ref={rows}>{shown.map((p) => <PersonRow key={p.id} person={p} replace={open.startsWith(`${base}/`)} open={open === `${base}/${p.id}`} />)}</div></Panel>
+    {shown.length > 0 ? <Panel className="py-1.5!"><div ref={rows}>
+      <LongList key={[text, type, balance, sort, owes, order, ...cities].join()} items={shown} first={Math.max(50, shown.findIndex((p) => isOpen(p)) + 1)}>
+        {(p) => <PersonRow key={p.id} person={p} replace={open.startsWith(`${base}/`)} open={isOpen(p)} />}
+      </LongList>
+    </div></Panel>
       : filtered ? <Empty icon={Users} title={t(workshops ? 'No workshop matches' : 'Nobody matches')} text={t('Try fewer filters or another name.')}><button className="btn btn-outline" onClick={clear}>{t('Clear filters')}</button></Empty>
         : <Empty icon={Users} title={t(workshops ? 'No workshops yet' : 'No people yet')}>{can('EditPeople') && <Link to={`${base}/new`} className="btn btn-primary">{addLabel}</Link>}</Empty>}
   </Page>;

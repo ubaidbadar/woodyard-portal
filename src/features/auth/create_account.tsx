@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { Lock, Mail, Phone, UserRound } from 'lucide-react';
 import useSwapLink from '../../hooks/useSwapLink';
-import { signUpMistakes } from '../../auth/login_id';
+import { signUpMistakes, type SignUp } from '../../auth/login_id';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { PasswordInput } from '../../ui';
@@ -11,6 +11,9 @@ import AuthFrame from './auth_frame';
 import GoogleButton, { Or } from './google_button';
 
 const boxes = ['name', 'phone', 'email', 'password'];
+
+/** The database comes only once there is an account to make. Out here because the React Compiler skips a component with an `import()`. */
+const create = async (account: SignUp) => (await import('../../auth/account')).createAccount(account);
 
 export default function CreateAccount() {
   const { t } = useLanguage();
@@ -22,9 +25,8 @@ export default function CreateAccount() {
   const account = { name, phone, email, password };
   const saving = useSave(signUpMistakes(account));
   const { busy, errorOf, save, clear } = saving;
-  const create = async () => (await import('../../auth/account')).createAccount(account);
   return <AuthFrame title={t('Create account')} back="/login">
-    <form noValidate onInput={clear} className="auth-form" onSubmit={(event) => { event.preventDefault(); void save(create); }}>
+    <form noValidate onInput={clear} className="auth-form" onSubmit={(event) => { event.preventDefault(); void save(() => create(account)); }}>
       <GoogleButton label="Sign up with Google" disabled={busy} />
       <Or />
       <TextField label={t('Your name')} icon={UserRound} autoComplete="name" placeholder={t('Full name')} value={name} onText={setName} error={errorOf('name')} />

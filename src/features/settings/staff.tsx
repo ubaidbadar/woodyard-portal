@@ -14,6 +14,8 @@ import { useRecords, useWorkspace } from '../workspace/workspace';
 import SettingsFrame from './settings_frame';
 import { flip } from '../../utils/flip';
 import { saveNow } from '../shared/save_now';
+import IconButton from '../shared/icon_button';
+import useFields from '../../hooks/useFields';
 
 export default function Staff() {
   const { t } = useLanguage();
@@ -24,7 +26,7 @@ export default function Staff() {
   const member = query.data?.find((m) => m.id === id);
   if (member && member.role !== 'Owner') return <Member member={member} />;
   return <SettingsFrame title={t('Staff')} subtitle={t('Who can use this business and what they see')}
-    action={<Link to="/settings/staff/new" className="btn btn-icon head-icon" aria-label={t('Add staff')} title={t('Add staff')}><Plus aria-hidden="true" /></Link>}>
+    action={<IconButton icon={Plus} to="/settings/staff/new" label={t('Add staff')} />}>
     <Panel><QueryState query={query}>{(list) => <>
       {[...list].sort((a, b) => Number(b.role === 'Owner') - Number(a.role === 'Owner')).map((m) => {
         const inside = <><Face name={m.name} /><RowText title={<>{m.name}{m.id === me.uid && ` · ${t('You')}`}</>} detail={[t(m.role), everyWarehouse.filter((w) => m.warehouseIds.includes(w.id)).map((w) => w.name).join(', '), m.login].filter(Boolean).join(' · ')} /></>;
@@ -39,10 +41,9 @@ function AddStaff() {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const { warehouses, business, repo } = useWorkspace();
-  const [box, setBox] = useState({ name: '', login: '', password: '' });
+  const [box, set] = useFields({ name: '', login: '', password: '' });
   const [role, setRole] = useState<Role>('Assistant');
   const [ids, setIds] = useState<string[]>(warehouses.length === 1 ? [warehouses[0]!.id] : []);
-  const set = (field: keyof typeof box) => (text: string) => setBox({ ...box, [field]: text });
   const form = useSave({ name: !box.name.trim() && 'Type a name', login: !box.login.trim() && 'Type a phone number or email.', password: box.password.length < 6 && 'At least 6 letters or numbers.', warehouses: !ids.length && 'Choose at least one' });
   const { errorOf, save } = form;
   return <FormLayout title={t('Add staff')} back="/settings/staff" form={form} boxes={['name', 'login', 'password', 'warehouses']} action={t('Save')}
@@ -52,16 +53,16 @@ function AddStaff() {
       toast.success(`${box.name.trim()} · ${t('Saved')}`);
       void navigate(`/settings/staff/${made.uid}`, { replace: true });
     })}>
-    <Panel><div className="space-y-3.5">
-      <TextField label={t('Name')} placeholder={t('Full name')} value={box.name} onText={set('name')} error={errorOf('name')} required autoFocus />
-      <TextField label={t('Phone or email')} dir="ltr" autoComplete="off" placeholder="0300 1234567" hint={t('They log in with this and the password below.')} value={box.login} onText={set('login')} error={errorOf('login')} required />
-      <PasswordInput label={t('Password for them')} icon={Lock} autoComplete="new-password" hint={t('At least 6 letters or numbers.')} value={box.password} onChange={(event) => set('password')(event.target.value)} error={errorOf('password')} required />
-    </div></Panel>
-    <Panel><div className="space-y-3.5">
+    <Panel className="space-y-3.5">
+      <TextField label={t('Name')} placeholder={t('Full name')} value={box.name} onText={(name) => set({ name })} error={errorOf('name')} required autoFocus />
+      <TextField label={t('Phone or email')} dir="ltr" autoComplete="off" placeholder="0300 1234567" hint={t('They log in with this and the password below.')} value={box.login} onText={(login) => set({ login })} error={errorOf('login')} required />
+      <PasswordInput label={t('Password for them')} icon={Lock} autoComplete="new-password" hint={t('At least 6 letters or numbers.')} value={box.password} onChange={(event) => set({ password: event.target.value })} error={errorOf('password')} required />
+    </Panel>
+    <Panel className="space-y-3.5">
       <Group label={t('Start from')}><Chips label={t('Start from')} options={[['Assistant', t('Assistant')], ['Manager', t('Manager')]] as const} value={role as 'Assistant' | 'Manager'} onChange={setRole} /></Group>
       {warehouses.length > 1 && <Group label={t('Warehouses they can use')} error={errorOf('warehouses')}><Chips label={t('Warehouses they can use')} options={warehouses.map((w) => [w.id, w.name] as const)} value={ids} onChange={(id) => setIds(flip(ids, id))} /></Group>}
       <Notice icon={Lock} title={t('Permissions')}>{t(role === 'Assistant' ? 'Adds stock, trucks, payments and expenses. Sees no totals.' : 'Sees and does everything except owner tools.')} {t('You can change each switch after saving.')}</Notice>
-    </div></Panel>
+    </Panel>
   </FormLayout>;
 }
 

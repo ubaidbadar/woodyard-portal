@@ -14,6 +14,7 @@ import { Empty, Face, Line, Notice, Panel, QueryState, RowText, SaveButton, Save
 import Photo from '../shared/photo';
 import { HIDDEN, useEntries, useWorkspace } from '../workspace/workspace';
 import { CostLines } from './sale_lines';
+import IconButton from '../shared/icon_button';
 
 const steps = [['Loaded', 'Loaded'], ['OnRoad', 'On road'], ['Delivered', 'Delivered']] as const;
 const stepOf = (truck: Truck) => steps.findIndex(([step]) => step === truck.step);
@@ -32,7 +33,7 @@ export default function TruckPage() {
   // Changing a truck takes back its old entry, which not everyone may do.
   const edit = truck && !cancelled && can('SendTrucks') && can('EditOld');
   const page = (cancel?: () => void) => <Page title={`${t('Truck')} ${truck?.number ?? ''}`}
-    actions={edit && <Link to={`/trucks/${truck.id}/edit`} className="btn btn-icon head-icon" aria-label={t('Edit truck')} title={t('Edit truck')}><Pencil aria-hidden="true" /></Link>}
+    actions={edit && <IconButton icon={Pencil} to={`/trucks/${truck.id}/edit`} label={t('Edit truck')} />}
     menu={[cancel && { label: t('Cancel this entry'), icon: FileText, danger: true, onClick: cancel }]}>
     {cancelled && <Notice tone="bad" title={t('This truck was cancelled.')}>{t('Stock and balances went back as before.')}</Notice>}
     <QueryState query={query} shape="details">{(found) => found ? <Detail truck={found} cancelled={cancelled} /> : <Empty icon={TruckIcon} title={t('This truck was removed.')} />}</QueryState>
@@ -65,10 +66,10 @@ function Detail({ truck, cancelled }: { truck: Truck; cancelled: boolean }) {
     <h2 className="section"><span>{t('Buyers on this truck')}</span><span className="sub">{truck.drops.length} {t(plural(truck.drops.length, 'drop'))}</span></h2>
     {truck.drops.map((d, i) => <Drop key={i} drop={d} />)}
     <h2 className="section">{t('Costs of this truck')}</h2>
-    <Panel><div className="space-y-2.5">
+    <Panel className="space-y-2.5">
       <Line label={t('Sale')} value={can('SeeRates') ? rs(truckMoney(truck).sale) : HIDDEN} />
       <CostLines truck={truck} />
-    </div></Panel>
+    </Panel>
     <Panel><PhotosField label={`${t('Weighbridge slips and photos')} · ${truck.photos.length}`} ids={[]} onChange={(ids) => void save(() => repo.addTruckPhotos(truck.id, ids))} />
       {truck.photos.length > 0 && <div className="mt-2 grid grid-cols-4 gap-2">{truck.photos.map((id) => <Photo key={id} base={base} id={id} alt={t('Weighbridge slip')} className="aspect-square w-full rounded-control" />)}</div>}
     </Panel>

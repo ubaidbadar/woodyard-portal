@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { parseISO, subDays } from 'date-fns';
 import { Camera, Trash2 } from 'lucide-react';
 import { firebaseMessage } from '../../auth/firebase_error';
@@ -11,6 +11,7 @@ import { DatePicker, SegmentedControl } from '../../ui';
 import { useWorkspace } from '../workspace/workspace';
 import Photo from './photo';
 import { Notice, NumberField, PhoneField, TextField } from './basics';
+import { RemoveButton } from './icon_button';
 
 export { NumberField, PhoneField, TextField };
 
@@ -23,9 +24,10 @@ export function DateField({ label, value, onText, error, future = false, variant
 }
 
 /** Title over a group of chips or switches. `action` is a small icon button at the end of its line. */
-export function Group({ label, action, error, children }: { label: string; action?: ReactNode; error?: string; children?: ReactNode }) {
-  return <div className="space-y-1.5">
-    <div className={`flex items-center justify-between gap-3 ${action ? '-my-1.5' : ''}`}><p className="text-[0.8125rem] font-semibold text-body">{label}</p>{action}</div>
+export function Group({ label, action, error, children, ...props }: HTMLAttributes<HTMLDivElement> & { label: string; action?: ReactNode; error?: string }) {
+  const title = <p className="text-[0.8125rem] font-semibold text-body">{label}</p>;
+  return <div className="space-y-1.5" {...props}>
+    {action ? <div className="-my-1.5 flex items-center justify-between gap-3">{title}{action}</div> : title}
     {children}
     <FieldError id="">{error}</FieldError>
   </div>;
@@ -62,8 +64,8 @@ async function choosePhotos(files: Iterable<File> | null | undefined) {
 }
 
 /** The camera at the end of a line. */
-export function CameraButton({ label, onFiles }: { label: string; onFiles: (files: FileList | null) => void }) {
-  return <label className="btn btn-ghost btn-icon shrink-0 text-ink has-focus-visible:outline-2" title={label}>
+export function CameraButton({ label, onFiles, className = '' }: { label: string; onFiles: (files: FileList | null) => void; className?: string }) {
+  return <label className={`btn btn-ghost btn-icon shrink-0 text-ink has-focus-visible:outline-2 ${className}`} title={label}>
     <input type="file" accept="image/*" multiple className="sr-only" aria-label={label} onChange={(event) => { onFiles(event.target.files); event.target.value = ''; }} /><Camera aria-hidden="true" />
   </label>;
 }
@@ -85,17 +87,15 @@ export function PhotosField({ label, ids, onChange }: { label: string; ids: stri
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
   }, []);
-  return <div onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); add(event.dataTransfer.files); }}>
-    <Group label={label} action={<span className="-me-3"><CameraButton label={label} onFiles={add} /></span>}>
-      {ids.length > 0 && <ul className="flex flex-wrap gap-3">
-        {ids.map((id) => <li key={id} className="relative">
-          <Photo base={base} id={id} alt={label} className="size-18 rounded-control" />
-          <button type="button" aria-label={t('Remove photo')} title={t('Remove photo')} className="absolute -end-2 -top-2 cursor-pointer rounded-full bg-surface p-1.5 text-sm text-debit shadow-card" onClick={() => onChange(ids.filter((other) => other !== id))}><Trash2 aria-hidden="true" /></button>
-        </li>)}
-      </ul>}
-      {error && <Notice tone="bad">{error}</Notice>}
-    </Group>
-  </div>;
+  return <Group onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); add(event.dataTransfer.files); }} label={label} action={<CameraButton className="-me-3" label={label} onFiles={add} />}>
+    {ids.length > 0 && <ul className="flex flex-wrap gap-3">
+      {ids.map((id) => <li key={id} className="relative">
+        <Photo base={base} id={id} alt={label} className="size-18 rounded-control" />
+        <button type="button" aria-label={t('Remove photo')} title={t('Remove photo')} className="absolute -end-2 -top-2 cursor-pointer rounded-full bg-surface p-1.5 text-sm text-debit shadow-card" onClick={() => onChange(ids.filter((other) => other !== id))}><Trash2 aria-hidden="true" /></button>
+      </li>)}
+    </ul>}
+    {error && <Notice tone="bad">{error}</Notice>}
+  </Group>;
 }
 
 /** One round picture: a face, a warehouse or a logo. A tap on it chooses another. */
@@ -113,6 +113,6 @@ export function FaceField({ base, id, onChange, label, letters }: { base: string
       {id ? <Photo base={base} id={id} alt="" className="size-16 rounded-full" /> : <span className="icon-tile size-16 text-xl font-extrabold" aria-hidden="true">{letters || <Camera />}</span>}
       <span className="font-semibold text-accent">{t(id ? 'Change photo' : 'Add photo')}</span>
     </label>
-    {id && <button type="button" className="btn btn-ghost btn-icon ms-auto -me-3 text-muted" aria-label={t('Remove photo')} title={t('Remove photo')} onClick={() => onChange(null)}><Trash2 aria-hidden="true" /></button>}
+    {id && <RemoveButton className="ms-auto -me-3" label={t('Remove photo')} onClick={() => onChange(null)} />}
   </div>{error && <Notice tone="bad">{error}</Notice>}</div>;
 }

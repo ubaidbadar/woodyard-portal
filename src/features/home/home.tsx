@@ -14,6 +14,7 @@ import BusinessMark from '../workspace/business_mark';
 import SyncState from '../workspace/sync_state';
 import useWaitingEntries from '../workspace/waiting_entries';
 import { moneyFor, useEntries, useWorkspace } from '../workspace/workspace';
+import IconButton from '../shared/icon_button';
 
 const actions: { to: string; label: string; icon: LucideIcon; needs: Permission }[] = [
   { to: '/stock-in', label: 'Stock in', icon: ArrowDownToLine, needs: 'AddStockIn' },
@@ -84,7 +85,7 @@ export default function Home() {
   const money = can('SeeMoneyTotals') || can('SeeAdvance') || can('SeeBuyerBalances');
   const quick = actions.filter((action) => can(action.needs) && (action.to !== '/move-stock' || workspace.everyWarehouse.length > 1)).slice(0, 4);
   const list = entries.data?.filter(mine).sort((a, b) => minutes(b.time) - minutes(a.time));
-  const icon = (to: string, label: string, Icon: LucideIcon) => <Link to={to} className="btn btn-icon head-icon" aria-label={t(label)} title={t(label)}><Icon aria-hidden="true" /></Link>;
+  const icon = (to: string, label: string, Icon: LucideIcon) => <IconButton icon={Icon} to={to} label={t(label)} />;
   return <Page title={t('Home')} heading={business.name} lead={<BusinessMark />} subtitle={<span className="inline-flex flex-wrap items-center gap-x-1.5">{format(parseISO(day), 'EEEE, d MMM')}<SyncState quiet /></span>}
     actions={<>{icon('/search', 'Search', Search)}{icon('/reminders', 'Reminders', Bell)}</>}>
     {!online && <Notice tone="wait" title={waiting ? `${t('No internet.')} ${waiting} ${t('waiting')}.` : t('No internet.')}>{t('Everything is saved here. It is sent by itself when the internet is back.')} {waiting > 0 && <Link to="/waiting" className="font-bold text-accent">{t('See waiting entries')}</Link>}</Notice>}

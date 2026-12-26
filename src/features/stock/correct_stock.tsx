@@ -38,11 +38,11 @@ export default function CorrectStock() {
       {can('SeeRates') && w && <Line label={t('Worth about')} value={rs((Math.abs(diff) / KG_PER_MUNN) * w.avgCostPerMunn)} />}
       <p className="text-[0.8125rem] text-muted">{t('Saved in change history')}</p>
     </>}>
-    <Panel><div className="space-y-3.5">
+    <Panel className="space-y-3.5">
       {warehouses.length > 1 && <Select label={t('Warehouse')} value={id} options={warehouses.map((item) => ({ value: item.id, label: `${item.name} · ${munn(item.stockKg)} ${t('munn')}` }))} onChange={(event) => setId(event.target.value)} />}
       <WeightField label={t('You counted')} value={weight} onChange={setWeight} error={errorOf('weight')} />
       <Group label={t('Reason')}><Chips label={t('Reason')} options={reasons.map((r) => [r, t(r)] as const)} value={reason} onChange={setReason} /></Group>
       <PhotosField label={t('Photo of weighing')} ids={photos} onChange={setPhotos} />
-    </div></Panel>
+    </Panel>
   </FormLayout>;
 }

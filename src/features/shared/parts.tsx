@@ -2,15 +2,16 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { LucideIcon } from 'lucide-react';
 import { initials } from '../../data/format';
-import type { PersonType } from '../../data/model';
+import type { Person, PersonType } from '../../data/model';
 import { useLanguage } from '../../i18n/language';
 import type { FirebaseQuery } from '../../hooks/useFirestore';
 import { Card } from '../../ui';
 import { useWorkspace } from '../workspace/workspace';
 import Loading, { type Shape } from './loading';
 import Photo from './photo';
+import { Bar, Notice, RowText, SaveButton, SaveError } from './basics';
 
-export { Bar, Notice, RowText, SaveButton, SaveError } from './basics';
+export { Bar, Notice, RowText, SaveButton, SaveError };
 
 export type Tone = 'good' | 'bad' | 'text-accent' | undefined;
 export const signTone = (value: number): Tone => (value > 0 ? 'good' : value < 0 ? 'bad' : undefined);
@@ -18,10 +19,10 @@ export const signTone = (value: number): Tone => (value > 0 ? 'good' : value < 0
 /** White card with a title line and, on the right, a note or a button. */
 export function Panel({ title, action, children, className = '' }: { title?: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return <Card className={`min-w-0 ${className}`}>
-    {(title || action) && <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    {action ? <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       {title && <h2 className="h5">{title}</h2>}
       {action}
-    </div>}
+    </div> : title && <h2 className="h5 mb-3">{title}</h2>}
     {children}
   </Card>;
 }
@@ -52,6 +53,14 @@ const faceTones: Partial<Record<PersonType, string>> = { Workshop: 'tone-worksho
 export function Face({ name, photo, type, className = '' }: { name: string; photo?: string | null; type?: PersonType; className?: string }) {
   const { base } = useWorkspace();
   return photo ? <Photo base={base} id={photo} alt={name} className={`avatar ${className}`} /> : <span className={`avatar ${type && faceTones[type] || ''} ${className}`} aria-hidden="true">{initials(name)}</span>;
+}
+
+/** A person in any list: the face, the name and a smaller line. Its row says what a tap does. */
+export const PersonLine = ({ person: p, detail, children }: { person: Person; detail?: ReactNode; children?: ReactNode }) => <><Face name={p.name} photo={p.photo} type={p.type} /><RowText title={p.name} detail={detail}>{children}</RowText></>;
+
+/** The number at the end of a list line, with a small word under it. */
+export function EndFigure({ value, note, tone }: { value: string; note?: ReactNode; tone?: Tone }) {
+  return <span className="text-end"><span className={`amount block text-sm ${tone ?? 'text-ink'}`}>{value}</span>{note && <span className="sub text-xs">{note}</span>}</span>;
 }
 
 export function Empty({ icon: Icon, title, text, children }: { icon: LucideIcon; title: string; text?: string; children?: ReactNode }) {

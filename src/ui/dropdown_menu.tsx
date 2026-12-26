@@ -113,8 +113,8 @@ export default function DropdownMenu({ trigger, items, align = 'right', classNam
   };
 
   return (
-    <div className={`inline-block ${className}`} ref={anchorRef} onKeyDown={handleKeyDown}>
-      <div onClick={() => (isOpen ? close() : open())} className="cursor-pointer inline-block">
+    <>
+      <div className={`inline-block cursor-pointer ${className}`} ref={anchorRef} onKeyDown={handleKeyDown} onClick={() => (isOpen ? close() : open())}>
         {trigger || (
           <button
             type="button"
@@ -133,6 +133,7 @@ export default function DropdownMenu({ trigger, items, align = 'right', classNam
           <div
             ref={floatingRef}
             style={floatingStyle}
+            onKeyDown={handleKeyDown}
             role="menu"
             aria-orientation="vertical"
             className="z-50 w-62 max-w-[calc(100vw-1.5rem)] rounded-card border border-line bg-surface p-1.5 text-start shadow-lg animate-pop-in motion-reduce:animate-none"
@@ -152,7 +153,7 @@ export default function DropdownMenu({ trigger, items, align = 'right', classNam
           </div>,
           document.body,
         )}
-    </div>
+    </>
   );
 }
 

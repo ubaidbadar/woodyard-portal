@@ -24,7 +24,11 @@ small and readable: everything here is reused, so a shortcut here is paid for in
 - Overlays (modal, drawer, sheet, confirm, alert) are always built with the `withOverlay` HOC, never with local `isOpen` state. See the `base-overlays` skill.
 - Prefer the simplest thing that reads clearly. The owner finds heavy abstractions and long files "too much"; when a
   feature needs a new abstraction, say why instead of adding it silently.
-- No manual `useMemo`/`useCallback`/`memo`: the React Compiler is on. See the `base-react-rules` skill.
+- No manual `useMemo`/`useCallback`/`memo`: the React Compiler is on. See the `base-react-rules` skill. `build/react_compiler.test.ts` fails when it
+  has to skip a component; it needs Babel 7 (with 8 it silently skips everything that has a default prop).
+- Keep pages light: `features/light.test.tsx` counts the elements of a page and what one typed digit draws again. Form boxes live in `useFields`, icon-only
+  buttons are `IconButton`/`RemoveButton`, people are `PersonLine`, end numbers `EndFigure`, and long lists `LongList` (all in `features/shared`). A row of a list is its own component and
+  gets handlers that stay the same. Put a class on the thing itself instead of on a box around it.
 - Styling uses design tokens only. The whole look is the `@theme` block in `src/index.css` (colors `canvas surface ink body muted subtle border accent`, status `danger/success/warning/info-<shade>`, radii `pill card panel control small chip`, shadows, fonts). Never inline a raw palette color, hex or `rounded-xl`; lint rejects it. See `base-ui-component`.
 - Do not restyle or change Tailwind classes while doing logic work unless asked; styling changes are a separate pass.
 

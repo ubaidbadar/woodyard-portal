@@ -30,13 +30,13 @@ export default function PrintPage({ title, subtitle, back, fileName, whatsapp, b
   }, [build, language, business, base]);
   return <Page title={title} subtitle={subtitle} back={back}>
     <div className="grid items-start gap-5 *:min-w-0">
-      <Panel><div className="space-y-4">
+      <Panel className="space-y-4">
         {children}
         <div className="pb-1"><PaperChoices {...choices} /></div>
         {whatsapp && <SaveButton form={sending} type="button" className="btn btn-primary btn-large" off={!made} onClick={() => made && void sending.save(async () => { await sendPdf(await reportFile(made.report, made.business, fileName), whatsapp, t); })}><MessageCircle aria-hidden="true" />{t(sending.busy ? 'Preparing PDF…' : 'Send on WhatsApp')}</SaveButton>}
         <SaveError form={sending} />
         <PrintNow second={Boolean(whatsapp)} form={saving} off={!made} onClick={() => made && void save(() => printReport(made.report, made.business, look, fileName))} />
-      </div></Panel>
+      </Panel>
       <section aria-label={t('Preview')} className="overflow-x-auto pb-6">
         {failed && !made ? <Notice tone="bad">{t('Could not load. Check the internet and try again.')}</Notice> : !made ? <Loading shape="table" />
           : <div className={`mx-auto overflow-hidden rounded-[0.75rem] paper-sheet shadow-lg ${look === 'Phone page' ? 'w-[360px] max-w-full' : 'w-[34rem] max-w-full p-8 p-4'}`}><Paper {...made} look={look} /></div>}

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ArrowLeftRight, Pencil, Scale, Warehouse as WarehouseIcon } from 'lucide-react';
 import { dayMonth, munn, num, rs, signedMunn, today } from '../../data/format';
@@ -8,9 +7,11 @@ import useDocument from '../../hooks/useDocument';
 import { useLanguage } from '../../i18n/language';
 import { EntryRow } from '../records/entry_parts';
 import Page from '../shared/page';
-import { Empty, Metric, Panel, QueryState } from '../shared/parts';
+import { EndFigure, Empty, Metric, Panel, QueryState, signTone } from '../shared/parts';
 import { moneyFor, useEntries, useWorkspace } from '../workspace/workspace';
 import WarehouseFace from './warehouse_face';
+import IconButton from '../shared/icon_button';
+import LongList from '../shared/long_list';
 
 /** One warehouse: its photo, name and address on top, what is in it, this month, and every movement. */
 export default function WarehousePage() {
@@ -20,7 +21,7 @@ export default function WarehousePage() {
   const w = warehouses.find((item) => item.id === id);
   if (!w) return <Page title={t('Warehouses')} back="/warehouses"><Empty icon={WarehouseIcon} title={t('Not found')} text={t('It may have been removed, or you do not have access.')}><Link to="/warehouses" className="btn btn-outline">{t('Show all')}</Link></Empty></Page>;
   const map = w.pin || [w.address, w.city].filter(Boolean).join(', ');
-  const icon = (to: string, label: string, Icon: typeof Scale) => <Link to={to} className="btn btn-icon head-icon" aria-label={t(label)} title={t(label)}><Icon aria-hidden="true" /></Link>;
+  const icon = (to: string, label: string, Icon: typeof Scale) => <IconButton icon={Icon} to={to} label={t(label)} />;
   return <Page title={w.name || w.city} back="/warehouses" lead={<WarehouseFace warehouse={w} />}
     subtitle={<>{[w.city, w.address].filter(Boolean).join(' · ')}{(w.pin || w.address) && <> · <a className="font-semibold text-accent hover:underline" href={`https://www.google.com/maps?q=${encodeURIComponent(map)}`} target="_blank" rel="noreferrer">{t('Map')}</a></>}</>}
     actions={<>{can('MoveStock') && icon(`/correct-stock?warehouse=${w.id}`, 'Correct stock', Scale)}{can('ManageStaff') && icon(`/warehouses/${w.id}/edit`, 'Edit warehouse', Pencil)}</>}>
@@ -48,7 +49,6 @@ function Movements({ w }: { w: Warehouse }) {
   const { t } = useLanguage();
   const workspace = useWorkspace();
   const month = today().slice(0, 7);
-  const [shown, setShown] = useState(20);
   const counters = useDocument(`${workspace.base}/warehouseMonths/${w.id}_${month}`, (d) => d as { id: string; inKg?: number; outKg?: number });
   const own = useEntries({ where: [['warehouseId', '==', w.id]], order: 'createdAt', descending: true, count: 200 });
   const arrived = useEntries({ where: [['toWarehouseId', '==', w.id]], order: 'createdAt', descending: true, count: 50 });
@@ -71,13 +71,9 @@ function Movements({ w }: { w: Warehouse }) {
           if (entry.status !== 'Cancelled') now -= entry.weightKg;
         }
         if (!rows.length) return <Empty icon={WarehouseIcon} title={t('No movements yet')} text={t('Stock in, trucks and moves for this warehouse show here.')} />;
-        return <>
-          {rows.slice(0, shown).map(({ entry, after }) => <EntryRow key={entry.id} entry={entry} when={entry.day === today() ? t('Today') : dayMonth(entry.day)}>
-            <span className={`amount block text-sm ${entry.weightKg > 0 ? 'good' : 'bad'}`}>{signedMunn(entry.weightKg)}</span>
-            <span className="sub text-xs">{t('After')} <span className="amount font-normal">{munn(after)}</span></span>
-          </EntryRow>)}
-          {rows.length > shown && <button className="btn btn-ghost mt-2 w-full" onClick={() => setShown(shown + 40)}>{t('Show more')}</button>}
-        </>;
+        return <LongList items={rows} first={20}>{({ entry, after }) => <EntryRow key={entry.id} entry={entry} when={entry.day === today() ? t('Today') : dayMonth(entry.day)}>
+            <EndFigure value={signedMunn(entry.weightKg)} tone={signTone(entry.weightKg)} note={<>{t('After')} <span className="amount font-normal">{munn(after)}</span></>} />
+          </EntryRow>}</LongList>;
       }}</QueryState>
     </Panel>
   </>;

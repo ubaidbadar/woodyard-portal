@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { Trash2 } from 'lucide-react';
 import { rs } from '../../data/format';
 import { useLanguage } from '../../i18n/language';
 import { NumberField, type WeightUnit } from '../shared/fields';
 import type { WeightCells } from './weights';
+import { RemoveButton } from '../shared/icon_button';
 
 interface WeightRowProps<T extends WeightCells> {
   row: T;
@@ -12,7 +12,7 @@ interface WeightRowProps<T extends WeightCells> {
   /** Just added: its weight box takes the cursor. */
   added: boolean;
   onChange: (row: T) => void;
-  onRemove: () => void;
+  onRemove: (row: T) => void;
   /** The rate under the name, for someone who may see it. */
   children: ReactNode;
 }
@@ -21,14 +21,13 @@ interface WeightRowProps<T extends WeightCells> {
 export default function WeightRow<T extends WeightCells>({ row, name, unit, added, onChange, onRemove, children }: WeightRowProps<T>) {
   const { t } = useLanguage();
   const both = unit === 'Mixed';
-  const box = (field: 'munn' | 'kg', label: string, focus: boolean) => <div className={both ? 'w-16' : 'w-22'}>
-    <NumberField aria-label={`${name}, ${label}`} placeholder={both ? label : '0'} autoFocus={added && focus} className="px-3!" value={row[field]} onText={(text) => onChange({ ...row, [field]: text })} />
-  </div>;
+  const box = (field: 'munn' | 'kg', label: string, focus: boolean) => <NumberField bare aria-label={`${name}, ${label}`} placeholder={both ? label : '0'} autoFocus={added && focus}
+    className={`shrink-0 px-3! ${both ? 'w-16!' : 'w-22!'}`} value={row[field]} onText={(text) => onChange({ ...row, [field]: text })} />;
   return <div className="flex items-center gap-2 border-b border-line py-2.5 last:border-b-0">
     <div className="min-w-0 flex-1"><p className="truncate font-semibold text-ink"><bdi>{name}</bdi></p>{children}</div>
     {unit !== 'Kg' && box('munn', t('Munn'), true)}
     {unit !== 'Munn' && box('kg', t('Kg'), unit === 'Kg')}
-    <button type="button" className="btn btn-ghost btn-icon -mx-2 shrink-0 text-muted" aria-label={`${t('Remove')} ${name}`} title={t('Remove')} onClick={onRemove}><Trash2 aria-hidden="true" /></button>
+    <RemoveButton className="-mx-2" label={`${t('Remove')} ${name}`} title={t('Remove')} onClick={() => onRemove(row)} />
   </div>;
 }
 

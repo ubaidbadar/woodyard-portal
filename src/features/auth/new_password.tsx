@@ -10,13 +10,14 @@ import { PasswordInput } from '../../ui';
 import { Notice, SaveButton, SaveError } from '../shared/basics';
 import KeepLogo from '../start/splash';
 import AuthFrame from './auth_frame';
+import useFields from '../../hooks/useFields';
 
 /** Opened from the reset email: /new-password?oobCode=... */
 export default function NewPassword() {
   const { t } = useLanguage();
   const code = useSearchParams()[0].get('oobCode') ?? '';
   const [link, setLink] = useState<{ ok: boolean; problem?: string }>();
-  const [form, setForm] = useState({ password: '', again: '' });
+  const [form, set] = useFields({ password: '', again: '' });
   const [done, setDone] = useState(false);
   const saving = useSave();
   const { errorOf, save, clear } = saving;
@@ -37,8 +38,8 @@ export default function NewPassword() {
       await saveNewPassword(code, form.password);
     }, () => setDone(true)); }}>
       <Notice icon={Check} title={t('Link is correct.')}>{t('Now choose a new password.')}</Notice>
-      <PasswordInput label={t('New password')} icon={Lock} autoComplete="new-password" hint={t('At least 6 letters or numbers.')} value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} error={errorOf('password')} />
-      <PasswordInput label={t('Type it again')} icon={Lock} autoComplete="new-password" value={form.again} onChange={(event) => setForm({ ...form, again: event.target.value })} error={errorOf('again')} />
+      <PasswordInput label={t('New password')} icon={Lock} autoComplete="new-password" hint={t('At least 6 letters or numbers.')} value={form.password} onChange={(event) => set({ password: event.target.value })} error={errorOf('password')} />
+      <PasswordInput label={t('Type it again')} icon={Lock} autoComplete="new-password" value={form.again} onChange={(event) => set({ again: event.target.value })} error={errorOf('again')} />
       <SaveError form={saving} boxes={['password', 'again']} />
       <SaveButton form={saving} className="btn btn-primary btn-large">{t('Save password')}</SaveButton>
     </form>

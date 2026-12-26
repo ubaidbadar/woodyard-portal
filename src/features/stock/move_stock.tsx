@@ -38,19 +38,19 @@ export default function MoveStock() {
       <Result label={t('Total stock')} value={`${munn(sum(everyWarehouse, (w) => w.stockKg))} ${t('munn')}`} />
       <p className="text-[0.8125rem] text-muted">{t('Total stock stays same')}</p>
     </>}>
-    <Panel><div className="space-y-3.5">
+    <Panel className="space-y-3.5">
       <div className="grid gap-3">
         <Select label={t('From warehouse')} value={fromId} options={options(warehouses)} onChange={(event) => { const next = event.target.value; if (next === toId) setTo(fromId); setFrom(next); }} />
         <Select label={t('To warehouse')} placeholder={t('Choose another warehouse')} value={toId} options={options(everyWarehouse.filter((w) => w.id !== fromId))} error={errorOf('toId')} onChange={(event) => setTo(event.target.value)} />
       </div>
       <WeightField label={t('Weight to move')} value={weight} onChange={setWeight} error={errorOf('weight')} />
-    </div></Panel>
-    <Panel><div className="space-y-3.5">
+    </Panel>
+    <Panel className="space-y-3.5">
       <div className="grid gap-3">
         <TextField label={t('Truck (optional)')} placeholder="LEA-221" value={truck} onText={setTruck} />
         <NumberField label={t('Transport cost')} placeholder="Rs 0" value={cost} onText={setCost} />
       </div>
       <PhotosField label={t('Photo')} ids={photos} onChange={setPhotos} />
-    </div></Panel>
+    </Panel>
   </FormLayout>;
 }

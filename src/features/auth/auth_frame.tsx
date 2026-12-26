@@ -29,8 +29,9 @@ const PROMISE: [string, string] = ['Your sawdust stock and money, in one place.'
  * One frame for everything before the app: login, account, choosing a business and the setup.
  * A phone shows it as the app does: a short green top and the form. A wide window has the form on the left, where the app will be, and the green side beside it.
  */
-export default function AuthFrame({ title, hint, back, mark = <Brand />, action, promise = PROMISE, children }: AuthFrameProps) {
+export default function AuthFrame({ title, hint, back, mark: own, action, promise = PROMISE, children }: AuthFrameProps) {
   const { t } = useLanguage();
+  const mark = own === undefined ? <Brand /> : own;
   const goBack = useBack(typeof back === 'string' ? back : true);
   const arrow = back && <button type="button" className="btn btn-outline btn-icon size-11 min-h-0 shrink-0 bg-surface" aria-label={t('Back')}
     onClick={() => (typeof back === 'string' ? goBack() : back())}><ChevronLeft aria-hidden="true" className="flip" /></button>;

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { rs } from '../../data/format';
 import { advanceLeft, pickupBill, ratePerMunn, type Person } from '../../data/model';
 import useSave from '../../hooks/useSave';
@@ -8,6 +7,7 @@ import type { OverlayTrigger } from '../../hoc/withOverlay';
 import { Group, NumberField, PhoneField, TextField, type WeightUnit } from '../shared/fields';
 import { HIDDEN, useWorkspace } from '../workspace/workspace';
 import { rowProblems, toPickup, type Pay, type Purchase } from './stock_rows';
+import useFields from '../../hooks/useFields';
 
 interface Props { name: string; row: Purchase; workshop?: Person; unit: WeightUnit; onDone: (row: Purchase) => void }
 
@@ -22,8 +22,7 @@ function RateForm({ name, row, workshop, unit, onDone, close }: Props & { close:
   const { can } = useWorkspace();
   const usual = ratePerMunn(workshop);
   // Nothing changes on the page until "Done".
-  const [draft, setDraft] = useState(() => ({ ...row, rate: row.rate || String(usual ?? '') }));
-  const set = (part: Partial<Purchase>) => setDraft({ ...draft, ...part });
+  const [draft, set] = useFields<Purchase>(() => ({ ...row, rate: row.rate || String(usual ?? '') }));
   const pickup = toPickup(draft, unit, draft.rate ? workshop : undefined);
   const { errorOf, save, clear } = useSave(rowProblems(draft, pickup, true));
   // The usual rate stays blank in the row; any other becomes the usual rate when the stock in is saved.

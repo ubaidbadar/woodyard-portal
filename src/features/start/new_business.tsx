@@ -10,6 +10,7 @@ import { FaceField, PhoneField, TextField } from '../shared/fields';
 import AuthFrame from '../auth/auth_frame';
 import LogOutButton from '../shared/log_out_button';
 import SetupSteps from './setup_steps';
+import useFields from '../../hooks/useFields';
 
 /** Setup step 1, with the same questions as the app. Labourers, warehouses and workshops come next (setup.tsx). */
 interface NewBusinessProps {
@@ -20,9 +21,8 @@ interface NewBusinessProps {
 
 export default function NewBusiness({ me, onMaking }: NewBusinessProps) {
   const { t } = useLanguage();
-  const [form, setForm] = useState({ name: '', phone: me.phone || (me.login.includes('@') ? '' : me.login), city: noNames, officeAddress: '' });
+  const [form, set] = useFields({ name: '', phone: me.phone || (me.login.includes('@') ? '' : me.login), city: noNames, officeAddress: '' });
   const [logo, setLogo] = useState<string | null>(null);
-  const set = (field: 'name' | 'phone' | 'officeAddress') => (text: string) => setForm({ ...form, [field]: text });
   const saving = useSave({ name: !form.name.trim() && 'Type a name', city: !form.city.en && !form.city.ur && 'Choose the city' });
   const { errorOf, save, clear } = saving;
   return <AuthFrame title={t('Your business')} hint={t('This shows on the app and on every PDF.')} action={<LogOutButton />}><form noValidate onInput={clear} className="auth-form" onSubmit={(event) => {
@@ -40,12 +40,12 @@ export default function NewBusiness({ me, onMaking }: NewBusinessProps) {
   }}>
     <SetupSteps step={1} />
     <FaceField base="" id={logo} onChange={setLogo} label={t('Add logo')} letters={initials(form.name)} />
-    <TextField label={t('Business name')} value={form.name} onText={set('name')} error={errorOf('name')} required autoFocus />
+    <TextField label={t('Business name')} value={form.name} onText={(name) => set({ name })} error={errorOf('name')} required autoFocus />
     <div className="grid grid-cols-2 items-start gap-3">
-      <PhoneField value={form.phone} onText={set('phone')} />
-      <FirstCityField value={form.city} onChange={(city) => setForm({ ...form, city })} error={errorOf('city')} />
+      <PhoneField value={form.phone} onText={(phone) => set({ phone })} />
+      <FirstCityField value={form.city} onChange={(city) => set({ city })} error={errorOf('city')} />
     </div>
-    <TextField label={t('Office address')} placeholder={t('Street, area, city')} value={form.officeAddress} onText={set('officeAddress')} />
+    <TextField label={t('Office address')} placeholder={t('Street, area, city')} value={form.officeAddress} onText={(officeAddress) => set({ officeAddress })} />
     <SaveError form={saving} boxes={['name', 'city']} />
     <SaveButton form={saving} className="btn btn-primary btn-large">{t('Next')}</SaveButton>
   </form></AuthFrame>;

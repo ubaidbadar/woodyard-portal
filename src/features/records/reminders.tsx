@@ -17,6 +17,7 @@ import Photo from '../shared/photo';
 import { PersonField } from '../shared/pick_people';
 import { useRecords, useWorkspace } from '../workspace/workspace';
 import { saveNow } from '../shared/save_now';
+import IconButton from '../shared/icon_button';
 
 function AddReminderPanel({ personId = '', ...tools }: OverlayProps & { personId?: string }) {
   const { t } = useLanguage();
@@ -73,7 +74,7 @@ export default function Reminders() {
   const open = list.filter((r) => !r.done);
   const groups = ([['Today', open.filter((r) => r.day <= now)], ['This week', open.filter((r) => r.day > now && r.day <= week)], ['Later', open.filter((r) => r.day > week)], ['Done', list.filter((r) => r.done).reverse().slice(0, 20)]] as const).filter(([, items]) => items.length);
   const count = (from: string, to: string) => (query.data ?? []).filter((r) => !r.done && r.day >= from && r.day <= to).length;
-  return <AddReminder component={({ open: add }) => <Page title={t('Reminders')} subtitle={query.data && `${count('', now)} ${t('today')} · ${count(shiftDay(now, 1), week)} ${t('this week')}`} actions={<button type="button" className="btn btn-icon head-icon" aria-label={t('Add reminder')} title={t('Add reminder')} onClick={add}><Plus aria-hidden="true" /></button>}>
+  return <AddReminder component={({ open: add }) => <Page title={t('Reminders')} subtitle={query.data && `${count('', now)} ${t('today')} · ${count(shiftDay(now, 1), week)} ${t('this week')}`} actions={<IconButton icon={Plus} label={t('Add reminder')} onClick={add} />}>
     {used.length > 1 && <Chips label={t('Type')} options={[['All', t('All')] as const, ...used.map((k) => [k, t(reminderLabel[k])] as const)]} value={kind} onChange={setKind} />}
     <QueryState query={query}>{() => (groups.length ? <>{groups.map(([title, items]) => <section key={title} className="space-y-2"><h2 className="section">{t(title)}</h2><Panel className="py-1.5!">{items.map((r) => <ReminderRow key={r.id} reminder={r} />)}</Panel></section>)}
       <p className="text-center text-[0.8125rem] text-muted">{t('Your phone gives the notification at 9 AM on the day.')}</p></>
