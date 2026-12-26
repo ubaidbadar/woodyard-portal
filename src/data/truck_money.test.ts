@@ -7,7 +7,7 @@ const pick = (munn: number, rate: number, partnerId?: string): Pickup => ({ work
 const truck = (part: Partial<TruckFigures> & { sell: number; less?: number }): TruckFigures => {
   const pickups = part.pickups ?? [pick(60, 400, 'usman'), pick(40, 400)];
   const kg = sum(pickups, (p) => p.kg);
-  return { ...fromStock, kg, pickups, avgCostPerMunn: 0, loadingLabour: 0, rent: 4000, rentBy: 'Me', otherCosts: [], collectCost: 3000, insideRate: 550, supplyPartnerId: 'kamran', supplyShare: 50, drops: [{ buyerId: 'b', kg, rate: part.sell, receivedKg: null, paid: 0, less: part.less ?? 0 }], ...part };
+  return { ...fromStock, kg, pickups, avgCostPerMunn: 0, loadingLabour: 0, rent: 4000, rentBy: 'Me', otherCosts: [], collectCost: 3000, insideRate: 550, supplyPartnerId: 'kamran', supplyShare: 50, parts: [], drops: [{ buyerId: 'b', kg, rate: part.sell, receivedKg: null, paid: 0, less: part.less ?? 0 }], ...part };
 };
 /** You, the collecting partner, the supply partner. */
 const parts = (t: TruckFigures) => { const { profit, shares } = truckMoney(t); return [profit, ...['Collect', 'Supply'].map((role) => sum(shares.filter((s) => s.role === role), (s) => s.amount))]; };

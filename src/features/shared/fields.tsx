@@ -7,7 +7,7 @@ import { toDay, today, typed } from '../../data/format';
 import { KG_PER_MUNN } from '../../data/model';
 import { useLanguage } from '../../i18n/language';
 import { FieldError } from '../../ui/field';
-import { DatePicker, SegmentedControl, Toggle, type ToggleProps } from '../../ui';
+import { Card, DatePicker, SegmentedControl, Toggle, type ToggleProps } from '../../ui';
 import { useWorkspace } from '../workspace/workspace';
 import Photo from './photo';
 import { MoneyField, Notice, NumberField, PhoneField, TextField } from './basics';
@@ -32,8 +32,11 @@ export function Group({ label, action, error, children, ...props }: HTMLAttribut
   </div>;
 }
 
-/** A white row with its switch at the end. */
-export const SwitchRow = (props: ToggleProps) => <Toggle {...props} className="flex! min-h-13 flex-row-reverse justify-between rounded-card bg-surface px-4 py-2.5 shadow-card" />;
+/** The words, and a switch at the end of the line. */
+export const SwitchRow = (props: ToggleProps) => <Toggle {...props} className="flex! flex-row-reverse justify-between" />;
+
+/** The boxes of a form that belong together: name and photo, how to reach them, money. */
+export const FormCard = ({ children }: { children: ReactNode }) => <Card className="space-y-3.5">{children}</Card>;
 
 export type WeightUnit = 'Munn' | 'Kg' | 'Mixed';
 export interface Weight { unit: WeightUnit; munn: string; kg: string }
@@ -100,15 +103,17 @@ export function PhotosField({ label, ids, onChange }: { label: string; ids: stri
   </Group>;
 }
 
-/** The one picture of a form, as in the app: round and in the middle, with a small plus or pencil on it and the words under it. A tap chooses another. */
-export function FaceField({ base, id, onChange, logo = false }: { base: string; id: string | null; onChange: (id: string | null) => void; /** The words say "logo". */ logo?: boolean }) {
+/** The one picture of a form, as in the app: round and in the middle, with a small plus or pencil on it and the words under it. A tap chooses another.
+ * On a card it is small, at the start of the line, with `beside` ("Workshop photo") and the words next to it. */
+export function FaceField({ base, id, onChange, logo = false, beside }: { beside?: string; base: string; id: string | null; onChange: (id: string | null) => void; /** The words say "logo". */ logo?: boolean }) {
   const { t } = useLanguage();
   const [error, setError] = useState('');
   const words = t(logo ? (id ? 'Change logo' : 'Add logo') : id ? 'Change photo' : 'Add photo');
   const Badge = id ? Pencil : Plus;
+  const size = beside ? 'size-14' : 'size-24';
   return <div className="space-y-2">
-    <div className="flex flex-col items-center gap-1">
-      <label className="flex cursor-pointer flex-col items-center gap-2 rounded-card has-focus-visible:outline-2">
+    <div className={beside ? 'flex items-center justify-between gap-3' : 'flex flex-col items-center gap-1'}>
+      <label className={`flex cursor-pointer items-center rounded-card has-focus-visible:outline-2 ${beside ? 'min-w-0 flex-1 gap-3.5' : 'flex-col gap-2'}`}>
         <input type="file" accept="image/*" className="sr-only" aria-label={words} onChange={async (event) => {
           const file = event.target.files?.[0];
           event.target.value = '';
@@ -116,10 +121,13 @@ export function FaceField({ base, id, onChange, logo = false }: { base: string; 
           try { onChange(await choosePhoto(file, true)); setError(''); } catch (problem) { setError(firebaseMessage(problem)); }
         }} />
         <span className="relative" aria-hidden="true">
-          {id ? <Photo base={base} id={id} alt="" className="size-24 rounded-full" /> : <span className="icon-tile size-24 rounded-full text-[1.75rem]"><Camera /></span>}
-          <span className="absolute end-0 bottom-0 flex size-8.5 items-center justify-center rounded-full border-3 border-canvas bg-action text-sm text-on-accent"><Badge strokeWidth={2.4} /></span>
+          {id ? <Photo base={base} id={id} alt="" className={`${size} rounded-full`} /> : <span className={`icon-tile ${size} rounded-full ${beside ? 'text-xl' : 'text-[1.75rem]'}`}><Camera /></span>}
+          <span className={`absolute end-0 bottom-0 flex items-center justify-center rounded-full border-3 bg-action text-on-accent ${beside ? 'size-6.5 border-surface text-[0.6875rem]' : 'size-8.5 border-canvas text-sm'}`}><Badge strokeWidth={2.4} /></span>
         </span>
-        <span className="text-sm font-semibold text-accent" aria-hidden="true">{words}</span>
+        <span aria-hidden="true">
+          {beside && <span className="block font-semibold text-ink">{beside}</span>}
+          <span className={`font-semibold text-accent ${beside ? 'text-[0.8125rem]' : 'text-sm'}`}>{words}</span>
+        </span>
       </label>
       {id && <button type="button" className="btn btn-text bad min-h-9 text-sm" onClick={() => onChange(null)}>{t(logo ? 'Remove logo' : 'Remove photo')}</button>}
     </div>

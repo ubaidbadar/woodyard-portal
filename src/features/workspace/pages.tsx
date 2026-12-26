@@ -26,6 +26,7 @@ const WarehouseForm = page(() => import('../stock/warehouse_form'));
 const MoveStock = page(() => import('../stock/move_stock'));
 const CorrectStock = page(() => import('../stock/correct_stock'));
 const StockIn = page(() => import('../stock/stock_in'));
+const SellStock = page(() => import('../stock/sell_stock'));
 const StockList = page(() => import('../stock/stock_list'));
 const StockInPage = page(() => import('../stock/stock_in_page'));
 const SendTruck = page(() => import('../stock/send_truck'));
@@ -94,6 +95,7 @@ function PageAt({ at }: { at: Location }) {
         <Route element={<Allowed any={['AddStockIn']} />}><Route path="stock-in" element={<StockIn />} /></Route>
         <Route element={<Allowed any={['SendTrucks']} />}>
           <Route path="send-truck" element={<SendTruck key="new" />} />
+          <Route path="sell-stock" element={<SellStock />} />
           <Route element={<Allowed any={['EditOld']} />}><Route path="trucks/:id/edit" element={<SendTruck key="edit" />} /></Route>
         </Route>
         <Route path="stock-ins" element={<StockList />} />

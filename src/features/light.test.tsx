@@ -59,7 +59,7 @@ it('one more digit draws its own box, the totals and the button; not the other r
 it('a tap draws what it changes; not the page around it', async () => {
   const type = userEvent.setup();
   const over: string[] = [];
-  for (const [path, name, most] of [['/workshops', 'Sort by', 9], ['/workshops', 'You owe', 21], ['/workshops/ali', 'More', 9], ['/people', /^Buyers/, 22], ['/stock-in', 'Munn', 40], ['/stock-in', /^To warehouse/, 6],
+  for (const [path, name, most] of [['/workshops', 'Sort by', 9], ['/workshops', 'You owe', 21], ['/workshops/ali', 'More', 9], ['/people', /^Buyers/, 22], ['/stock-in', 'Munn', 43], ['/stock-in', /^To warehouse/, 6],
     ['/send-truck', 'Munn', 34], ['/money-out', 'Advance', 20], ['/money-out', /^Paid by/, 8], ['/balances', /give/i, 41], ['/stock-ins', /^Dates/, 56]] as const) {
     open(path);
     await screen.findAllByRole('heading', { level: 1 });

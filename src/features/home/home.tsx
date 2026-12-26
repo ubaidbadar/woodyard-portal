@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { format, parseISO } from 'date-fns';
-import { ArrowDownToLine, ArrowLeftRight, Banknote, Bell, FileText, ReceiptText, Search, Truck, type LucideIcon } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeftRight, Banknote, Bell, ChevronDown, FileText, Plus, ReceiptText, Search, Truck, type LucideIcon } from 'lucide-react';
 import { int, minutes, munn, rsMinus, today } from '../../data/format';
 import { advanceLeft, owedByMe, sum, type Entry, type Permission } from '../../data/model';
 import { seenFrom } from '../../data/read';
@@ -9,6 +9,8 @@ import useOnline from '../../hooks/useOnline';
 import { useLanguage } from '../../i18n/language';
 import { EntryRows } from '../records/entry_parts';
 import Page from '../shared/page';
+import { choices } from '../shared/pick_menu';
+import { DropdownMenu } from '../../ui';
 import { Empty, Metric, Notice, Panel, QueryState } from '../shared/parts';
 import BusinessMark from '../workspace/business_mark';
 import SyncState from '../workspace/sync_state';
@@ -68,6 +70,17 @@ function OneStock({ entries }: { entries?: Entry[] }) {
   </StockCard>;
 }
 
+/** The business's name, and for an owner the way to the others: a press on it opens the list, where one more can be added. */
+function BusinessMenu() {
+  const { t } = useLanguage();
+  const { business, businesses, me, openBusiness, addBusiness } = useWorkspace();
+  if (me.role !== 'Owner' && businesses.length < 2) return business.name;
+  const items = [...choices(businesses.map((b) => [b.id, b.name] as const), business.id, (id) => { if (id !== business.id) openBusiness(id); }), { label: t('Add business'), icon: Plus, iconEnd: true, onClick: addBusiness }];
+  return <DropdownMenu label={t('Switch business')} align="start" items={items} trigger={(props) => <button type="button" className="flex max-w-full cursor-pointer items-center gap-1 text-start" {...props}>
+    <span className="truncate">{business.name}</span><ChevronDown aria-hidden="true" className="shrink-0 text-muted" />
+  </button>} />;
+}
+
 export default function Home() {
   const { t } = useLanguage();
   const navigate = useNavigate();
@@ -77,16 +90,16 @@ export default function Home() {
   const { business, warehouses, people, everyone, me, can, mine } = workspace;
   const day = today();
   const entries = useEntries({ where: [['day', '==', day]] });
-  const arrival = (useLocation().state as { justSetUp?: boolean } | null)?.justSetUp;
+  const arrival = (useLocation().state as { justSetUp?: string } | null)?.justSetUp;
   // Said once: the address forgets it, so a reload does not say it again.
-  const [justSetUp] = useState(arrival);
+  const [justSetUp] = useState(arrival === business.id);
   useEffect(() => { if (arrival) void navigate('/', { replace: true, state: null }); }, [arrival, navigate]);
 
   const money = can('SeeMoneyTotals') || can('SeeAdvance') || can('SeeBuyerBalances');
   const quick = actions.filter((action) => can(action.needs) && (action.to !== '/move-stock' || workspace.everyWarehouse.length > 1)).slice(0, 4);
   const list = entries.data?.filter(mine).sort((a, b) => minutes(b.time) - minutes(a.time));
   const icon = (to: string, label: string, Icon: LucideIcon) => <IconButton icon={Icon} to={to} label={t(label)} />;
-  return <Page title={t('Home')} heading={business.name} lead={<BusinessMark />} subtitle={<span className="inline-flex flex-wrap items-center gap-x-1.5">{format(parseISO(day), 'EEEE, d MMM')}<SyncState quiet /></span>}
+  return <Page title={t('Home')} heading={<BusinessMenu />} lead={<BusinessMark />} subtitle={<span className="inline-flex flex-wrap items-center gap-x-1.5">{format(parseISO(day), 'EEEE, d MMM')}<SyncState quiet /></span>}
     actions={<>{icon('/search', 'Search', Search)}{icon('/reminders', 'Reminders', Bell)}</>}>
     {!online && <Notice tone="wait" title={waiting ? `${t('No internet.')} ${waiting} ${t('waiting')}.` : t('No internet.')}>{t('Everything is saved here. It is sent by itself when the internet is back.')} {waiting > 0 && <Link to="/waiting" className="font-bold text-accent">{t('See waiting entries')}</Link>}</Notice>}
     {justSetUp && <Notice title={t('You are ready.')}>{t('Start with your first stock in.')}</Notice>}

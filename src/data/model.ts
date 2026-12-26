@@ -1,4 +1,5 @@
 /** The same records as the Android app (Models.kt). Money is whole rupees, weight is kg, days are "yyyy-MM-dd". */
+import type { StockPart } from './lots';
 import { noNames, type Names } from './names';
 
 export type Role = 'Owner' | 'Manager' | 'Assistant';
@@ -45,7 +46,7 @@ export interface Person {
 export interface Warehouse {
   id: string; name: string; city: string; cityId: string; cityNames: Names; address: string; stockKg: number; inCharge: string | null; rent: number; capacityKg: number;
   /** With the labour and everything else paid to bring it in. */
-  avgCostPerMunn: number; active: boolean; pin: string; photo: string | null;
+  avgCostPerMunn: number; active: boolean; photo: string | null;
   /** False until the cost of an old warehouse is counted again (see convertCosts). */
   fullCost: boolean;
 }
@@ -91,7 +92,15 @@ export interface Truck {
   /** His percentage on that day. */
   supplyShare: number;
   cancelled: boolean;
+  /** Whose sawdust it took out of the warehouse, when some of it there was shared. */
+  parts: StockPart[];
+  /** Not a truck but a sale to this other business of yours, whose name stands as the `number`. */
+  soldTo: string | null;
+  /** That business paid on the spot. */
+  paidNow: boolean;
 }
+/** "Truck LES-4521", or "Sold to Trading". */
+export const truckTitle = (t: Pick<Truck, 'soldTo' | 'number'>) => (t.soldTo ? 'Sold to ' : 'Truck ') + t.number;
 export interface LedgerLine {
   id: string; title: string; detail: string; change: number; balanceAfter: number; day: string; hasSlip: boolean; cancelled: boolean; measure: Measure;
   /** The entry that made this line; '' for an opening balance. */
@@ -237,4 +246,4 @@ export const blankPerson: Person = {
   cnicPhoto: null, note: '', balance: 0, advanceGiven: 0, advanceUsed: 0, wagesEarned: 0, wagesSettled: 0, sold: 0, received: 0,
   partnerRole: null, sharePercent: HALF, partnerId: null, waiting: 0,
 };
-export const blankWarehouse: Warehouse = { id: '', name: '', city: '', cityId: '', cityNames: noNames, address: '', stockKg: 0, inCharge: null, rent: 0, capacityKg: 0, avgCostPerMunn: 0, active: true, pin: '', photo: null, fullCost: true };
+export const blankWarehouse: Warehouse = { id: '', name: '', city: '', cityId: '', cityNames: noNames, address: '', stockKg: 0, inCharge: null, rent: 0, capacityKg: 0, avgCostPerMunn: 0, active: true, photo: null, fullCost: true };

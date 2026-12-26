@@ -1,25 +1,25 @@
 import { arrayRemove, arrayUnion, collection, doc, getDoc, getDocs, increment, query, serverTimestamp, where, writeBatch,
   type DocumentData, type DocumentReference, type WriteBatch } from 'firebase/firestore';
 import { db } from '../config/firestore';
-import { fullDay, munn, rateText, timeNow, today } from './format';
+import { munn, rateText, timeNow, today } from './format';
 import * as rules from './postings';
-import type { ExpenseDraft, PaymentDraft, PersonDelta, Posting, StockInDraft, TruckDraft } from './postings';
+import type { ExpenseDraft, PaymentDraft, Posting, SaleDraft, StockInDraft, TruckDraft } from './postings';
+import { createBooks, type Actor, type Books } from './books';
+import { noneTaken, ownBusiness, ownBusinessId, take, withTruck, type Lot, type LotDelta, type Taken } from './lots';
 import { putPhotos } from './photos';
 import { nameFields, anyName, fold, sameNames, tidy, type Names } from './names';
-import { toTruck } from './read';
+import { toLot, toTruck, toWarehouse } from './read';
 import { confirmSave } from './sync';
 import { isStraight } from './truck_money';
-import { blankWarehouse, blendAverage, hasPartner, ratePerMunn, UserError, type City, type Entry, type ExpenseType, type MeasureUnit, type Permission, type Person, type ReminderKind, type SlipKind,
+import { blankWarehouse, hasPartner, ratePerMunn, UserError, type City, type Entry, type ExpenseType, type MeasureUnit, type Permission, type Person, type ReminderKind, type SlipKind,
   type Truck, type Warehouse } from './model';
 
-export interface Actor { uid: string; name: string }
 /** What a save needs to know about the open business; the lists are the live ones on screen. */
-export interface RepoContext { bid: string; me: Actor; kgPerMunn: number; insideRate: number; people: Person[]; warehouses: Warehouse[] }
+export interface RepoContext { bid: string; businessName: string; me: Actor; kgPerMunn: number; insideRate: number; people: Person[]; warehouses: Warehouse[] }
 
 function checkCity(names: Names) {
   if (Math.max(names.en.length, names.ur.length) < 2) throw new UserError('Type the city name.', 'name');
 }
-const clean = (delta: PersonDelta) => Object.fromEntries(Object.entries(delta).filter(([, value]) => value));
 
 /** What the person form saves; the totals are never written here. */
 const personFields = (p: Person) => ({
@@ -31,29 +31,16 @@ const personFields = (p: Person) => ({
 /** The saved fields of a truck. */
 const truckFields = ({ id: _id, pickups, ...fields }: Truck) => ({ ...fields, pickups: pickups.map(rules.pickupFields) });
 
-/** {"byCity.x": 5} becomes {byCity: {x: 5}}, so a merge adds to nested counters. */
-function nested(flat: Record<string, unknown>) {
-  const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(flat)) {
-    const dot = key.indexOf('.');
-    if (dot < 0) out[key] = value;
-    else out[key.slice(0, dot)] = { ...(out[key.slice(0, dot)] as object | undefined), [key.slice(dot + 1)]: value };
-  }
-  return out;
-}
-
 /**
  * Every save of a business. The documents and fields are exactly those of the Android app's
  * FirestoreBusinessRepository: one batch holds the entry, ledger lines and all running totals, and the
  * entry keeps its `effects`, so either app can cancel what the other one saved.
  */
-export function createRepo({ bid, me, kgPerMunn, insideRate, people, warehouses }: RepoContext) {
+export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, people, warehouses }: RepoContext) {
   const base = `businesses/${bid}`;
-  const business = doc(db, base);
-  const at = (path: string) => doc(db, `${base}/${path}`);
-  const fresh = (name: string) => doc(collection(db, `${base}/${name}`));
   const byId = new Map(people.map((p) => [p.id, p]));
-  const personDoc = (id: string) => at(`${byId.get(id)?.type === 'Workshop' ? 'workshops' : 'people'}/${id}`);
+  const books = createBooks({ bid, me, warehouses, isWorkshop: (id) => byId.get(id)?.type === 'Workshop' });
+  const { business, at, fresh, personDoc, logChange, addPosting, takeBack } = books;
   const person = (id: string, field = 'personId') => {
     const found = byId.get(id);
     if (!found) throw new UserError('Choose who it is', field);
@@ -65,13 +52,6 @@ export function createRepo({ bid, me, kgPerMunn, insideRate, people, warehouses 
     return found;
   };
   const commit = (batch: WriteBatch) => confirmSave(batch.commit());
-
-  function logChange(batch: WriteBatch, what: string, kind: string, more: { from?: string; to?: string; reason?: string } = {}) {
-    batch.set(fresh('changes'), {
-      what, kind, who: me.name, time: `${fullDay(today())}, ${timeNow()}`, from: more.from ?? null, to: more.to ?? null, reason: more.reason ?? null,
-      createdAt: serverTimestamp(),
-    });
-  }
 
   /** One line in the person's rate history, in the same batch as the change itself. The same fields as the phone app. */
   function keepRate(batch: WriteBatch, of: DocumentReference, from: number | null, to: number | null, day = today(), entryId: string | null = null) {
@@ -85,69 +65,8 @@ export function createRepo({ bid, me, kgPerMunn, insideRate, people, warehouses 
     }
   }
 
-  /** The price to your own business is kept for the next stock in or truck. */
+  /** The price to your own business is kept for the next truck. */
   const keepInsideRate = (batch: WriteBatch, rate: number) => { if (rate !== insideRate) batch.update(business, { insideRate: rate }); };
-
-  /** Stock and average cost of each warehouse as the writes of one batch leave them: a changed truck comes back and goes out again in one. */
-  const inBatch = new WeakMap<WriteBatch, Map<string, { kg: number; average: number }>>();
-  function held(batch: WriteBatch, id: string) {
-    if (!inBatch.has(batch)) inBatch.set(batch, new Map(warehouses.map((w) => [w.id, { kg: w.stockKg, average: w.avgCostPerMunn }])));
-    return inBatch.get(batch)!.get(id);
-  }
-
-  /** Adds (sign 1) or takes back (sign -1, on cancel) the running totals of a posting. */
-  function applyTotals(batch: WriteBatch, p: Pick<Posting, 'people' | 'stock' | 'cost' | 'cash' | 'month' | 'day'>, sign: 1 | -1, refs?: Map<string, DocumentReference>) {
-    const by = (value: number) => increment(sign * value);
-    const ym = p.day.slice(0, 7);
-    for (const [id, delta] of Object.entries(p.people)) {
-      const changes = clean(delta);
-      if (Object.keys(changes).length) batch.update(refs?.get(id) ?? personDoc(id), Object.fromEntries(Object.entries(changes).map(([k, v]) => [k, by(v ?? 0)])));
-    }
-    for (const [id, kg] of Object.entries(p.stock)) {
-      const now = held(batch, id);
-      // What leaves goes at the average; what arrives, or is taken back, changes it.
-      const average = now && (sign < 0 || kg > 0) ? blendAverage(now.kg, now.average, sign * kg, sign * (p.cost[id] ?? 0)) : now?.average;
-      batch.update(at(`warehouses/${id}`), { stockKg: by(kg), ...(now && average !== now.average && { avgCostPerMunn: average }) });
-      if (now) Object.assign(now, { kg: now.kg + sign * kg, average });
-      batch.set(at(`warehouseMonths/${id}_${ym}`), { [kg > 0 ? 'inKg' : 'outKg']: by(Math.abs(kg)) }, { merge: true });
-    }
-    if (p.cash !== 0) {
-      batch.update(business, { cash: by(p.cash) });
-      batch.set(at(`days/${p.day}`), { [p.cash > 0 ? 'moneyIn' : 'moneyOut']: by(Math.abs(p.cash)) }, { merge: true });
-    }
-    if (Object.keys(p.month).length) {
-      batch.set(at(`months/${ym}`), nested(Object.fromEntries(Object.entries(p.month).map(([k, v]) => [k, by(v)]))), { merge: true });
-    }
-  }
-
-  function addPosting(batch: WriteBatch, p: Posting, refs?: Map<string, DocumentReference>): string {
-    const entry = fresh('entries');
-    const lines = p.ledger.map(({ personId, ...line }, i) => {
-      const ref = doc(db, `${(refs?.get(personId) ?? personDoc(personId)).path}/lines/${entry.id}_${i}`);
-      batch.set(ref, { ...line, entryId: entry.id, day: p.day, createdAt: serverTimestamp() });
-      return ref.path;
-    });
-    batch.set(entry, {
-      kind: p.kind, title: p.title, detail: p.detail, amount: p.amount, weightKg: p.weightKg, day: p.day, month: p.day.slice(0, 7), time: timeNow(),
-      by: me.name, byUid: me.uid, warehouseId: p.warehouseId, status: p.status, photos: p.photos, refId: p.refId, personIds: Object.keys(p.people),
-      createdAt: serverTimestamp(),
-      effects: { people: Object.fromEntries(Object.entries(p.people).map(([id, d]) => [id, clean(d)])), stock: p.stock, cost: p.cost, cash: p.cash, month: p.month, lines },
-      ...p.payload,
-    });
-    applyTotals(batch, p, 1, refs);
-    batch.update(business, { entryCount: increment(1), photoCount: increment(p.photos.length) });
-    putPhotos(batch, base, p.photos);
-    return entry.id;
-  }
-
-  /** Takes back everything an entry did and marks it Cancelled. Entries are never deleted. When another one `replaced` it, ledgers show only that one. */
-  function takeBack(batch: WriteBatch, ref: DocumentReference, saved: DocumentData, reason: string, replaced = false) {
-    const fx = (saved.effects ?? {}) as Partial<Posting> & { lines?: string[] };
-    applyTotals(batch, { people: fx.people ?? {}, stock: fx.stock ?? {}, cost: fx.cost ?? {}, cash: fx.cash ?? 0, month: fx.month ?? {}, day: String(saved.day ?? today()) }, -1);
-    for (const path of fx.lines ?? []) batch.update(doc(db, path), { cancelled: true, replaced });
-    batch.update(ref, { status: 'Cancelled', cancelReason: reason, cancelledBy: me.name });
-    logChange(batch, String(saved.title ?? ''), 'Cancelled', { reason });
-  }
 
   async function post(p: Posting) {
     const batch = writeBatch(db);
@@ -160,13 +79,54 @@ export function createRepo({ bid, me, kgPerMunn, insideRate, people, warehouses 
   const entriesOf = async (truckId: string) => (await getDocs(query(collection(db, `${base}/entries`), where('refId', '==', truckId)))).docs
     .filter((found) => ['Truck', 'StockIn'].includes(found.data().kind) && found.data().status !== 'Cancelled');
 
+  /** What is left of every stock in, for whose sawdust goes out next. */
+  const lotsLeft = async () => (await getDocs(query(collection(db, `${base}/lots`), where('kg', '>', 0)))).docs.map((d) => toLot({ ...d.data(), id: d.id }));
+  /** The lots as they were before these entries, also the ones that are used up. */
+  async function lotsWithout(entries: DocumentData[]): Promise<Lot[]> {
+    const lots = new Map((await lotsLeft()).map((lot) => [lot.id, lot]));
+    for (const entry of entries) for (const [id, delta] of Object.entries((entry.effects?.lots ?? {}) as Record<string, LotDelta>)) {
+      const lot = lots.get(id) ?? toLot({ ...(await getDoc(at(`lots/${id}`))).data(), id });
+      lots.set(id, { ...lot, kg: lot.kg - delta.kg, cost: lot.cost - delta.cost });
+    }
+    return [...lots.values()];
+  }
+
+  /** Another business of this owner, with what its warehouses hold. Only the owner of both may write in both. */
+  async function ownBooks(businessId: string): Promise<Books> {
+    const role = (await getDoc(doc(db, `businesses/${businessId}/staff/${me.uid}`)).catch(() => undefined))?.data()?.role;
+    if (role !== 'Owner') throw new UserError('Only the owner of both businesses can do this.');
+    const stores = await getDocs(collection(db, `businesses/${businessId}/warehouses`));
+    return createBooks({ bid: businessId, me, warehouses: stores.docs.map((d) => toWarehouse({ ...d.data(), id: d.id })), isWorkshop: () => false });
+  }
+  /** The same event in two businesses: each entry knows the other, so cancelling or changing one does both. */
+  function writeBoth(batch: WriteBatch, own: Posting, theirs: Posting, there: Books) {
+    const [entry, other] = [fresh('entries'), there.fresh('entries')];
+    there.addPosting(batch, { ...theirs, payload: { ...theirs.payload, mirror: { businessId: bid, entryId: entry.id } } }, undefined, other);
+    return addPosting(batch, { ...own, payload: { ...own.payload, mirror: { businessId: there.bid, entryId: other.id } } }, undefined, entry);
+  }
+  /** The other business's half of these entries, ready to be taken back. */
+  async function mirrorsOf(entries: DocumentData[]) {
+    const found = await Promise.all(entries.filter((e) => e.mirror).map(async ({ mirror }) => {
+      const there = await ownBooks(mirror.businessId);
+      const ref = there.at(`entries/${mirror.entryId}`);
+      return { there, ref, saved: (await getDoc(ref)).data() };
+    }));
+    return (batch: WriteBatch, reason: string, replaced = false) => {
+      for (const { there, ref, saved } of found) {
+        if (!saved || saved.status === 'Cancelled') continue;
+        there.takeBack(batch, ref, saved, reason, replaced);
+        if (saved.kind === 'Truck') batch.update(there.at(`trucks/${saved.refId}`), { cancelled: true });
+      }
+    };
+  }
+
   /** Saves a truck with everything that comes with it: a new seller, the purchase, the sale, the shares and the rates. */
-  function writeTruck(batch: WriteBatch, saved: Truck, added: Person[], from: Warehouse | null, photos: string[]) {
+  function writeTruck(batch: WriteBatch, saved: Truck, added: Person[], from: Warehouse | null, photos: string[], taken: Taken) {
     const refs = new Map(added.map((p) => [p.id, at(`people/${p.id}`)]));
     for (const p of added) batch.set(refs.get(p.id)!, { ...personFields(p), balance: 0, createdAt: serverTimestamp() });
     const known = new Map([...byId, ...added.map((p) => [p.id, p] as const)]);
     if (isStraight(saved)) addPosting(batch, rules.stockIn(rules.purchaseOf(saved), known, null, kgPerMunn, saved), refs);
-    const posting = rules.truck(saved, known, from);
+    const posting = rules.truck(saved, known, from, taken);
     const entryId = addPosting(batch, { ...posting, photos, payload: { ...posting.payload, photos: saved.photos } });
     keepRates(batch, rules.newRates(saved, byId), saved.day, entryId);
     if (hasPartner(saved)) keepInsideRate(batch, saved.insideRate);
@@ -179,14 +139,26 @@ export function createRepo({ bid, me, kgPerMunn, insideRate, people, warehouses 
     const old = toTruck({ ...(await getDoc(ref)).data(), id });
     const entries = await entriesOf(id);
     if (!entries.length) throw new UserError('This truck was cancelled.');
-    const saved = rules.changedTruck(old, draft, into);
+    if (old.soldTo) throw new UserError('Cancel this sale and save it again.');
+    // What the old entry took out of this warehouse is back before the new one leaves.
+    const from = into && old.warehouseId === into.id ? withTruck(into, old) : into;
+    const taken = from ? take(await lotsWithout(entries.map((e) => e.data())), from, draft.kg) : noneTaken;
+    const saved = rules.changedTruck(old, draft, from, taken.parts);
     const batch = writeBatch(db);
     for (const entry of entries) takeBack(batch, entry.ref, entry.data(), 'Truck changed', true);
-    // What the old entry took out of this warehouse is back before the new one leaves.
-    const entryId = writeTruck(batch, saved, added, into && old.warehouseId === into.id ? { ...into, stockKg: into.stockKg + old.kg } : into, draft.slipPhotos);
+    const entryId = writeTruck(batch, saved, added, from, draft.slipPhotos, taken);
     batch.update(ref, truckFields(saved));
     await commit(batch);
     return { truck: saved, entryId };
+  }
+
+  /** A payment to or from another business of yours is saved in both. */
+  async function pay(batch: WriteBatch, p: Posting, draft: PaymentDraft) {
+    const them = person(draft.personId);
+    const other = ownBusinessId(them);
+    if (!other) return addPosting(batch, p);
+    const here = ownBusiness(bid, businessName, them.type === 'Buyer' ? 'Other' : 'Buyer', '', 0);
+    return writeBoth(batch, p, rules.payment(rules.mirrored(draft, bid), here), await ownBooks(other));
   }
 
   async function changePayment(draft: PaymentDraft, id: string) {
@@ -197,7 +169,8 @@ export function createRepo({ bid, me, kgPerMunn, insideRate, people, warehouses 
     const had = (old.photos ?? []) as string[];
     const batch = writeBatch(db);
     takeBack(batch, ref, old, 'Payment changed', true);
-    const entryId = addPosting(batch, { ...posting, refId: old.refId ?? null, photos: draft.photos.filter((photo) => !had.includes(photo)), payload: { ...posting.payload, photos: draft.photos } });
+    (await mirrorsOf([old]))(batch, 'Payment changed', true);
+    const entryId = await pay(batch, { ...posting, refId: old.refId ?? null, photos: draft.photos.filter((photo) => !had.includes(photo)), payload: { ...posting.payload, photos: draft.photos } }, draft);
     await commit(batch);
     return entryId;
   }
@@ -216,7 +189,6 @@ export function createRepo({ bid, me, kgPerMunn, insideRate, people, warehouses 
       for (const p of added) batch.set(refs.get(p.id)!, { ...personFields(p), balance: 0, createdAt: serverTimestamp() });
       const id = addPosting(batch, posting, refs);
       keepRates(batch, rules.newRates(draft, byId), draft.day, id);
-      if (draft.pickups.some((p) => p.partnerId)) keepInsideRate(batch, draft.insideRate);
       await commit(batch);
       return id;
     },
@@ -226,11 +198,36 @@ export function createRepo({ bid, me, kgPerMunn, insideRate, people, warehouses 
       const { draft, added } = rules.resolveSellers(typed, people, from ?? warehouses[0] ?? blankWarehouse, () => fresh('people').id);
       if (draft.id) return changeTruck(draft, draft.id, from, added);
       const ref = fresh('trucks');
-      const saved = rules.newTruck(ref.id, draft, from, timeNow());
+      const taken = from ? take(await lotsLeft(), from, draft.kg) : noneTaken;
+      const saved = rules.newTruck(ref.id, draft, from, timeNow(), taken.parts);
       const batch = writeBatch(db);
-      const entryId = writeTruck(batch, saved, added, from, saved.photos);
+      const entryId = writeTruck(batch, saved, added, from, saved.photos, taken);
       batch.set(ref, { ...truckFields(saved), createdAt: serverTimestamp() });
       await commit(batch);
+      return { truck: saved, entryId };
+    },
+
+    /** Sells stock to another business of yours: sold here and bought there, in one save. */
+    async sellStock(draft: SaleDraft): Promise<{ truck: Truck; entryId: string }> {
+      const from = warehouse(draft.warehouseId);
+      const there = await ownBooks(draft.toBusinessId);
+      const into = there.warehouses.find((w) => w.id === draft.toWarehouseId);
+      if (!into) throw new UserError('Choose a warehouse', 'toWarehouseId');
+      const taken = take(await lotsLeft(), from, draft.kg);
+      const ref = fresh('trucks');
+      const saved = rules.sale(ref.id, draft, from, taken, timeNow());
+      const buyer = ownBusiness(draft.toBusinessId, draft.toBusinessName, 'Buyer', from.cityId, draft.rate);
+      const seller = ownBusiness(bid, businessName, 'Other', into.cityId, draft.rate);
+      const sold = rules.truck(saved, new Map([...byId, [buyer.id, buyer]]), from, taken);
+      const bought = rules.stockIn(rules.saleAsStockIn(draft, bid, businessName), new Map([[seller.id, seller]]), into, kgPerMunn);
+      let entryId = '';
+      await one((batch) => {
+        // The person who stands for the other business is there from the first sale on. The balance only moves with the entries.
+        for (const [books, p] of [[personDoc(buyer.id), buyer], [there.personDoc(seller.id), seller]] as const)
+          batch.set(books, { ...nameFields(p.names), type: p.type, cityId: p.cityId, rate: p.rate, balance: increment(0), createdAt: serverTimestamp() }, { merge: true });
+        entryId = writeBoth(batch, sold, bought, there);
+        batch.set(ref, { ...truckFields(saved), createdAt: serverTimestamp() });
+      });
       return { truck: saved, entryId };
     },
 
@@ -253,11 +250,19 @@ export function createRepo({ bid, me, kgPerMunn, insideRate, people, warehouses 
       });
     },
 
-    savePayment: async (draft: PaymentDraft) => draft.changes ? changePayment(draft, draft.changes) : post(rules.payment(draft, person(draft.personId))),
+    async savePayment(draft: PaymentDraft) {
+      if (draft.changes) return changePayment(draft, draft.changes);
+      const batch = writeBatch(db);
+      const id = await pay(batch, rules.payment(draft, person(draft.personId)), draft);
+      await commit(batch);
+      return id;
+    },
     payWages: async (personId: string, fromAdvance: number, cash: number) => post(rules.wages(person(personId), fromAdvance, cash)),
     saveExpense: async (draft: ExpenseDraft, typeName: string, paidToId: string) => post(rules.expense(draft, typeName, byId.get(paidToId))),
-    moveStock: async (fromId: string, toId: string, kg: number, truckNumber: string, cost: number, photos: string[]) =>
-      post(rules.move(warehouse(fromId, 'fromId'), warehouse(toId, 'toId'), kg, truckNumber, cost, photos)),
+    async moveStock(fromId: string, toId: string, kg: number, truckNumber: string, cost: number, photos: string[]) {
+      const from = warehouse(fromId, 'fromId');
+      return post(rules.move(from, warehouse(toId, 'toId'), kg, truckNumber, cost, photos, take(await lotsLeft(), from, kg)));
+    },
 
     async correctStock(warehouseId: string, countedKg: number, reason: string, photos: string[]) {
       const w = warehouse(warehouseId);
@@ -275,7 +280,9 @@ export function createRepo({ bid, me, kgPerMunn, insideRate, people, warehouses 
       if (saved.status === 'Cancelled') return;
       // A truck and what was bought for it are cancelled together.
       const together = saved.refId && ['Truck', 'StockIn'].includes(saved.kind) ? await entriesOf(saved.refId) : [];
+      const takeBackMirrors = await mirrorsOf(together.length ? together.map((e) => e.data()) : [saved]);
       await one((batch) => {
+        takeBackMirrors(batch, reason);
         if (!together.length) return takeBack(batch, ref, saved, reason);
         for (const found of together) takeBack(batch, found.ref, found.data(), reason);
         batch.update(at(`trucks/${saved.refId}`), { cancelled: true });
@@ -322,7 +329,7 @@ export function createRepo({ bid, me, kgPerMunn, insideRate, people, warehouses 
       await one((batch) => {
         putPhotos(batch, base, [w.photo]);
         batch.set(ref, {
-          pin: w.pin, photo: w.photo, name: w.name.trim(), cityId: w.cityId, address: w.address, inCharge: w.inCharge, rent: w.rent, capacityKg: w.capacityKg,
+          photo: w.photo, name: w.name.trim(), cityId: w.cityId, address: w.address, inCharge: w.inCharge, rent: w.rent, capacityKg: w.capacityKg,
           active: w.active, ...(w.id ? {} : { stockKg: openingKg, avgCostPerMunn: 0, fullCost: true }),
         }, { merge: true });
       });

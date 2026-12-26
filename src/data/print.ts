@@ -192,7 +192,7 @@ export function partnerPrint(p: Person, all: PartnerRow[], range: [string, strin
   const share = (list: PartnerRow[]) => sum(list, (row) => row.share.amount);
   const waiting = sum(all, (row) => row.share.amount - row.ready);
   const ready = p.balance - waiting;
-  const about = ({ truck, share: s }: PartnerRow) => names(truck && s.role === 'Supply' ? truck.drops.map((d) => people.get(d.buyerId)?.name ?? t('Buyer')) : s.pickups.map((x) => t(sourceName(x, people))));
+  const about = ({ truck, share: s }: PartnerRow) => names(truck && !s.pickups.length ? truck.drops.map((d) => people.get(d.buyerId)?.name ?? t('Buyer')) : s.pickups.map((x) => t(sourceName(x, people))));
   const working = ({ truck, share: s, ready: part }: PartnerRow): [string, string][] => {
     const side: [string, string][] = [];
     if (truck && s.role === 'Supply') {
@@ -203,7 +203,9 @@ export function partnerPrint(p: Person, all: PartnerRow[], range: [string, strin
     } else {
       for (const x of s.pickups) side.push([`${t(sourceName(x, people))} · ${inMunn(x.kg)} · ${at('Bought', x.rate)}`, rs(pickupBill(x))]);
       if (s.labour > 0) side.push([t('Labour, rickshaw'), rs(s.labour)]);
-      side.push([at('Given', s.insideRate), rs(s.inside)]);
+      // Out of the warehouse: what his sawdust was sold for, and what it had cost.
+      if (!s.pickups.length) side.push([t('Sold'), rs(s.inside)], [t('Workshop and labour'), rs(s.inside - s.profit)]);
+      else side.push([at('Given', s.insideRate), rs(s.inside)]);
     }
     return [...side, [t(s.profit < 0 ? 'Loss' : 'Profit'), rs(s.profit)], [`${t('Your share')}, ${s.percent}%`, rs(s.amount)], [t(truck ? 'Ready, the buyer has paid' : 'Ready'), rs(part)]];
   };

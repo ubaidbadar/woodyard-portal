@@ -6,14 +6,14 @@ vi.mock('../config/firestore', () => ({ db: {} }));
 import { pathsFake, readFake, resetFake, seedFake } from '../test/fake_firestore';
 import { convertCosts } from './convert';
 import { shiftDay, today } from './format';
-import { advanceLeft, KG_PER_MUNN, owedByMe, sum, UserError, wagesDue, type Entry, type Person, type Pickup } from './model';
+import { advanceLeft, KG_PER_MUNN, owedByMe, sum, UserError, wagesDue, type Entry, type Person, type Pickup, type Truck } from './model';
 import type { TruckDraft } from './postings';
 import { balancesPrint, businessPrint, ledgerReport, partnerPrint, stockInPrint, stockPrint, type PrintReport } from './print';
-import { toEntry, toLedger, toPerson, toTruck, toWarehouse } from './read';
+import { toEntry, toLedger, toLot, toPerson, toTruck, toWarehouse } from './read';
 import { createRepo } from './repo';
 import { profitReport, stockReport } from './reports';
 import { stockCost } from './stock_cost';
-import { entryShares, paidOf, partnerRows, truckMoney, waitingFor } from './truck_money';
+import { paidOf, partnerRows, truckMoney, waitingFor } from './truck_money';
 
 /*
  * Months of made-up work, saved through the real code. Beside it a plain notebook is kept: who owes whom, the cash, the kilos and what they
@@ -31,7 +31,7 @@ const people = () => {
 const trucks = () => docs('trucks').map(toTruck).reverse();
 const entries = () => docs('entries').map(toEntry);
 const warehouses = () => docs('warehouses').map(toWarehouse);
-const repo = () => createRepo({ bid: 'b1', me: { uid: 'u1', name: 'Rehan' }, kgPerMunn: 40, insideRate: 550, people: people(), warehouses: warehouses() });
+const repo = () => createRepo({ bid: 'b1', businessName: 'Collecting', me: { uid: 'u1', name: 'Rehan' }, kgPerMunn: 40, insideRate: 550, people: people(), warehouses: warehouses() });
 const names = () => new Map(people().map((p) => [p.id, p]));
 
 /** The number in "Rs 1,200", "−Rs 1,200" or "12.5 munn"; 0 for an empty cell. */
@@ -84,19 +84,13 @@ const buysOf = (list: Pickup[]) => {
 const does: Record<string, () => Promise<void>> = {
   async stockIn() {
     const day = past();
-    const [pickups, who, rickshaw, to, insideRate] = [someBuys(any(0, 1) > 0), labour.slice(any(0, 3)), any(0, 3000), one(['w1', 'w2']), any(400, 600)];
-    await repo().saveStockIn({ warehouseId: to, day, labourerIds: who, pickups, costs: rickshaw ? [{ label: 'Rickshaw', amount: rickshaw }] : [], slipPhotos: [], note: '', insideRate });
+    const [pickups, who, rickshaw, to] = [someBuys(any(0, 1) > 0), labour.slice(any(0, 3)), any(0, 3000), one(['w1', 'w2'])];
+    await repo().saveStockIn({ warehouseId: to, day, labourerIds: who, pickups, costs: rickshaw ? [{ label: 'Rickshaw', amount: rickshaw }] : [], slipPhotos: [], note: '' });
     const { net, paid, bills, kg } = buysOf(pickups);
     const wage = who.length ? Math.round((kg / who.length / 40) * 20) : 0;
     for (const id of who) net[id] = -wage;
-    // The workshops he shares, at the price to your own business, less what they were paid and their weight's part of the labour.
-    const his = pickups.filter((p) => p.partnerId);
-    const [hisKg, spent] = [sum(his, (p) => p.kg), rickshaw + wage * who.length];
-    const labourPart = entryShares(entries().at(-1)!)[0]?.labour ?? 0;
-    expect(Math.abs(labourPart - (spent * hisKg) / kg)).toBeLessThanOrEqual(pickups.length);
-    const share = his.length ? cut(bill(hisKg, insideRate) - sum(his, (p) => bill(p.kg, p.rate)) - labourPart, his[0]!.partnerShare!) : 0;
-    if (his.length) net.usman = -share;
-    note(lastId(), day, { net, cash: -paid - rickshaw, kg: { [to]: kg }, cost: { [to]: bills + rickshaw + wage * who.length + share }, wages: wage * who.length });
+    // Whoever shares the workshops gets nothing yet: that comes when it is sold.
+    note(lastId(), day, { net, cash: -paid - rickshaw, kg: { [to]: kg }, cost: { [to]: bills + rickshaw + wage * who.length }, wages: wage * who.length });
   },
   async truck() {
     const from = warehouses().find((w) => w.stockKg > 800);
@@ -134,9 +128,25 @@ const does: Record<string, () => Promise<void>> = {
     const from = warehouses().find((w) => w.stockKg > 500);
     if (!from) return;
     const [to, cost, kg] = [from.id === 'w1' ? 'w2' : 'w1', any(0, 2000), any(10, 400)];
-    const worth = (kg / 40) * from.avgCostPerMunn;
     await repo().moveStock(from.id, to, kg, '', cost, []);
+    const worth = -(docs('entries').at(-1) as unknown as { effects: { cost: Record<string, number> } }).effects.cost[from.id]!;
     note(lastId(), today(), { cash: -cost, kg: { [from.id]: -kg, [to]: kg }, cost: { [from.id]: -worth, [to]: worth + cost } });
+  },
+  /** To the owner's other business: sold here, bought there. */
+  async sellOwn() {
+    const from = warehouses().find((w) => w.stockKg > 300);
+    if (!from) return;
+    const [kg, rate, day, paidNow] = [any(500, 3000) / 10, any(450, 700), past(), any(0, 1) === 0];
+    const { truck } = await repo().sellStock({ warehouseId: from.id, day, kg, rate, paidNow, toBusinessId: 'b2', toBusinessName: 'Trading', toWarehouseId: 'x1' });
+    const amount = bill(kg, rate);
+    note(truck.id, day, { net: { [own]: paidNow ? 0 : amount, ...sharedOf(truck, amount) }, cash: paidNow ? amount : 0, kg: { [from.id]: -kg }, cost: { [from.id]: -truckMoney(truck).sawdust } });
+  },
+  async payOwn() {
+    if (!readFake(`${B}/people/${own}`)) return;
+    const [moneyIn, bank, amount, day] = [any(0, 3) > 0, any(0, 2) === 0, any(1, 9000), past()];
+    await repo().savePayment({ personId: own, moneyIn, amount, method: bank ? 'Bank' : 'Cash', isAdvance: false, photos: [], day });
+    const moved = moneyIn ? amount : -amount;
+    note(lastId(), day, { net: { [own]: -moved }, [bank ? 'bank' : 'cash']: moved });
   },
   async cancel() {
     const e = one(entries().filter((x) => x.status !== 'Cancelled'));
@@ -144,6 +154,17 @@ const does: Record<string, () => Promise<void>> = {
     await repo().cancelEntry(e, 'Wrong amount');
     notes = notes.filter((n) => n.id !== e.id && n.id !== e.refId);
   },
+};
+
+const own = 'biz-b2';
+/** What the partner gets of sawdust out of the warehouse: his percentage of what his kilos brought, less what they cost. */
+const sharedOf = (t: Truck, brought: number): Record<string, number> => {
+  expect(sum(t.parts, (p) => p.kg)).toBeCloseTo(t.parts.length ? t.kg : 0, 6);
+  const { stockSides } = truckMoney(t);
+  // By weight, to the rupee.
+  for (const s of stockSides) expect(Math.abs(s.taking - (brought * s.part.kg) / t.kg)).toBeLessThanOrEqual(stockSides.length);
+  const his = stockSides.filter((s) => s.part.partnerId);
+  return his.length ? { usman: -sum(his, (s) => cut(s.taking - s.part.cost, s.part.percent)) } : {};
 };
 
 async function sell(part: Pick<TruckDraft, 'warehouseId' | 'kg' | 'pickups' | 'collectCost' | 'insideRate' | 'supplyPartnerId' | 'supplyShare'>, id?: string) {
@@ -165,7 +186,8 @@ async function sell(part: Pick<TruckDraft, 'warehouseId' | 'kg' | 'pickups' | 'c
     const his = truckMoney(truck).collected.filter((c) => c.pickup.partnerId);
     if (his.length) net.usman = -cut(sum(his, (c) => c.inside - bill(c.pickup.kg, c.pickup.rate) - c.labour), his[0]!.pickup.partnerShare!);
   }
-  note(truck.id, day, { net, cash: -paid - collectCost - spent, kg: straight ? {} : { [warehouseId]: -kg }, cost: straight ? {} : { [warehouseId]: -bill(kg, truck.avgCostPerMunn) } });
+  if (!straight) Object.assign(net, sharedOf(truck, sale - spent));
+  note(truck.id, day, { net, cash: -paid - collectCost - spent, kg: straight ? {} : { [warehouseId]: -kg }, cost: straight ? {} : { [warehouseId]: -truckMoney(truck).sawdust } });
 }
 
 function check() {
@@ -218,6 +240,27 @@ function check() {
     expect([figure(report, 'Money in'), -figure(report, 'Money out')]).toEqual([column(report, 2), column(report, 3)]);
   }
 
+  // Whose sawdust it is: all that was bought at shared workshops was sold or is still there, with what it cost.
+  const lots = docs('lots').map(toLot);
+  const shared = lots.filter((lot) => lot.partnerId);
+  const out = list.filter((t) => !t.cancelled).flatMap((t) => t.parts).filter((p) => p.partnerId);
+  const bought = live.filter((e) => e.kind === 'StockIn' && !e.refId);
+  expect(sum(shared, (lot) => lot.kg) + sum(out, (p) => p.kg)).toBeCloseTo(sum(bought.flatMap((e) => e.pickups).filter((p) => p.partnerId), (p) => p.kg), 3);
+  const hisCost = sum(bought, (e) => { const his = e.pickups.filter((p) => p.partnerId); return sum(his, (p) => bill(p.kg, p.rate)) + ((sum(his, (p) => p.kg) / e.weightKg) * (sum(e.costs, (c) => c.amount) + sum(Object.values(e.wages), (w) => w))); });
+  const onTheWay = sum(live.filter((e) => e.kind === 'Move'), (e) => -e.amount);
+  const kept = sum(shared, (lot) => lot.cost) + sum(out, (p) => p.cost);
+  expect(kept).toBeGreaterThan(hisCost - 5 * bought.length - 1);
+  expect(kept).toBeLessThan(hisCost + onTheWay + 5 * bought.length + 1);
+
+  // The other business says the same about what is between them.
+  const there = readFake(`businesses/b2/people/biz-b1`);
+  const sales = list.filter((t) => t.soldTo && !t.cancelled);
+  if (there) {
+    expect(there.balance).toBe(byId.get(own)!.balance);
+    expect(readFake('businesses/b2/warehouses/x1')!.stockKg).toBeCloseTo(sum(sales, (t) => t.kg), 4);
+    expect(readFake('businesses/b2')!.cash).toBe(0 - total((n) => (n.net[own] !== undefined ? n.cash : 0)));
+  }
+
   // Kilos, and what they cost.
   for (const w of warehouses()) {
     expect(w.stockKg).toBeCloseTo(total((n) => n.kg[w.id] ?? 0), 4);
@@ -267,6 +310,9 @@ beforeEach(() => {
   add('people', 'usman', { type: 'Partner', partnerRole: 'Collect' });
   add('people', 'kamran', { type: 'Partner', partnerRole: 'Supply' });
   ['w1', 'w2'].forEach((id) => add('warehouses', id, { stockKg: 0, avgCostPerMunn: 0, fullCost: true }));
+  seedFake('businesses/b2', { name: 'Trading', cash: 0, entryCount: 0, photoCount: 0 });
+  seedFake('businesses/b2/staff/u1', { role: 'Owner' });
+  seedFake('businesses/b2/warehouses/x1', { name: 'Shop', cityId: 'lhr', stockKg: 0, avgCostPerMunn: 0, fullCost: true });
 });
 
 const run = async (steps: number, kinds = Object.keys(does)) => {
@@ -285,12 +331,13 @@ describe('every sum, against a plain notebook', () => {
     notes = [];
     check();
     expect(people().every((p) => [p.balance, p.advanceGiven, p.advanceUsed, p.wagesEarned, p.wagesSettled, p.sold, p.received].every((x) => x === 0))).toBe(true);
+    expect(docs('lots').every((lot) => Math.abs(Number((lot as { kg?: number }).kg)) < 0.001 && (lot as { cost?: number }).cost === 0)).toBe(true);
     expect(docs('months').every((m) => (m as { profit?: number }).profit === 0 || (m as { profit?: number }).profit === undefined)).toBe(true);
   }, 60_000);
 
   it.each([7, 8, 9])('what the sawdust cost is all in the stock or in a truck (%i)', async (start) => {
     seed = start;
-    await run(120, ['stockIn', 'stockIn', 'truck', 'move', 'changeTruck']);
+    await run(120, ['stockIn', 'stockIn', 'truck', 'move', 'changeTruck', 'sellOwn']);
     for (const w of warehouses()) {
       const cost = total((n) => n.cost[w.id] ?? 0);
       const kg = total((n) => Math.abs(n.kg[w.id] ?? 0));
@@ -300,7 +347,7 @@ describe('every sum, against a plain notebook', () => {
   }, 60_000);
 
   it('a stock in that is cancelled takes its cost back, and old records get theirs once', async () => {
-    const save = (kg: number, rate: number, rickshaw: number) => repo().saveStockIn({ warehouseId: 'w1', day: today(), labourerIds: ['imran'], costs: [{ label: 'Rickshaw', amount: rickshaw }], slipPhotos: [], note: '', insideRate: 0, pickups: [{ workshopId: 'ali', kg, rate, photos: [] }] });
+    const save = (kg: number, rate: number, rickshaw: number) => repo().saveStockIn({ warehouseId: 'w1', day: today(), labourerIds: ['imran'], costs: [{ label: 'Rickshaw', amount: rickshaw }], slipPhotos: [], note: '', pickups: [{ workshopId: 'ali', kg, rate, photos: [] }] });
     await save(4000, 400, 1000);
     // 100 munn at 400, his wage of 20 a munn, and 1,000 for the rickshaw.
     expect(warehouses()[0]!.avgCostPerMunn).toBe(430);

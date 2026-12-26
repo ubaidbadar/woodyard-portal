@@ -1,3 +1,4 @@
+import type { Lot } from './lots';
 import type { DocumentData } from 'firebase/firestore';
 import { stamp, today } from './format';
 import { noNames, toNames as namesOf, type Names } from './names';
@@ -29,7 +30,7 @@ export const toPerson = (d: Raw, workshop = false): Person => settled({
 });
 export const toWarehouse = (d: Raw): Warehouse => ({
   id: d.id, name: str(d.name), city: '', ...cityOf(d), address: str(d.address), stockKg: number(d.stockKg), inCharge: text(d.inCharge),
-  rent: number(d.rent), capacityKg: number(d.capacityKg), avgCostPerMunn: number(d.avgCostPerMunn), active: d.active !== false, pin: str(d.pin), photo: text(d.photo), fullCost: d.fullCost === true,
+  rent: number(d.rent), capacityKg: number(d.capacityKg), avgCostPerMunn: number(d.avgCostPerMunn), active: d.active !== false, photo: text(d.photo), fullCost: d.fullCost === true,
 });
 const toCosts = (v: unknown): Cost[] => maps(v).map((c) => ({ label: str(c.label), amount: number(c.amount) }));
 const toPickup = (p: DocumentData): Pickup => ({
@@ -59,7 +60,10 @@ export const toTruck = (d: Raw): Truck => ({
   loadingLabour: number(d.loadingLabour), rent: number(d.rent), rentBy: d.rentBy ?? 'Me', otherCosts: toCosts(d.otherCosts),
   avgCostPerMunn: number(d.avgCostPerMunn), step: d.step ?? 'OnRoad', day: str(d.day) || today(), time: str(d.time), photos: strings(d.photos),
   pickups: maps(d.pickups).map(toPickup), collectCost: number(d.collectCost), insideRate: number(d.insideRate), supplyPartnerId: text(d.supplyPartnerId), supplyShare: percent(d.supplyShare), cancelled: d.cancelled === true,
+  parts: maps(d.parts).map((p) => ({ partnerId: text(p.partnerId), percent: percent(p.percent), kg: number(p.kg), cost: number(p.cost) })), soldTo: text(d.soldTo), paidNow: d.paidNow === true,
 });
+/** `lots/{entry}_{n}`: one owner's part of a stock in, with what is left of it. */
+export const toLot = (d: Raw): Lot => ({ id: d.id, warehouseId: str(d.warehouseId), day: str(d.day) || today(), order: Number(millis(d.createdAt) ?? Date.now()), partnerId: text(d.partnerId), percent: percent(d.percent), kg: number(d.kg), cost: number(d.cost) });
 export const toReminder = (d: Raw): Reminder => ({
   id: d.id, title: str(d.title), detail: str(d.detail), amount: number(d.amount), kind: d.kind ?? 'ToTake', day: str(d.day) || today(), personId: text(d.personId), done: d.done === true, photos: strings(d.photos),
 });

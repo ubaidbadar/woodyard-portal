@@ -53,7 +53,7 @@ export default function Expense() {
         <MoneyField label={t('Amount')} value={box.amount} onText={(text) => set({ amount: text })} error={errorOf('amount')} required />
         <DateField label={t('Date')} value={box.day} onText={(day) => set({ day })} error={errorOf('day')} />
         <Select label={t('Warehouse')} value={box.warehouseId} options={[none, ...warehouses.map((w) => ({ value: w.id, label: w.name }))]} onChange={(event) => set({ warehouseId: event.target.value })} />
-        <Select label={t('Truck (optional)')} value={box.truckId} options={[none, ...trucks.map((x) => ({ value: x.id, label: x.number }))]} onChange={(event) => set({ truckId: event.target.value })} />
+        <Select label={t('Truck (optional)')} value={box.truckId} options={[none, ...trucks.filter((x) => !x.soldTo).map((x) => ({ value: x.id, label: x.number }))]} onChange={(event) => set({ truckId: event.target.value })} />
       </div>
     </Panel>
     <Panel className="space-y-3.5">

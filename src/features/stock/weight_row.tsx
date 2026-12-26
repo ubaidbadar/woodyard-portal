@@ -17,16 +17,24 @@ interface WeightRowProps<T extends WeightCells> {
   children: ReactNode;
 }
 
-/** One workshop or buyer: the name, the rate as a small text button, the weight box, and the bin that takes it away. */
-export default function WeightRow<T extends WeightCells>({ row, name, unit, added, onChange, onRemove, children }: WeightRowProps<T>) {
+/** One box, or munn and kg side by side. The tabs above the list say the unit. */
+export function WeightBoxes({ name, cells, unit, added, onChange }: { name: string; cells: WeightCells; unit: WeightUnit; added: boolean; onChange: (cells: Partial<WeightCells>) => void }) {
   const { t } = useLanguage();
   const both = unit === 'Mixed';
   const box = (field: 'munn' | 'kg', label: string, focus: boolean) => <NumberField bare aria-label={`${name}, ${label}`} placeholder={both ? label : '0'} autoFocus={added && focus}
-    className={`shrink-0 px-3! ${both ? 'w-16!' : 'w-22!'}`} value={row[field]} onText={(text) => onChange({ ...row, [field]: text })} />;
-  return <div className="flex items-center gap-2 border-b border-line py-2.5 last:border-b-0">
-    <div className="min-w-0 flex-1"><p className="truncate font-semibold text-ink"><bdi>{name}</bdi></p>{children}</div>
+    className={`shrink-0 px-3! ${both ? 'w-16!' : 'w-22!'}`} value={cells[field]} onText={(text) => onChange({ [field]: text })} />;
+  return <>
     {unit !== 'Kg' && box('munn', t('Munn'), true)}
     {unit !== 'Munn' && box('kg', t('Kg'), unit === 'Kg')}
+  </>;
+}
+
+/** One workshop or buyer: the name, the rate as a small text button, the weight box, and the bin that takes it away. */
+export default function WeightRow<T extends WeightCells>({ row, name, unit, added, onChange, onRemove, children }: WeightRowProps<T>) {
+  const { t } = useLanguage();
+  return <div className="flex items-center gap-2 border-b border-line py-2.5 last:border-b-0">
+    <div className="min-w-0 flex-1"><p className="truncate font-semibold text-ink"><bdi>{name}</bdi></p>{children}</div>
+    <WeightBoxes name={name} cells={row} unit={unit} added={added} onChange={(cells) => onChange({ ...row, ...cells })} />
     <RemoveButton className="-mx-2" label={`${t('Remove')} ${name}`} title={t('Remove')} onClick={() => onRemove(row)} />
   </div>;
 }

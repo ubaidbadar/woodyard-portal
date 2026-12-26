@@ -63,6 +63,7 @@ export default function StraightTruck({ trucks, old, box, set, from }: TruckForm
     pickups, collectCost: rupees(box.collect), insideRate: rupees(box.inside) || business.insideRate, supplyPartnerId: supply || null,
     // The same partner keeps the percentage the truck was saved with.
     supplyShare: old && supply === old.supplyPartnerId ? old.supplyShare : byId.get(supply)?.sharePercent ?? HALF,
+    parts: [],
   };
   const partners = hasPartner(truck);
   const money = truckMoney(truck);

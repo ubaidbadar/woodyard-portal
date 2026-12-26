@@ -38,11 +38,13 @@ export default function SignedIn({ user }: { user: User }) {
   const { t } = useLanguage();
   // A business is not opened until the server has all of it; the form stays, busy, and gives way to the next step in one go.
   const [making, setMaking] = useState<'saving' | 'opening' | 'done' | null>(null);
+  // An owner adds one more business: the setup opens, and Back returns to the one that was open.
+  const [adding, setAdding] = useState(false);
   const query = useDocument('users/' + user.uid, (d) => toProfile(d as Record<string, unknown>));
   const [first] = useState(() => { const data = openedProfile(user.uid); return data && toProfile(data); });
   const data = query.data ?? first;
   const list = data?.businesses ?? [];
-  const open = making === 'saving' ? undefined : list.find((b) => b.id === chosen) ?? (list.length === 1 ? list[0] : undefined);
+  const open = making === 'saving' || (adding && !making) ? undefined : list.find((b) => b.id === chosen) ?? (list.length === 1 ? list[0] : undefined);
   const login = data?.login || showLogin(user.email ?? '');
   const phone = data?.phone || '';
   const profile = { name: data?.name || user.displayName || '', login, phone };
@@ -59,15 +61,16 @@ export default function SignedIn({ user }: { user: User }) {
   </AuthFrame>;
   // Google gives only a name and an email, and a login whose records are gone has no phone either: a new business needs one.
   if (none && !making && !phone && login.includes('@')) return <>{at('/your-phone')}<AddPhone user={user} /></>;
-  const setup = making === 'saving' || making === 'opening' || none;
+  const setup = making === 'saving' || making === 'opening' || none || (adding && !making);
   // The screen shows together with its new address, so there is never an empty moment between the two.
   if (!open && !setup) return <>{at('/choose-business')}<ChooseBusiness list={list} onChoose={(id) => { remember(id); setChosen(id); }} /></>;
   return <>
     {setup && at('/setup')}
-    {open && !(setup && pathname !== '/setup') && (AWAY.test(pathname) ? <><PastLogin to={next} /><KeepLogo><Opening /></KeepLogo></> : <OpenWorkspace key={open.id} bid={open.id} user={user} profile={profile} isNew={making !== null} onReady={() => { if (making) setMaking('done'); }}
+    {open && !(setup && pathname !== '/setup') && (AWAY.test(pathname) ? <><PastLogin to={next} /><KeepLogo><Opening /></KeepLogo></> : <OpenWorkspace key={open.id} bid={open.id} user={user} profile={profile} isNew={making !== null} onReady={() => { if (making) { setMaking('done'); setAdding(false); } }}
+      businesses={list} openBusiness={(id) => { remember(id); setMaking(null); setChosen(id); }} addBusiness={() => { setMaking(null); setAdding(true); }}
       switchBusiness={list.length > 1 ? () => { remember(''); setChosen(''); } : undefined}>
       <Pages />
     </OpenWorkspace>)}
-    {setup && <NewBusiness me={profile} onMaking={setMaking} />}
+    {setup && <NewBusiness me={profile} onMaking={setMaking} onMade={(id) => { remember(id); setChosen(id); }} onBack={adding && !making ? () => setAdding(false) : undefined} />}
   </>;
 }

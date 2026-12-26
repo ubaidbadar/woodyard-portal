@@ -41,7 +41,7 @@ function EntryPanel({ entry, ...tools }: OverlayProps & { entry: Entry }) {
         </div>}
         {entry.photos.length > 0 && <div className="flex flex-wrap gap-2">{entry.photos.map((id) => <Photo key={id} base={base} id={id} alt={entry.title} className="size-24 rounded-control" />)}</div>}
         <div className="flex flex-wrap gap-3">
-          {entry.kind === 'Truck' && entry.refId && <button className="btn btn-outline" onClick={() => { tools.close(); void navigate(`/trucks/${entry.refId}`); }}>{t('Open truck')}</button>}
+          {entry.kind === 'Truck' && entry.refId && <button className="btn btn-outline" onClick={() => { tools.close(); void navigate(`/trucks/${entry.refId}`); }}>{t(entry.title.startsWith('Truck') ? 'Open truck' : 'Open')}</button>}
           {can('EditOld') && entry.status !== 'Cancelled' && isPayment(entry) && <button className="btn btn-outline" onClick={() => { tools.close(); void navigate(`/money-out?change=${entry.id}`); }}>{t('Edit payment')}</button>}
           {can('EditOld') && entry.status !== 'Cancelled' && <CancelEntry entry={entry} onDone={tools.close} component={({ open }) => <button className="btn btn-danger" onClick={open}>{t('Cancel this entry')}</button>} />}
         </div>

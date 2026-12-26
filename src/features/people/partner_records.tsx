@@ -59,14 +59,14 @@ function SharedWorkshops({ p }: { p: Person }) {
 
 function Shares({ p, seen }: { p: Person; seen: boolean }) {
   const { t } = useLanguage();
-  return <QueryState query={usePartnerRows(p)} shape="lines">{(rows) => rows.length ? <LongList items={rows} first={25}>{(row) => <ShareRow key={row.id + row.share.role} row={row} seen={seen} />}</LongList>
+  return <QueryState query={usePartnerRows(p)} shape="lines">{(rows) => rows.length ? <LongList items={rows} first={25}>{(row) => <ShareRow key={row.id + row.share.role + row.share.percent} row={row} seen={seen} />}</LongList>
     : <Empty icon={Truck} title={t('No shares yet')} text={t('His share of every truck and stock in shows here.')} />}</QueryState>;
 }
 
 function ShareRow({ row: { id, day, truck, share, ready, due }, seen }: { row: PartnerRow; seen: boolean }) {
   const { t } = useLanguage();
   const { byId } = useWorkspace();
-  const from = truck && share.role === 'Supply' ? truck.drops.map((d) => byId.get(d.buyerId)?.name ?? t('Buyer')) : share.pickups.map((x) => t(sourceName(x, byId)));
+  const from = truck && !share.pickups.length ? truck.drops.map((d) => byId.get(d.buyerId)?.name ?? t('Buyer')) : share.pickups.map((x) => t(sourceName(x, byId)));
   const [first = '', ...others] = [...new Set(from)];
   const waits = share.amount - ready;
   const state = share.amount === 0 ? t('No profit') : due > 0 ? `${rs(due)} ${t('ready')}` : waits > 0 ? `${rs(waits)} ${t('waiting')}` : t('Paid');
