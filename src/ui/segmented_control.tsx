@@ -18,7 +18,7 @@ export interface SegmentedControlProps<T extends string = string> {
 }
 
 /**
- * The one look of all tabs: a green pill on a grey track, on a card and on the page alike.
+ * The one look of all tabs: the box of the search field, and the dark green of the bottom bar on the chosen one.
  * A native radio group: the browser provides arrow-key navigation, checked state and form semantics.
  */
 export default function SegmentedControl<T extends string>({ options, value, defaultValue, onChange, fit = false, small = false, className = '', 'aria-label': ariaLabel }: SegmentedControlProps<T>) {
@@ -33,13 +33,13 @@ export default function SegmentedControl<T extends string>({ options, value, def
   const sum = (part: number[]) => part.reduce((total, share) => total + share, 0);
   const percent = (part: number[]) => `${(sum(part) * 100) / sum(shares)}%`;
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className={`flex rounded-pill bg-track p-1 ${className}`}>
+    <div role="radiogroup" aria-label={ariaLabel} className={`flex rounded-pill border border-border bg-surface p-0.5 ${className}`}>
       <div className="relative grid w-full" style={{ gridTemplateColumns: shares.map((share) => `minmax(${fit ? 0 : 'auto'}, ${share}fr)`).join(' ') }}>
         {/* The pill slides from the start side, so it also works right to left. */}
-        {activeIndex >= 0 && <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 rounded-pill bg-action transition-[inset-inline-start,width] duration-300 ease-emphasized motion-reduce:transition-none"
+        {activeIndex >= 0 && <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 rounded-pill bg-banner transition-[inset-inline-start,width] duration-300 ease-emphasized motion-reduce:transition-none"
           style={{ width: percent([shares[activeIndex]!]), insetInlineStart: percent(shares.slice(0, activeIndex)) }} />}
         {pairs.map(([key, label]) => (
-          <label key={key} className={`relative flex ${small ? 'min-h-9' : 'min-h-11'} cursor-pointer items-center justify-center rounded-pill text-center font-bold ${small || fit ? 'text-[0.8125rem] whitespace-nowrap' : 'text-sm'} ${small ? 'px-3' : fit ? 'px-1' : 'px-2'} text-body transition-colors hover:text-ink has-checked:text-on-accent has-focus-visible:outline-2 has-focus-visible:outline-accent`}>
+          <label key={key} className={`relative flex ${small ? 'min-h-9' : 'min-h-10.5'} cursor-pointer items-center justify-center rounded-pill text-center font-bold ${small || fit ? 'text-[0.8125rem] whitespace-nowrap' : 'text-sm'} ${small ? 'px-3' : fit ? 'px-1' : 'px-2'} text-body transition-colors hover:text-ink has-checked:text-on-accent has-focus-visible:outline-2 has-focus-visible:outline-accent`}>
             <input type="radio" name={name} value={key} checked={key === selected} onChange={() => setSelected(key)} className="sr-only" />
             {label}
           </label>
