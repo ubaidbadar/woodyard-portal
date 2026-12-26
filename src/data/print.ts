@@ -135,6 +135,8 @@ export function businessPrint(from: string, to: string, all: Entry[], warehouses
   // A cancelled entry is nowhere on paper, as if it was never made.
   const live = all.filter((e) => e.status !== 'Cancelled' && (!ids.length || !e.warehouseId || ids.includes(e.warehouseId))).sort((a, b) => a.day.localeCompare(b.day));
   const [came, went] = [moneyIn(live), moneyOut(live)];
+  /** The words have the weight already. */
+  const said = (e: Entry) => `${e.title} ${e.detail}`.includes(`${munn(Math.abs(e.weightKg))} munn`);
   const stock = [
     { label: t('Bought'), value: `${munn(sum(live.filter((e) => e.kind === 'StockIn'), (e) => e.weightKg))} ${t('munn')}` },
     { label: t('Sold'), value: `${munn(sum(live.filter((e) => e.kind === 'Truck'), (e) => -e.weightKg))} ${t('munn')}` },
@@ -149,7 +151,7 @@ export function businessPrint(from: string, to: string, all: Entry[], warehouses
     ] : []), ...stock],
     header: [t('Date'), t('Description'), ...(money ? [t('Money in'), t('Money out')] : [])], textColumns: 2,
     rows: live.map((e) => [
-      { text: short(e.day) }, { text: t(e.title), sub: join([e.detail, e.weightKg !== 0 && `${munn(Math.abs(e.weightKg))} ${t('munn')}`, money && moneyOf(e) !== e.amount && `${t(e.kind === 'Truck' ? 'Sale' : 'Bill')} ${rs(e.amount)}`]) },
+      { text: short(e.day) }, { text: t(e.title), sub: join([e.detail, e.weightKg !== 0 && !said(e) && `${munn(Math.abs(e.weightKg))} ${t('munn')}`, money && moneyOf(e) !== e.amount && `${t(e.kind === 'Truck' ? 'Sale' : 'Bill')} ${rs(e.amount)}`]) },
       ...(money ? [{ text: moneyOf(e) > 0 ? rs(moneyOf(e)) : '', tone: 'good' as const }, { text: moneyOf(e) < 0 ? rs(moneyOf(e)) : '', tone: 'bad' as const }] : []),
     ]),
     totals: money ? [t('Totals'), '', rs(came), rs(went)] : undefined,
