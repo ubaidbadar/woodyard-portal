@@ -98,8 +98,8 @@ export function PhotosField({ label, ids, onChange }: { label: string; ids: stri
   </Group>;
 }
 
-/** One round picture: a face, a warehouse or a logo. A tap on it chooses another. Without `letters` it is a logo: WoodYard's until there is one. */
-export function FaceField({ base, id, onChange, label, letters }: { base: string; id: string | null; onChange: (id: string | null) => void; label: string; letters?: string }) {
+/** One round picture: a face, a warehouse or a logo. A tap on it chooses another. */
+export function FaceField({ base, id, onChange, label, letters }: { base: string; id: string | null; onChange: (id: string | null) => void; label: string; letters: string }) {
   const { t } = useLanguage();
   const [error, setError] = useState('');
   return <div className="space-y-2"><div className="flex items-center gap-3">
@@ -110,9 +110,8 @@ export function FaceField({ base, id, onChange, label, letters }: { base: string
         if (!file) return;
         try { onChange(await choosePhoto(file, true)); setError(''); } catch (problem) { setError(firebaseMessage(problem)); }
       }} />
-      {id ? <Photo base={base} id={id} alt="" className="size-16 rounded-full" /> : letters === undefined ? <img src="/logo.svg" alt="" className="size-16 rounded-full" />
-        : <span className="icon-tile size-16 text-xl font-extrabold" aria-hidden="true">{letters || <Camera />}</span>}
-      <span className="font-semibold text-accent">{t(letters === undefined ? (id ? 'Change logo' : 'Add logo') : id ? 'Change photo' : 'Add photo')}</span>
+      {id ? <Photo base={base} id={id} alt="" className="size-16 rounded-full" /> : <span className="icon-tile size-16 text-xl font-extrabold" aria-hidden="true">{letters || <Camera />}</span>}
+      <span className="font-semibold text-accent">{t(id ? 'Change photo' : 'Add photo')}</span>
     </label>
     {id && <RemoveButton className="ms-auto -me-3" label={t('Remove photo')} onClick={() => onChange(null)} />}
   </div>{error && <Notice tone="bad">{error}</Notice>}</div>;

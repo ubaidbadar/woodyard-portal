@@ -43,11 +43,8 @@ it('a wide window keeps the list on the left and opens its items beside it', asy
   await type.click(right().getByRole('link', { name: 'Give advance' }));
   expect(await right().findByRole('heading', { name: 'Payment' })).toBeInTheDocument();
   expect(left().getByRole('navigation', { name: 'Menu' })).toBeInTheDocument();
-  // Workshops is a tab, so it has no way back; People has, and it goes to More.
-  expect(left().queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
-  await type.click(left().getByRole('link', { name: 'More' }));
-  await type.click(await left().findByRole('link', { name: 'People' }));
-  await type.click(await left().findByRole('button', { name: 'Back' }));
+  // The list's own arrow goes to More, not back through what was opened.
+  await type.click(left().getByRole('button', { name: 'Back' }));
   expect(await left().findByRole('heading', { name: 'More' })).toBeInTheDocument();
 });
 

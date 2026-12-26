@@ -7,7 +7,7 @@ import { allowed, tabs } from './navigation';
 import NewEntry from './new_entry';
 import { useWorkspace } from './workspace';
 
-/** The app's floating bar: Home, Stock, Workshops and More, and the round button for a new entry. `at` is the tab we are in. */
+/** The app's floating bar: Home, Stock and More, and the round button for a new entry. `at` is the tab we are in. */
 export default function Dock({ at }: { at: string }) {
   const { t } = useLanguage();
   const menu = useMenuLink();

@@ -419,16 +419,16 @@
      name slides open, both with the same timing so they arrive together. */
   .dock { @apply relative isolate flex h-16 min-w-0 flex-1 items-stretch gap-0.5 rounded-pill bg-raised p-1.5 shadow-dock; }
   .dock::before {
-    --one: calc((100% - 0.75rem - (var(--tabs, 4) - 1) * 0.125rem) / (var(--tabs, 4) + 1.4)); /* the bar less its padding and gaps; the open tab has 2.4 shares */
+    --one: calc((100% - 0.75rem - (var(--tabs, 3) - 1) * 0.125rem) / (var(--tabs, 3) + 0.8)); /* the bar less its padding and gaps; the open tab has 1.8 shares */
     content: ""; @apply absolute inset-y-1.5 -z-10 rounded-pill bg-banner transition-[inset-inline-start] duration-300 ease-emphasized motion-reduce:transition-none;
     inset-inline-start: calc(0.375rem + var(--at, 0) * (var(--one) + 0.125rem));
-    width: calc(2.4 * var(--one));
+    width: calc(1.8 * var(--one));
   }
   .dock-link { @apply inline-flex min-w-0 flex-1 items-center justify-center rounded-pill text-[0.9375rem] font-bold text-muted transition-[flex-grow,color] duration-300 ease-emphasized motion-reduce:transition-none; }
   .dock-link .lucide { @apply size-6; }
   .dock-label { @apply grid grid-cols-[0fr] transition-[grid-template-columns,margin] duration-300 ease-emphasized motion-reduce:transition-none; }
   .dock-label > span { @apply min-w-0 overflow-x-clip whitespace-nowrap; }
-  .dock-link[aria-current="page"] { flex-grow: 2.4; color: var(--color-on-accent); }
+  .dock-link[aria-current="page"] { flex-grow: 1.8; color: var(--color-on-accent); }
   .dock-link[aria-current="page"] .dock-label { @apply ms-1.5 grid-cols-[1fr]; }
   /* Buttons at the end of a page's top line: plain icons. */
   .head-icon { @apply shrink-0 text-ink hover:bg-tint; }

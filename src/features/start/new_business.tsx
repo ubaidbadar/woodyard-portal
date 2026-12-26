@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { SaveButton, SaveError } from '../shared/basics';
 import { createBusiness } from '../../auth/account';
+import { initials } from '../../data/format';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { noNames } from '../../data/names';
@@ -40,7 +41,7 @@ export default function NewBusiness({ me, onMaking }: NewBusinessProps) {
     });
   }}>
     <SetupSteps step={1} />
-    <FaceField base="" id={logo} onChange={setLogo} label={t('Add logo')} />
+    <FaceField base="" id={logo} onChange={setLogo} label={t('Add logo')} letters={initials(form.name)} />
     <TextField label={t('Business name')} value={form.name} onText={(name) => set({ name })} error={errorOf('name')} required autoFocus />
     <FirstCityField value={form.city} onChange={(city) => set({ city })} error={errorOf('city')} />
     <TextField label={t('Office address')} placeholder={t('Street, area, city')} value={form.officeAddress} onText={(officeAddress) => set({ officeAddress })} />

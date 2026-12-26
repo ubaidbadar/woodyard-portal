@@ -296,12 +296,10 @@ describe('the portal, page by page', () => {
     expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  it('has Workshops in the bottom bar, the other lists in More, and the day book in Reports', async () => {
+  it('has Workshops first in More, and the day book in Reports', async () => {
     open('/more');
-    const bar = within(await screen.findByRole('navigation', { name: 'Menu' }));
-    expect(bar.getAllByRole('link').map((link) => link.getAttribute('aria-label'))).toEqual(['Home', 'Stock', 'Workshops', 'More']);
-    const rows = (await screen.findByRole('link', { name: /^People/ })).parentElement!;
-    expect(within(rows).getAllByRole('link').map((link) => link.textContent)).toEqual(['People', 'Warehouses', 'Reports', 'Settings']);
+    const rows = (await screen.findByRole('link', { name: /^Workshops/ })).parentElement!;
+    expect(within(rows).getAllByRole('link').map((link) => link.textContent)).toEqual(['Workshops', 'People', 'Warehouses', 'Reports', 'Settings']);
     cleanup();
     open('/reports');
     expect(await screen.findByRole('link', { name: 'Day book' })).toHaveAttribute('href', '/day-book');

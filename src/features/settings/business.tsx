@@ -1,3 +1,4 @@
+import { initials } from '../../data/format';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { toast } from '../../ui';
@@ -17,7 +18,7 @@ export default function BusinessSettings() {
   return <SettingsFrame title={t('Business details')} subtitle={t('These show on your PDFs too')}>
     <Panel>
       <form noValidate onInput={clear} className="space-y-3.5" onSubmit={(event) => { event.preventDefault(); void save(() => repo.saveBusiness({ ...form, name: form.name.trim() }), () => toast.success(t('Saved'))); }}>
-        <FaceField base={base} id={form.logoPhotoId} onChange={(logoPhotoId) => set({ logoPhotoId })} label={t('Change logo')} />
+        <FaceField base={base} id={form.logoPhotoId} onChange={(logoPhotoId) => set({ logoPhotoId })} label={t('Change logo')} letters={initials(form.name)} />
         <div className="grid gap-3.5">
           <TextField label={t('Business name')} value={form.name} onText={(name) => set({ name })} error={errorOf('name')} required />
           <PhoneField value={form.phone} onText={(phone) => set({ phone })} />
