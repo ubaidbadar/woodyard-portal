@@ -322,7 +322,7 @@ export function createRepo({ bid, me, kgPerMunn, insideRate, people, warehouses 
       await one((batch) => {
         putPhotos(batch, base, [w.photo]);
         batch.set(ref, {
-          pin: w.pin, photo: w.photo, name: w.name.trim(), cityId: w.cityId, address: w.address, inCharge: w.inCharge, rent: w.rent, capacityKg: w.capacityKg,
+          photo: w.photo, name: w.name.trim(), cityId: w.cityId, address: w.address, inCharge: w.inCharge, rent: w.rent, capacityKg: w.capacityKg,
           active: w.active, ...(w.id ? {} : { stockKg: openingKg, avgCostPerMunn: 0, fullCost: true }),
         }, { merge: true });
       });

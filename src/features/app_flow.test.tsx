@@ -297,6 +297,17 @@ describe('the portal, page by page', () => {
     expect(screen.queryByRole('menu')).toBeNull();
   });
 
+  it('saves the address of a warehouse, and asks for no map pin', async () => {
+    const type = userEvent.setup();
+    open('/warehouses/lhr/edit');
+    const address = await screen.findByLabelText('Address');
+    expect(screen.queryByRole('button', { name: /map/i })).toBeNull();
+    await type.clear(address);
+    await type.type(address, 'Ravi Road, near the bridge');
+    await type.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(readFake('businesses/demo/warehouses/lhr')?.address).toBe('Ravi Road, near the bridge'));
+  });
+
   it('has Workshops first in More, and the day book in Reports', async () => {
     open('/more');
     const rows = (await screen.findByRole('link', { name: /^Workshops/ })).parentElement!;
@@ -321,7 +332,7 @@ describe('names in English and Urdu', () => {
     open('/workshops/new');
     await type.click((await screen.findAllByRole('button', { name: 'Save' }))[0]!);
     expect(await screen.findByText('Type a name')).toBeInTheDocument();
-    await type.type(screen.getByLabelText('Workshop name (Urdu)'), 'بسم اللہ آرا');
+    await type.type(screen.getByLabelText('Name (Urdu)'), 'بسم اللہ آرا');
     expect(screen.queryByText('Type a name')).not.toBeInTheDocument();
     await type.click(screen.getByLabelText(/^City/));
     // The other cities of the business are found by either name.
