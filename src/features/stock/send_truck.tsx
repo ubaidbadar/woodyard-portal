@@ -77,7 +77,7 @@ function StockTruck({ trucks, old, box, set, from }: TruckFormProps) {
   const truck = {
     kg, drops, loadingLabour: rupees(box.loading), rent: rupees(box.rent), rentBy: box.rentBy, otherCosts: costs,
     // A truck being changed keeps the cost it was sent at.
-    avgCostPerMunn: old?.warehouseId === box.warehouseId ? old.avgCostPerMunn : warehouse?.avgCostPerMunn ?? 0,
+    avgCostPerMunn: old?.warehouseId === box.warehouseId ? old.avgCostPerMunn : Math.round(warehouse?.avgCostPerMunn ?? 0),
     ...fromStock,
   };
   const spent = truck.loadingLabour + truck.rent + sum(costs, (c) => c.amount);

@@ -9,7 +9,7 @@ import { nameFields, anyName, fold, sameNames, tidy, type Names } from './names'
 import { toTruck } from './read';
 import { confirmSave } from './sync';
 import { isStraight } from './truck_money';
-import { blankWarehouse, hasPartner, ratePerMunn, UserError, type City, type Entry, type ExpenseType, type MeasureUnit, type Permission, type Person, type ReminderKind, type SlipKind,
+import { blankWarehouse, blendAverage, hasPartner, ratePerMunn, UserError, type City, type Entry, type ExpenseType, type MeasureUnit, type Permission, type Person, type ReminderKind, type SlipKind,
   type Truck, type Warehouse } from './model';
 
 export interface Actor { uid: string; name: string }
@@ -85,8 +85,15 @@ export function createRepo({ bid, me, kgPerMunn, insideRate, people, warehouses 
     }
   }
 
+  /** Stock and average cost of each warehouse as the writes of one batch leave them: a changed truck comes back and goes out again in one. */
+  const inBatch = new WeakMap<WriteBatch, Map<string, { kg: number; average: number }>>();
+  function held(batch: WriteBatch, id: string) {
+    if (!inBatch.has(batch)) inBatch.set(batch, new Map(warehouses.map((w) => [w.id, { kg: w.stockKg, average: w.avgCostPerMunn }])));
+    return inBatch.get(batch)!.get(id);
+  }
+
   /** Adds (sign 1) or takes back (sign -1, on cancel) the running totals of a posting. */
-  function applyTotals(batch: WriteBatch, p: Pick<Posting, 'people' | 'stock' | 'cash' | 'month' | 'day'>, sign: 1 | -1, refs?: Map<string, DocumentReference>) {
+  function applyTotals(batch: WriteBatch, p: Pick<Posting, 'people' | 'stock' | 'cost' | 'cash' | 'month' | 'day'>, sign: 1 | -1, refs?: Map<string, DocumentReference>) {
     const by = (value: number) => increment(sign * value);
     const ym = p.day.slice(0, 7);
     for (const [id, delta] of Object.entries(p.people)) {
@@ -94,7 +101,11 @@ export function createRepo({ bid, me, kgPerMunn, insideRate, people, warehouses 
       if (Object.keys(changes).length) batch.update(refs?.get(id) ?? personDoc(id), Object.fromEntries(Object.entries(changes).map(([k, v]) => [k, by(v ?? 0)])));
     }
     for (const [id, kg] of Object.entries(p.stock)) {
-      batch.update(at(`warehouses/${id}`), { stockKg: by(kg) });
+      const now = held(batch, id);
+      // What leaves goes at the average; what arrives, or is taken back, changes it.
+      const average = now && (sign < 0 || kg > 0) ? blendAverage(now.kg, now.average, sign * kg, sign * (p.cost[id] ?? 0)) : now?.average;
+      batch.update(at(`warehouses/${id}`), { stockKg: by(kg), ...(now && average !== now.average && { avgCostPerMunn: average }) });
+      if (now) Object.assign(now, { kg: now.kg + sign * kg, average });
       batch.set(at(`warehouseMonths/${id}_${ym}`), { [kg > 0 ? 'inKg' : 'outKg']: by(Math.abs(kg)) }, { merge: true });
     }
     if (p.cash !== 0) {
@@ -117,11 +128,10 @@ export function createRepo({ bid, me, kgPerMunn, insideRate, people, warehouses 
       kind: p.kind, title: p.title, detail: p.detail, amount: p.amount, weightKg: p.weightKg, day: p.day, month: p.day.slice(0, 7), time: timeNow(),
       by: me.name, byUid: me.uid, warehouseId: p.warehouseId, status: p.status, photos: p.photos, refId: p.refId, personIds: Object.keys(p.people),
       createdAt: serverTimestamp(),
-      effects: { people: Object.fromEntries(Object.entries(p.people).map(([id, d]) => [id, clean(d)])), stock: p.stock, cash: p.cash, month: p.month, lines },
+      effects: { people: Object.fromEntries(Object.entries(p.people).map(([id, d]) => [id, clean(d)])), stock: p.stock, cost: p.cost, cash: p.cash, month: p.month, lines },
       ...p.payload,
     });
     applyTotals(batch, p, 1, refs);
-    for (const [id, average] of Object.entries(p.average)) batch.update(at(`warehouses/${id}`), { avgCostPerMunn: average });
     batch.update(business, { entryCount: increment(1), photoCount: increment(p.photos.length) });
     putPhotos(batch, base, p.photos);
     return entry.id;
@@ -130,7 +140,7 @@ export function createRepo({ bid, me, kgPerMunn, insideRate, people, warehouses 
   /** Takes back everything an entry did and marks it Cancelled. Entries are never deleted. When another one `replaced` it, ledgers show only that one. */
   function takeBack(batch: WriteBatch, ref: DocumentReference, saved: DocumentData, reason: string, replaced = false) {
     const fx = (saved.effects ?? {}) as Partial<Posting> & { lines?: string[] };
-    applyTotals(batch, { people: fx.people ?? {}, stock: fx.stock ?? {}, cash: fx.cash ?? 0, month: fx.month ?? {}, day: String(saved.day ?? today()) }, -1);
+    applyTotals(batch, { people: fx.people ?? {}, stock: fx.stock ?? {}, cost: fx.cost ?? {}, cash: fx.cash ?? 0, month: fx.month ?? {}, day: String(saved.day ?? today()) }, -1);
     for (const path of fx.lines ?? []) batch.update(doc(db, path), { cancelled: true, replaced });
     batch.update(ref, { status: 'Cancelled', cancelReason: reason, cancelledBy: me.name });
     logChange(batch, String(saved.title ?? ''), 'Cancelled', { reason });
@@ -310,7 +320,7 @@ export function createRepo({ bid, me, kgPerMunn, insideRate, people, warehouses 
         putPhotos(batch, base, [w.photo]);
         batch.set(ref, {
           pin: w.pin, photo: w.photo, name: w.name.trim(), cityId: w.cityId, address: w.address, inCharge: w.inCharge, rent: w.rent, capacityKg: w.capacityKg,
-          active: w.active, ...(w.id ? {} : { stockKg: openingKg, avgCostPerMunn: 0 }),
+          active: w.active, ...(w.id ? {} : { stockKg: openingKg, avgCostPerMunn: 0, fullCost: true }),
         }, { merge: true });
       });
       return ref.id;

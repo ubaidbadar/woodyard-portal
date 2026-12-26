@@ -2,7 +2,7 @@ import { fullDay, dayMonth, dayTitle, munnExact as munn, rs, signedRs, rsMinus, 
 import { advanceLeft, isDirect, owedByMe, pickupBill, sourceName, sum, typeLabel, type Entry, type LedgerLine, type Person, type Warehouse } from './model';
 import { dropBill, truckMoney, type PartnerTruck } from './truck_money';
 import { stockCost, type StockInShare } from './stock_cost';
-import { moneyIn, moneyOut, sellerCounts, type StockReport, type StockShareOptions } from './reports';
+import { moneyIn, moneyOf, moneyOut, sellerCounts, type StockReport, type StockShareOptions } from './reports';
 
 export type PrintTone = 'good' | 'bad' | undefined;
 /** One printed report, the same content as the app's PDFs. All words are already in the language of the paper. */
@@ -145,12 +145,12 @@ export function businessPrint(from: string, to: string, all: Entry[], warehouses
     details: join([period(from, to), ids.length ? warehouses.filter((w) => ids.includes(w.id)).map((w) => w.name).join(', ') : t('All warehouses'), count(live.length, 'entry', 'entries')]),
     figures: [...(money ? [
       { label: t('Money in'), value: signedRs(came), tone: 'good' as const, big: true }, { label: t('Money out'), value: MINUS + rs(went), tone: 'bad' as const, big: true },
-      { label: t('Net cash'), value: signedRs(came - went), tone: came < went ? 'bad' as const : 'good' as const },
+      { label: t('Net money'), value: signedRs(came - went), tone: came < went ? 'bad' as const : 'good' as const },
     ] : []), ...stock],
     header: [t('Date'), t('Description'), ...(money ? [t('Money in'), t('Money out')] : [])], textColumns: 2,
     rows: live.map((e) => [
-      { text: short(e.day) }, { text: t(e.title), sub: join([e.detail, e.weightKg !== 0 && `${munn(Math.abs(e.weightKg))} ${t('munn')}`]) },
-      ...(money ? [{ text: e.amount > 0 ? rs(e.amount) : '', tone: 'good' as const }, { text: e.amount < 0 ? rs(e.amount) : '', tone: 'bad' as const }] : []),
+      { text: short(e.day) }, { text: t(e.title), sub: join([e.detail, e.weightKg !== 0 && `${munn(Math.abs(e.weightKg))} ${t('munn')}`, money && moneyOf(e) !== e.amount && `${t(e.kind === 'Truck' ? 'Sale' : 'Bill')} ${rs(e.amount)}`]) },
+      ...(money ? [{ text: moneyOf(e) > 0 ? rs(moneyOf(e)) : '', tone: 'good' as const }, { text: moneyOf(e) < 0 ? rs(moneyOf(e)) : '', tone: 'bad' as const }] : []),
     ]),
     totals: money ? [t('Totals'), '', rs(came), rs(went)] : undefined,
   };

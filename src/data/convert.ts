@@ -1,5 +1,6 @@
-import { collection, deleteField, doc, getDoc, getDocs, query, serverTimestamp, where, writeBatch, type DocumentData, type DocumentReference } from 'firebase/firestore';
+import { collection, deleteField, doc, getDoc, getDocs, orderBy, query, serverTimestamp, where, writeBatch, type DocumentData, type DocumentReference } from 'firebase/firestore';
 import { db } from '../config/firestore';
+import { blendAverage, KG_PER_MUNN, sum } from './model';
 import { nameFields, anyName, completeCity, fold, sameNames, toNames, type Names } from './names';
 
 /** Firestore takes 500 writes at once. */
@@ -84,6 +85,39 @@ export async function convertCities(bid: string, uid: string) {
       if (isNew) batch.set(ref, data);
       else batch.update(ref, data);
     }
+    await batch.commit();
+  }
+}
+
+/**
+ * Before 26 December 2026 the average cost of a warehouse held only the sawdust, not the labour and rickshaw paid to bring it in, and it stayed
+ * wrong when a stock in was cancelled. This counts it again from the entries, once. The app does the same (CostConversion.kt).
+ */
+export async function convertCosts(bid: string) {
+  const base = `businesses/${bid}`;
+  const [warehouses, entries] = await Promise.all([getDocs(collection(db, `${base}/warehouses`)), getDocs(query(collection(db, `${base}/entries`), orderBy('createdAt')))]);
+  const live = entries.docs.map((d) => ({ ref: d.ref, data: d.data() })).filter(({ data }) => data.status !== 'Cancelled' && data.effects?.stock);
+  const stock = new Map(warehouses.docs.map((w) => [w.id, { kg: Number(w.data().stockKg ?? 0) - sum(live, ({ data }) => data.effects.stock[w.id] ?? 0), average: 0 }]));
+  const writes: [DocumentReference, DocumentData][] = [];
+  for (const { ref, data } of live) {
+    const { kind, amount = 0, effects } = data;
+    const cost: Record<string, number> = {};
+    for (const [id, kg] of Object.entries(effects.stock as Record<string, number>).sort((a, b) => a[1] - b[1])) {
+      const now = stock.get(id);
+      if (!now) continue;
+      if (kg < 0) cost[id] = (kg / KG_PER_MUNN) * now.average;
+      else if (kind === 'StockIn') cost[id] = -amount + sum(Object.values(effects.people as Record<string, { wagesEarned?: number }>), (p) => p.wagesEarned ?? 0);
+      // Moved here: what it was worth there, and what the move cost.
+      else if (kind === 'Move') cost[id] = (-Object.values(cost)[0]! || (kg / KG_PER_MUNN) * now.average) - amount;
+      if (kg > 0) now.average = blendAverage(now.kg, now.average, kg, cost[id] ?? 0);
+      now.kg += kg;
+    }
+    if (kind !== 'Correction' && Object.keys(cost).length) writes.push([ref, { 'effects.cost': cost }]);
+  }
+  for (const w of warehouses.docs) writes.push([w.ref, { avgCostPerMunn: stock.get(w.id)!.average || Number(w.data().avgCostPerMunn ?? 0), fullCost: true }]);
+  for (let start = 0; start < writes.length; start += PER_BATCH) {
+    const batch = writeBatch(db);
+    for (const [ref, data] of writes.slice(start, start + PER_BATCH)) batch.update(ref, data);
     await batch.commit();
   }
 }

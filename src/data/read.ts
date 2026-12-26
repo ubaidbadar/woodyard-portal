@@ -3,7 +3,7 @@ import { stamp, today } from './format';
 import { noNames, toNames as namesOf, type Names } from './names';
 import { allPermissions, defaultPermissions, type Business, type Change, type City, type Cost, type Entry, type ExpenseType, type LedgerLine, type Measure,
   type MeasureUnit, type Permission, type Person, type Pickup, type RateChange, type Reminder, type Role, type Slip, type StaffMember, type Truck,
-  type TruckDrop, type Warehouse, advanceLeft, isDirect, wagesDue } from './model';
+  type TruckDrop, type Warehouse, isDirect, settled } from './model';
 
 /** Document to record. A missing or odd field takes its default, so an old document never breaks a page. */
 type Raw = DocumentData & { id: string };
@@ -17,7 +17,7 @@ const millis = (v: unknown) => (typeof v === 'object' && v !== null && 'toDate' 
 /** Until the owner's visit has changed the old records (see convertCities), a city's name stands in for its id, also in a staff member's cities. */
 const cityOf = (d: DocumentData) => ({ cityId: str(d.cityId) || str(d.city), cityNames: d.cityId ? noNames : namesOf(str(d.city)) });
 const toNames = (d: DocumentData): Names => ({ en: str(d.name), ur: str(d.urdu) });
-export const toPerson = (d: Raw, workshop = false): Person => ({
+export const toPerson = (d: Raw, workshop = false): Person => settled({
   id: d.id, name: str(d.name) || str(d.urdu), names: toNames(d), type: workshop ? 'Workshop' : d.type ?? 'Other', extraTypes: workshop ? [] : strings(d.extraTypes) as Person['extraTypes'],
   city: '', ...cityOf(d), area: str(d.area), phone: str(d.phone), phone2: str(d.phone2), fatherName: str(d.fatherName), rate: text(d.rate),
   cnic: str(d.cnic), whatsapp: d.whatsapp !== false, photo: text(d.photo), cnicPhoto: text(d.cnicPhoto), note: str(d.note),
@@ -27,7 +27,7 @@ export const toPerson = (d: Raw, workshop = false): Person => ({
 });
 export const toWarehouse = (d: Raw): Warehouse => ({
   id: d.id, name: str(d.name), city: '', ...cityOf(d), address: str(d.address), stockKg: number(d.stockKg), inCharge: text(d.inCharge),
-  rent: number(d.rent), capacityKg: number(d.capacityKg), avgCostPerMunn: number(d.avgCostPerMunn), active: d.active !== false, pin: str(d.pin), photo: text(d.photo),
+  rent: number(d.rent), capacityKg: number(d.capacityKg), avgCostPerMunn: number(d.avgCostPerMunn), active: d.active !== false, pin: str(d.pin), photo: text(d.photo), fullCost: d.fullCost === true,
 });
 const toCosts = (v: unknown): Cost[] => maps(v).map((c) => ({ label: str(c.label), amount: number(c.amount) }));
 const toPickup = (p: DocumentData): Pickup => ({
@@ -45,7 +45,7 @@ export const toEntry = (d: Raw): Entry => ({
   status: d.status ?? 'Done', photos: strings(d.photos), refId: text(d.refId), personIds: strings(d.personIds), labourerIds: strings(d.labourerIds),
   pickups: maps(d.pickups).map(toPickup).filter((p) => p.workshopId || isDirect(p)),
   costs: toCosts(d.costs), wages: earned(d.effects), note: str(d.note),
-  method: d.method ?? null, typeId: text(d.typeId),
+  method: d.method ?? null, typeId: text(d.typeId), cash: number(d.effects?.cash),
 });
 export const toRateChange = (d: Raw): RateChange => ({
   id: d.id, from: typeof d.from === 'number' ? d.from : null, to: typeof d.to === 'number' ? d.to : null, day: str(d.day) || today(), by: str(d.by), entryId: text(d.entryId),
@@ -91,15 +91,15 @@ const isOpening = (d: Raw) => d.title === 'Opening balance';
  * The balances are worked out backwards from the person's totals now, so the newest line always shows what is true today.
  */
 export function toLedger(p: Person, docs: Raw[]): LedgerLine[] {
-  const now: Record<Measure, number> = { Balance: p.balance, AdvanceLeft: advanceLeft(p), WagesDue: wagesDue(p) };
+  let now = p.balance;
   const dayOf = (d: Raw) => str(d.day) || today();
   const sorted = docs.filter((d) => d.replaced !== true).sort((a, b) => Number(isOpening(a)) - Number(isOpening(b)) || dayOf(b).localeCompare(dayOf(a)));
   return sorted.map((d) => {
-    const measure: Measure = d.measure in now ? d.measure : 'Balance';
+    const measure: Measure = d.measure ?? 'Balance';
     const change = number(d.change);
     const cancelled = d.cancelled === true;
-    const balanceAfter = now[measure];
-    if (!cancelled) now[measure] = balanceAfter - change;
+    const balanceAfter = now;
+    if (!cancelled) now -= change;
     return { id: d.id, title: str(d.title), detail: str(d.detail), change, balanceAfter, day: dayOf(d), hasSlip: d.hasSlip === true, cancelled, measure, entryId: str(d.entryId), paid: number(d.paid) };
   });
 }

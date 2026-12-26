@@ -31,7 +31,7 @@ export function Backup() {
         [e.day, e.time, e.kind, e.title, e.detail, names.get(e.warehouseId ?? '') ?? '', round(e.weightKg / per), round(e.weightKg), e.amount, statusLabel[e.status], e.by])] },
       { name: 'People', rows: [['Name', 'Name (Urdu)', 'Type', 'City', 'City (Urdu)', 'Phone', 'Balance (Rs)', 'Advance given', 'Advance used', 'Wages earned', 'Wages paid', 'Sold', 'Received'],
         ...everyone.map((p) => [p.names.en, p.names.ur, p.type, p.cityNames.en, p.cityNames.ur, p.phone, p.balance, p.advanceGiven, p.advanceUsed, p.wagesEarned, p.wagesSettled, p.sold, p.received])] },
-      { name: 'Warehouses', rows: [['Warehouse', 'City', 'City (Urdu)', 'Stock (munn)', 'Stock (kg)', 'Average cost per munn (Rs)'], ...warehouses.map((w) => [w.name, w.cityNames.en, w.cityNames.ur, round(w.stockKg / per), round(w.stockKg), w.avgCostPerMunn])] },
+      { name: 'Warehouses', rows: [['Warehouse', 'City', 'City (Urdu)', 'Stock (munn)', 'Stock (kg)', 'Average cost per munn (Rs)'], ...warehouses.map((w) => [w.name, w.cityNames.en, w.cityNames.ur, round(w.stockKg / per), round(w.stockKg), round(w.avgCostPerMunn)])] },
     ]), `${safeFileName(business.name)}-${today()}.xlsx`);
   });
   return <SettingsFrame title={t('Backup')}>

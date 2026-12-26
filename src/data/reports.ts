@@ -11,8 +11,10 @@ export function monthRange(back: number, todayIs: string): [string, string] {
 }
 
 const live = (list: Entry[]) => list.filter((e) => e.status !== 'Cancelled');
-export const moneyIn = (list: Entry[]) => sum(list, (e) => Math.max(0, e.amount));
-export const moneyOut = (list: Entry[]) => sum(list, (e) => Math.max(0, -e.amount));
+/** What really came (above zero) or went, in cash or through a bank. A sale is not money until the buyer pays, and a bill not until it is paid. */
+export const moneyOf = (e: Entry) => (['MoneyIn', 'MoneyOut', 'Advance', 'Wages'].includes(e.kind) ? e.amount : e.cash);
+export const moneyIn = (list: Entry[]) => sum(list, (e) => Math.max(0, moneyOf(e)));
+export const moneyOut = (list: Entry[]) => sum(list, (e) => Math.max(0, -moneyOf(e)));
 
 const grouped = <T>(list: T[], key: (item: T) => string, value: (item: T) => number) => {
   const out = new Map<string, number>();
@@ -21,9 +23,11 @@ const grouped = <T>(list: T[], key: (item: T) => string, value: (item: T) => num
 };
 
 /** Profit of some days, for all or one warehouse. Same sums as the app's month counters: truck profits minus expenses. */
-export function profitReport(all: Entry[], allTrucks: Truck[], people: Map<string, Person>, warehouseId: string, typeNames: Map<string, string>, wageOf: (labourerId: string, kg: number) => number) {
+export function profitReport(all: Entry[], allTrucks: Truck[], people: Map<string, Person>, warehouseId: string, typeNames: Map<string, string>) {
   const entries = live(all).filter((e) => !warehouseId || e.warehouseId === warehouseId);
-  const cancelled = new Set(all.filter((e) => e.kind === 'Truck' && e.status === 'Cancelled').map((e) => e.refId));
+  // A changed truck has its old entry too, which is cancelled; only one with no other entry is gone.
+  const ofTrucks = all.filter((e) => e.kind === 'Truck');
+  const cancelled = new Set(ofTrucks.filter((e) => !live(ofTrucks).some((other) => other.refId === e.refId)).map((e) => e.refId));
   const trucks = allTrucks.filter((t) => !t.cancelled && !cancelled.has(t.id) && (!warehouseId || t.warehouseId === warehouseId)).map((t) => ({ ...t, ...truckMoney(t) }));
   const stockIns = entries.filter((e) => e.kind === 'StockIn');
   const spent = entries.filter((e) => e.kind === 'Expense');
@@ -31,13 +35,13 @@ export function profitReport(all: Entry[], allTrucks: Truck[], people: Map<strin
   const cityOf = (id: string) => people.get(id)?.cityId || '';
   const cityNamed = new Map([...people.values()].map((p) => [p.cityId, p.city]));
   const weekOf = (day: string) => Math.min(3, Math.floor((Number(day.slice(8)) - 1) / 7));
-  const expenses = -sum(spent, (e) => e.amount);
+  const expenses = sum(spent, (e) => -e.amount);
   const sales = sum(trucks, (t) => t.sale);
   const cityBills = new Map(grouped(pickups, (p) => cityOf(p.workshopId), pickupBill));
   return {
     trucks, sales, soldKg: sum(trucks, (t) => t.kg), sawdust: sum(trucks, (t) => t.sawdust), truckCosts: sum(trucks, (t) => t.costs), shared: sum(trucks, (t) => t.shared), expenses,
     profit: sum(trucks, (t) => t.profit) - expenses, boughtKg: sum(pickups, (p) => p.kg), bought: sum(pickups, pickupBill),
-    wages: sum(stockIns, (e) => sum(e.labourerIds, (id) => wageOf(id, e.weightKg / e.labourerIds.length))),
+    wages: sum(stockIns, (e) => sum(Object.values(e.wages), (wage) => wage)),
     labourers: new Set(stockIns.flatMap((e) => e.labourerIds)).size,
     weekly: [0, 1, 2, 3].map((week) => sum(trucks.filter((t) => weekOf(t.day) === week), (t) => t.profit)),
     byCity: grouped(pickups, (p) => cityOf(p.workshopId), (p) => p.kg).map(([id, kg]) => ({ city: (id && cityNamed.get(id)) || 'Other', kg, bill: cityBills.get(id) ?? 0 })),

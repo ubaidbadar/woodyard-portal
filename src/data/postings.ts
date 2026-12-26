@@ -1,6 +1,6 @@
 import { fullDay, munn, rs, today } from './format';
 import { sameNames } from './names';
-import { type Entry, advanceLeft, blankPerson, blendAverage, cashPaid, isDirect, KG_PER_MUNN, onAccount, pickupBill, ratePerMunn, sum, typeLabel, UserError, wageFor, weOweMore } from './model';
+import { type Entry, advanceLeft, blankPerson, cashPaid, isDirect, KG_PER_MUNN, onAccount, pickupBill, ratePerMunn, sum, typeLabel, UserError, wageFor, weOweMore } from './model';
 import type { Cost, EntryKind, EntryStatus, Measure, PayMethod, Person, Pickup, RentBy, Truck, TruckDrop, Warehouse } from './model';
 import { dropBill, isStraight, truckMoney } from './truck_money';
 
@@ -17,8 +17,8 @@ export interface Posting {
   status: EntryStatus; photos: string[]; refId: string | null; people: Record<string, PersonDelta>; ledger: LedgerPost[];
   /** Warehouse id: kg added (negative = taken out). */
   stock: Record<string, number>;
-  /** Warehouse id: its new average cost per munn, written as a value. */
-  average: Record<string, number>;
+  /** Warehouse id: what that stock cost, with the same sign. What arrives, or is taken back, changes the average cost there. */
+  cost: Record<string, number>;
   cash: number;
   /** Counters of months/{yyyy-MM}; a dot makes a nested map ("byCity.{city id}"). */
   month: Record<string, number>;
@@ -27,7 +27,7 @@ export interface Posting {
 
 const posting = (part: Partial<Posting> & Pick<Posting, 'kind' | 'title'>): Posting => ({
   detail: '', amount: 0, weightKg: 0, day: today(), warehouseId: null, status: 'Done', photos: [], refId: null,
-  people: {}, ledger: [], stock: {}, average: {}, cash: 0, month: {}, payload: {}, ...part,
+  people: {}, ledger: [], stock: {}, cost: {}, cash: 0, month: {}, payload: {}, ...part,
 });
 const line = (personId: string, title: string, detail: string, change: number, measure: Measure = 'Balance', hasSlip = false): LedgerPost =>
   ({ personId, title, detail, change, measure, hasSlip });
@@ -145,7 +145,7 @@ export function stockIn(d: StockInDraft, people: Map<string, Person>, warehouse:
       d.labourerIds.map((id) => people.get(id)?.name ?? 'Labourer').join(', ')].filter(Boolean).join(' · '),
     amount: -(bills + costs), weightKg: kg, day: d.day, warehouseId: warehouse?.id ?? null, refId: onto?.id ?? null, photos: [...d.slipPhotos, ...d.pickups.flatMap((p) => p.photos)],
     people: deltas, ledger: lines, stock: warehouse ? { [warehouse.id]: kg } : {},
-    average: warehouse ? { [warehouse.id]: blendAverage(warehouse.stockKg, warehouse.avgCostPerMunn, kg, bills) } : {}, cash: -(costs + sum(d.pickups, cashPaid)), month,
+    cost: warehouse ? { [warehouse.id]: bills + wages + costs } : {}, cash: -(costs + sum(d.pickups, cashPaid)), month,
     payload: { pickups: d.pickups.map(pickupFields), costs: d.costs, labourerIds: d.labourerIds, note: d.note },
   });
 }
@@ -164,14 +164,14 @@ export const fromStock = { pickups: [], collectCost: 0, insideRate: 0, supplyPar
 
 export const newTruck = (id: string, d: TruckDraft, warehouse: Warehouse | null, time: string): Truck => ({
   id, number: d.number.trim().toUpperCase(), warehouseId: d.warehouseId, ownerId: d.ownerId, driver: d.driver.trim(), kg: d.kg, drops: d.drops,
-  loadingLabour: d.loadingLabour, rent: d.rent, rentBy: d.rentBy, otherCosts: d.otherCosts, avgCostPerMunn: warehouse?.avgCostPerMunn ?? 0,
+  loadingLabour: d.loadingLabour, rent: d.rent, rentBy: d.rentBy, otherCosts: d.otherCosts, avgCostPerMunn: Math.round(warehouse?.avgCostPerMunn ?? 0),
   step: 'OnRoad', day: d.day, time, photos: d.slipPhotos, pickups: d.pickups, collectCost: d.collectCost, insideRate: d.insideRate, supplyPartnerId: d.supplyPartnerId, cancelled: false,
 });
 
 /** `old` with what was changed: it keeps its time, whether it has arrived, its photos and the cost it was sent at. */
 export const changedTruck = (old: Truck, d: TruckDraft, warehouse: Warehouse | null): Truck => ({
   ...newTruck(old.id, d, warehouse, old.time), step: old.step, photos: [...old.photos, ...d.slipPhotos],
-  avgCostPerMunn: !warehouse ? 0 : old.warehouseId === warehouse.id ? old.avgCostPerMunn : warehouse.avgCostPerMunn,
+  avgCostPerMunn: !warehouse ? 0 : old.warehouseId === warehouse.id ? old.avgCostPerMunn : Math.round(warehouse.avgCostPerMunn),
 });
 
 /** The purchase of a truck filled at the workshops, as a stock in that went into no warehouse. */
@@ -205,7 +205,7 @@ export function truck(t: Truck, people: Map<string, Person>, warehouse: Warehous
       ...t.drops.map((d) => line(d.buyerId, `Truck ${t.number} · ${munn(d.kg)} munn`, [`Rs ${d.rate} per munn`, d.less > 0 && `${rs(d.less)} less`].filter(Boolean).join(' · '), dropBill(d), 'Balance', t.photos.length > 0)),
       ...money.shares.map((s) => line(s.partnerId, `Truck ${t.number} · ${munn(s.kg)} munn`, `half of ${rs(Math.max(0, s.profit))}`, s.amount)),
     ],
-    stock: warehouse ? { [warehouse.id]: -t.kg } : {}, cash: -money.sendCosts, month,
+    stock: warehouse ? { [warehouse.id]: -t.kg } : {}, cost: warehouse ? { [warehouse.id]: -money.sawdust } : {}, cash: -money.sendCosts, month,
   });
 }
 
@@ -223,8 +223,8 @@ export const paymentOf = (e: Entry): PaymentDraft => ({
 });
 /** The person as if this payment had never been saved: changing it counts from there. */
 export function without(d: PaymentDraft, p: Person): Person {
-  const { balance = 0, advanceGiven = 0, received = 0, wagesSettled = 0 } = payment(d, p).people[p.id]!;
-  return { ...p, balance: p.balance - balance, advanceGiven: p.advanceGiven - advanceGiven, received: p.received - received, wagesSettled: p.wagesSettled - wagesSettled };
+  const { balance = 0, advanceGiven = 0, advanceUsed = 0, received = 0, wagesSettled = 0 } = payment(d, p).people[p.id]!;
+  return { ...p, balance: p.balance - balance, advanceGiven: p.advanceGiven - advanceGiven, advanceUsed: p.advanceUsed - advanceUsed, received: p.received - received, wagesSettled: p.wagesSettled - wagesSettled };
 }
 
 export function payment(d: PaymentDraft, p: Person): Posting {
@@ -236,6 +236,7 @@ export function payment(d: PaymentDraft, p: Person): Posting {
   const delta: PersonDelta = { balance: change };
   if (advance) delta.advanceGiven = d.amount;
   else if (p.type === 'Buyer' && d.moneyIn) delta.received = d.amount;
+  else if (p.type === 'Workshop' && d.moneyIn) delta.advanceUsed = d.amount;
   else if ((p.type === 'Labourer' || p.type === 'Partner') && !d.moneyIn) delta.wagesSettled = d.amount;
   const how = d.method.toLowerCase();
   const signed = d.moneyIn ? d.amount : -d.amount;
@@ -283,7 +284,7 @@ export function expense(d: ExpenseDraft, typeName: string, paidTo: Person | unde
   return posting({
     kind: 'Expense', title: [typeName, paidTo?.name.split(' ')[0]].filter(Boolean).join(' · '), detail: d.paidNow ? 'cash' : 'pay later',
     amount: -d.amount, day: d.day, warehouseId: d.warehouseId, status: d.paidNow ? 'Paid' : 'Unpaid', photos: d.photos, refId: d.truckId,
-    people: paidTo && owed !== null ? { [paidTo.id]: { balance: owed } } : {},
+    people: paidTo && owed !== null ? { [paidTo.id]: { balance: owed, ...(paidTo.type === 'Workshop' && { advanceUsed: d.amount }) } } : {},
     ledger: paidTo && owed !== null ? [line(paidTo.id, typeName, 'to pay', owed)] : [], cash: d.paidNow ? -d.amount : 0,
     month: { expenses: d.amount, [`costsByType.${typeName}`]: d.amount, profit: -d.amount }, payload: { typeId: d.typeId },
   });
@@ -293,10 +294,12 @@ export function move(from: Warehouse, to: Warehouse, kg: number, truckNumber: st
   if (from.id === to.id) throw new UserError('Choose two different warehouses.', 'toId');
   if (kg <= 0) throw new UserError('Type the weight.', 'weight');
   if (kg > from.stockKg) throw new UserError(`Only ${munn(from.stockKg)} munn in ${from.name}.`, 'weight');
+  // Stock whose cost is not known counts as the stock it joins.
+  const worth = (kg / KG_PER_MUNN) * (from.avgCostPerMunn || to.avgCostPerMunn);
   return posting({
     kind: 'Move', title: `Moved to ${to.city}`, detail: truckNumber ? `truck ${truckNumber}` : '', amount: cost ? -cost : 0, weightKg: -kg, warehouseId: from.id, photos,
     stock: { [from.id]: -kg, [to.id]: kg }, cash: cost ? -cost : 0, payload: { toWarehouseId: to.id },
-    average: { [to.id]: blendAverage(to.stockKg, to.avgCostPerMunn, kg, (kg / KG_PER_MUNN) * from.avgCostPerMunn + cost) },
+    cost: { [from.id]: -worth, [to.id]: worth + cost },
     month: cost > 0 ? { costs: cost } : {},
   });
 }

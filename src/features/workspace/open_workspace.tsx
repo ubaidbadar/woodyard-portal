@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useState, type ReactNode } from 'react';
 import type { User } from 'firebase/auth';
-import { convertCities } from '../../data/convert';
+import { convertCities, convertCosts } from '../../data/convert';
 import { inCities } from '../../data/lists';
 import type { City, Person, Warehouse } from '../../data/model';
 import { toBusiness, toCity, toPerson, toStaff, toTruck, toWarehouse } from '../../data/read';
@@ -37,15 +37,16 @@ function Ready({ onReady }: { onReady?: () => void }) {
 /** Businesses looked at since this page was opened, so records without any city do not start it again. */
 const converted = new Set<string>();
 
-/** Changes city names in old records to ids (see convertCities); true while it does. */
-function useConversion(bid: string, uid: string, needed: boolean) {
+/** Changes old records once: city names to ids, and the full cost of the stock; true while it does. */
+function useConversion(bid: string, uid: string, cities: boolean, costs: boolean) {
   const [done, setDone] = useState(false);
-  const run = needed && !done && !converted.has(bid);
+  const run = (cities || costs) && !done && !converted.has(bid);
   useEffect(() => {
     if (!run) return;
     // Without internet the business opens as it is, and the next visit does it.
-    void convertCities(bid, uid).catch(() => {}).finally(() => { converted.add(bid); setDone(true); });
-  }, [run, bid, uid]);
+    const jobs = [cities && convertCities(bid, uid), costs && convertCosts(bid)];
+    void Promise.allSettled(jobs).finally(() => { converted.add(bid); setDone(true); });
+  }, [run, bid, uid, cities, costs]);
   return run;
 }
 
@@ -65,7 +66,8 @@ export default function OpenWorkspace({ bid, user, profile, switchBusiness, isNe
   const trucks = useCollection(path && partners.length ? `${path}/trucks` : null, toTruck, { order: 'createdAt', descending: true }).data;
   const isCity = (id: string) => !id || !cityDocs.data || cityDocs.data.some((city) => city.id === id);
   const oldCity = !isCity(business.data?.cityId ?? '') || [people, workshops, warehouses].some((query) => query.data?.some((item) => !isCity(item.cityId)));
-  const converting = useConversion(bid, user.uid, staff.data?.role === 'Owner' && !isNew && oldCity);
+  const mayConvert = staff.data?.role === 'Owner' && !isNew;
+  const converting = useConversion(bid, user.uid, mayConvert && oldCity, mayConvert && Boolean(warehouses.data?.some((w) => !w.fullCost)));
 
   const failed = [staff, business, people, workshops, warehouses, cityDocs].find((query) => query.error);
   if (failed || staff.data === null || business.data === null) return <Card className="mx-auto mt-16 max-w-xl space-y-4">

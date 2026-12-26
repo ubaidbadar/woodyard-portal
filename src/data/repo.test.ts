@@ -55,7 +55,7 @@ describe('saves write the same records as the Android app', () => {
     const [ali, imran] = people();
     expect(ali).toMatchObject({ balance: 15000, advanceUsed: 35000 });
     expect(imran).toMatchObject({ balance: 1000, wagesEarned: 1000 });
-    expect(warehouses()[0]).toMatchObject({ stockKg: 8000, avgCostPerMunn: 325 });
+    expect(warehouses()[0]).toMatchObject({ stockKg: 8000, avgCostPerMunn: 337.5 });
     expect(readFake(B)).toMatchObject({ cash: 500, entryCount: 1 });
     expect(readFake(`${B}/months/${day.slice(0, 7)}`)).toEqual({ bought: 35000, boughtKg: 4000, wages: 2000, costs: 500, byCity: { lhr: 4000 } });
     expect(readFake(`${B}/days/${day}`)).toEqual({ moneyOut: 500 });

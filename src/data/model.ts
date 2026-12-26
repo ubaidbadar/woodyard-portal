@@ -42,7 +42,10 @@ export interface Person {
 }
 export interface Warehouse {
   id: string; name: string; city: string; cityId: string; cityNames: Names; address: string; stockKg: number; inCharge: string | null; rent: number; capacityKg: number;
+  /** With the labour and everything else paid to bring it in. */
   avgCostPerMunn: number; active: boolean; pin: string; photo: string | null;
+  /** False until the cost of an old warehouse is counted again (see convertCosts). */
+  fullCost: boolean;
 }
 /** One change of a person's rate per munn, kept by itself. `entryId` is the stock in or truck it was changed on. */
 export interface RateChange { id: string; from: number | null; to: number | null; day: string; by: string; entryId: string | null }
@@ -67,6 +70,8 @@ export interface Entry {
   /** Only on a stock in: what else was paid for it, what each labourer earned, and the note. */
   costs: Cost[]; wages: Record<string, number>; note: string;
   method: PayMethod | null; typeId: string | null;
+  /** What it did to the cash in hand. */
+  cash: number;
 }
 export interface TruckDrop { buyerId: string; kg: number; rate: number; receivedKg: number | null; paid: number; /** What was let go of the bill. */ less: number }
 export interface Truck {
@@ -184,11 +189,38 @@ export const sum = <T>(list: T[], of: (item: T) => number) => list.reduce((total
 /** Someone shares in this truck. */
 export const hasPartner = (t: Pick<Truck, 'pickups' | 'supplyPartnerId'>) => t.supplyPartnerId !== null || t.pickups.some((p) => p.partnerId);
 
-/** Average cost per munn after stock arrives, mixed by weight. Unknown costs never pull the average to zero. */
+/**
+ * Average cost per munn after stock arrived, or (both below zero) after an arrival was taken back, mixed by weight. Unknown costs never pull
+ * the average to zero. It keeps parts of a rupee, so many small arrivals do not drift; pages and trucks use the whole rupee.
+ */
 export function blendAverage(stockKg: number, average: number, addKg: number, addCost: number) {
-  if (addKg <= 0 || addCost <= 0) return average;
-  if (stockKg <= 0 || average <= 0) return Math.round(addCost / (addKg / KG_PER_MUNN));
-  return Math.round(((stockKg / KG_PER_MUNN) * average + addCost) / ((stockKg + addKg) / KG_PER_MUNN));
+  const left = stockKg + addKg;
+  if (!addKg || !addCost || left < 0.01) return average;
+  const known = stockKg > 0 && average > 0;
+  if (!known && addKg < 0) return average;
+  const [kg, cost] = known ? [left, (stockKg / KG_PER_MUNN) * average + addCost] : [addKg, addCost];
+  return cost > 0 ? Math.round((cost / (kg / KG_PER_MUNN)) * 10_000) / 10_000 : average;
+}
+
+/**
+ * A workshop's or labourer's figures always add up to the balance, which every entry moves. Money given back, a bill or a balance from
+ * before the app is in the balance only; here it finds its place, so "given, used, left" and "earned, paid, to pay" are never apart from it.
+ */
+export function settled(p: Person): Person {
+  if (p.type === 'Workshop') {
+    const advanceGiven = Math.max(0, p.balance + p.advanceUsed);
+    return { ...p, advanceGiven, advanceUsed: advanceGiven - p.balance };
+  }
+  if (p.type !== 'Labourer') return p;
+  let [due, left] = [wagesDue(p), advanceLeft(p)];
+  const other = p.balance - (due - left);
+  // He gave money back: first his advance goes down, then he is owed it. Below nothing, he has it as an advance.
+  const back = other > 0 ? Math.min(other, Math.max(0, left)) : other;
+  left -= back;
+  due += other - back;
+  [due, left] = [Math.max(0, due) + Math.max(0, -left), Math.max(0, left) + Math.max(0, -due)];
+  const [wagesEarned, advanceGiven] = [Math.max(p.wagesEarned, due), Math.max(p.advanceGiven, left)];
+  return { ...p, wagesEarned, wagesSettled: wagesEarned - due, advanceGiven, advanceUsed: advanceGiven - left };
 }
 
 /** New records before anything is typed. */
@@ -197,4 +229,4 @@ export const blankPerson: Person = {
   cnicPhoto: null, note: '', balance: 0, advanceGiven: 0, advanceUsed: 0, wagesEarned: 0, wagesSettled: 0, sold: 0, received: 0,
   partnerRole: null, partnerId: null, waiting: 0,
 };
-export const blankWarehouse: Warehouse = { id: '', name: '', city: '', cityId: '', cityNames: noNames, address: '', stockKg: 0, inCharge: null, rent: 0, capacityKg: 0, avgCostPerMunn: 0, active: true, pin: '', photo: null };
+export const blankWarehouse: Warehouse = { id: '', name: '', city: '', cityId: '', cityNames: noNames, address: '', stockKg: 0, inCharge: null, rent: 0, capacityKg: 0, avgCostPerMunn: 0, active: true, pin: '', photo: null, fullCost: true };

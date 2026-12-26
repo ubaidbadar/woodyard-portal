@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router';
 import { format, parseISO } from 'date-fns';
 import { ArrowDownToLine, BarChart3, Camera, ChevronRight, FileDown, FileText, HandCoins, MapPin, ReceiptText, TrendingUp, Truck as TruckIcon, Upload, Users, type LucideIcon } from 'lucide-react';
 import { dayMonth, int, munn, plural, rs, rsMinus, today } from '../../data/format';
-import { wageFor } from '../../data/model';
 import { toExpenseType, toTruck } from '../../data/read';
 import { monthRange, profitReport, rangeTitle } from '../../data/reports';
 import { useLanguage } from '../../i18n/language';
@@ -24,7 +23,7 @@ export default function Reports() {
   const { t } = useLanguage();
   const beside = usePane().open.startsWith('/reports/');
   const workspace = useWorkspace();
-  const { warehouses, byId, business, can } = workspace;
+  const { warehouses, byId, can } = workspace;
   const [choice, setChoice] = useState<Choice>('0');
   const [dates, setDates] = useState({ from: monthRange(0, today())[0], to: today() });
   const [warehouseId, setWarehouse] = useState('');
@@ -35,7 +34,7 @@ export default function Reports() {
   const types = useRecords('expenseTypes', toExpenseType);
   const month = (back: number) => t(format(parseISO(monthRange(back, today())[0]), 'MMMM'));
   const names = new Map((types.data ?? []).map((type) => [type.id, type.name]));
-  const r = entries.data && trucks.data ? profitReport(entries.data, trucks.data, byId, warehouseId, names, (id, kg) => wageFor(byId.get(id), kg, business.kgPerMunn)) : null;
+  const r = entries.data && trucks.data ? profitReport(entries.data, trucks.data, byId, warehouseId, names) : null;
   const profit = can('SeeProfit');
   const total = (amount: number) => moneyFor(workspace, 'SeeMoneyTotals', amount);
   const error = entries.error ?? trucks.error;

@@ -22,7 +22,7 @@ export default function Statement({ workshops = false }: { workshops?: boolean }
   const { byId, can } = useWorkspace();
   const at = workshops ? 'workshops' : 'people';
   const person = byId.get(id ?? '');
-  const lines = useRecords(person ? `${at}/${person.id}/lines` : null, (d) => d, { order: 'createdAt', descending: true, count: 300 });
+  const lines = useRecords(person ? `${at}/${person.id}/lines` : null, (d) => d, { order: 'createdAt', descending: true });
   if (!person || !can(person.type === 'Buyer' ? 'SeeBuyerBalances' : 'SeeAdvance')) return <Navigate to={`/${at}`} replace />;
   if (!lines.data) return <Page title={t('Account statement')} subtitle={person.name} back={`/${at}/${person.id}`}><QueryState query={lines} shape="table">{() => null}</QueryState></Page>;
   if (person.type === 'Partner') return <PartnerStatement person={person} />;

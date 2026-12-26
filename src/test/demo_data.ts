@@ -23,7 +23,7 @@ export async function seedDemo() {
   [['Lahore', 'لاہور'], ['Faisalabad', 'فیصل آباد'], ['Gujranwala', 'گوجرانوالہ'], ['Kasur', 'قصور'], ['Sheikhupura', '']].forEach(([name, urdu]) =>
     seedFake(`${B}/cities/${name!.toLowerCase()}`, { name, urdu, nameLower: name!.toLowerCase(), hidden: false }));
   [['lhr', 'Lahore', 'Imran', 32000, 365, 25000], ['fsd', 'Faisalabad', 'Tariq', 34000, 350, 22800], ['guj', 'Gujranwala', 'Rehan', 16000, 340, 0]].forEach(([id, city, inCharge, stockKg, avgCostPerMunn, rent]) =>
-    seedFake(`${B}/warehouses/${id}`, { name: String(city), cityId: String(city).toLowerCase(), inCharge, stockKg, avgCostPerMunn, rent }));
+    seedFake(`${B}/warehouses/${id}`, { name: String(city), cityId: String(city).toLowerCase(), inCharge, stockKg, avgCostPerMunn, rent, fullCost: true }));
   [['truck', 'Truck rent', 'ٹرک کرایہ'], ['cash', 'Diesel', 'ڈیزل'], ['tea', 'Tea and food', 'چائے پانی'], ['edit', 'Repair', 'مرمت']].forEach(([id, name, urdu], order) => seedFake(`${B}/expenseTypes/${id}`, { name, urdu, shown: true, order }));
   [['munn', 'Munn', 40], ['kg', 'Kg', 1], ['sack', 'Sack', 20]].forEach(([id, name, kg]) => seedFake(`${B}/units/${id}`, { name, kg, main: id === 'munn' }));
   const workshop = (id: string, name: string, urdu: string, city: string, rate: number, advance: number) => person('workshops', id, name, city, { urdu, phone: '0300 1234567', rate: `Rs ${rate} per munn`, balance: advance, advanceGiven: advance });
