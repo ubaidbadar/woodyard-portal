@@ -26,7 +26,7 @@ export function DateField({ label, value, onText, error, future = false, variant
 export function Group({ label, action, error, children, ...props }: HTMLAttributes<HTMLDivElement> & { label: string; action?: ReactNode; error?: string }) {
   const title = <p className="text-[0.8125rem] font-semibold text-body">{label}</p>;
   return <div className="space-y-1.5" {...props}>
-    {action ? <div className="-my-1.5 flex items-center justify-between gap-3">{title}{action}</div> : title}
+    {action ? <div className="label-line -my-1.5 flex items-center justify-between gap-3">{title}{action}</div> : title}
     {children}
     <FieldError id="">{error}</FieldError>
   </div>;

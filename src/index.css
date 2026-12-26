@@ -433,6 +433,14 @@
   /* Buttons at the end of a page's top line: plain icons. */
   .head-icon { @apply shrink-0 text-ink hover:bg-tint; }
   .head-icon .lucide { @apply size-5.5; }
+  /* First on a page, the empty top of its round button would push the label away from the header. */
+  .view > form > :first-child > .label-line { margin-top: -0.875rem !important; }
+  /* What is seen, not the empty edge of a button, ends in line with the cards; two icons stand as far apart as in the app. */
+  .head-end { @apply col-4 -me-4 ms-3 flex items-center text-sm; }
+  .head { @apply grid min-h-15 grid-cols-[auto_auto_minmax(0,1fr)_auto] content-center items-center pb-1; }
+  /* No higher than the title, so it stays in the middle of it. */
+  .head-back { @apply col-1 row-start-1 -my-3 -ms-5 -me-1.5 shrink-0 text-ink; }
+  .head-end .head-icon:not(:last-child), .head-end > :has(> .head-icon):not(:last-child) { @apply -me-3; }
 }
 
 /* The login boxes are a little taller than the ones inside the app. */

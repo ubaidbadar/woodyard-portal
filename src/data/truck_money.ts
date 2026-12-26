@@ -1,4 +1,4 @@
-import { hasPartner, KG_PER_MUNN, pickupBill, rentShare, sum, type Person, type Truck, type TruckDrop } from './model';
+import { HALF, hasPartner, KG_PER_MUNN, pickupBill, rentShare, sum, type Entry, type Person, type Pickup, type Truck, type TruckDrop } from './model';
 
 /*
  * What a truck earned and who gets it, in whole rupees. Line for line the same rules as the phone app's TruckMoney.kt:
@@ -6,12 +6,19 @@ import { hasPartner, KG_PER_MUNN, pickupBill, rentShare, sum, type Person, type 
  *
  * A truck filled straight at the workshops has two sides. Collecting: the sawdust goes to your own business at the inside
  * price, less what it was bought for and the labour. Supply: it is sold to the buyer, less the inside price and the truck's
- * costs. A partner gets half of his side. The inside price only divides the profit; it is never cash and never a sale.
+ * costs. A partner gets his percentage of his side. The inside price only divides the profit; it is never cash and never a sale.
+ *
+ * A stock in from a shared workshop has the collecting side alone. The sawdust is then yours, so his share is ready on that day,
+ * and it is part of what that sawdust cost you.
  */
-export type TruckFigures = Pick<Truck, 'kg' | 'drops' | 'avgCostPerMunn' | 'loadingLabour' | 'rent' | 'rentBy' | 'otherCosts' | 'pickups' | 'collectCost' | 'insideRate' | 'supplyPartnerId'>;
+export type TruckFigures = Pick<Truck, 'kg' | 'drops' | 'avgCostPerMunn' | 'loadingLabour' | 'rent' | 'rentBy' | 'otherCosts' | 'pickups' | 'collectCost' | 'insideRate' | 'supplyPartnerId' | 'supplyShare'>;
 export type PartnerRole = 'Collect' | 'Supply';
-/** What one partner gets of a truck, and what it is half of. */
-export interface Share { partnerId: string; role: PartnerRole; kg: number; profit: number; amount: number }
+/** What one partner gets: `percent` of the `profit` on his side. */
+export interface Share {
+  partnerId: string; role: PartnerRole; percent: number; kg: number; profit: number; amount: number;
+  /** When he collects: what was bought at the workshops he shares, their part of the labour, and what it was given at. */
+  pickups: Pickup[]; labour: number; inside: number; insideRate: number;
+}
 
 /** What the buyer pays for a drop: the bill, less what was let go. */
 export const dropBill = (d: Pick<TruckDrop, 'kg' | 'rate' | 'less'>) => Math.max(0, pickupBill(d) - d.less);
@@ -29,8 +36,37 @@ export function splitBy(total: number, weights: number[]): number[] {
     return part;
   });
 }
-/** Half of a profit; the odd rupee stays with the owner, and so does a loss. */
-const half = (profit: number) => Math.max(0, Math.floor(profit / 2));
+/** His percentage of a profit; the odd rupee stays with the owner, and so does a loss. */
+const partOf = (profit: number, percent: number) => Math.max(0, Math.floor((profit * percent) / 100));
+
+/** The workshops shared with one partner count together, a loss on one against the profit of another. */
+function collectShare(partnerId: string, pickups: Pickup[], labour: number, inside: number, insideRate: number): Share {
+  const profit = inside - sum(pickups, pickupBill) - labour;
+  const percent = pickups[0]?.partnerShare ?? HALF;
+  return { partnerId, role: 'Collect', percent, kg: sum(pickups, (p) => p.kg), profit, amount: partOf(profit, percent), pickups, labour, inside, insideRate };
+}
+const partnersOf = (pickups: Pickup[]) => [...new Set(pickups.map((p) => p.partnerId))].filter((id): id is string => Boolean(id));
+
+/** Who shares in a stock in. `spent` is the wages and everything else paid to bring it, divided by weight over all of it. */
+export function stockShares(pickups: Pickup[], spent: number, insideRate: number): Share[] {
+  const labour = splitBy(spent, pickups.map((p) => p.kg));
+  return partnersOf(pickups).map((id) => {
+    const his = pickups.filter((p) => p.partnerId === id);
+    return collectShare(id, his, sum(his, (p) => labour[pickups.indexOf(p)]!), pickupBill({ kg: sum(his, (p) => p.kg), rate: insideRate }), insideRate);
+  });
+}
+/** The same for one that is saved. What went straight on a truck is shared on that truck. */
+export const entryShares = (e: Entry): Share[] =>
+  (e.kind !== 'StockIn' || e.status === 'Cancelled' || e.refId ? [] : stockShares(e.pickups, sum(Object.values(e.wages), (w) => w) + sum(e.costs, (c) => c.amount), e.insideRate));
+
+/** Who shares a workshop, as it is saved with what was bought there: what was `agreed` when the truck was saved, or else what holds today. */
+export function sharedWith(workshopId: string, people: Map<string, Person>, agreed: Pickup[] = []): Pick<Pickup, 'partnerId' | 'partnerShare'> {
+  const before = agreed.find((p) => p.workshopId === workshopId);
+  const partnerId = before ? before.partnerId : people.get(workshopId)?.partnerId;
+  if (!partnerId) return {};
+  // One truck has one percentage for each partner, also for a workshop added to it later.
+  return { partnerId, partnerShare: agreed.find((p) => p.partnerId === partnerId)?.partnerShare ?? people.get(partnerId)?.sharePercent ?? HALF };
+}
 
 export function truckMoney(t: TruckFigures) {
   const sale = sum(t.drops, dropBill);
@@ -51,14 +87,11 @@ export function truckMoney(t: TruckFigures) {
 
   const shares: Share[] = [];
   if (partners) {
-    // The workshops shared with one partner count together, a loss on one against the profit of another.
-    for (const partnerId of new Set(t.pickups.map((p) => p.partnerId))) {
-      if (!partnerId) continue;
-      const his = collected.filter((c) => c.pickup.partnerId === partnerId);
-      const profit = sum(his, (c) => c.profit);
-      shares.push({ partnerId, role: 'Collect', kg: sum(his, (c) => c.pickup.kg), profit, amount: half(profit) });
+    for (const id of partnersOf(t.pickups)) {
+      const his = collected.filter((c) => c.pickup.partnerId === id);
+      shares.push(collectShare(id, his.map((c) => c.pickup), sum(his, (c) => c.labour), sum(his, (c) => c.inside), t.insideRate));
     }
-    if (t.supplyPartnerId) shares.push({ partnerId: t.supplyPartnerId, role: 'Supply', kg: t.kg, profit: supply, amount: half(supply) });
+    if (t.supplyPartnerId) shares.push({ partnerId: t.supplyPartnerId, role: 'Supply', percent: t.supplyShare, kg: t.kg, profit: supply, amount: partOf(supply, t.supplyShare), pickups: [], labour: 0, inside, insideRate: t.insideRate });
   }
   const shared = sum(shares, (s) => s.amount);
   return { sale, sawdust, costs, sendCosts, whole, partners, inside, collected, collectProfit: sum(collected, (c) => c.profit), supply, shares, shared, /** Yours, after the partners. */ profit: whole - shared };
@@ -87,13 +120,23 @@ export function paidOf(trucks: Truck[], owes: (buyerId: string) => number): Map<
 }
 const newestFirst = (trucks: Truck[]) => trucks.filter((t) => !t.cancelled).sort((a, b) => b.day.localeCompare(a.day));
 
-export interface PartnerTruck { truck: Truck; share: Share; /** Of his share, what the buyer's money has made ready; the rest waits. */ ready: number; /** Of what is ready, what he has not been paid. */ due: number }
-/** A partner's trucks, newest first. What was paid to him pays the oldest one first too. */
-export function partnerTrucks(p: Person, trucks: Truck[], paid: Map<string, number>): PartnerTruck[] {
-  const rows = newestFirst(trucks).flatMap((truck) => {
+/** One share of a partner: of a truck, or of a stock in, which has no `truck`. */
+export interface PartnerRow {
+  id: string; day: string; truck?: Truck; share: Share;
+  /** Of his share, what he may have now: all of it for a stock in, and for a truck what the buyer's money has made ready. The rest waits. */
+  ready: number;
+  /** Of what is ready, what he has not been paid. */
+  due: number;
+}
+/** A partner's shares, newest first; `trucks` and `stockIns` come newest saved first. What was paid to him pays the oldest one first too. */
+export function partnerRows(p: Person, trucks: Truck[], paid: Map<string, number>, stockIns: Entry[] = []): PartnerRow[] {
+  const his = (shares: Share[]) => shares.filter((share) => share.partnerId === p.id);
+  const bought = stockIns.flatMap((e) => his(entryShares(e)).map((share) => ({ id: e.id, day: e.day, share, ready: share.amount })));
+  const sent = newestFirst(trucks).flatMap((truck) => {
     const { shares, sale } = truckMoney(truck);
-    return shares.filter((share) => share.partnerId === p.id).map((share) => ({ truck, share, ready: readyPart(share.amount, paid.get(truck.id) ?? 0, sale) }));
+    return his(shares).map((share) => ({ id: truck.id, day: truck.day, truck, share, ready: readyPart(share.amount, paid.get(truck.id) ?? 0, sale) }));
   });
+  const rows = [...bought, ...sent].sort((a, b) => b.day.localeCompare(a.day));
   let left = Math.max(0, p.balance - waitingOf(rows));
   return rows.map((row) => { const due = Math.min(row.ready, left); left -= due; return { ...row, due }; });
 }
@@ -101,5 +144,5 @@ const waitingOf = (rows: { share: Share; ready: number }[]) => sum(rows, (row) =
 
 /** What waits for the buyers' money, for each partner. */
 export function waitingFor(partners: Person[], trucks: Truck[], paid: Map<string, number>): Map<string, number> {
-  return new Map(partners.map((p) => [p.id, waitingOf(partnerTrucks(p, trucks, paid))]));
+  return new Map(partners.map((p) => [p.id, waitingOf(partnerRows(p, trucks, paid))]));
 }

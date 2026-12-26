@@ -3,8 +3,8 @@ import { useSearchParams } from 'react-router';
 import { Banknote, ChevronDown } from 'lucide-react';
 import { rs, rupees } from '../../data/format';
 import { startBuyers, startPickups } from '../../data/habits';
-import { hasPartner, KG_PER_MUNN, sum, type Pickup } from '../../data/model';
-import { isStraight, truckMoney } from '../../data/truck_money';
+import { HALF, hasPartner, KG_PER_MUNN, sum, type Pickup } from '../../data/model';
+import { isStraight, sharedWith, truckMoney } from '../../data/truck_money';
 import type { OverlayTrigger } from '../../hoc/withOverlay';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
@@ -17,11 +17,12 @@ import { PersonLine, RowText } from '../shared/parts';
 import PickPeople, { addText } from '../shared/pick_people';
 import { HIDDEN, isBuyer, isCollector, isSupplier, isWorkshop, usePeople, useWorkspace } from '../workspace/workspace';
 import DropRate from './drop_rate';
+import InsidePrice from './inside_price';
 import MoreDetails from './more_details';
 import PurchaseRow from './purchase_row';
 import RowsCard from './rows_card';
 import SaleLines from './sale_lines';
-import { newRow, rowProblems, toPickup, type Purchase } from './stock_rows';
+import { newRow, rowProblems, toPickup, whoseText, type Purchase } from './stock_rows';
 import { DriverAndOwner, RentAndCosts, TruckNumber, useSendTruck, type TruckFormProps } from './truck_form_parts';
 import { oldPurchases, usualRate } from './truck_rows';
 import { ShareLines, SideLines } from './truck_shares';
@@ -50,9 +51,7 @@ export default function StraightTruck({ trucks, old, box, set, from }: TruckForm
 
   const buyer = byId.get(buyerId);
   const nameOf = (row: Purchase) => (row.cash ? t('Bought with cash') : byId.get(row.id)?.name ?? '');
-  /** Who shares in a workshop: what was agreed when the truck was saved, or for a new one what holds today. */
-  const partnerOf = (row: Purchase) => { const before = old?.pickups.find((p) => p.workshopId === row.id); return (before ? before.partnerId : byId.get(row.id)?.partnerId) || undefined; };
-  const all = rows.map((row): Pickup => { const partnerId = partnerOf(row); return { ...toPickup(row, unit, byId.get(row.id)), ...(partnerId && { partnerId }) }; });
+  const all = rows.map((row): Pickup => ({ ...toPickup(row, unit, byId.get(row.id)), ...sharedWith(row.id, byId, old?.pickups) }));
   const pickups = all.filter((p) => p.kg > 0);
   const filled = rows.filter((_, i) => all[i]!.kg > 0);
   const kg = sum(pickups, (p) => p.kg);
@@ -62,6 +61,8 @@ export default function StraightTruck({ trucks, old, box, set, from }: TruckForm
   const truck = {
     kg, drops: buyer ? [{ buyerId, kg, rate, receivedKg: null, paid: old?.drops[0]?.paid ?? 0, less: rupees(box.less) }] : [], loadingLabour: 0, rent: rupees(box.rent), rentBy: box.rentBy, otherCosts: costs, avgCostPerMunn: 0,
     pickups, collectCost: rupees(box.collect), insideRate: rupees(box.inside) || business.insideRate, supplyPartnerId: supply || null,
+    // The same partner keeps the percentage the truck was saved with.
+    supplyShare: old && supply === old.supplyPartnerId ? old.supplyShare : byId.get(supply)?.sharePercent ?? HALF,
   };
   const partners = hasPartner(truck);
   const money = truckMoney(truck);
@@ -95,16 +96,15 @@ export default function StraightTruck({ trucks, old, box, set, from }: TruckForm
     above={removed && <UndoBar name={nameOf(removed)} onUndo={list.undo} />}>
     <TruckNumber trucks={trucks} old={old} box={box} set={set} error={errorOf('number')} />
     <RowsCard title={t('Picked up from')} add={t('Add workshop or cash purchase')} picker={picker} unit={unit} onUnit={list.changeUnit} empty={!rows.length && [t('No workshop yet'), t('Tap to choose where you picked up from')]}>
-      {rows.map((row, i) => <PurchaseRow key={row.id} row={row} name={nameOf(row)} workshop={row.cash ? undefined : byId.get(row.id)} unit={unit} added={added === row.id} whose={shares ? t(all[i]!.partnerId ? 'Half' : 'Mine') : undefined} onChange={list.change} onRemove={list.remove} />)}
+      {rows.map((row, i) => <PurchaseRow key={row.id} row={row} name={nameOf(row)} workshop={row.cash ? undefined : byId.get(row.id)} unit={unit} added={added === row.id} whose={shares ? whoseText(all[i]!, t) : undefined} onChange={list.change} onRemove={list.remove} />)}
     </RowsCard>
     <Group label={t('Sold to')} error={errorOf('buyer')}><Card padding="none" className="px-4 py-1.5">
       {!buyer ? buyerPicker(({ open }) => <button type="button" className="row" onClick={open}><RowText title={t('No buyer yet')} detail={t('Tap to choose who buys it')} /></button>)
         : <div className="row"><PersonLine person={buyer}>{rates && <DropRate name={buyer.name} kg={kg} rate={rate} usual={usual} onDone={setSaleRate} component={({ open }) => <RateText id="buyer" rate={rate} missing={rate <= 0 && kg > 0} onClick={open} />} />}</PersonLine>
-          {buyerPicker(({ open }) => <IconButton icon={ChevronDown} look="end" label={t('Change buyer')} onClick={open} />)}</div>}
+          {buyerPicker(({ open }) => <IconButton icon={ChevronDown} look="ghost" className="-me-3 shrink-0 text-ink" label={t('Change buyer')} onClick={open} />)}</div>}
     </Card></Group>
     <Card className="space-y-3">
-      {rates && partners && <div className="flex items-center justify-between gap-3 text-sm"><span className="text-body">{t('Price to my business')}</span>
-        <DropRate name={t('Price to my business')} kg={kg} rate={truck.insideRate} usual={business.insideRate} onDone={(inside) => set({ inside })} component={({ open }) => <RateText id="inside" rate={truck.insideRate} missing={truck.insideRate <= 0 && kg > 0} onClick={open} />} /></div>}
+      {rates && partners && <InsidePrice kg={kg} rate={truck.insideRate} onDone={(inside) => set({ inside })} />}
       <div className="grid grid-cols-2 gap-3">
         <MoneyField label={t('Labour, rickshaw')} value={box.collect} onText={(collect) => set({ collect })} />
         <MoneyField label={t('Truck rent')} value={box.rent} onText={(rent) => set({ rent })} />

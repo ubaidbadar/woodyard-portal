@@ -3,13 +3,15 @@ import { stamp, today } from './format';
 import { noNames, toNames as namesOf, type Names } from './names';
 import { allPermissions, defaultPermissions, type Business, type Change, type City, type Cost, type Entry, type ExpenseType, type LedgerLine, type Measure,
   type MeasureUnit, type Permission, type Person, type Pickup, type RateChange, type Reminder, type Role, type Slip, type StaffMember, type Truck,
-  type TruckDrop, type Warehouse, isDirect, settled } from './model';
+  type TruckDrop, type Warehouse, HALF, isDirect, settled } from './model';
 
 /** Document to record. A missing or odd field takes its default, so an old document never breaks a page. */
 type Raw = DocumentData & { id: string };
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 const text = (v: unknown) => (typeof v === 'string' && v ? v : null);
 const number = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+/** A partner's percentage; what was saved before there was one is half. */
+const percent = (v: unknown) => number(v) || HALF;
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((item): item is string => typeof item === 'string') : []);
 const maps = (v: unknown) => (Array.isArray(v) ? v.filter((item): item is DocumentData => typeof item === 'object' && item !== null) : []);
 const millis = (v: unknown) => (typeof v === 'object' && v !== null && 'toDate' in v ? (v as { toDate: () => Date }).toDate() : null);
@@ -23,7 +25,7 @@ export const toPerson = (d: Raw, workshop = false): Person => settled({
   cnic: str(d.cnic), whatsapp: d.whatsapp !== false, photo: text(d.photo), cnicPhoto: text(d.cnicPhoto), note: str(d.note),
   balance: number(d.balance), advanceGiven: number(d.advanceGiven), advanceUsed: number(d.advanceUsed), wagesEarned: number(d.wagesEarned),
   wagesSettled: number(d.wagesSettled), sold: number(d.sold), received: number(d.received),
-  partnerRole: d.type === 'Partner' ? (d.partnerRole === 'Supply' ? 'Supply' : 'Collect') : null, partnerId: workshop ? text(d.partnerId) : null, waiting: 0,
+  partnerRole: d.type === 'Partner' ? (d.partnerRole === 'Supply' ? 'Supply' : 'Collect') : null, sharePercent: percent(d.sharePercent), partnerId: workshop ? text(d.partnerId) : null, waiting: 0,
 });
 export const toWarehouse = (d: Raw): Warehouse => ({
   id: d.id, name: str(d.name), city: '', ...cityOf(d), address: str(d.address), stockKg: number(d.stockKg), inCharge: text(d.inCharge),
@@ -32,19 +34,20 @@ export const toWarehouse = (d: Raw): Warehouse => ({
 const toCosts = (v: unknown): Cost[] => maps(v).map((c) => ({ label: str(c.label), amount: number(c.amount) }));
 const toPickup = (p: DocumentData): Pickup => ({
   workshopId: str(p.workshopId), kg: number(p.kg), rate: number(p.rate), photos: strings(p.photos), ...(typeof p.seller === 'string' && { seller: p.seller }),
-  ...(p.paidCash === true && { paidCash: true }), ...(typeof p.paidPart === 'number' && { paidPart: p.paidPart }), ...(typeof p.partnerId === 'string' && { partnerId: p.partnerId }),
+  ...(p.paidCash === true && { paidCash: true }), ...(typeof p.paidPart === 'number' && { paidPart: p.paidPart }), ...(typeof p.partnerId === 'string' && { partnerId: p.partnerId, partnerShare: percent(p.partnerShare) }),
 });
 /** What an entry gave each labourer, as it was worked out when it was saved. */
-const earned = (effects: unknown): Record<string, number> => {
+const earned = (effects: unknown, labourerIds: string[]): Record<string, number> => {
   const people = ((effects as { people?: Record<string, { wagesEarned?: number }> } | undefined)?.people) ?? {};
-  return Object.fromEntries(Object.entries(people).filter(([, d]) => d.wagesEarned).map(([id, d]) => [id, d.wagesEarned!]));
+  // A partner's share of a stock in is saved the same way, and is no wage.
+  return Object.fromEntries(Object.entries(people).filter(([id, d]) => d.wagesEarned && labourerIds.includes(id)).map(([id, d]) => [id, d.wagesEarned!]));
 };
 export const toEntry = (d: Raw): Entry => ({
   id: d.id, kind: d.kind ?? 'Expense', title: str(d.title), detail: str(d.detail), amount: number(d.amount), weightKg: number(d.weightKg),
   day: str(d.day) || today(), time: str(d.time), by: str(d.by), byUid: text(d.byUid), warehouseId: text(d.warehouseId), toWarehouseId: text(d.toWarehouseId),
   status: d.status ?? 'Done', photos: strings(d.photos), refId: text(d.refId), personIds: strings(d.personIds), labourerIds: strings(d.labourerIds),
   pickups: maps(d.pickups).map(toPickup).filter((p) => p.workshopId || isDirect(p)),
-  costs: toCosts(d.costs), wages: earned(d.effects), note: str(d.note),
+  costs: toCosts(d.costs), wages: earned(d.effects, strings(d.labourerIds)), note: str(d.note), insideRate: number(d.insideRate),
   method: d.method ?? null, typeId: text(d.typeId), cash: number(d.effects?.cash),
 });
 export const toRateChange = (d: Raw): RateChange => ({
@@ -55,7 +58,7 @@ export const toTruck = (d: Raw): Truck => ({
   drops: maps(d.drops).map((p): TruckDrop => ({ buyerId: str(p.buyerId), kg: number(p.kg), rate: number(p.rate), receivedKg: typeof p.receivedKg === 'number' ? p.receivedKg : null, paid: number(p.paid), less: number(p.less) })),
   loadingLabour: number(d.loadingLabour), rent: number(d.rent), rentBy: d.rentBy ?? 'Me', otherCosts: toCosts(d.otherCosts),
   avgCostPerMunn: number(d.avgCostPerMunn), step: d.step ?? 'OnRoad', day: str(d.day) || today(), time: str(d.time), photos: strings(d.photos),
-  pickups: maps(d.pickups).map(toPickup), collectCost: number(d.collectCost), insideRate: number(d.insideRate), supplyPartnerId: text(d.supplyPartnerId), cancelled: d.cancelled === true,
+  pickups: maps(d.pickups).map(toPickup), collectCost: number(d.collectCost), insideRate: number(d.insideRate), supplyPartnerId: text(d.supplyPartnerId), supplyShare: percent(d.supplyShare), cancelled: d.cancelled === true,
 });
 export const toReminder = (d: Raw): Reminder => ({
   id: d.id, title: str(d.title), detail: str(d.detail), amount: number(d.amount), kind: d.kind ?? 'ToTake', day: str(d.day) || today(), personId: text(d.personId), done: d.done === true, photos: strings(d.photos),

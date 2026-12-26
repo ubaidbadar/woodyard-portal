@@ -1,8 +1,8 @@
 import { fullDay, munn, rs, today } from './format';
 import { sameNames } from './names';
-import { type Entry, advanceLeft, blankPerson, cashPaid, isDirect, KG_PER_MUNN, onAccount, pickupBill, ratePerMunn, sum, typeLabel, UserError, wageFor, weOweMore } from './model';
+import { type Entry, advanceLeft, blankPerson, cashPaid, HALF, isDirect, KG_PER_MUNN, onAccount, pickupBill, ratePerMunn, sum, typeLabel, UserError, wageFor, weOweMore } from './model';
 import type { Cost, EntryKind, EntryStatus, Measure, PayMethod, Person, Pickup, RentBy, Truck, TruckDrop, Warehouse } from './model';
-import { dropBill, isStraight, truckMoney } from './truck_money';
+import { dropBill, isStraight, stockShares, truckMoney, type Share } from './truck_money';
 
 /** Changes to one person's running totals; every field is added. */
 export type PersonDelta = Partial<Record<'balance' | 'advanceGiven' | 'advanceUsed' | 'wagesEarned' | 'wagesSettled' | 'sold' | 'received', number>>;
@@ -56,7 +56,7 @@ export function checkDuplicate(person: Person, others: Person[]) {
   }
 }
 
-export interface StockInDraft { warehouseId: string; day: string; labourerIds: string[]; pickups: Pickup[]; costs: Cost[]; slipPhotos: string[]; note: string }
+export interface StockInDraft { warehouseId: string; day: string; labourerIds: string[]; pickups: Pickup[]; costs: Cost[]; slipPhotos: string[]; note: string; /** The price to your own business, for the workshops you share. */ insideRate: number }
 
 /**
  * A cash purchase that is not fully paid needs a saved person to owe. Finds that seller among "Others" by name or
@@ -90,7 +90,7 @@ export function resolveSellers<Draft extends { pickups: Pickup[] }>(d: Draft, pe
 export const pickupFields = (p: Pickup) => ({
   ...(p.workshopId && { workshopId: p.workshopId }), kg: p.kg, rate: p.rate, photos: p.photos, ...(isDirect(p) && { seller: p.seller!.trim() }),
   ...(p.sellerPhone?.trim() && { sellerPhone: p.sellerPhone.trim() }), ...(p.paidCash && { paidCash: true }), ...(p.paidPart !== undefined && { paidPart: p.paidPart }),
-  ...(p.partnerId && { partnerId: p.partnerId }),
+  ...(p.partnerId && { partnerId: p.partnerId, partnerShare: p.partnerShare ?? HALF }),
 });
 
 /** Workshops of a stock in, or buyers of a truck, whose rate is not their usual one: [id, new rate]. It becomes the usual rate. */
@@ -99,7 +99,10 @@ export function newRates({ pickups = [], drops = [] }: Partial<Pick<Truck, 'pick
   return [...new Map(used.filter(([, rate]) => rate > 0))].filter(([id, rate]) => { const person = people.get(id); return person !== undefined && ratePerMunn(person) !== rate; });
 }
 
-/** Without a warehouse the sawdust went straight on truck `onto`. */
+/** A partner's line in his ledger: what of, and how it was worked out. */
+const shareLine = (what: string, s: Share) => line(s.partnerId, `${what} · ${munn(s.kg)} munn`, `${s.percent}% of ${rs(Math.max(0, s.profit))}`, s.amount);
+
+/** Without a warehouse the sawdust went straight on truck `onto`, and is shared there. */
 export function stockIn(d: StockInDraft, people: Map<string, Person>, warehouse: Warehouse | null, kgPerMunn: number, onto?: Truck): Posting {
   if (!d.pickups.length) throw new UserError('Add at least one pick-up.', 'pickups');
   if (d.pickups.some((p) => !p.paidCash && !p.workshopId)) throw new UserError("Type the seller's name to pay later.");
@@ -132,6 +135,13 @@ export function stockIn(d: StockInDraft, people: Map<string, Person>, warehouse:
   }
   const bills = sum(d.pickups, pickupBill);
   const costs = sum(d.costs, (c) => c.amount);
+  const shares = warehouse ? stockShares(d.pickups, wages + costs, d.insideRate) : [];
+  if (shares.length && d.insideRate <= 0) throw new UserError('Type the price to your own business.', 'insideRate');
+  if (shares.some((s) => s.pickups.some((p) => p.rate <= 0))) throw new UserError('Type the rate');
+  for (const share of shares) {
+    addDelta(deltas, share.partnerId, { balance: share.amount, wagesEarned: share.amount });
+    lines.push(shareLine('Stock in', share));
+  }
   const month: Record<string, number> = { bought: bills, boughtKg: kg, wages, costs };
   for (const p of d.pickups) {
     const key = 'byCity.' + (people.get(p.workshopId)?.cityId || 'Other');
@@ -145,8 +155,9 @@ export function stockIn(d: StockInDraft, people: Map<string, Person>, warehouse:
       d.labourerIds.map((id) => people.get(id)?.name ?? 'Labourer').join(', ')].filter(Boolean).join(' · '),
     amount: -(bills + costs), weightKg: kg, day: d.day, warehouseId: warehouse?.id ?? null, refId: onto?.id ?? null, photos: [...d.slipPhotos, ...d.pickups.flatMap((p) => p.photos)],
     people: deltas, ledger: lines, stock: warehouse ? { [warehouse.id]: kg } : {},
-    cost: warehouse ? { [warehouse.id]: bills + wages + costs } : {}, cash: -(costs + sum(d.pickups, cashPaid)), month,
-    payload: { pickups: d.pickups.map(pickupFields), costs: d.costs, labourerIds: d.labourerIds, note: d.note },
+    // What the partners get is a cost of this sawdust too, so a sale later shows only your own profit.
+    cost: warehouse ? { [warehouse.id]: bills + wages + costs + sum(shares, (s) => s.amount) } : {}, cash: -(costs + sum(d.pickups, cashPaid)), month,
+    payload: { pickups: d.pickups.map(pickupFields), costs: d.costs, labourerIds: d.labourerIds, note: d.note, ...(shares.length > 0 && { insideRate: d.insideRate }) },
   });
 }
 
@@ -156,16 +167,16 @@ export interface TruckDraft {
   warehouseId: string; number: string; driver: string; ownerId: string | null; kg: number; drops: TruckDrop[]; loadingLabour: number;
   rent: number; rentBy: RentBy; otherCosts: Cost[]; slipPhotos: string[]; day: string;
   /** Filled straight at these workshops; then `warehouseId` is ''. */
-  pickups: Pickup[]; collectCost: number; insideRate: number; supplyPartnerId: string | null;
+  pickups: Pickup[]; collectCost: number; insideRate: number; supplyPartnerId: string | null; supplyShare: number;
 }
 
 /** The part of a truck that only one filled at the workshops has, empty. */
-export const fromStock = { pickups: [], collectCost: 0, insideRate: 0, supplyPartnerId: null } satisfies Partial<TruckDraft>;
+export const fromStock = { pickups: [], collectCost: 0, insideRate: 0, supplyPartnerId: null, supplyShare: HALF } satisfies Partial<TruckDraft>;
 
 export const newTruck = (id: string, d: TruckDraft, warehouse: Warehouse | null, time: string): Truck => ({
   id, number: d.number.trim().toUpperCase(), warehouseId: d.warehouseId, ownerId: d.ownerId, driver: d.driver.trim(), kg: d.kg, drops: d.drops,
   loadingLabour: d.loadingLabour, rent: d.rent, rentBy: d.rentBy, otherCosts: d.otherCosts, avgCostPerMunn: Math.round(warehouse?.avgCostPerMunn ?? 0),
-  step: 'OnRoad', day: d.day, time, photos: d.slipPhotos, pickups: d.pickups, collectCost: d.collectCost, insideRate: d.insideRate, supplyPartnerId: d.supplyPartnerId, cancelled: false,
+  step: 'OnRoad', day: d.day, time, photos: d.slipPhotos, pickups: d.pickups, collectCost: d.collectCost, insideRate: d.insideRate, supplyPartnerId: d.supplyPartnerId, supplyShare: d.supplyShare, cancelled: false,
 });
 
 /** `old` with what was changed: it keeps its time, whether it has arrived, its photos and the cost it was sent at. */
@@ -176,7 +187,7 @@ export const changedTruck = (old: Truck, d: TruckDraft, warehouse: Warehouse | n
 
 /** The purchase of a truck filled at the workshops, as a stock in that went into no warehouse. */
 export const purchaseOf = (t: Truck): StockInDraft => ({
-  warehouseId: '', day: t.day, labourerIds: [], pickups: t.pickups, costs: t.collectCost > 0 ? [{ label: 'Labour, rickshaw', amount: t.collectCost }] : [], slipPhotos: [], note: '',
+  warehouseId: '', day: t.day, labourerIds: [], pickups: t.pickups, costs: t.collectCost > 0 ? [{ label: 'Labour, rickshaw', amount: t.collectCost }] : [], slipPhotos: [], note: '', insideRate: 0,
 });
 
 /** The sale and what it took to send it. What was bought for a truck filled at the workshops is a stock in of its own (see `purchaseOf`). */
@@ -203,7 +214,7 @@ export function truck(t: Truck, people: Map<string, Person>, warehouse: Warehous
     amount: money.sale, weightKg: -t.kg, day: t.day, warehouseId: warehouse?.id ?? null, status: delivered ? 'Done' : 'OnRoad', refId: t.id, photos: t.photos, people: deltas,
     ledger: [
       ...t.drops.map((d) => line(d.buyerId, `Truck ${t.number} · ${munn(d.kg)} munn`, [`Rs ${d.rate} per munn`, d.less > 0 && `${rs(d.less)} less`].filter(Boolean).join(' · '), dropBill(d), 'Balance', t.photos.length > 0)),
-      ...money.shares.map((s) => line(s.partnerId, `Truck ${t.number} · ${munn(s.kg)} munn`, `half of ${rs(Math.max(0, s.profit))}`, s.amount)),
+      ...money.shares.map((s) => shareLine(`Truck ${t.number}`, s)),
     ],
     stock: warehouse ? { [warehouse.id]: -t.kg } : {}, cost: warehouse ? { [warehouse.id]: -money.sawdust } : {}, cash: -money.sendCosts, month,
   });

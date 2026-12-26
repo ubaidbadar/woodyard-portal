@@ -1,6 +1,6 @@
 import { fullDay, dayMonth, dayTitle, munnExact as munn, rs, signedRs, rsMinus, today, MINUS } from './format';
 import { advanceLeft, isDirect, owedByMe, pickupBill, sourceName, sum, typeLabel, type Entry, type LedgerLine, type Person, type Warehouse } from './model';
-import { dropBill, truckMoney, type PartnerTruck } from './truck_money';
+import { dropBill, truckMoney, type PartnerRow } from './truck_money';
 import { stockCost, type StockInShare } from './stock_cost';
 import { moneyIn, moneyOf, moneyOut, sellerCounts, type StockReport, type StockShareOptions } from './reports';
 
@@ -178,47 +178,45 @@ export function balancesPrint(lists: { toTake: Person[] | null; toGive: Person[]
 }
 
 /**
- * What a partner gets of each truck. He sees his own side only: a collecting partner what the sawdust was bought for and the
+ * What a partner gets of each truck and stock in. He sees his own side only: a collecting partner what the sawdust was bought for and the
  * inside price, never what the buyer paid; a supply partner the inside price and the sale, never what it was bought for.
  */
-export function partnerPrint(p: Person, all: PartnerTruck[], range: [string, string] | null, details: boolean, people: Map<string, Person>, words: PrintWords): PrintReport {
+export function partnerPrint(p: Person, all: PartnerRow[], range: [string, string] | null, details: boolean, people: Map<string, Person>, words: PrintWords): PrintReport {
   const { t, short, period, common } = language(words);
-  const rows = all.filter(({ truck }) => !range || (truck.day >= range[0] && truck.day <= range[1])).reverse();
+  const rows = all.filter(({ day }) => !range || (day >= range[0] && day <= range[1])).reverse();
   const inMunn = (kg: number) => `${munn(kg)} ${t('munn')}`;
   /** Kept left to right inside Urdu, so the words after it stay in their order. */
-  const number = ({ truck }: PartnerTruck) => (words ? `\u2066${truck.number}\u2069` : truck.number);
+  const number = ({ truck }: PartnerRow) => (!truck ? t('Stock in') : words ? `\u2066${truck.number}\u2069` : truck.number);
   const at = (word: string, rate: number) => `${t(word)} ${t('at')} ${rs(rate)}`;
   const names = (list: string[]) => [...new Set(list)].join(', ');
-  const share = (list: PartnerTruck[]) => sum(list, (row) => row.share.amount);
+  const share = (list: PartnerRow[]) => sum(list, (row) => row.share.amount);
   const waiting = sum(all, (row) => row.share.amount - row.ready);
   const ready = p.balance - waiting;
-  const about = ({ truck, share: { role } }: PartnerTruck) => (role === 'Collect' ? names(truck.pickups.filter((x) => x.partnerId === p.id).map((x) => t(sourceName(x, people)))) : names(truck.drops.map((d) => people.get(d.buyerId)?.name ?? t('Buyer'))));
-  const working = ({ truck, share: s, ready: part }: PartnerTruck): [string, string][] => {
-    const money = truckMoney(truck);
-    const his = money.collected.filter((c) => c.pickup.partnerId === p.id);
-    const labour = sum(his, (c) => c.labour);
-    const costs = money.sendCosts;
-    return [
-      ...(s.role === 'Collect' ? [
-        ...his.map((c): [string, string] => [`${t(sourceName(c.pickup, people))} · ${inMunn(c.pickup.kg)} · ${at('Bought', c.pickup.rate)}`, rs(c.bill)]),
-        ...(labour > 0 ? [[t('Labour, rickshaw'), rs(labour)] as [string, string]] : []), [at('Given', truck.insideRate), rs(sum(his, (c) => c.inside))] as [string, string],
-      ] : [
-        [`${inMunn(truck.kg)} · ${at('Taken', truck.insideRate)}`, rs(money.inside)] as [string, string], ...(costs > 0 ? [[t('Truck rent and costs'), rs(costs)] as [string, string]] : []),
-        ...truck.drops.map((d): [string, string] => [at('Sold', d.rate) + (d.less > 0 ? ` ${MINUS} ${rs(d.less)}` : ''), rs(dropBill(d))]),
-      ]),
-      [t(s.profit < 0 ? 'Loss' : 'Profit'), rs(s.profit)], [t('Your half'), rs(s.amount)], [t('Ready, the buyer has paid'), rs(part)],
-    ];
+  const about = ({ truck, share: s }: PartnerRow) => names(truck && s.role === 'Supply' ? truck.drops.map((d) => people.get(d.buyerId)?.name ?? t('Buyer')) : s.pickups.map((x) => t(sourceName(x, people))));
+  const working = ({ truck, share: s, ready: part }: PartnerRow): [string, string][] => {
+    const side: [string, string][] = [];
+    if (truck && s.role === 'Supply') {
+      const { sendCosts } = truckMoney(truck);
+      side.push([`${inMunn(s.kg)} · ${at('Taken', s.insideRate)}`, rs(s.inside)]);
+      if (sendCosts > 0) side.push([t('Truck rent and costs'), rs(sendCosts)]);
+      for (const d of truck.drops) side.push([at('Sold', d.rate) + (d.less > 0 ? ` ${MINUS} ${rs(d.less)}` : ''), rs(dropBill(d))]);
+    } else {
+      for (const x of s.pickups) side.push([`${t(sourceName(x, people))} · ${inMunn(x.kg)} · ${at('Bought', x.rate)}`, rs(pickupBill(x))]);
+      if (s.labour > 0) side.push([t('Labour, rickshaw'), rs(s.labour)]);
+      side.push([at('Given', s.insideRate), rs(s.inside)]);
+    }
+    return [...side, [t(s.profit < 0 ? 'Loss' : 'Profit'), rs(s.profit)], [`${t('Your share')}, ${s.percent}%`, rs(s.amount)], [t(truck ? 'Ready, the buyer has paid' : 'Ready'), rs(part)]];
   };
-  const span = range ?? (rows.length ? [rows[0]!.truck.day, rows.at(-1)!.truck.day] as const : null);
+  const span = range ?? (rows.length ? [rows[0]!.day, rows.at(-1)!.day] as const : null);
   return {
     ...common, kind: t('PARTNER STATEMENT'), title: p.name, details: join([t(p.partnerRole === 'Supply' ? 'Supply partner' : 'Collecting partner'), p.phone, span && period(span[0], span[1])]),
     figures: [
       { label: t(ready < 0 ? 'Paid extra' : 'Ready for you'), value: rs(ready), tone: ready < 0 ? 'bad' : 'good', big: true }, { label: t('Waiting for buyer'), value: rs(waiting), big: true },
       { label: t('Your share in all'), value: rs(p.wagesEarned) }, { label: t('Paid to you'), value: rs(p.wagesSettled) },
     ],
-    header: [t('Date'), t('Truck'), t('Your half'), t('Ready')], textColumns: 2,
-    rows: rows.map((row) => [{ text: short(row.truck.day) }, { text: `${number(row)} · ${inMunn(row.share.kg)}`, sub: about(row) }, { text: rs(row.share.amount), tone: 'good' }, { text: rs(row.ready) }]),
+    header: [t('Date'), t('Description'), t('Your share'), t('Ready')], textColumns: 2,
+    rows: rows.map((row) => [{ text: short(row.day) }, { text: `${number(row)} · ${inMunn(row.share.kg)}`, sub: about(row) }, { text: rs(row.share.amount), tone: 'good' }, { text: rs(row.ready) }]),
     totals: [t('Totals'), '', rs(share(rows)), rs(sum(rows, (row) => row.ready))],
-    extras: details ? [...rows].reverse().map((row) => ({ title: `${number(row)} · ${short(row.truck.day)}`, header: [t('Description'), t('Amount')], rows: working(row) })) : undefined,
+    extras: details ? [...rows].reverse().map((row) => ({ title: `${number(row)} · ${short(row.day)}`, header: [t('Description'), t('Amount')], rows: working(row) })) : undefined,
   };
 }

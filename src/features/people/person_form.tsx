@@ -10,7 +10,7 @@ import { useLanguage } from '../../i18n/language';
 import { Chips, Modal, SegmentedControl, toast } from '../../ui';
 import CityField from '../shared/city_field';
 import NameFields from '../shared/name_fields';
-import { FaceField, Group, MoneyField, PhoneField, PhotosField, SwitchRow, TextField } from '../shared/fields';
+import { FaceField, Group, MoneyField, NumberField, PhoneField, PhotosField, SwitchRow, TextField } from '../shared/fields';
 import FormLayout from '../shared/form_layout';
 import { RowText } from '../shared/parts';
 import { isCollector, usePeople, useWorkspace } from '../workspace/workspace';
@@ -39,14 +39,16 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
   const [advance, setAdvance] = useState('');
   const [opening, setOpening] = useState<(typeof openings)[number]>('None');
   const [openingAmount, setOpeningAmount] = useState('');
+  const [share, setShare] = useState(String(p.sharePercent));
+  const percent = rupees(share);
 
   const typedName = anyName(p.names);
   const [type, ...extraTypes] = chosen;
-  const form = useSave({ name: !typedName && 'Type a name', types: !type && 'Choose at least one', city: !p.cityId && 'Choose the city', opening: opening !== 'None' && rupees(openingAmount) <= 0 && 'Type how much.' });
+  const form = useSave({ name: !typedName && 'Type a name', types: !type && 'Choose at least one', city: !p.cityId && 'Choose the city', share: type === 'Partner' && (percent < 1 || percent > 100) && 'Type 1 to 100', opening: opening !== 'None' && rupees(openingAmount) <= 0 && 'Type how much.' });
   const { errorOf, save } = form;
   const submit = () => save(async () => {
     const amount = opening === 'None' ? 0 : rupees(openingAmount) * (opening === 'They owe me' ? 1 : -1);
-    const saved = await repo.savePerson({ ...p, type: type!, extraTypes, rate: rateText(rate) ?? (ratePerMunn(p) !== null ? null : p.rate) },
+    const saved = await repo.savePerson({ ...p, sharePercent: percent, type: type!, extraTypes, rate: rateText(rate) ?? (ratePerMunn(p) !== null ? null : p.rate) },
       type === 'Workshop' || type === 'Buyer' ? amount : -amount, isWorkshop && !existing ? rupees(advance) : 0);
     toast.success(`${shown(p.names, urdu).trim()} · ${t('Saved')}`);
     if (settingUp) void navigate(-1);
@@ -59,7 +61,7 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
   const rated = can('SeeRates');
   const role = isWorkshop ? 'Usual rate per munn' : chosen.includes('Labourer') ? 'Wage per munn' : 'Usual rate per munn';
   const rateBox = rated && <MoneyField label={t(role)} placeholder={isWorkshop ? t('Optional') : undefined} value={rate} onText={setRate} />;
-  return <FormLayout title={t(`${existing ? 'Edit' : 'Add'} ${noun}`)} form={form} boxes={['name', 'phone', 'types', 'city', 'advanceNow']} onSubmit={submit} action={t('Save')} note={t('You can edit later')}>
+  return <FormLayout title={t(`${existing ? 'Edit' : 'Add'} ${noun}`)} form={form} boxes={['name', 'phone', 'types', 'share', 'city', 'advanceNow']} onSubmit={submit} action={t('Save')} note={t('You can edit later')}>
     <FaceField base={base} id={p.photo} onChange={(photo) => set({ photo })} />
     {isWorkshop ? <NameFields label="Workshop name" value={p.names} onChange={(names) => set({ names })} error={errorOf('name')} autoFocus={!existing} />
       : <TextField label={t('Name')} value={p.names.en} onText={(en) => set({ names: { en, ur: '' } })} error={errorOf('name')} required autoFocus={!existing} />}
@@ -70,6 +72,8 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
     {chosen.includes('Partner') && <Group label={t('What he does')}>
       <Chips label={t('What he does')} options={roles.map(([role, words]) => [role, t(words)] as const)} value={p.partnerRole ?? 'Collect'} onChange={(partnerRole) => set({ partnerRole })} />
     </Group>}
+    {chosen.includes('Partner') && <NumberField label={t('His share of the profit')} inputMode="numeric" rightElement={<span aria-hidden="true" className="text-muted">%</span>} value={share} onText={setShare}
+      hint={percent >= 1 && percent <= 100 ? `${t('You keep')} ${100 - percent}%` : undefined} error={errorOf('share')} />}
     <SwitchRow label={t('Same number on WhatsApp')} checked={p.whatsapp} onChange={(event) => set({ whatsapp: event.target.checked })} />
     <CityField value={p.cityId} onChange={(cityId) => set({ cityId })} error={errorOf('city')} />
     {isWorkshop && <div className="grid grid-cols-2 items-start gap-2.5 *:only:col-span-2">
@@ -77,7 +81,7 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
       {!existing && can('AddMoney') && <MoneyField label={t('Advance given now')} placeholder={t('Optional')} value={advance} onText={setAdvance} error={errorOf('advanceNow')} />}
     </div>}
     {isWorkshop && partners.length > 0 && <Group label={t('Profit of this workshop')}>
-      <Chips label={t('Profit of this workshop')} options={[...partners.map((one) => [one.id, `${t('Half with')} ${one.name}`] as const), ['', t('Only mine')] as const]} value={p.partnerId ?? ''} onChange={(partnerId) => set({ partnerId: partnerId || null })} />
+      <Chips label={t('Profit of this workshop')} options={[...partners.map((one) => [one.id, `${one.sharePercent}% ${t('with')} ${one.name}`] as const), ['', t('Only mine')] as const]} value={p.partnerId ?? ''} onChange={(partnerId) => set({ partnerId: partnerId || null })} />
     </Group>}
     <Modal title={t('More details')} footer={(close) => <button type="button" className="btn btn-primary btn-large" onClick={close}>{t('Done')}</button>}
       component={({ open }) => <button type="button" className="flex min-h-13 w-full cursor-pointer items-center gap-2 rounded-card bg-surface p-4 text-start shadow-card" onClick={open}>
