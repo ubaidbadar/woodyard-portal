@@ -77,6 +77,9 @@ export function sharedWith(workshopId: string, people: Map<string, Person>, agre
   return { partnerId, partnerShare: agreed.find((p) => p.partnerId === partnerId)?.partnerShare ?? people.get(partnerId)?.sharePercent ?? HALF };
 }
 
+/** Every rate is there, so a sale and a profit can be said. */
+export const isPriced = (t: Pick<TruckFigures, 'drops' | 'pickups'>) => t.drops.length > 0 && t.drops.every((d) => d.rate > 0) && t.pickups.every((p) => p.rate > 0);
+
 export function truckMoney(t: TruckFigures) {
   const sale = sum(t.drops, dropBill);
   const sawdust = isStraight(t) ? sum(t.pickups, pickupBill) : t.parts.length ? sum(t.parts, (p) => p.cost) : Math.round((t.kg / KG_PER_MUNN) * t.avgCostPerMunn);

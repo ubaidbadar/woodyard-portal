@@ -128,16 +128,45 @@ describe('the portal, page by page', () => {
     expect(history).toContainEqual(expect.objectContaining({ from: 350, to: 360, by: 'Rehan' }));
   });
 
+  it("asks a buyer's usual rate on the form itself, and keeps the history", async () => {
+    const type = userEvent.setup();
+    open('/people/madina/edit');
+    const rate = await screen.findByLabelText('Usual rate per munn');
+    const before = Number(String(readFake('businesses/demo/people/madina')!.rate).replace(/\D/g, ''));
+    expect(rate.closest('dialog')).toBeNull();
+    await type.clear(rate);
+    await type.type(rate, '565');
+    await type.click(screen.getAllByRole('button', { name: 'Save' })[0]!);
+    await waitFor(() => expect(readFake('businesses/demo/people/madina')!.rate).toBe('Rs 565 per munn'));
+    const history = pathsFake('businesses/demo/people/madina/rates/').map((path) => readFake(path));
+    expect(history).toContainEqual(expect.objectContaining({ from: before, to: 565, by: 'Rehan' }));
+  });
+
   it('lists what each workshop cost on a truck filled at them', async () => {
     const type = userEvent.setup();
     open('/send-truck');
     await type.click(await screen.findByRole('button', { name: /^From/ }));
     await type.click(screen.getByRole('menuitemradio', { name: 'Workshops' }));
     await type.type(await screen.findByLabelText('Ali Workshop, Kg'), '400');
-    await type.click(screen.getByRole('button', { name: /Total sale|Your profit|Loss/ }));
+    await type.click(screen.getByRole('button', { name: /Profit|Loss|Total cost/ }));
     const sheet = within(await screen.findByRole('dialog'));
     expect(sheet.getByText('Ali Workshop')).toBeInTheDocument();
     expect(sheet.getByText('10 munn × Rs 350')).toBeInTheDocument();
+    expect(sheet.getByText('Total cost')).toBeInTheDocument();
+  });
+
+  it('asks for the buyer rate instead of showing a loss', async () => {
+    for (const id of ['madina', 'ghazi']) seedFake(`businesses/demo/people/${id}`, { ...readFake(`businesses/demo/people/${id}`), rate: '' });
+    for (const path of pathsFake('businesses/demo/trucks/')) seedFake(path, { ...readFake(path), drops: [] });
+    const type = userEvent.setup();
+    open('/send-truck');
+    await type.click(await screen.findByRole('button', { name: /^From/ }));
+    await type.click(screen.getByRole('menuitemradio', { name: 'Workshops' }));
+    await type.type(await screen.findByLabelText('Ali Workshop, Kg'), '400');
+    await type.click(screen.getByRole('button', { name: /Total cost/ }));
+    const sheet = within(await screen.findByRole('dialog'));
+    expect(sheet.getByText('Add rate')).toBeInTheDocument();
+    expect(sheet.queryByText(/Loss|Profit/)).not.toBeInTheDocument();
   });
 
   it('takes a workshop off and puts it back with its weight', async () => {

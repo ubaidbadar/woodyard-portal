@@ -136,14 +136,14 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
   }
 
   /** Saves a truck with everything that comes with it: a new seller, the purchase, the sale, the shares and the rates. */
-  function writeTruck(batch: WriteBatch, saved: Truck, added: Person[], from: Warehouse | null, photos: string[], taken: Taken) {
+  function writeTruck(batch: WriteBatch, saved: Truck, added: Person[], from: Warehouse | null, photos: string[], taken: Taken, old?: Truck) {
     const refs = new Map(added.map((p) => [p.id, at(`people/${p.id}`)]));
     for (const p of added) batch.set(refs.get(p.id)!, { ...personFields(p), balance: 0, createdAt: serverTimestamp() });
     const known = new Map([...byId, ...added.map((p) => [p.id, p] as const)]);
     if (isStraight(saved)) addPosting(batch, rules.stockIn(rules.purchaseOf(saved), known, null, kgPerMunn, saved), refs);
     const posting = rules.truck(saved, known, from, taken);
     const entryId = addPosting(batch, { ...posting, photos, payload: { ...posting.payload, photos: saved.photos } });
-    keepRates(batch, rules.newRates(saved, byId), saved.day, entryId);
+    keepRates(batch, rules.newRates(saved, byId, old), saved.day, entryId);
     if (hasPartner(saved)) keepInsideRate(batch, saved.insideRate);
     return entryId;
   }
@@ -161,7 +161,7 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
     const saved = rules.changedTruck(old, draft, from, taken.parts);
     const batch = writeBatch(db);
     for (const entry of entries) takeBack(batch, entry.ref, entry.data(), 'Truck changed', true);
-    const entryId = writeTruck(batch, saved, added, from, draft.slipPhotos, taken);
+    const entryId = writeTruck(batch, saved, added, from, draft.slipPhotos, taken, old);
     batch.update(ref, truckFields(saved));
     await commit(batch);
     return { truck: saved, entryId };
@@ -204,7 +204,7 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
       const refs = new Map(added.map((p) => [p.id, at(`people/${p.id}`)]));
       for (const p of added) batch.set(refs.get(p.id)!, { ...personFields(p), balance: 0, createdAt: serverTimestamp() });
       const id = addPosting(batch, old ? inPlaceOf(posting, old) : posting, refs);
-      keepRates(batch, rules.newRates(draft, byId, old?.entry.pickups), draft.day, id);
+      keepRates(batch, rules.newRates(draft, byId, old?.entry), draft.day, id);
       // Both in one batch, so stock and balances never count both. The new one first: then the average is worked out over all that is there.
       if (old) takeBack(batch, old.ref, old.saved, 'Stock in changed', true);
       await commit(batch);
