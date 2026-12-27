@@ -317,8 +317,12 @@ describe('a saved stock in is changed', () => {
     seedFake(`${B}/workshops/ali`, { ...readFake(`${B}/workshops/ali`), rate: 'Rs 400 per munn', partnerId: 'usman' });
     expect([wageIn(old, 'bilal', who('bilal'), 4000, 40), wageIn(old, 'bilal', who('bilal'), 2000, 40), wageIn(undefined, 'bilal', who('bilal'), 2000, 40)]).toEqual([2000, 1000, 1500]);
     const known = new Map(people().map((p) => [p.id, p]));
-    expect(newRates({ pickups: old.pickups }, known, old.pickups)).toEqual([]);
-    expect(newRates({ pickups: [{ ...old.pickups[0]!, rate: 360 }] }, known, old.pickups)).toEqual([['ali', 360]]);
+    expect(newRates({ pickups: old.pickups }, known, old)).toEqual([]);
+    expect(newRates({ pickups: [{ ...old.pickups[0]!, rate: 360 }] }, known, old)).toEqual([['ali', 360]]);
+    // The same for a truck: a buyer's rate it already had is not brought back.
+    const truck = { drops: [{ buyerId: 'madina', kg: 400, rate: 111, receivedKg: null, paid: 0, less: 0 }] };
+    expect(newRates(truck, known, truck)).toEqual([]);
+    expect(newRates(truck, known)).toEqual([['madina', 111]]);
     // Shared since, but not then; and what is chosen on the purchase comes before both.
     expect([sharedWith('ali', known), sharedWith('ali', known, old.pickups), sharedWith('ali', known, [], ONLY_MINE)]).toEqual([{ partnerId: 'usman', partnerShare: 40 }, {}, {}]);
     expect([sharedWith('', known), sharedWith('', known, [], 'usman')]).toEqual([{}, { partnerId: 'usman', partnerShare: 40 }]);

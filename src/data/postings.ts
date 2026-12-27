@@ -122,10 +122,14 @@ export const pickupFields = (p: Pickup) => ({
   ...(p.partnerId && { partnerId: p.partnerId, partnerShare: p.partnerShare ?? HALF }),
 });
 
-/** Workshops of a stock in, or buyers of a truck, whose rate is not their usual one: [id, new rate]. It becomes the usual rate. One that was `agreed` on the entry being changed is no new one. */
-export function newRates({ pickups = [], drops = [] }: Partial<Pick<Truck, 'pickups' | 'drops'>>, people: Map<string, Person>, agreed: Pickup[] = []): [string, number][] {
-  const used = [...pickups.filter((p) => !isDirect(p)).map((p) => [p.workshopId, p.rate] as const), ...drops.map((p) => [p.buyerId, p.rate] as const)];
-  return [...new Map(used.filter(([, rate]) => rate > 0))].filter(([id, rate]) => { const person = people.get(id); return person !== undefined && ratePerMunn(person) !== rate && !agreed.some((p) => p.workshopId === id && p.rate === rate); });
+const rates = (pickups: Pickup[] = [], drops: TruckDrop[] = []) =>
+  [...pickups.filter((p) => !isDirect(p)).map((p) => [p.workshopId, p.rate] as const), ...drops.map((d) => [d.buyerId, d.rate] as const)];
+
+/** Workshops of a stock in, or buyers of a truck, whose rate is not their usual one: [id, new rate]. It becomes the usual rate. One that was `agreed` on the stock in or truck being changed is no new one. */
+export function newRates({ pickups = [], drops = [] }: Partial<Pick<Truck, 'pickups' | 'drops'>>, people: Map<string, Person>, agreed: Partial<Pick<Truck, 'pickups' | 'drops'>> = {}): [string, number][] {
+  const used = rates(pickups, drops);
+  const before = rates(agreed.pickups, agreed.drops);
+  return [...new Map(used.filter(([, rate]) => rate > 0))].filter(([id, rate]) => { const person = people.get(id); return person !== undefined && ratePerMunn(person) !== rate && !before.some(([known, was]) => known === id && was === rate); });
 }
 
 /** A partner's line in his ledger: what of, and how it was worked out. */

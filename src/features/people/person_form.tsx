@@ -60,7 +60,9 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
   const secondPhone = <PhoneField label={t('Second phone')} value={p.phone2} onText={(phone2) => set({ phone2 })} />;
   const rated = can('SeeRates');
   const role = isWorkshop ? 'Usual rate per munn' : chosen.includes('Labourer') ? 'Wage per munn' : 'Usual rate per munn';
-  const rateBox = rated && <MoneyField label={t(role)} placeholder={isWorkshop ? t('Optional') : undefined} value={rate} onText={setRate} />;
+  // A buyer's own price is asked up front, like a workshop's; Send truck fills it in.
+  const buyerRate = !isWorkshop && chosen.includes('Buyer') && !chosen.includes('Labourer');
+  const rateBox = rated && <MoneyField label={t(role)} placeholder={isWorkshop || buyerRate ? t('Optional') : undefined} value={rate} onText={setRate} />;
   const mayAdvance = !existing && can('AddMoney');
   const profit = t('Profit of this workshop');
   const whose = [...partners.map((one) => [one.id, `${one.sharePercent}% ${t('with')} ${one.name}`] as const), ['', t('Only mine')] as const];
@@ -88,6 +90,7 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
       </> : <Group label={t('Type (choose one or more)')} error={errorOf('types')}>
         <Chips label={t('Type')} options={types.map((k) => [k, t(typeLabel[k])] as const)} value={chosen} onChange={(k) => setChosen(k === 'Partner' ? (chosen.includes(k) ? [] : [k]) : flip(chosen.filter((one) => one !== 'Partner'), k))} />
       </Group>}
+      {buyerRate && rateBox}
       {chosen.includes('Partner') && <>
         <Group label={t('What he does')}>
           <SegmentedControl aria-label={t('What he does')} options={roles.map(([role, words]) => [role, t(words)] as const)} value={p.partnerRole ?? 'Collect'} onChange={(partnerRole) => set({ partnerRole })} />
@@ -98,13 +101,13 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
     </FormCard>}
     <Modal title={t('More details')} footer={(close) => <button type="button" className="btn btn-primary btn-large" onClick={close}>{t('Done')}</button>}
       component={({ open }) => <button type="button" className="flex min-h-13 w-full cursor-pointer items-center gap-2 rounded-card bg-surface p-4 text-start shadow-card" onClick={open}>
-        <RowText title={t('More details (optional)')} detail={t(isWorkshop ? 'Owner name, address, photos, note' : 'CNIC, address, rate, balance')} /><ChevronRight aria-hidden="true" className="flip text-muted" />
+        <RowText title={t('More details (optional)')} detail={t(isWorkshop ? 'Owner name, address, photos, note' : buyerRate ? 'CNIC, address, balance' : 'CNIC, address, rate, balance')} /><ChevronRight aria-hidden="true" className="flip text-muted" />
       </button>}><div className="space-y-3.5">
       <TextField label={t(isWorkshop ? 'Owner name' : "Father's name")} value={p.fatherName} onText={(fatherName) => set({ fatherName })} />
       {isWorkshop && address}
       <TextField inputMode="numeric" dir="ltr" autoComplete="off" label={t('CNIC')} placeholder="35202-XXXXXXX-X" value={p.cnic} onText={(cnic) => set({ cnic })} />
       <PhotosField label={t('CNIC photo')} ids={p.cnicPhoto ? [p.cnicPhoto] : []} onChange={(ids) => set({ cnicPhoto: ids.at(-1) ?? null })} />
-      {isWorkshop ? secondPhone : <>{address}<div className="grid grid-cols-2 items-start gap-2.5 *:only:col-span-2">{rateBox}{secondPhone}</div></>}
+      {isWorkshop ? secondPhone : <>{address}<div className="grid grid-cols-2 items-start gap-2.5 *:only:col-span-2">{!buyerRate && rateBox}{secondPhone}</div></>}
       {!existing && <Group label={t('Balance before using the app')}>
         <SegmentedControl aria-label={t('Balance before using the app')} options={openings.map((o) => [o, t(o)] as const)} value={opening} onChange={setOpening} />
         {opening !== 'None' && <div className="pt-1"><MoneyField label={t('How much')} value={openingAmount} onText={setOpeningAmount} error={errorOf('opening')} /></div>}
