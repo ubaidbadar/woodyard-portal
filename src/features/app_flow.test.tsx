@@ -229,8 +229,14 @@ describe('the portal, page by page', () => {
     await type.click(again.getByRole('button', { name: format(new Date(), 'PPPP') }));
     await type.click(again.getByRole('button', { name: /^Show/ }));
     expect(await screen.findByRole('button', { name: 'Dates: Today' })).toBeInTheDocument();
-    // The search looks in all days.
+    // The month is on top, so a row says only its day.
+    const day = () => main().getAllByRole('link').map((row) => row.querySelector('time')?.textContent).find(Boolean);
+    expect(day()).toBe(format(new Date(), 'd'));
+    // The search looks in all days, so there the month is said too.
     await type.click(main().getByRole('button', { name: 'Search' }));
+    await type.type(screen.getByRole('searchbox'), 'ali');
+    await waitFor(() => expect(day()).toBe(format(new Date(), 'dMMM')));
+    await type.clear(screen.getByRole('searchbox'));
     await type.type(screen.getByRole('searchbox'), 'nobody at all');
     expect(await screen.findByText('Nothing found')).toBeInTheDocument();
     await type.click(screen.getByRole('button', { name: 'Close search' }));
@@ -466,7 +472,7 @@ describe('mine and partnership', () => {
     const rows = () => main().getAllByRole('link').filter((a) => /munn/.test(a.textContent ?? ''));
     await type.click(tabs.getByRole('radio', { name: 'Partnership' }));
     // Two went straight on a truck, one of them only in part from his workshop: just that part counts.
-    expect(rows().map((row) => /[\d,]+ munn/.exec(row.textContent!)![0]).sort()).toEqual(['60 munn', '60 munn', '80 munn']);
+    expect(rows().map((row) => within(row).getAllByText(/^[\d,]+ munn$/)[0]!.textContent).sort()).toEqual(['60 munn', '60 munn', '80 munn']);
     expect(rows().filter((row) => /part of 100 munn/.test(row.textContent!))).toHaveLength(1);
     expect(main().getByText('Partnership', { selector: 'li span' }).closest('li')).toHaveTextContent('200 munn');
     await type.click(tabs.getByRole('radio', { name: 'Only mine' }));
