@@ -128,6 +128,18 @@ describe('the portal, page by page', () => {
     expect(history).toContainEqual(expect.objectContaining({ from: 350, to: 360, by: 'Rehan' }));
   });
 
+  it('lists what each workshop cost on a truck filled at them', async () => {
+    const type = userEvent.setup();
+    open('/send-truck');
+    await type.click(await screen.findByRole('button', { name: /^From/ }));
+    await type.click(screen.getByRole('menuitemradio', { name: 'Workshops' }));
+    await type.type(await screen.findByLabelText('Ali Workshop, Kg'), '400');
+    await type.click(screen.getByRole('button', { name: /Total sale|Your profit|Loss/ }));
+    const sheet = within(await screen.findByRole('dialog'));
+    expect(sheet.getByText('Ali Workshop')).toBeInTheDocument();
+    expect(sheet.getByText('10 munn × Rs 350')).toBeInTheDocument();
+  });
+
   it('takes a workshop off and puts it back with its weight', async () => {
     const type = userEvent.setup();
     open('/stock-in');
