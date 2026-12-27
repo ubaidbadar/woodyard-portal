@@ -1,5 +1,5 @@
 import { addDays, format, isValid, parseISO } from 'date-fns';
-import { KG_PER_MUNN } from './model';
+import { KG_PER_MUNN, type Truck } from './model';
 
 /** The Android app's Fmt: "Rs 184,500", "120.55 munn", "19 Dec". */
 const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
@@ -35,6 +35,8 @@ export const today = () => toDay(new Date());
 export const shiftDay = (day: string, by: number) => toDay(addDays(parseISO(day), by));
 export const isDay = (day: string) => /^\d{4}-\d\d-\d\d$/.test(day) && isValid(parseISO(day));
 export const dayMonth = (day: string) => format(parseISO(day), 'd MMM');
+/** The number of a truck, or its day when nobody typed one. `word` is "Truck" in the language of the page. */
+export const truckName = (t: Pick<Truck, 'number' | 'day'>, word: string) => t.number || `${word} · ${dayMonth(t.day)}`;
 export const fullDay = (day: string) => format(parseISO(day), 'd MMM yyyy');
 export const dayTitle = (day: string) => format(parseISO(day), 'EEEE, d MMM yyyy');
 export const timeNow = () => format(new Date(), 'h:mm a');

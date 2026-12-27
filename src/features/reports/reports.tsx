@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { format, parseISO } from 'date-fns';
 import { ArrowDownToLine, BarChart3, Camera, ChevronRight, FileDown, FileText, HandCoins, MapPin, ReceiptText, TrendingUp, Truck as TruckIcon, Upload, Users, type LucideIcon } from 'lucide-react';
-import { dayMonth, int, munn, plural, rs, rsMinus, today } from '../../data/format';
+import { dayMonth, int, munn, plural, rs, rsMinus, today, truckName } from '../../data/format';
 import { toExpenseType, toTruck } from '../../data/read';
 import { monthRange, profitReport, rangeTitle } from '../../data/reports';
 import { useLanguage } from '../../i18n/language';
@@ -105,6 +105,6 @@ function TruckProfits({ trucks }: { trucks: { id: string; number: string; day: s
   const navigate = useNavigate();
   return <Modal title={t('Profit by truck')} component={({ open }) => <button type="button" className={look} onClick={open}><Inside icon={TruckIcon} title={t('Profit by truck')} /></button>}>
     {(close) => trucks.length === 0 ? <p className="text-sm text-muted">{t('No trucks yet')}</p> : [...trucks].sort((a, b) => b.day.localeCompare(a.day)).slice(0, 50).map((x) => <button key={x.id} type="button" className="row" onClick={() => { close(); void navigate(`/trucks/${x.id}`); }}>
-      <RowText title={<bdi>{x.number}</bdi>} detail={<bdi>{dayMonth(x.day)} · {t('sale')} {rs(x.sale)}</bdi>} /><span className={`amount text-sm ${x.profit >= 0 ? 'good' : 'bad'}`}>{rsMinus(x.profit)}</span></button>)}
+      <RowText title={<bdi>{truckName(x, t('Truck'))}</bdi>} detail={<bdi>{dayMonth(x.day)} · {t('sale')} {rs(x.sale)}</bdi>} /><span className={`amount text-sm ${x.profit >= 0 ? 'good' : 'bad'}`}>{rsMinus(x.profit)}</span></button>)}
   </Modal>;
 }

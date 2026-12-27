@@ -13,6 +13,7 @@ import { PhotosField } from '../shared/fields';
 import Page from '../shared/page';
 import { Empty, Face, Line, Notice, Panel, QueryState, RowText, SaveButton, SaveError } from '../shared/parts';
 import Photo from '../shared/photo';
+import usePaidTrucks from '../workspace/usePaidTrucks';
 import { HIDDEN, useEntries, useWorkspace } from '../workspace/workspace';
 import { CostLines } from './sale_lines';
 import StockSides from './stock_sides';
@@ -36,7 +37,7 @@ export default function TruckPage() {
   // Changing a truck takes back its old entry, which not everyone may do.
   const edit = truck && !truck.soldTo && !cancelled && can('SendTrucks') && can('EditOld');
   const straight = truck && (isStraight(truck) || truck.soldTo);
-  const page = (cancel?: () => void) => <Page title={!truck ? t('Truck') : `${t(truck.soldTo ? 'Sold to' : 'Truck')} ${truck.number}`} subtitle={straight && [dayMonth(truck.day), `${munn(truck.kg)} ${t('munn')}`, !truck.soldTo && byId.get(truck.drops[0]?.buyerId ?? '')?.name].filter(Boolean).join(' · ')}
+  const page = (cancel?: () => void) => <Page title={!truck ? t('Truck') : `${t(truck.soldTo ? 'Sold to' : 'Truck')} ${truck.number}`.trim()} subtitle={straight && [dayMonth(truck.day), `${munn(truck.kg)} ${t('munn')}`, !truck.soldTo && byId.get(truck.drops[0]?.buyerId ?? '')?.name].filter(Boolean).join(' · ')}
     actions={edit && <IconButton icon={Pencil} to={`/trucks/${truck.id}/edit`} label={t('Edit truck')} />}
     menu={[cancel && { label: t('Cancel this entry'), icon: FileText, danger: true, onClick: cancel }]}>
     {cancelled && <Notice tone="bad" title={t('This truck was cancelled.')}>{t('Stock and balances went back as before.')}</Notice>}
@@ -50,6 +51,7 @@ function Detail({ truck, cancelled }: { truck: Truck; cancelled: boolean }) {
   const { byId, everyWarehouse, can, repo } = useWorkspace();
   const saving = useSave();
   const { save } = saving;
+  const paid = usePaidTrucks().data?.drops.get(truck.id);
   const at = stepOf(truck);
   const from = everyWarehouse.find((w) => w.id === truck.warehouseId);
   const cities = [...new Set(truck.drops.map((d) => byId.get(d.buyerId)?.city).filter(Boolean))].join(', ');
@@ -68,7 +70,7 @@ function Detail({ truck, cancelled }: { truck: Truck; cancelled: boolean }) {
     <SaveError form={saving} />
     {truck.step !== 'Delivered' && !cancelled && <SaveButton form={saving} className="btn btn-primary btn-large" onClick={() => save(() => repo.markDelivered(truck.id), () => toast.success(t('Marked delivered')))}><Check aria-hidden="true" />{t('Mark delivered')}</SaveButton>}
     <h2 className="section"><span>{t('Buyers on this truck')}</span><span className="sub">{truck.drops.length} {t(plural(truck.drops.length, 'drop'))}</span></h2>
-    {truck.drops.map((d, i) => <Drop key={i} drop={d} />)}
+    {truck.drops.map((d, i) => <Drop key={i} drop={d} paid={paid?.[i]} />)}
     <h2 className="section">{t('Costs of this truck')}</h2>
     <Panel className="space-y-2.5">
       <Line label={t('Sale')} value={can('SeeRates') ? rs(truckMoney(truck).sale) : HIDDEN} />
@@ -87,8 +89,8 @@ export function TruckPhotos({ truck, save }: { truck: Truck; save: Save['save'] 
   </Panel>;
 }
 
-/** What one buyer gets, and what it comes to. */
-function Drop({ drop: d }: { drop: TruckDrop }) {
+/** What one buyer gets, what it comes to, and how much of that is paid. */
+function Drop({ drop: d, paid }: { drop: TruckDrop; paid?: number }) {
   const { t } = useLanguage();
   const { byId, can } = useWorkspace();
   const buyer = byId.get(d.buyerId);
@@ -97,5 +99,9 @@ function Drop({ drop: d }: { drop: TruckDrop }) {
   return <Card padding="none"><Link to={`/people/${d.buyerId}`} className="block space-y-2.5 rounded-card p-3.5 transition-colors hover:bg-tint">
     <span className="flex items-center gap-3"><Face name={buyer?.name ?? '?'} photo={buyer?.photo} type="Buyer" /><RowText title={buyer?.name ?? t('Buyer')} detail={buyer?.city} /></span>
     <span className="grid grid-cols-3 gap-2">{box('Sent', `${munn(d.kg)} ${t('munn')}`)}{box('Rate', rates ? rs(d.rate) : HIDDEN)}{box('Amount', rates ? rs(dropBill(d)) : HIDDEN)}</span>
+    {rates && can('SeeBuyerBalances') && paid !== undefined && <span className="flex flex-wrap justify-between gap-2 text-[0.8125rem] text-muted">
+      <span>{t('Buyer paid')} <b className="amount good font-semibold">{rs(paid)}</b></span>
+      {paid < dropBill(d) && <span>{t('Still to take')} <b className="amount bad font-semibold">{rs(dropBill(d) - paid)}</b></span>}
+    </span>}
   </Link></Card>;
 }

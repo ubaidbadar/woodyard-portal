@@ -975,5 +975,12 @@
  "Partnership": "شراکت",
  "Profit of this purchase": "اس خریداری کا منافع",
  "Edit stock in": "مال آمد بدلیں",
- "Cancel this entry and save it again.": "یہ اندراج منسوخ کر کے دوبارہ محفوظ کریں۔"
+ "Cancel this entry and save it again.": "یہ اندراج منسوخ کر کے دوبارہ محفوظ کریں۔",
+ "Payment from buyer": "خریدار کی ادائیگی",
+ "Not paid": "ادا نہیں کیا",
+ "Advance received": "پیشگی ملی",
+ "Added to cash in hand": "ہاتھ میں نقد میں شامل",
+ "Type how much the buyer gave": "لکھیں خریدار نے کتنا دیا",
+ "Truck number, driver, rent, other costs": "ٹرک نمبر، ڈرائیور، کرایہ، دوسرے خرچے",
+ "Truck number, driver, other costs": "ٹرک نمبر، ڈرائیور، دوسرے خرچے"
 }

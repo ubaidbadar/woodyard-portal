@@ -170,14 +170,15 @@ const sharedOf = (t: Truck, brought: number): Record<string, number> => {
 async function sell(part: Pick<TruckDraft, 'warehouseId' | 'kg' | 'pickups' | 'collectCost' | 'insideRate' | 'supplyPartnerId' | 'supplyShare'>, id?: string) {
   const straight = part.pickups.length > 0;
   const to = straight || any(0, 1) ? [one(buyers)] : buyers;
-  const drops = to.map((buyerId) => ({ buyerId, kg: part.kg / to.length, rate: any(450, 900), receivedKg: null, paid: 0, less: any(0, 3) ? 0 : any(1, 300) }));
+  const drops = to.map((buyerId) => ({ buyerId, kg: part.kg / to.length, rate: any(450, 900), receivedKg: null, paid: any(0, 2) ? 0 : any(1, 90_000), less: any(0, 3) ? 0 : any(1, 300) }));
   const [loading, rent, rentBy, toll, day] = [straight ? 0 : any(0, 3000), any(0, 9000), one(['Me', 'Buyer', 'Shared'] as const), any(0, 600), past()];
   const { warehouseId, kg, pickups, collectCost, insideRate, supplyPartnerId, supplyShare } = part;
   const { truck } = await repo().sendTruck({ id, warehouseId, kg, pickups, collectCost, insideRate, supplyPartnerId, supplyShare, number: `T-${any(1, 99)}`, driver: '', ownerId: null, drops, loadingLabour: loading, rent, rentBy, otherCosts: [{ label: 'Toll', amount: toll }], slipPhotos: [], day });
   notes = notes.filter((n) => n.id !== id);
   const { net, paid } = buysOf(pickups);
-  let sale = 0;
-  for (const d of drops) { const amount = Math.max(0, bill(d.kg, d.rate) - d.less); sale += amount; net[d.buyerId] = (net[d.buyerId] ?? 0) + amount; }
+  let [sale, given] = [0, 0];
+  // What he gives with the truck is in the cash, and only the rest is owed; never more than the bill.
+  for (const d of drops) { const amount = Math.max(0, bill(d.kg, d.rate) - d.less); const now = Math.min(d.paid, amount); sale += amount; given += now; net[d.buyerId] = (net[d.buyerId] ?? 0) + amount - now; }
   const spent = loading + toll + (rentBy === 'Me' ? rent : rentBy === 'Shared' ? Math.trunc(rent / 2) : 0);
   if (straight && (supplyPartnerId || pickups.some((p) => p.partnerId))) {
     const inside = bill(kg, insideRate);
@@ -187,7 +188,7 @@ async function sell(part: Pick<TruckDraft, 'warehouseId' | 'kg' | 'pickups' | 'c
     if (his.length) net.usman = -cut(sum(his, (c) => c.inside - bill(c.pickup.kg, c.pickup.rate) - c.labour), his[0]!.pickup.partnerShare!);
   }
   if (!straight) Object.assign(net, sharedOf(truck, sale - spent));
-  note(truck.id, day, { net, cash: -paid - collectCost - spent, kg: straight ? {} : { [warehouseId]: -kg }, cost: straight ? {} : { [warehouseId]: -truckMoney(truck).sawdust } });
+  note(truck.id, day, { net, cash: given - paid - collectCost - spent, kg: straight ? {} : { [warehouseId]: -kg }, cost: straight ? {} : { [warehouseId]: -truckMoney(truck).sawdust } });
 }
 
 function check() {

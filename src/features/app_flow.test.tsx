@@ -51,6 +51,31 @@ describe('the portal, page by page', () => {
     expect(readFake('businesses/demo/warehouses/lhr')!.stockKg).toBe(before + 400);
   });
 
+  it('sends a truck without its number, with an advance from the buyer', async () => {
+    const type = userEvent.setup();
+    open('/send-truck');
+    const before = { cash: readFake('businesses/demo')!.cash as number, balance: readFake('businesses/demo/people/madina')!.balance as number };
+    const box = await screen.findByLabelText('Al-Madina Bricks, Kg');
+    // The number waits with what is not needed every day.
+    expect(screen.getByLabelText('Truck number').closest('details')).not.toHaveAttribute('open');
+    expect(screen.queryByRole('radiogroup', { name: 'Payment from buyer' })).toBeNull();
+    await type.type(box, '400');
+    const pays = within(await screen.findByRole('radiogroup', { name: 'Payment from buyer' }));
+    expect(pays.getByRole('radio', { name: 'Not paid' })).toBeChecked();
+    await type.click(pays.getByRole('radio', { name: 'Advance' }));
+    await type.click(screen.getAllByRole('button', { name: 'Send truck' })[0]!);
+    expect(await screen.findByText('Type how much the buyer gave')).toBeInTheDocument();
+    await type.type(screen.getByLabelText('Advance received'), '2000');
+    expect(screen.getByText('Still to take')).toHaveTextContent('Rs 3,200');
+    await type.click(screen.getAllByRole('button', { name: 'Send truck' })[0]!);
+    expect(await screen.findByText('Buyer paid')).toBeInTheDocument();
+    expect(readFake('businesses/demo')!.cash).toBe(before.cash + 2000);
+    expect(readFake('businesses/demo/people/madina')!.balance).toBe(before.balance + 3200);
+    await type.click(screen.getByRole('button', { name: 'Open truck' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Truck' })).toBeInTheDocument();
+    expect(await screen.findByText('Still to take')).toHaveTextContent('Rs 3,200');
+  });
+
   it('takes money in: a likely person, "All" for what they owe, and the balance beside the button', async () => {
     const type = userEvent.setup();
     open('/money-in');
