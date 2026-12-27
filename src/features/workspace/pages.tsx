@@ -92,7 +92,10 @@ function PageAt({ at }: { at: Location }) {
           <Route path="move-stock" element={<MoveStock />} />
           <Route path="correct-stock" element={<CorrectStock />} />
         </Route>
-        <Route element={<Allowed any={['AddStockIn']} />}><Route path="stock-in" element={<StockIn />} /></Route>
+        <Route element={<Allowed any={['AddStockIn']} />}>
+          <Route path="stock-in" element={<StockIn key="new" />} />
+          <Route element={<Allowed any={['EditOld']} />}><Route path="stock-ins/:id/edit" element={<StockIn key="edit" />} /></Route>
+        </Route>
         <Route element={<Allowed any={['SendTrucks']} />}>
           <Route path="send-truck" element={<SendTruck key="new" />} />
           <Route path="sell-stock" element={<SellStock />} />

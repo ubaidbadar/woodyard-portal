@@ -1,9 +1,10 @@
 import { fullDay, munn, rs, today } from './format';
 import { sameNames } from './names';
-import { type Entry, advanceLeft, blankPerson, cashPaid, HALF, isDirect, KG_PER_MUNN, onAccount, pickupBill, ratePerMunn, sum, truckTitle, typeLabel, UserError, wageFor, weOweMore } from './model';
+import { type Entry, advanceLeft, blankPerson, cashPaid, HALF, isDirect, KG_PER_MUNN, onAccount, pickupBill, ratePerMunn, sum, truckTitle, typeLabel, UserError, weOweMore } from './model';
 import type { Cost, EntryKind, EntryStatus, Measure, PayMethod, Person, Pickup, RentBy, Truck, TruckDrop, Warehouse } from './model';
-import { lotDeltas, lotsOf, movedTo, noneTaken, ownBusinessId, ownBusinessPerson, type LotDelta, type StockPart, type Taken } from './lots';
-import { dropBill, isStraight, truckMoney, type Share } from './truck_money';
+import { leftOf, lotDeltas, lotsOf, movedTo, noneTaken, ownBusinessId, ownBusinessPerson, type Lot, type LotDelta, type StockPart, type Taken } from './lots';
+import { wageIn } from './stock_cost';
+import { dropBill, entryShares, isStraight, truckMoney, type Share } from './truck_money';
 
 /** Changes to one person's running totals; every field is added. */
 export type PersonDelta = Partial<Record<'balance' | 'advanceGiven' | 'advanceUsed' | 'wagesEarned' | 'wagesSettled' | 'sold' | 'received', number>>;
@@ -24,6 +25,8 @@ export interface Posting {
   exact: boolean;
   /** What it takes from the lots, and the lots it leaves (lots.ts). */
   lots: Record<string, LotDelta>; newLots: ReturnType<typeof lotsOf>;
+  /** When the first of the entries it takes the place of was saved, in ms: its lots keep their turn. */
+  firstSaved?: number;
   cash: number;
   /** Counters of months/{yyyy-MM}; a dot makes a nested map ("byCity.{city id}"). */
   month: Record<string, number>;
@@ -61,7 +64,28 @@ export function checkDuplicate(person: Person, others: Person[]) {
   }
 }
 
-export interface StockInDraft { warehouseId: string; day: string; labourerIds: string[]; pickups: Pickup[]; costs: Cost[]; slipPhotos: string[]; note: string }
+export interface StockInDraft { warehouseId: string; day: string; labourerIds: string[]; pickups: Pickup[]; costs: Cost[]; slipPhotos: string[]; note: string;
+  /** The saved entry this one takes the place of; none for a new stock in. */
+  changes?: string;
+}
+
+/**
+ * It can be changed on its own page. Not what is on a truck (the truck is changed), what came from another business of yours (it is
+ * saved in both), or what a partner already got his share of when it was bought.
+ */
+export const mayChange = (e: Entry) => e.kind === 'StockIn' && e.status !== 'Cancelled' && !e.refId && !entryShares(e).length && !e.pickups.some((p) => ownBusinessId({ id: p.workshopId }));
+
+/**
+ * Before `old` is changed: what already left its warehouse `from` cannot be taken out of it. `kg` is what stays there of it, and `ids`
+ * are its own among the `lots`; a stock in from before there were lots has none, and counts as the last to leave.
+ */
+export function checkChange(old: Entry, from: Warehouse | undefined, kg: number, lots: Lot[], ids: string[]) {
+  if (!mayChange(old)) throw new UserError('Cancel this entry and save it again.');
+  const had = sum(old.pickups, (p) => p.kg);
+  if (!from || kg >= had) return;
+  const gone = Math.min(had, Math.max(0, had - (ids.length ? leftOf(lots, from, ids) : from.stockKg)));
+  if (kg < gone - 0.001) throw new UserError(`${munn(gone)} munn of this stock already left ${from.name}.`);
+}
 
 /**
  * A cash purchase that is not fully paid needs a saved person to owe. Finds that seller among "Others" by name or
@@ -98,17 +122,17 @@ export const pickupFields = (p: Pickup) => ({
   ...(p.partnerId && { partnerId: p.partnerId, partnerShare: p.partnerShare ?? HALF }),
 });
 
-/** Workshops of a stock in, or buyers of a truck, whose rate is not their usual one: [id, new rate]. It becomes the usual rate. */
-export function newRates({ pickups = [], drops = [] }: Partial<Pick<Truck, 'pickups' | 'drops'>>, people: Map<string, Person>): [string, number][] {
+/** Workshops of a stock in, or buyers of a truck, whose rate is not their usual one: [id, new rate]. It becomes the usual rate. One that was `agreed` on the entry being changed is no new one. */
+export function newRates({ pickups = [], drops = [] }: Partial<Pick<Truck, 'pickups' | 'drops'>>, people: Map<string, Person>, agreed: Pickup[] = []): [string, number][] {
   const used = [...pickups.filter((p) => !isDirect(p)).map((p) => [p.workshopId, p.rate] as const), ...drops.map((p) => [p.buyerId, p.rate] as const)];
-  return [...new Map(used.filter(([, rate]) => rate > 0))].filter(([id, rate]) => { const person = people.get(id); return person !== undefined && ratePerMunn(person) !== rate; });
+  return [...new Map(used.filter(([, rate]) => rate > 0))].filter(([id, rate]) => { const person = people.get(id); return person !== undefined && ratePerMunn(person) !== rate && !agreed.some((p) => p.workshopId === id && p.rate === rate); });
 }
 
 /** A partner's line in his ledger: what of, and how it was worked out. */
 const shareLine = (what: string, s: Share) => line(s.partnerId, `${what} · ${munn(s.kg)} munn`, `${s.percent}% of ${rs(Math.max(0, s.profit))}`, s.amount);
 
-/** Without a warehouse the sawdust went straight on truck `onto`, and is shared there. */
-export function stockIn(d: StockInDraft, people: Map<string, Person>, warehouse: Warehouse | null, kgPerMunn: number, onto?: Truck): Posting {
+/** Without a warehouse the sawdust went straight on truck `onto`, and is shared there. `old` is the one it takes the place of. */
+export function stockIn(d: StockInDraft, people: Map<string, Person>, warehouse: Warehouse | null, kgPerMunn: number, onto?: Truck, old?: Entry): Posting {
   if (!d.pickups.length) throw new UserError('Add at least one pick-up.', 'pickups');
   if (d.pickups.some((p) => !p.paidCash && !p.workshopId)) throw new UserError("Type the seller's name to pay later.");
   if (d.pickups.some((p) => p.paidPart !== undefined && (p.paidPart <= 0 || p.paidPart >= pickupBill(p)))) throw new UserError('The part paid now must be less than the bill.');
@@ -133,7 +157,7 @@ export function stockIn(d: StockInDraft, people: Map<string, Person>, warehouse:
   let wages = 0;
   for (const id of d.labourerIds) {
     const share = kg / d.labourerIds.length;
-    const wage = wageFor(people.get(id), share, kgPerMunn);
+    const wage = wageIn(old, id, people.get(id), share, kgPerMunn);
     wages += wage;
     addDelta(deltas, id, { balance: wage, wagesEarned: wage });
     lines.push(line(id, 'Wages · stock in', `${munn(share)} munn`, wage));

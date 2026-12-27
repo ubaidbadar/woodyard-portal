@@ -1,25 +1,29 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
-import { ArrowDownToLine, Package, Plus, SearchX } from 'lucide-react';
+import { useSearchParams } from 'react-router';
+import { Package, Plus, SearchX } from 'lucide-react';
 import { between, inDays, monthOf, type Days } from '../../data/days';
-import { dayMonth, isDay, munn, num, rs, today } from '../../data/format';
+import { isDay, today } from '../../data/format';
 import { namesMatch, fold } from '../../data/names';
-import { sourceName, sum, type Entry } from '../../data/model';
-import { costPerMunn, stockCost } from '../../data/stock_cost';
+import type { Entry } from '../../data/model';
+import { pickupsOf, whoseIs, type Whose } from '../../data/stock_cost';
 import { useLanguage } from '../../i18n/language';
 import { DaysText } from '../shared/days_sheet';
 import Page from '../shared/page';
-import { EndFigure, Empty, Metric, Panel, QueryState, RowText } from '../shared/parts';
-import { usePane } from '../workspace/panes';
-import { moneyFor, useEntries, useWorkspace } from '../workspace/workspace';
+import { Empty, Panel, QueryState } from '../shared/parts';
+import TabsCard from '../shared/tabs_card';
+import { isCollector, useEntries, usePeople, useWorkspace } from '../workspace/workspace';
 import IconButton from '../shared/icon_button';
 import LongList from '../shared/long_list';
+import StockRow from './stock_row';
+import StockTotals from './stock_totals';
 
 /** The stock of the chosen days, newest first, with all it cost. The days are in the address, so coming back keeps them. */
 export default function StockList() {
   const { t } = useLanguage();
   const { mine, can, byId } = useWorkspace();
   const [text, setText] = useState('');
+  const [chosen, setChosen] = useState<Whose>('All');
+  const partners = usePeople(isCollector).length > 0;
   const [params, setParams] = useSearchParams();
   const query = useEntries({ where: [['kind', '==', 'StockIn']] });
   const words = fold(text);
@@ -36,48 +40,18 @@ export default function StockList() {
     <QueryState query={query} shape="rows">{() => {
       const found = words ? all.filter(about) : during(days);
       if (!all.length) return <Empty icon={Package} title={t('No stock yet')} text={t('Every stock in you save shows here.')} />;
+      // Someone collects with you, or did: then it matters whose each one is.
+      const owners = can('SeeProfit') && (partners || found.some((e) => whoseIs(e) !== 'Mine'));
+      const whose = owners && !words ? chosen : 'All';
+      const shown = found.filter((e) => pickupsOf(e, whose).length);
+      const rows = shown.length ? <LongList key={(words || days.from + days.to) + whose} items={shown} first={50}>{(e) => <StockRow key={e.id} entry={e} owners={owners} whose={whose} />}</LongList>
+        : <Empty icon={Package} title={t('Nothing here')} text={t('Tap the date at the top to choose other days.')} />;
       return <>
-        {!words && <Totals entries={found} />}
-        {found.length ? <Panel className="py-1.5!"><LongList key={words || days.from + days.to} items={found} first={50}>{(e) => <Row key={e.id} entry={e} />}</LongList></Panel>
+        {!words && <StockTotals entries={found} owners={owners} />}
+        {found.length ? owners && !words ? <TabsCard label={t('Whose')} options={[['All', t('All')], ['Mine', t('Only mine')], ['Shared', t('Partnership')]]} value={chosen} onChange={setChosen}>{rows}</TabsCard> : <Panel className="py-1.5!">{rows}</Panel>
           : words ? <Empty icon={SearchX} title={t('Nothing found')} text={t('Try another name.')} />
             : <Empty icon={Package} title={t('No stock on these days')} text={t('Tap the date at the top to choose other days.')} />}
       </>;
     }}</QueryState>
   </Page>;
-}
-
-/** What came and all that it cost, then what the cost is made of. */
-function Totals({ entries }: { entries: Entry[] }) {
-  const { t } = useLanguage();
-  const workspace = useWorkspace();
-  const costs = entries.map(stockCost);
-  const kg = sum(costs, (c) => c.kg);
-  const total = sum(costs, (c) => c.total);
-  const money = (amount: number) => moneyFor(workspace, 'SeeMoneyTotals', amount);
-  const parts = [['Sawdust', sum(costs, (c) => c.sawdust)], ['Wages', sum(costs, (c) => c.wages)], ['Expenses', sum(costs, (c) => c.other)]] as const;
-  // All three in one size, also when only one of them is long.
-  const tight = parts.some(([, amount]) => money(amount).length > 10) && 'tight';
-  return <div className="space-y-3">
-    <div className="grid grid-cols-2 gap-3">
-      <Metric label={t('Collected')} value={`${munn(kg)} ${t('munn')}`} note={`${num(kg)} ${t('kg')}`} tone="good" />
-      <Metric label={t('Total cost')} value={money(total)} note={workspace.can('SeeMoneyTotals') ? `${rs(costPerMunn(total, kg))} ${t('per munn')}` : undefined} />
-    </div>
-    <div className="grid grid-cols-3 gap-3">
-      {parts.map(([label, amount]) => <Metric key={label} small={tight || true} label={t(label)} value={money(amount)} />)}
-    </div>
-  </div>;
-}
-
-/** The weight, the day and who it came from (the first name and how many more); at the end all it cost, and how much of that was expenses. */
-function Row({ entry: e }: { entry: Entry }) {
-  const { t } = useLanguage();
-  const { open } = usePane();
-  const { byId, can } = useWorkspace();
-  const cost = stockCost(e);
-  const [first = '', ...others] = [...new Set(e.pickups.map((p) => t(sourceName(p, byId))))];
-  return <Link to={`/stock-ins/${e.id}`} replace={open.startsWith('/stock-ins/')} className="row" aria-current={open === `/stock-ins/${e.id}` || undefined}>
-    <span className="icon-tile"><ArrowDownToLine aria-hidden="true" /></span>
-    <RowText title={`${munn(cost.kg)} ${t('munn')}`} detail={<bdi>{dayMonth(e.day)} · {first}{others.length > 0 && ` +${others.length}`}</bdi>} />
-    {can('SeeMoneyTotals') && <EndFigure value={rs(cost.total)} note={cost.other > 0 && <>{t('Expenses')} <span className="amount font-normal">{rs(cost.other)}</span></>} />}
-  </Link>;
 }

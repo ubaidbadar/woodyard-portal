@@ -3,7 +3,7 @@ import { munn, rs, rupees, today } from '../../data/format';
 import { startBuyers } from '../../data/habits';
 import { sum, type Truck } from '../../data/model';
 import { fromStock } from '../../data/postings';
-import { toLot, toTruck } from '../../data/read';
+import { toTruck } from '../../data/read';
 import { ownBusinessId, take, type StockPart } from '../../data/lots';
 import { isStraight, truckMoney } from '../../data/truck_money';
 import type { OverlayTrigger } from '../../hoc/withOverlay';
@@ -18,18 +18,18 @@ import FormLayout from '../shared/form_layout';
 import Loading from '../shared/loading';
 import Page from '../shared/page';
 import PickPeople, { addText } from '../shared/pick_people';
-import { HIDDEN, isBuyer, usePeople, useRecords, useWorkspace } from '../workspace/workspace';
+import { HIDDEN, isBuyer, usePeople, useLots, useRecords, useWorkspace } from '../workspace/workspace';
 import DropRow from './drop_row';
 import MoreDetails from './more_details';
 import RowsCard from './rows_card';
 import SaleLines from './sale_lines';
 import StraightTruck from './straight_truck';
 import { DriverAndOwner, RentAndCosts, TruckNumber, useSendTruck, type TruckFormProps } from './truck_form_parts';
-import { buyerOf, newDrop, oldRows, toDrop, truckBox, truckKg, usualRate, type DropRow as Row, type TruckBox } from './truck_rows';
+import { newDrop, oldRows, toDrop, truckBox, truckKg, usualRate, type DropRow as Row, type TruckBox } from './truck_rows';
 import useWeightRows from './useWeightRows';
 import WarehousePick from './warehouse_pick';
 import { askRate, UndoBar } from './weight_row';
-import { shownWeight } from './weights';
+import { personOf, shownWeight } from './weights';
 
 /**
  * Sawdust sold out of one warehouse to one or more buyers. One page, like Stock in: the truck, a weight for each buyer, one
@@ -65,11 +65,11 @@ function StockTruck({ trucks, old, box, set, from }: TruckFormProps) {
   const { warehouses, byId, can } = useWorkspace();
   const rates = can('SeeRates');
   const buyers = usePeople(isBuyer).filter((p) => !ownBusinessId(p));
-  const lots = useRecords('lots', toLot, { where: [['kg', '>', 0]] }).data ?? [];
+  const lots = useLots().data ?? [];
   const { rows, unit, added, removed, ...list } = useWeightRows<Row>(() => (old ? oldRows(old) : startBuyers(trucks, buyers, params.get('buyer') ?? undefined).map(newDrop)));
-  const nameOf = (row: Row) => byId.get(buyerOf(row))?.name ?? '';
+  const nameOf = (row: Row) => byId.get(personOf(row))?.name ?? '';
 
-  const usual = (row: Row) => usualRate(byId.get(buyerOf(row)), trucks);
+  const usual = (row: Row) => usualRate(byId.get(personOf(row)), trucks);
   const all = rows.map((row) => toDrop(row, unit, usual(row), old));
   // A buyer without a weight is not on the truck.
   const drops = all.filter((d) => d.kg > 0);
@@ -99,7 +99,7 @@ function StockTruck({ trucks, old, box, set, from }: TruckFormProps) {
 
   if (sent) return sent;
 
-  const picker = (component: OverlayTrigger) => <PickPeople title={t('Choose buyers')} people={buyers.filter((b) => !rows.some((row) => buyerOf(row) === b.id))} chosen={[]} add="Buyer" component={component}
+  const picker = (component: OverlayTrigger) => <PickPeople title={t('Choose buyers')} people={buyers.filter((b) => !rows.some((row) => personOf(row) === b.id))} chosen={[]} add="Buyer" component={component}
     adding={{ text: (ids) => addText(t, urdu, ids.length, 'buyer') }} onChange={(ids) => { list.add(ids.map(newDrop)); clear(); }} detail={(p) => p.city} />;
 
   return <FormLayout title={t(old ? 'Edit truck' : 'Send truck')} form={form} boxes={['number', 'munn', 'day']} onSubmit={submit} off={!drops.length}

@@ -375,6 +375,83 @@ describe('two businesses of one owner', () => {
   });
 });
 
+describe('mine and partnership', () => {
+  beforeEach(async () => {
+    window.history.replaceState({}, '', '/?partners');
+    resetFake();
+    await seedDemo();
+    window.history.replaceState({}, '', '/');
+  });
+  const start = async (path: string) => { open(path); await userEvent.click(await screen.findByRole('button', { name: /WoodYard Traders/ })); };
+  const entries = () => pathsFake('businesses/demo/entries/').map((path) => ({ id: path.split('/').at(-1)!, ...readFake(path) }) as Record<string, unknown> & { id: string });
+  const live = (warehouseId: string) => entries().filter((e) => e.kind === 'StockIn' && e.warehouseId === warehouseId && e.status !== 'Cancelled').at(-1)!;
+
+  it('chooses for one purchase whose its profit is, also when it is bought with cash', async () => {
+    const type = userEvent.setup();
+    await start('/stock-in');
+    await type.type(await screen.findByLabelText('Ali Workshop, Kg'), '400');
+    const rate = (of: string) => screen.getByLabelText(`${of}, Kg`).parentElement!.querySelector<HTMLElement>('[data-rate]')!;
+    expect(rate('Ali Workshop')).toHaveTextContent(/· 40%$/);
+    await type.click(rate('Ali Workshop'));
+    const sheet = within(await screen.findByRole('dialog'));
+    expect(sheet.getByRole('button', { name: '40% with Usman' })).toHaveAttribute('aria-pressed', 'true');
+    await type.click(sheet.getByRole('button', { name: 'Only mine' }));
+    await type.click(sheet.getByRole('button', { name: 'Done' }));
+    expect(rate('Ali Workshop')).toHaveTextContent(/· Mine$/);
+    await type.click(screen.getByRole('button', { name: 'Add workshop or cash purchase' }));
+    await type.click(await screen.findByRole('button', { name: /Bought with cash/ }));
+    await type.click(screen.getByRole('button', { name: /^Add cash/ }));
+    await type.type(await screen.findByLabelText('Bought with cash, Kg'), '800');
+    await type.click(screen.getAllByRole('button', { name: /^Add rate/ })[0]!);
+    const cash = within(await screen.findByRole('dialog'));
+    expect(cash.getByRole('button', { name: 'Only mine' })).toHaveAttribute('aria-pressed', 'true');
+    await type.type(cash.getByLabelText('Rate per munn'), '300');
+    await type.click(cash.getByRole('button', { name: '40% with Usman' }));
+    await type.click(cash.getByRole('button', { name: 'Done' }));
+    await type.click(screen.getAllByRole('button', { name: 'Save' })[0]!);
+    await screen.findByText(/1 cash purchase/);
+    const pickups = entries().at(-1)!.pickups as Record<string, unknown>[];
+    expect(pickups[0]).not.toHaveProperty('partnerId');
+    expect(pickups[1]).toMatchObject({ seller: '', paidCash: true, partnerId: 'usman', partnerShare: 40 });
+  });
+
+  it('changes a saved stock in on its own page, and opens the new one', async () => {
+    const type = userEvent.setup();
+    const old = live('guj');
+    const stock = readFake('businesses/demo/warehouses/guj')!.stockKg as number;
+    await start(`/stock-ins/${old.id}`);
+    await type.click(await screen.findByRole('link', { name: 'Edit stock in' }));
+    expect(await screen.findByRole('heading', { name: 'Edit stock in' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Ali Workshop, Kg')).toHaveValue('2,400');
+    await type.click(screen.getByRole('button', { name: 'Bashir' }));
+    await type.clear(screen.getByLabelText('Ali Workshop, Kg'));
+    await type.type(screen.getByLabelText('Ali Workshop, Kg'), '2000');
+    await type.click(screen.getAllByRole('button', { name: 'Save' })[0]!);
+    // 50 munn at Rs 400, the rickshaw as before, and Bashir's wage.
+    expect(await main().findByText('Rs 22,200', { selector: 'b' })).toBeInTheDocument();
+    expect(main().getByText(/40% with Usman/)).toBeInTheDocument();
+    expect(readFake(`businesses/demo/entries/${old.id}`)).toMatchObject({ status: 'Cancelled', cancelReason: 'Stock in changed' });
+    expect(readFake('businesses/demo/warehouses/guj')!.stockKg).toBe(stock - 400);
+  });
+
+  it('shows on Stock and on Home how much is mine and how much is shared', async () => {
+    const type = userEvent.setup();
+    await start('/stock-ins');
+    const tabs = within(await main().findByRole('radiogroup', { name: 'Whose' }));
+    const rows = () => main().getAllByRole('link').filter((a) => /munn/.test(a.textContent ?? ''));
+    await type.click(tabs.getByRole('radio', { name: 'Partnership' }));
+    // Two went straight on a truck, one of them only in part from his workshop: just that part counts.
+    expect(rows().map((row) => /[\d,]+ munn/.exec(row.textContent!)![0]).sort()).toEqual(['60 munn', '60 munn', '80 munn']);
+    expect(rows().filter((row) => /part of 100 munn/.test(row.textContent!))).toHaveLength(1);
+    expect(main().getByText('Partnership', { selector: 'li span' }).closest('li')).toHaveTextContent('200 munn');
+    await type.click(tabs.getByRole('radio', { name: 'Only mine' }));
+    expect(rows().filter((row) => /part of/.test(row.textContent!))).toHaveLength(1);
+    cleanup();
+    await start('/');
+    expect((await main().findByText('Partnership')).closest('p')).toHaveTextContent('Partnership60 munnRs 25,200');
+  });
+});
+
 describe('names in English and Urdu', () => {
   it('adds a workshop with an Urdu name in a city typed by hand', async () => {
     const type = userEvent.setup();

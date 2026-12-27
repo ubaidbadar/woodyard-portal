@@ -9,7 +9,7 @@ import IconButton from '../shared/icon_button';
 interface Props {
   /** Most used first. */
   labourers: Person[];
-  /** Who collected last time: their chips come first. */
+  /** Who collected last time. */
   last: string[];
   chosen: string[];
   onChange: (ids: string[]) => void;
@@ -18,8 +18,8 @@ interface Props {
 /** Everyone as a chip in one line that scrolls; "+" stays at its end. */
 export default function LabourerChips({ labourers, last, chosen, onChange }: Props) {
   const { t } = useLanguage();
-  // Set only here and from the list, so a chip never moves away under the finger.
-  const [front, setFront] = useState(last);
+  // Who is chosen at the start comes first. Set only here and from the list, so a chip never moves away under the finger.
+  const [front, setFront] = useState(chosen);
   const place = (p: Person) => (front.includes(p.id) ? front.indexOf(p.id) : front.length);
   const same = last.length > 0 && chosen.length === last.length && last.every((id) => chosen.includes(id));
 

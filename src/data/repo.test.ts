@@ -6,9 +6,11 @@ import { pathsFake, readFake, resetFake, seedFake } from '../test/fake_firestore
 import { convertCities } from './convert';
 import { today } from './format';
 import { blankPerson, type Entry, type Pickup } from './model';
-import { fromStock, paymentOf } from './postings';
-import { paidOf, partnerRows, sharedWith, truckMoney, waitingFor } from './truck_money';
-import { toCity, toEntry, toLedger, toPerson, toTruck, toWarehouse } from './read';
+import { owners } from './lots';
+import { fromStock, mayChange, newRates, paymentOf, type StockInDraft } from './postings';
+import { mineAndShared, partOf, pickupsOf, stockCost, wageIn, whoseIs } from './stock_cost';
+import { ONLY_MINE, paidOf, partnerRows, sharedWith, truckMoney, waitingFor } from './truck_money';
+import { toCity, toEntry, toLedger, toLot, toPerson, toTruck, toWarehouse } from './read';
 import { inCities } from './lists';
 import { createRepo } from './repo';
 import { cityList, cityNames, entryIn, placePerson, placeWarehouse } from './words';
@@ -221,6 +223,94 @@ describe('saves write the same records as the Android app', () => {
     expect(readFake(`${B}/workshops/${id}`)).toMatchObject({ name: '', urdu: 'نور آرا', nameLower: 'نور آرا', cityId: 'lhr' });
     await expect(repo().savePerson({ ...noor, names: { en: 'Noor', ur: 'نور آرا' } })).rejects.toMatchObject({ field: 'name' });
     await repo().savePerson({ ...noor, cityId: 'ksr' });
+  });
+});
+
+describe('a saved stock in is changed', () => {
+  const cash = (count: number, rate: number, partnerId?: string): Pickup => ({ workshopId: '', kg: count * 40, rate, photos: [], seller: '', paidCash: true, ...(partnerId && { partnerId, partnerShare: 40 }) });
+  const draft = (...pickups: Pickup[]): StockInDraft => ({ warehouseId: 'w2', day, labourerIds: [], pickups, costs: [], slipPhotos: [], note: '' });
+  const save = (d: StockInDraft) => repo().saveStockIn(d);
+  const yard = () => warehouses()[1]!;
+  const lots = () => pathsFake(`${B}/lots/`).map((path) => toLot(raw(path)));
+  const sell = (count: number) => repo().sendTruck({ warehouseId: 'w2', number: 'les-1', driver: '', ownerId: null, kg: count * 40, drops: [{ buyerId: 'madina', kg: count * 40, rate: 600, receivedKg: null, paid: 0, less: 0 }],
+    loadingLabour: 0, rent: 0, rentBy: 'Me', otherCosts: [], slipPhotos: [], day, ...fromStock });
+  const who = (id: string) => people().find((p) => p.id === id)!;
+  beforeEach(() => seedFake(`${B}/people/usman`, { name: 'Usman', type: 'Partner', partnerRole: 'Collect', sharePercent: 40, cityId: 'lhr' }));
+
+  it('more labour and costs are added, and count once', async () => {
+    const d = draft({ workshopId: 'ali', kg: 2400, rate: 350, photos: [] }, cash(20, 300));
+    const first = await save({ ...d, slipPhotos: ['a'] });
+    const changed = { ...d, labourerIds: ['bilal'], costs: [{ label: 'Loader rickshaw rent', amount: 1200 }], slipPhotos: ['a', 'b'], changes: first };
+    const second = await save(changed);
+    expect(entry(first).status).toBe('Cancelled');
+    const total = 21_000 + 6000 + 1200 + 1600;
+    const right = () => {
+      expect(yard()).toMatchObject({ stockKg: 3200, avgCostPerMunn: total / 80 });
+      expect([who('ali').balance, who('bilal').balance, readFake(B)?.cash]).toEqual([50_000 - 21_000, 1600, 1000 - 7200]);
+    };
+    right();
+    expect(entry(second).photos).toEqual(['a', 'b']);
+    expect(readFake(B)?.photoCount).toBe(2);
+    // Saved once more with nothing changed, nothing moves.
+    const third = await save({ ...changed, changes: second });
+    right();
+    expect(readFake(`${B}/entries/${third}`)?.firstSaved).toBe(readFake(`${B}/entries/${second}`)?.firstSaved);
+    await expect(save({ ...changed, changes: first })).rejects.toThrow('This entry was cancelled.');
+  });
+
+  it('what was sold stays sold from the same stock, and cannot be taken out of it', async () => {
+    const own = draft(cash(40, 400));
+    const first = await save(own);
+    await save(draft(cash(20, 600, 'usman')));
+    expect((await sell(10)).truck.parts.map((p) => p.partnerId)).toEqual([null]);
+    const worth = Math.round((yard().stockKg / 40) * yard().avgCostPerMunn);
+    const second = await save({ ...own, costs: [{ label: 'Food', amount: 1000 }], changes: first });
+    expect(yard().stockKg).toBe(2000);
+    // Still the 30 munn of your own first, and all 20 of the shared ones after them; and what each cost.
+    const now = owners(lots(), [yard()]);
+    expect(now).toEqual({ mine: { kg: 1200, cost: worth + 1000 - 12_000 }, shared: { kg: 800, cost: 12_000 } });
+    await expect(save({ ...draft(cash(9, 400)), changes: second })).rejects.toThrow('10 munn of this stock already left Second.');
+    await expect(save({ ...own, warehouseId: 'w1', changes: second })).rejects.toThrow('already left');
+    await save({ ...draft(cash(30, 400)), changes: second });
+    expect(yard().stockKg).toBe(1600);
+    expect((await sell(20)).truck.parts.map((p) => p.partnerId)).toEqual([null]);
+  });
+
+  it('a cash purchase becomes shared, and is his when it is sold', async () => {
+    const first = await save(draft(cash(40, 400)));
+    await save({ ...draft(cash(40, 400, 'usman')), changes: first });
+    await sell(40);
+    // Rs 24,000 less 16,000: 40% of 8,000.
+    expect(who('usman').balance).toBe(3200);
+  });
+
+  it('what was agreed stays: the partner, the labour rate and the usual rate', async () => {
+    const id = await save({ ...draft({ workshopId: 'ali', kg: 4000, rate: 350, photos: [] }), labourerIds: ['bilal'] });
+    const old = entry(id);
+    seedFake(`${B}/people/bilal`, { ...readFake(`${B}/people/bilal`), rate: 'Rs 30 per munn' });
+    seedFake(`${B}/workshops/ali`, { ...readFake(`${B}/workshops/ali`), rate: 'Rs 400 per munn', partnerId: 'usman' });
+    expect([wageIn(old, 'bilal', who('bilal'), 4000, 40), wageIn(old, 'bilal', who('bilal'), 2000, 40), wageIn(undefined, 'bilal', who('bilal'), 2000, 40)]).toEqual([2000, 1000, 1500]);
+    const known = new Map(people().map((p) => [p.id, p]));
+    expect(newRates({ pickups: old.pickups }, known, old.pickups)).toEqual([]);
+    expect(newRates({ pickups: [{ ...old.pickups[0]!, rate: 360 }] }, known, old.pickups)).toEqual([['ali', 360]]);
+    // Shared since, but not then; and what is chosen on the purchase comes before both.
+    expect([sharedWith('ali', known), sharedWith('ali', known, old.pickups), sharedWith('ali', known, [], ONLY_MINE)]).toEqual([{ partnerId: 'usman', partnerShare: 40 }, {}, {}]);
+    expect([sharedWith('', known), sharedWith('', known, [], 'usman')]).toEqual([{}, { partnerId: 'usman', partnerShare: 40 }]);
+  });
+
+  it('mine and partnership are all of it, to the rupee', async () => {
+    const mixed = entry(await save({ ...draft(cash(10, 400), cash(20, 500, 'usman')), costs: [{ label: 'Food', amount: 1000 }] }));
+    const own = entry(await save(draft(cash(5, 300))));
+    expect([whoseIs(mixed), whoseIs(own)]).toEqual(['All', 'Mine']);
+    expect([partOf(mixed, 'Mine'), partOf(mixed, 'Shared')]).toEqual([{ kg: 400, cost: 4333 }, { kg: 800, cost: 10_667 }]);
+    expect(partOf(mixed, 'All').cost).toBe(stockCost(mixed).total);
+    expect(mineAndShared([mixed, own])).toEqual({ mine: { kg: 600, cost: 5833 }, shared: { kg: 800, cost: 10_667 } });
+    expect(pickupsOf(own, 'Shared')).toEqual([]);
+  });
+
+  it('is refused where another record depends on it', async () => {
+    const e = entry(await save(draft(cash(5, 300, 'usman'))));
+    expect([e, { ...e, refId: 't1' }, { ...e, insideRate: 500 }, { ...e, pickups: [{ ...e.pickups[0]!, workshopId: 'biz-b2' }] }].map(mayChange)).toEqual([true, false, false, false]);
   });
 });
 

@@ -5,6 +5,11 @@ import { weightKg, type WeightUnit } from '../shared/fields';
 /** The weight boxes of one row. */
 export interface WeightCells { id: string; munn: string; kg: string }
 
+/** A row is the person's id; the second one for the same person on an older entry gets "id#2". */
+export const personOf = (row: { id: string }) => row.id.split('#')[0]!;
+/** The row for `id` when these came before it. */
+export const rowId = (id: string, before: string[]) => { const same = before.filter((other) => other === id).length; return same ? `${id}#${same + 1}` : id; };
+
 /** The same weights in another unit: 2 munn becomes 80 kg and back. */
 export function inUnit<T extends WeightCells>(r: T, from: WeightUnit, to: WeightUnit): T {
   const kg = weightKg({ ...r, unit: from });

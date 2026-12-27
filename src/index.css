@@ -56,6 +56,8 @@
   --color-buyer: #cffafe; --color-buyer-ink: #155e75;
   --color-labour: #ede9fe; --color-labour-ink: #5b21b6;
   --color-truck: #e2e8f0; --color-truck-ink: #334155;
+  /* Sawdust in partnership, beside the green of your own: bars and dots. */
+  --color-shared: #f5b73d;
 
   /* From here on the app stands on the left and the page that is open beside it. The same number as WIDE in panes.ts. */
   --breakpoint-wide: 56.25rem;
@@ -160,6 +162,7 @@
     --color-buyer: #0e3540; --color-buyer-ink: #67e8f9;
     --color-labour: #2c2350; --color-labour-ink: #c4b5fd;
     --color-truck: #2a323d; --color-truck-ink: #cbd5e1;
+    --color-shared: #fbbf24;
     --lift-dock: 0 0 0 1px var(--color-line), 0 8px 28px rgb(0 0 0 / 60%);
     --lift-sheet: 0 -1px 0 var(--color-line), 0 -8px 30px rgb(0 0 0 / 50%);
     --color-hero-start: #2f5a1c;
@@ -384,6 +387,8 @@
   .tone-labour { @apply bg-labour text-labour-ink; }
   .tone-truck { @apply bg-truck text-truck-ink; }
   .tone-bad { @apply bg-danger-50 text-danger-700; }
+  /* Some of it yours, some shared: half green and half amber. */
+  .tone-both { @apply text-ink; background: linear-gradient(90deg, var(--color-soft) 50%, var(--color-workshop) 50%); }
   .tag-wait { @apply shrink-0 rounded-pill bg-warning-100 px-2.5 py-1 text-xs font-bold text-warning-800; }
 
   /* Money and numbers keep their order inside Urdu text. */

@@ -8,10 +8,10 @@ import { createBooks, type Actor, type Books } from './books';
 import { noneTaken, ownBusiness, ownBusinessId, take, withTruck, type Lot, type LotDelta, type Taken } from './lots';
 import { putPhotos } from './photos';
 import { nameFields, anyName, fold, sameNames, tidy, type Names } from './names';
-import { toLot, toTruck, toWarehouse } from './read';
+import { firstSaved, toEntry, toLot, toTruck, toWarehouse } from './read';
 import { confirmSave } from './sync';
 import { isStraight } from './truck_money';
-import { blankWarehouse, hasPartner, ratePerMunn, UserError, type City, type Entry, type ExpenseType, type MeasureUnit, type Permission, type Person, type ReminderKind, type SlipKind,
+import { blankWarehouse, hasPartner, ratePerMunn, sum, UserError, type City, type Entry, type ExpenseType, type MeasureUnit, type Permission, type Person, type ReminderKind, type SlipKind,
   type Truck, type Warehouse } from './model';
 
 /** What a save needs to know about the open business; the lists are the live ones on screen. */
@@ -90,6 +90,21 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
     }
     return [...lots.values()];
   }
+
+  /** The stock in that is changed, when it can be. */
+  async function stockInBefore({ warehouseId, pickups }: StockInDraft, id: string) {
+    const ref = at(`entries/${id}`);
+    const saved = (await getDoc(ref)).data({ serverTimestamps: 'estimate' });
+    if (!saved || saved.status === 'Cancelled') throw new UserError('This entry was cancelled.');
+    const entry = toEntry({ ...saved, id });
+    const from = warehouses.find((w) => w.id === entry.warehouseId);
+    rules.checkChange(entry, from, warehouseId === entry.warehouseId ? sum(pickups, (p) => p.kg) : 0, await lotsLeft(), Object.keys(saved.effects?.lots ?? {}));
+    return { ref, saved, entry };
+  }
+  /** Only the photos it did not have yet are counted and sent, and its lots keep the turn of the first one. */
+  const inPlaceOf = (p: Posting, { saved, entry }: Awaited<ReturnType<typeof stockInBefore>>): Posting => ({
+    ...p, photos: p.photos.filter((photo) => !entry.photos.includes(photo)), firstSaved: firstSaved(saved), payload: { ...p.payload, photos: p.photos, firstSaved: firstSaved(saved) },
+  });
 
   /** Another business of this owner, with what its warehouses hold. Only the owner of both may write in both. */
   async function ownBooks(businessId: string): Promise<Books> {
@@ -181,14 +196,17 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
     base,
     async saveStockIn(typed: StockInDraft) {
       const into = warehouse(typed.warehouseId);
+      const old = typed.changes ? await stockInBefore(typed, typed.changes) : undefined;
       const { draft, added } = rules.resolveSellers(typed, people, into, () => fresh('people').id);
-      const posting = rules.stockIn(draft, new Map([...byId, ...added.map((p) => [p.id, p] as const)]), into, kgPerMunn);
+      const posting = rules.stockIn(draft, new Map([...byId, ...added.map((p) => [p.id, p] as const)]), into, kgPerMunn, undefined, old?.entry);
       // A new seller is saved in the same batch, so the two arrive together even offline.
       const batch = writeBatch(db);
       const refs = new Map(added.map((p) => [p.id, at(`people/${p.id}`)]));
       for (const p of added) batch.set(refs.get(p.id)!, { ...personFields(p), balance: 0, createdAt: serverTimestamp() });
-      const id = addPosting(batch, posting, refs);
-      keepRates(batch, rules.newRates(draft, byId), draft.day, id);
+      const id = addPosting(batch, old ? inPlaceOf(posting, old) : posting, refs);
+      keepRates(batch, rules.newRates(draft, byId, old?.entry.pickups), draft.day, id);
+      // Both in one batch, so stock and balances never count both. The new one first: then the average is worked out over all that is there.
+      if (old) takeBack(batch, old.ref, old.saved, 'Stock in changed', true);
       await commit(batch);
       return id;
     },

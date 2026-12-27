@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { format, parseISO } from 'date-fns';
 import { ArrowDownToLine, ArrowLeftRight, Banknote, Bell, ChevronDown, FileText, Plus, ReceiptText, Search, Truck, type LucideIcon } from 'lucide-react';
 import { int, minutes, munn, rsMinus, today } from '../../data/format';
+import { owners, type Owners } from '../../data/lots';
 import { advanceLeft, owedByMe, sum, type Entry, type Permission } from '../../data/model';
 import { seenFrom } from '../../data/read';
 import useOnline from '../../hooks/useOnline';
@@ -10,13 +11,15 @@ import { useLanguage } from '../../i18n/language';
 import { EntryRows } from '../records/entry_parts';
 import Page from '../shared/page';
 import { choices } from '../shared/pick_menu';
+import SplitBar, { Dot } from '../shared/split_bar';
 import { DropdownMenu } from '../../ui';
 import { Empty, Metric, Notice, Panel, QueryState } from '../shared/parts';
 import BusinessMark from '../workspace/business_mark';
 import SyncState from '../workspace/sync_state';
 import useWaitingEntries from '../workspace/waiting_entries';
-import { moneyFor, useEntries, useWorkspace } from '../workspace/workspace';
+import { isCollector, moneyFor, useEntries, useLots, useWorkspace } from '../workspace/workspace';
 import IconButton from '../shared/icon_button';
+import BannerOwners from './banner_owners';
 
 const actions: { to: string; label: string; icon: LucideIcon; needs: Permission }[] = [
   { to: '/stock-in', label: 'Stock in', icon: ArrowDownToLine, needs: 'AddStockIn' },
@@ -37,36 +40,37 @@ function StockCard({ title, kg, children }: { title: string; kg: number; childre
 }
 
 /** Several warehouses: how the stock is split between the warehouses. */
-function AllStock() {
+function AllStock({ whose }: { whose?: Owners }) {
   const { t } = useLanguage();
   const { warehouses } = useWorkspace();
   const list = [...warehouses].sort((a, b) => b.stockKg - a.stockKg);
   const total = sum(list, (w) => Math.max(0, w.stockKg));
   const shades = ['bg-on-accent', 'bg-on-accent/65', 'bg-on-accent/40', 'bg-on-accent/25'];
   return <StockCard title={t('Total sawdust in stock')} kg={total}>
-    <div className="mt-4 flex h-2.5 gap-[3px] overflow-hidden rounded-pill bg-on-accent/15" aria-hidden="true">
-      {total > 0 && list.filter((w) => w.stockKg > 0).map((w, i) => <span key={w.id} className={shades[Math.min(i, 3)]} style={{ width: `${(w.stockKg / total) * 100}%` }} />)}
-    </div>
+    <SplitBar className="mt-4 bg-on-accent/15" parts={list.map((w, i) => [shades[Math.min(i, 3)]!, w.stockKg])} />
     <ul className="mt-3.5 grid grid-cols-3 gap-2">
       {list.slice(0, 6).map((w, i) => <li key={w.id} className="min-w-0"><Link to={`/warehouses/${w.id}`} className="block hover:underline">
-        <span className="block truncate text-sm"><span aria-hidden="true" className={`me-1.5 inline-block size-2 rounded-full ${shades[Math.min(i, 3)]}`} />{w.city || w.name}</span>
+        <span className="block truncate text-sm"><Dot look={shades[Math.min(i, 3)]!} />{w.city || w.name}</span>
         <span className="amount text-lg">{munn(w.stockKg)}</span></Link></li>)}
     </ul>
+    {whose && <BannerOwners owners={whose} />}
   </StockCard>;
 }
 
-/** One warehouse: what came in and went out of it today. */
-function OneStock({ entries }: { entries?: Entry[] }) {
+/** One warehouse: what came in and went out of it today, and whose it is. */
+function OneStock({ entries, whose }: { entries?: Entry[]; whose?: Owners }) {
   const { t } = useLanguage();
   const { warehouses } = useWorkspace();
   const w = warehouses[0];
   const moved = (entries ?? []).filter((e) => e.status !== 'Cancelled').map((e) => seenFrom(e, w?.id ?? ''));
   const box = (label: string, kg: number, sign: string) => <div className="rounded-control border border-on-accent/35 px-3.5 py-2"><p className="text-[0.8125rem]">{t(label)}</p><p className="text-lg font-bold">{entries ? <><span className="amount">{kg ? sign + munn(kg) : '0'}</span> {t('munn')}</> : <span className="amount opacity-60">…</span>}</p></div>;
   return <StockCard title={w ? `${t('Sawdust in')} ${w.name || w.city}` : t('Total sawdust in stock')} kg={Math.max(0, w?.stockKg ?? 0)}>
-    <div className="mt-4 grid grid-cols-2 gap-3">
+    {/* Two boxes with 0 only push down what is worth reading. */}
+    {(!whose || moved.some((e) => e.weightKg !== 0)) && <div className="mt-4 grid grid-cols-2 gap-3">
       {box('Came in today', sum(moved.filter((e) => e.weightKg > 0), (e) => e.weightKg), '+')}
       {box('Went out today', -sum(moved.filter((e) => e.weightKg < 0), (e) => e.weightKg), '')}
-    </div>
+    </div>}
+    {whose && <BannerOwners owners={whose} />}
   </StockCard>;
 }
 
@@ -95,6 +99,11 @@ export default function Home() {
   const [justSetUp] = useState(arrival === business.id);
   useEffect(() => { if (arrival) void navigate('/', { replace: true, state: null }); }, [arrival, navigate]);
 
+  // Whose the stock is matters when someone collects with you and some of it is shared.
+  const lots = useLots(!can('SeeProfit') || !everyone.some(isCollector)).data;
+  const each = lots && owners(lots, warehouses);
+  const whose = each && each.shared.kg > 0.001 ? each : undefined;
+
   const money = can('SeeMoneyTotals') || can('SeeAdvance') || can('SeeBuyerBalances');
   const quick = actions.filter((action) => can(action.needs) && (action.to !== '/move-stock' || workspace.everyWarehouse.length > 1)).slice(0, 4);
   const list = entries.data?.filter(mine).sort((a, b) => minutes(b.time) - minutes(a.time));
@@ -103,7 +112,7 @@ export default function Home() {
     actions={<>{icon('/search', 'Search', Search)}{icon('/reminders', 'Reminders', Bell)}</>}>
     {!online && <Notice tone="wait" title={waiting ? `${t('No internet.')} ${waiting} ${t('waiting')}.` : t('No internet.')}>{t('Everything is saved here. It is sent by itself when the internet is back.')} {waiting > 0 && <Link to="/waiting" className="font-bold text-accent">{t('See waiting entries')}</Link>}</Notice>}
     {justSetUp && <Notice title={t('You are ready.')}>{t('Start with your first stock in.')}</Notice>}
-    {warehouses.length !== 1 ? <AllStock /> : <OneStock entries={entries.data} />}
+    {warehouses.length !== 1 ? <AllStock whose={whose} /> : <OneStock entries={entries.data} whose={whose} />}
     {money && <div className="grid grid-cols-2 gap-2.5">
       <Metric label={t('Cash in hand')} value={moneyFor(workspace, 'SeeMoneyTotals', business.cash, rsMinus)} tone={business.cash < 0 ? 'bad' : undefined} to={can('SeeMoneyTotals') ? '/day-book' : undefined} />
       <Metric label={t('Advance given')} value={moneyFor(workspace, 'SeeAdvance', sum(everyone, (p) => Math.max(0, advanceLeft(p))))} tone="text-accent" to={can('SeeAdvance') ? '/balances?tab=advance' : undefined} />
