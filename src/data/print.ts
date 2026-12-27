@@ -1,4 +1,4 @@
-import { fullDay, dayMonth, dayTitle, munnExact as munn, rs, signedRs, rsMinus, today, MINUS } from './format';
+import { fullDay, dayMonth, dayTitle, munnExact as munn, rs, signedRs, rsMinus, today, truckName, MINUS } from './format';
 import { advanceLeft, isDirect, owedByMe, pickupBill, sourceName, sum, typeLabel, type Entry, type LedgerLine, type Person, type Warehouse } from './model';
 import { dropBill, truckMoney, type PartnerRow } from './truck_money';
 import { stockCost, type StockInShare } from './stock_cost';
@@ -186,7 +186,7 @@ export function partnerPrint(p: Person, all: PartnerRow[], range: [string, strin
   const rows = all.filter(({ day }) => !range || (day >= range[0] && day <= range[1])).reverse();
   const inMunn = (kg: number) => `${munn(kg)} ${t('munn')}`;
   /** Kept left to right inside Urdu, so the words after it stay in their order. */
-  const number = ({ truck }: PartnerRow) => (!truck ? t('Stock in') : words ? `\u2066${truck.number}\u2069` : truck.number);
+  const number = ({ truck }: PartnerRow) => (!truck ? t('Stock in') : words ? `\u2066${truckName(truck, t('Truck'))}\u2069` : truckName(truck, t('Truck')));
   const at = (word: string, rate: number) => `${t(word)} ${t('at')} ${rs(rate)}`;
   const names = (list: string[]) => [...new Set(list)].join(', ');
   const share = (list: PartnerRow[]) => sum(list, (row) => row.share.amount);

@@ -78,7 +78,7 @@ export interface Entry {
   /** What it did to the cash in hand. */
   cash: number;
 }
-export interface TruckDrop { buyerId: string; kg: number; rate: number; receivedKg: number | null; paid: number; /** What was let go of the bill. */ less: number }
+export interface TruckDrop { buyerId: string; kg: number; rate: number; receivedKg: number | null; /** What the buyer gave in cash when the truck was sent. */ paid: number; /** What was let go of the bill. */ less: number }
 export interface Truck {
   id: string; number: string; warehouseId: string; ownerId: string | null; driver: string; kg: number; drops: TruckDrop[]; loadingLabour: number;
   rent: number; rentBy: RentBy; otherCosts: Cost[]; avgCostPerMunn: number; step: 'Loaded' | 'OnRoad' | 'Delivered'; day: string; time: string; photos: string[];
@@ -100,7 +100,8 @@ export interface Truck {
   paidNow: boolean;
 }
 /** "Truck LES-4521", or "Sold to Trading". */
-export const truckTitle = (t: Pick<Truck, 'soldTo' | 'number'>) => (t.soldTo ? 'Sold to ' : 'Truck ') + t.number;
+/** "Truck LES-4521", or only "Truck" when nobody typed its number. */
+export const truckTitle = (t: Pick<Truck, 'soldTo' | 'number'>) => ((t.soldTo ? 'Sold to ' : 'Truck ') + t.number).trim();
 export interface LedgerLine {
   id: string; title: string; detail: string; change: number; balanceAfter: number; day: string; hasSlip: boolean; cancelled: boolean; measure: Measure;
   /** The entry that made this line; '' for an opening balance. */

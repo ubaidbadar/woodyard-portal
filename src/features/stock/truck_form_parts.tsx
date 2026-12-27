@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { munn, rs } from '../../data/format';
-import { rentLabel, type RentBy, type Truck } from '../../data/model';
+import { rentLabel, sum, type RentBy, type Truck } from '../../data/model';
 import type { TruckDraft } from '../../data/postings';
-import { truckMoney } from '../../data/truck_money';
+import { dropPaid, truckMoney } from '../../data/truck_money';
 import useBack from '../../hooks/useBack';
 import type { Save } from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
@@ -23,11 +23,11 @@ interface BoxProps { box: TruckBox; set: (part: Partial<TruckBox>) => void }
 const LAST_TRUCKS = 6;
 
 /** The number, with the last trucks under it; one tap fills its driver and owner too. */
-export function TruckNumber({ trucks, old, box, set, error }: BoxProps & { trucks: Truck[]; old?: Truck; error?: string }) {
+export function TruckNumber({ trucks, old, box, set }: BoxProps & { trucks: Truck[]; old?: Truck }) {
   const { t } = useLanguage();
   const last = trucks.filter((x, i) => x.number && trucks.findIndex((other) => other.number === x.number) === i).slice(0, LAST_TRUCKS);
   return <div className="space-y-2.5">
-    <TextField className="uppercase" label={t('Truck number')} placeholder="LES-4521" autoComplete="off" value={box.number} onText={(number) => set({ number })} error={error} />
+    <TextField className="uppercase" label={t('Truck number')} placeholder="LES-4521" autoComplete="off" value={box.number} onText={(number) => set({ number })} />
     {!old && last.length > 0 && <div role="group" aria-label={t('Last trucks')} className="hide-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5">
       {last.map((x) => <button key={x.id} type="button" className="chip" aria-pressed={box.number.trim().toUpperCase() === x.number.toUpperCase()} onClick={() => set({ number: x.number, driver: x.driver, ownerId: x.ownerId ?? '' })}><bdi>{x.number}</bdi></button>)}
     </div>}
@@ -72,9 +72,11 @@ function Sent({ truck, entryId }: { truck: Truck; entryId: string }) {
   const navigate = useNavigate();
   const { can } = useWorkspace();
   const money = truckMoney(truck);
+  const paid = sum(truck.drops, (d) => dropPaid(truck, d));
   return <Saved title={t('Send truck')} text={t("The truck is on the road. The buyers' balances are updated.")} entryId={entryId} again={t('Open truck')} onAgain={() => void navigate(`/trucks/${truck.id}`, { replace: true })}>
-    <Line label={t('Truck')} value={truck.number} /><Line label={t('Weight')} value={`${munn(truck.kg)} ${t('munn')}`} /><Line label={t('Buyers')} value={String(truck.drops.length)} />
+    {truck.number && <Line label={t('Truck')} value={truck.number} />}<Line label={t('Weight')} value={`${munn(truck.kg)} ${t('munn')}`} /><Line label={t('Buyers')} value={String(truck.drops.length)} />
     {can('SeeRates') && <Line label={t('Sale')} value={rs(money.sale)} />}
+    {can('SeeRates') && paid > 0 && <Line label={t('Buyer paid')} value={rs(paid)} tone="good" />}
     {can('SeeProfit') && <Line label={t(money.profit < 0 ? 'Loss' : money.partners ? 'Your profit' : 'Profit')} value={rs(money.profit)} tone={money.profit >= 0 ? 'good' : 'bad'} />}
   </Saved>;
 }

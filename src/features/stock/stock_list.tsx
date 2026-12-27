@@ -44,7 +44,9 @@ export default function StockList() {
       const owners = can('SeeProfit') && (partners || found.some((e) => whoseIs(e) !== 'Mine'));
       const whose = owners && !words ? chosen : 'All';
       const shown = found.filter((e) => pickupsOf(e, whose).length);
-      const rows = shown.length ? <LongList key={(words || days.from + days.to) + whose} items={shown} first={50}>{(e) => <StockRow key={e.id} entry={e} owners={owners} whose={whose} />}</LongList>
+      // Found by a name on any day, or days of several months.
+      const month = Boolean(words) || new Set(shown.map((e) => e.day.slice(0, 7))).size > 1;
+      const rows = shown.length ? <LongList key={(words || days.from + days.to) + whose} items={shown} first={50}>{(e) => <StockRow key={e.id} entry={e} owners={owners} whose={whose} month={month} />}</LongList>
         : <Empty icon={Package} title={t('Nothing here')} text={t('Tap the date at the top to choose other days.')} />;
       return <>
         {!words && <StockTotals entries={found} owners={owners} />}

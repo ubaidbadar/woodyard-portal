@@ -5,7 +5,7 @@ import { sum, type Truck } from '../../data/model';
 import { fromStock } from '../../data/postings';
 import { toTruck } from '../../data/read';
 import { ownBusinessId, take, type StockPart } from '../../data/lots';
-import { isStraight, truckMoney } from '../../data/truck_money';
+import { dropBill, isStraight, truckMoney } from '../../data/truck_money';
 import type { OverlayTrigger } from '../../hoc/withOverlay';
 import useDocument from '../../hooks/useDocument';
 import useFields from '../../hooks/useFields';
@@ -19,21 +19,22 @@ import Loading from '../shared/loading';
 import Page from '../shared/page';
 import PickPeople, { addText } from '../shared/pick_people';
 import { HIDDEN, isBuyer, usePeople, useLots, useRecords, useWorkspace } from '../workspace/workspace';
+import BuyersPay, { BuyerPays } from './buyer_pays';
 import DropRow from './drop_row';
 import MoreDetails from './more_details';
 import RowsCard from './rows_card';
 import SaleLines from './sale_lines';
 import StraightTruck from './straight_truck';
 import { DriverAndOwner, RentAndCosts, TruckNumber, useSendTruck, type TruckFormProps } from './truck_form_parts';
-import { newDrop, oldRows, toDrop, truckBox, truckKg, usualRate, type DropRow as Row, type TruckBox } from './truck_rows';
+import { newDrop, oldRows, payProblem, toDrop, truckBox, truckKg, usualRate, type DropRow as Row, type TruckBox } from './truck_rows';
 import useWeightRows from './useWeightRows';
 import WarehousePick from './warehouse_pick';
 import { askRate, UndoBar } from './weight_row';
 import { personOf, shownWeight } from './weights';
 
 /**
- * Sawdust sold out of one warehouse to one or more buyers. One page, like Stock in: the truck, a weight for each buyer, one
- * button. The usual buyers and their rates are already there. With an id in the address it changes that truck.
+ * Sawdust sold out of one warehouse to one or more buyers. One page, like Stock in: a weight for each buyer, what they pay now, one
+ * button. The truck's number is not needed, so it waits in "More details". The usual buyers and their rates are already there. With an id in the address it changes that truck.
  */
 export default function SendTruck() {
   const { t } = useLanguage();
@@ -87,13 +88,17 @@ function StockTruck({ trucks, old, box, set, from }: TruckFormProps) {
   const spent = truck.loadingLabour + truck.rent + sum(costs, (c) => c.amount);
   const noRate = rates && rows.find((_, i) => all[i]!.kg > 0 && all[i]!.rate <= 0);
 
-  const form = useSave({ warehouse: !warehouse && 'Choose a warehouse', number: !box.number.trim() && 'Type the truck number', munn: sum(drops, (d) => d.kg) > kg + 0.01 && 'Buyers get more than is on the truck' });
+  const takes = rates && can('AddMoney');
+  // What is wrong with what each buyer pays; empty when it is right.
+  const wrongPay = rows.map((row, i) => (takes && payProblem(row, dropBill(all[i]!))) || '');
+  // As text, so the compiler sees that it did not change and leaves the button alone.
+  const form = useSave({ warehouse: !warehouse && 'Choose a warehouse', pay: `${wrongPay.find(Boolean) ?? ''}`, munn: sum(drops, (d) => d.kg) > kg + 0.01 && 'Buyers get more than is on the truck' });
   const { errorOf, clear } = form;
   const { send, sent } = useSendTruck(form, box, old);
   const submit = () => {
     if (!drops.length) return;
     // A missing rate opens its own sheet, which says what is wrong.
-    if (noRate && box.number.trim()) return askRate(noRate.id);
+    if (noRate) return askRate(noRate.id);
     send({ ...truck, warehouseId: box.warehouseId });
   };
 
@@ -102,7 +107,7 @@ function StockTruck({ trucks, old, box, set, from }: TruckFormProps) {
   const picker = (component: OverlayTrigger) => <PickPeople title={t('Choose buyers')} people={buyers.filter((b) => !rows.some((row) => personOf(row) === b.id))} chosen={[]} add="Buyer" component={component}
     adding={{ text: (ids) => addText(t, urdu, ids.length, 'buyer') }} onChange={(ids) => { list.add(ids.map(newDrop)); clear(); }} detail={(p) => p.city} />;
 
-  return <FormLayout title={t(old ? 'Edit truck' : 'Send truck')} form={form} boxes={['number', 'munn', 'day']} onSubmit={submit} off={!drops.length}
+  return <FormLayout title={t(old ? 'Edit truck' : 'Send truck')} form={form} boxes={['pay', 'munn', 'day']} onSubmit={submit} off={!drops.length}
     action={!drops.length ? t('Type a weight to send') : noRate ? t('Add rate') : t(old ? 'Save' : 'Send truck')}
     actions={<>
       <DateField variant="text" label={t('Date')} value={box.day} onText={(day) => set({ day })} error={errorOf('day')} />
@@ -111,12 +116,15 @@ function StockTruck({ trucks, old, box, set, from }: TruckFormProps) {
     bar={drops.length ? { label: shownWeight(kg, unit, t), value: rates ? rs(truckMoney(truck).sale) : HIDDEN } : undefined}
     detailsTitle={t('Total sale')} details={rates && <SaleLines truck={truck} />}
     above={removed && <UndoBar name={nameOf(removed)} onUndo={list.undo} />}>
-    <TruckNumber trucks={trucks} old={old} box={box} set={set} error={errorOf('number')} />
     <RowsCard title={t('Who buys it')} add={t('Add buyer')} picker={picker} unit={unit} onUnit={list.changeUnit} empty={!rows.length && [t('No buyer yet'), t('Tap to choose who buys it')]}>
       {rows.map((row, i) => <DropRow key={row.id} row={row} name={nameOf(row)} unit={unit} added={added === row.id} kg={all[i]!.kg} rate={all[i]!.rate} usual={usual(row)} onChange={list.change} onRemove={list.remove} />)}
     </RowsCard>
+    {drops.length > 0 && <BuyersPay>
+      {rows.map((row, i) => all[i]!.kg > 0 && <BuyerPays key={row.id} name={drops.length > 1 ? nameOf(row) : undefined} drop={all[i]!} value={row} onChange={({ pay, part }) => list.change({ ...row, pay, part })} error={errorOf('pay') && t(wrongPay[i]!)} />)}
+    </BuyersPay>}
     <PhotosField label={t('Weighbridge slip')} ids={box.photos} onChange={(photos) => set({ photos })} />
-    <MoreDetails error={errorOf('munn')} empty={t('Driver, truck rent, loading, other costs')} filled={[box.driver.trim(), spent > 0 && (rates ? rs(spent) : HIDDEN)]}>
+    <MoreDetails error={errorOf('munn')} empty={t('Truck number, driver, rent, other costs')} filled={[box.number.trim().toUpperCase(), box.driver.trim(), spent > 0 && (rates ? rs(spent) : HIDDEN)]}>
+      <TruckNumber trucks={trucks} old={old} box={box} set={set} />
       <DriverAndOwner box={box} set={set} />
       <div className="grid grid-cols-2 gap-3">
         <MoneyField label={t('Loading labour')} value={box.loading} onText={(loading) => set({ loading })} />

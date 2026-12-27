@@ -4,7 +4,7 @@ import { type Entry, advanceLeft, blankPerson, cashPaid, HALF, isDirect, KG_PER_
 import type { Cost, EntryKind, EntryStatus, Measure, PayMethod, Person, Pickup, RentBy, Truck, TruckDrop, Warehouse } from './model';
 import { leftOf, lotDeltas, lotsOf, movedTo, noneTaken, ownBusinessId, ownBusinessPerson, type Lot, type LotDelta, type StockPart, type Taken } from './lots';
 import { wageIn } from './stock_cost';
-import { dropBill, entryShares, isStraight, truckMoney, type Share } from './truck_money';
+import { dropBill, dropPaid, entryShares, isStraight, truckMoney, type Share } from './truck_money';
 
 /** Changes to one person's running totals; every field is added. */
 export type PersonDelta = Partial<Record<'balance' | 'advanceGiven' | 'advanceUsed' | 'wagesEarned' | 'wagesSettled' | 'sold' | 'received', number>>;
@@ -176,7 +176,7 @@ export function stockIn(d: StockInDraft, people: Map<string, Person>, warehouse:
   const direct = d.pickups.filter(isDirect).length - own.length;
   return posting({
     kind: 'StockIn', title: `Stock in · ${munn(kg)} munn`,
-    detail: [warehouse ? warehouse.city : `Truck ${onto?.number ?? ''}`, workshops > 0 && plural(workshops, 'workshop'), ...own, direct > 0 && plural(direct, 'cash purchase'),
+    detail: [warehouse ? warehouse.city : onto ? truckTitle(onto) : 'Truck', workshops > 0 && plural(workshops, 'workshop'), ...own, direct > 0 && plural(direct, 'cash purchase'),
       d.labourerIds.map((id) => people.get(id)?.name ?? 'Labourer').join(', ')].filter(Boolean).join(' · '),
     amount: -(bills + costs), weightKg: kg, day: d.day, warehouseId: warehouse?.id ?? null, refId: onto?.id ?? null, photos: [...d.slipPhotos, ...d.pickups.flatMap((p) => p.photos)],
     people: deltas, ledger: lines, stock: warehouse ? { [warehouse.id]: kg } : {},
@@ -228,7 +228,8 @@ export function truck(t: Truck, people: Map<string, Person>, warehouse: Warehous
     [`weekly.${Math.min(3, Math.floor((Number(t.day.slice(8)) - 1) / 7))}`]: money.profit,
   };
   for (const drop of t.drops) {
-    addDelta(deltas, drop.buyerId, { [t.paidNow ? 'received' : 'balance']: dropBill(drop), sold: dropBill(drop) });
+    const paid = dropPaid(t, drop);
+    addDelta(deltas, drop.buyerId, { balance: dropBill(drop) - paid, received: paid, sold: dropBill(drop) });
     const key = 'topBuyers.' + (people.get(drop.buyerId)?.name ?? drop.buyerId);
     month[key] = (month[key] ?? 0) + dropBill(drop);
   }
@@ -238,10 +239,10 @@ export function truck(t: Truck, people: Map<string, Person>, warehouse: Warehous
     detail: t.soldTo ? `${munn(t.kg)} munn · ${t.paidNow ? 'paid in cash' : 'to be paid'}` : `${munn(t.kg)} munn to ${plural(t.drops.length, 'buyer')} · ${delivered ? 'delivered' : 'on road'}`,
     amount: money.sale, weightKg: -t.kg, day: t.day, warehouseId: warehouse?.id ?? null, status: delivered ? 'Done' : 'OnRoad', refId: t.id, photos: t.photos, people: deltas,
     ledger: [
-      ...t.drops.map((d) => ({ ...line(d.buyerId, `${truckTitle(t)} · ${munn(d.kg)} munn`, [`Rs ${d.rate} per munn`, d.less > 0 && `${rs(d.less)} less`].filter(Boolean).join(' · '), t.paidNow ? 0 : dropBill(d), 'Balance', t.photos.length > 0), ...(t.paidNow && { paid: dropBill(d) }) })),
+      ...t.drops.map((d) => ({ ...line(d.buyerId, `${truckTitle(t)} · ${munn(d.kg)} munn`, [`Rs ${d.rate} per munn`, d.less > 0 && `${rs(d.less)} less`].filter(Boolean).join(' · '), dropBill(d) - dropPaid(t, d), 'Balance', t.photos.length > 0), ...(dropPaid(t, d) > 0 && { paid: dropPaid(t, d) }) })),
       ...money.shares.map((s) => shareLine(truckTitle(t), s)),
     ],
-    stock: warehouse ? { [warehouse.id]: -t.kg } : {}, cost: warehouse ? { [warehouse.id]: -money.sawdust } : {}, exact: t.parts.length > 0, lots: lotDeltas(taken), cash: (t.paidNow ? money.sale : 0) - money.sendCosts, month,
+    stock: warehouse ? { [warehouse.id]: -t.kg } : {}, cost: warehouse ? { [warehouse.id]: -money.sawdust } : {}, exact: t.parts.length > 0, lots: lotDeltas(taken), cash: sum(t.drops, (d) => dropPaid(t, d)) - money.sendCosts, month,
   });
 }
 

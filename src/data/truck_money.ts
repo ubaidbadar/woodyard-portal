@@ -22,6 +22,8 @@ export interface Share {
 
 /** What the buyer pays for a drop: the bill, less what was let go. */
 export const dropBill = (d: Pick<TruckDrop, 'kg' | 'rate' | 'less'>) => Math.max(0, pickupBill(d) - d.less);
+/** What the buyer gave when it was sent: all of it, or what was typed, and never more than the bill. */
+export const dropPaid = (t: Pick<Truck, 'paidNow'>, d: TruckDrop) => (t.paidNow ? dropBill(d) : Math.min(Math.max(0, d.paid), dropBill(d)));
 /** Filled at the workshops instead of from a warehouse. */
 export const isStraight = (t: Pick<Truck, 'pickups'>) => t.pickups.length > 0;
 
@@ -120,24 +122,22 @@ export function truckMoney(t: TruckFigures) {
 export const readyPart = (share: number, paid: number, sale: number) => (paid >= sale ? share : Math.floor((share * paid) / sale));
 
 /**
- * How much of each truck is paid. A buyer's money pays the oldest truck first, so what he still owes stands on the newest
- * ones. `trucks` come newest saved first; `owes` is a buyer's balance today.
+ * How much of each drop of each truck is paid. What the buyer gave when it was sent is for that truck. All his other money pays the oldest
+ * truck first, so what he still owes stands on the newest ones. `trucks` come newest saved first; `owes` is a buyer's balance today.
  */
-export function paidOf(trucks: Truck[], owes: (buyerId: string) => number): Map<string, number> {
+export function paidDrops(trucks: Truck[], owes: (buyerId: string) => number): Map<string, number[]> {
   const left = new Map<string, number>();
-  const paid = new Map<string, number>();
-  for (const t of newestFirst(trucks)) {
-    if (t.paidNow) { paid.set(t.id, sum(t.drops, dropBill)); continue; }
-    for (const d of t.drops) {
-      const bill = dropBill(d);
-      const owed = left.get(d.buyerId) ?? Math.max(0, owes(d.buyerId));
-      const open = Math.min(bill, owed);
-      left.set(d.buyerId, owed - open);
-      paid.set(t.id, (paid.get(t.id) ?? 0) + bill - open);
-    }
-  }
-  return paid;
+  return new Map(newestFirst(trucks).map((t) => [t.id, t.drops.map((d) => {
+    const bill = dropBill(d);
+    const owed = left.get(d.buyerId) ?? Math.max(0, owes(d.buyerId));
+    // What he gave for it is paid whatever he owes, and a sale that was paid on the spot has nothing open.
+    const open = Math.min(bill - dropPaid(t, d), owed);
+    left.set(d.buyerId, owed - open);
+    return bill - open;
+  })]));
 }
+/** The same for each whole truck. */
+export const paidOf = (trucks: Truck[], owes: (buyerId: string) => number) => new Map([...paidDrops(trucks, owes)].map(([id, drops]) => [id, sum(drops, (paid) => paid)]));
 const newestFirst = (trucks: Truck[]) => trucks.filter((t) => !t.cancelled).sort((a, b) => b.day.localeCompare(a.day));
 
 /** One share of a partner: of a truck, or of a stock in, which has no `truck`. */

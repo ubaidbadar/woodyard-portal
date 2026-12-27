@@ -51,6 +51,31 @@ describe('the portal, page by page', () => {
     expect(readFake('businesses/demo/warehouses/lhr')!.stockKg).toBe(before + 400);
   });
 
+  it('sends a truck without its number, with an advance from the buyer', async () => {
+    const type = userEvent.setup();
+    open('/send-truck');
+    const before = { cash: readFake('businesses/demo')!.cash as number, balance: readFake('businesses/demo/people/madina')!.balance as number };
+    const box = await screen.findByLabelText('Al-Madina Bricks, Kg');
+    // The number waits with what is not needed every day.
+    expect(screen.getByLabelText('Truck number').closest('details')).not.toHaveAttribute('open');
+    expect(screen.queryByRole('radiogroup', { name: 'Payment from buyer' })).toBeNull();
+    await type.type(box, '400');
+    const pays = within(await screen.findByRole('radiogroup', { name: 'Payment from buyer' }));
+    expect(pays.getByRole('radio', { name: 'Not paid' })).toBeChecked();
+    await type.click(pays.getByRole('radio', { name: 'Advance' }));
+    await type.click(screen.getAllByRole('button', { name: 'Send truck' })[0]!);
+    expect(await screen.findByText('Type how much the buyer gave')).toBeInTheDocument();
+    await type.type(screen.getByLabelText('Advance received'), '2000');
+    expect(screen.getByText('Still to take')).toHaveTextContent('Rs 3,200');
+    await type.click(screen.getAllByRole('button', { name: 'Send truck' })[0]!);
+    expect(await screen.findByText('Buyer paid')).toBeInTheDocument();
+    expect(readFake('businesses/demo')!.cash).toBe(before.cash + 2000);
+    expect(readFake('businesses/demo/people/madina')!.balance).toBe(before.balance + 3200);
+    await type.click(screen.getByRole('button', { name: 'Open truck' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Truck' })).toBeInTheDocument();
+    expect(await screen.findByText('Still to take')).toHaveTextContent('Rs 3,200');
+  });
+
   it('takes money in: a likely person, "All" for what they owe, and the balance beside the button', async () => {
     const type = userEvent.setup();
     open('/money-in');
@@ -204,8 +229,14 @@ describe('the portal, page by page', () => {
     await type.click(again.getByRole('button', { name: format(new Date(), 'PPPP') }));
     await type.click(again.getByRole('button', { name: /^Show/ }));
     expect(await screen.findByRole('button', { name: 'Dates: Today' })).toBeInTheDocument();
-    // The search looks in all days.
+    // The month is on top, so a row says only its day.
+    const day = () => main().getAllByRole('link').map((row) => row.querySelector('time')?.textContent).find(Boolean);
+    expect(day()).toBe(format(new Date(), 'd'));
+    // The search looks in all days, so there the month is said too.
     await type.click(main().getByRole('button', { name: 'Search' }));
+    await type.type(screen.getByRole('searchbox'), 'ali');
+    await waitFor(() => expect(day()).toBe(format(new Date(), 'dMMM')));
+    await type.clear(screen.getByRole('searchbox'));
     await type.type(screen.getByRole('searchbox'), 'nobody at all');
     expect(await screen.findByText('Nothing found')).toBeInTheDocument();
     await type.click(screen.getByRole('button', { name: 'Close search' }));
@@ -441,7 +472,7 @@ describe('mine and partnership', () => {
     const rows = () => main().getAllByRole('link').filter((a) => /munn/.test(a.textContent ?? ''));
     await type.click(tabs.getByRole('radio', { name: 'Partnership' }));
     // Two went straight on a truck, one of them only in part from his workshop: just that part counts.
-    expect(rows().map((row) => /[\d,]+ munn/.exec(row.textContent!)![0]).sort()).toEqual(['60 munn', '60 munn', '80 munn']);
+    expect(rows().map((row) => within(row).getAllByText(/^[\d,]+ munn$/)[0]!.textContent).sort()).toEqual(['60 munn', '60 munn', '80 munn']);
     expect(rows().filter((row) => /part of 100 munn/.test(row.textContent!))).toHaveLength(1);
     expect(main().getByText('Partnership', { selector: 'li span' }).closest('li')).toHaveTextContent('200 munn');
     await type.click(tabs.getByRole('radio', { name: 'Only mine' }));

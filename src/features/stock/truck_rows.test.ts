@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import type { Truck } from '../../data/model';
-import { oldRows, toDrop, truckBox, truckKg } from './truck_rows';
+import { oldRows, payingOf, payProblem, toDrop, truckBox, truckKg } from './truck_rows';
 import { inUnit } from './weights';
 
 vi.mock('../../config/firestore', () => ({ db: {} }));
@@ -16,6 +16,17 @@ const again = (old: Truck) => {
 it('changing only the driver leaves every weight of the truck as it was', () => {
   for (const [kg, sold] of [[1001, 980], [1001.5, 980.25], [12345.125, 12000.375], [980, 980]] as const) expect(again(truck(kg, sold))).toEqual({ kg, drops: truck(kg, sold).drops });
   for (let kg = 41; kg < 3000; kg += 0.5) expect(again(truck(kg, 40)).kg).toBe(kg);
+});
+
+it('a buyer gives nothing, an advance or all of it, and it opens as it was saved', () => {
+  // 10 munn at Rs 750.
+  const paid = (amount: number) => { const old = truck(400, 400); old.drops[0]!.paid = amount; return old; };
+  for (const amount of [0, 3000, 7500]) expect(again(paid(amount)).drops[0]!.paid).toBe(amount);
+  expect([0, 3000, 7500].map((amount) => payingOf(paid(amount).drops[0]).pay)).toEqual(['None', 'Part', 'Full']);
+  // All of it stays all of it when the weight is corrected.
+  const [row] = oldRows(paid(7500));
+  expect(toDrop({ ...row!, kg: '800' }, 'Kg', 0, paid(7500)).paid).toBe(15_000);
+  expect((['', '3000', '7500'] as const).map((part) => payProblem({ pay: 'Part', part }, 7500))).toEqual(['Type how much the buyer gave', false, 'It must be less than the bill']);
 });
 
 it('going through the weight tabs and back leaves the weight as it was', () => {

@@ -9,7 +9,7 @@ import { blankPerson, type Entry, type Pickup } from './model';
 import { owners } from './lots';
 import { fromStock, mayChange, newRates, paymentOf, type StockInDraft } from './postings';
 import { mineAndShared, partOf, pickupsOf, stockCost, wageIn, whoseIs } from './stock_cost';
-import { ONLY_MINE, paidOf, partnerRows, sharedWith, truckMoney, waitingFor } from './truck_money';
+import { ONLY_MINE, paidDrops, paidOf, partnerRows, sharedWith, truckMoney, waitingFor } from './truck_money';
 import { toCity, toEntry, toLedger, toLot, toPerson, toTruck, toWarehouse } from './read';
 import { inCities } from './lists';
 import { createRepo } from './repo';
@@ -157,6 +157,32 @@ describe('saves write the same records as the Android app', () => {
     expect(readFake(`${B}/months/${day.slice(0, 7)}`)).toMatchObject({ sales: 13250, soldKg: 1000, trucks: 1 });
     expect(pathsFake(`${B}/trucks/`)).toHaveLength(1);
     expect(pathsFake(`${B}/people/madina/rates/`).map((path) => readFake(path))).toContainEqual(expect.objectContaining({ to: 530, entryId }));
+  });
+
+  it('what the buyer gives with the truck is cash, and only the rest is owed', async () => {
+    seedFake(`${B}/people/sharif`, { name: 'Sharif', type: 'Buyer', balance: 0 });
+    const cash = () => readFake(B)?.cash;
+    const who = (id: string) => people().find((p) => p.id === id)!;
+    const drop = (buyerId: string, paid: number) => ({ buyerId, kg: 400, rate: 500, receivedKg: null, paid, less: 0 });
+    const send = (paid: [number, number], id?: string, number = '') => repo().sendTruck({ id, warehouseId: 'w1', number, driver: '', ownerId: null, kg: 800, drops: [drop('madina', paid[0]), drop('sharif', paid[1])],
+      loadingLabour: 0, rent: 1000, rentBy: 'Me', otherCosts: [], slipPhotos: [], day, ...fromStock });
+    // An older truck that nobody paid for yet.
+    const { truck: older } = await send([0, 0], undefined, 'LES-1');
+    const { truck } = await send([5000, 2000]);
+    expect([truck.number, lastEntry().title]).toEqual(['', 'Truck']);
+    expect([who('madina').balance, who('madina').received, who('madina').sold]).toEqual([5000, 5000, 10_000]);
+    expect([who('sharif').balance, who('sharif').received]).toEqual([8000, 2000]);
+    expect(cash()).toBe(1000 - 1000 - 1000 + 7000);
+    expect(readFake(pathsFake(`${B}/people/madina/lines/`).at(-1)!)).toMatchObject({ title: 'Truck · 10 munn', change: 0, paid: 5000 });
+    // What was given for this truck does not go to the older one.
+    const owed = () => { const paid = paidDrops(pathsFake(`${B}/trucks/`).map((path) => toTruck(raw(path))).reverse(), (id) => who(id).balance); return [paid.get(older.id), paid.get(truck.id)]; };
+    expect(owed()).toEqual([[0, 0], [5000, 2000]]);
+    // Changed: nothing is counted twice. More than the bill is not taken.
+    await send([0, 9999], truck.id, 'les-7');
+    expect([who('madina').balance, who('sharif').balance, who('sharif').received]).toEqual([10_000, 5000, 5000]);
+    expect(cash()).toBe(1000 - 2000 + 5000);
+    await repo().cancelEntry(lastEntry(), 'Wrong');
+    expect([who('madina').balance, who('sharif').balance, who('sharif').received, cash()]).toEqual([5000, 5000, 0, 0]);
   });
 
   it('refuses more than the warehouse has', async () => {
