@@ -40,7 +40,7 @@ describe('WoodYard portal', () => {
   });
   it('asks for the login on any page of the business', async () => {
     sessionStore.set({ user: null, loading: false });
-    open('/reports/stock');
+    open('/trucks');
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
     expect(screen.getByText('/login')).toBeInTheDocument();
   });

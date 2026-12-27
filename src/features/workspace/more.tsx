@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { BarChart3, Camera, ChevronRight, Factory, FileText, Settings2, Users, Warehouse, type LucideIcon } from 'lucide-react';
+import { ChevronRight, Factory, FileText, ReceiptText, Settings2, Users, Warehouse, type LucideIcon } from 'lucide-react';
 import { useLanguage } from '../../i18n/language';
 import LogOutButton from '../shared/log_out_button';
 import Page from '../shared/page';
@@ -21,10 +21,9 @@ export function MenuRow({ to, icon: Icon, title, detail, replace }: { to: string
 /** The last tab: the business, every other list, and logging out. */
 export default function More() {
   const { t } = useLanguage();
-  const { business, me, can, switchBusiness } = useWorkspace();
+  const { business, me, switchBusiness } = useWorkspace();
   const inside = <><BusinessMark /><RowText title={business.name} detail={switchBusiness ? t('Switch business') : [t(me.role), business.phone].filter(Boolean).join(' · ')} /></>;
   const arrow = <ChevronRight aria-hidden="true" className="flip text-muted" />;
-  const reports = can('SeeProfit') || can('SeeMoneyTotals');
   return <Page title={t('More')}>
     <Panel className="py-1.5!">{switchBusiness ? <button type="button" className="row min-h-15" onClick={switchBusiness}>{inside}{arrow}</button>
       : me.role === 'Owner' ? <Link to="/settings/business" className="row min-h-15">{inside}{arrow}</Link> : <div className="row min-h-15">{inside}</div>}</Panel>
@@ -32,9 +31,8 @@ export default function More() {
       <MenuRow to="/workshops" icon={Factory} title={t('Workshops')} />
       <MenuRow to="/people" icon={Users} title={t('People')} />
       <MenuRow to="/warehouses" icon={Warehouse} title={t('Warehouses')} />
-      {reports && <MenuRow to="/reports" icon={BarChart3} title={t('Reports')} />}
-      {/* Everyone else finds these two in Reports. */}
-      {!reports && <><MenuRow to="/day-book" icon={FileText} title={t('Day book')} /><MenuRow to="/slips" icon={Camera} title={t('Slips and photos')} /></>}
+      <MenuRow to="/day-book" icon={FileText} title={t('Day book')} />
+      <MenuRow to="/expenses" icon={ReceiptText} title={t('Expenses')} />
       <MenuRow to="/settings" icon={Settings2} title={t('Settings')} />
     </Panel>
     <div className="flex justify-center pt-1"><LogOutButton /></div>

@@ -30,8 +30,8 @@ beforeEach(async () => {
  * a box around one thing (put the class on the thing itself) or draws a list to its end (use LongList).
  */
 it.each([
-  ['/', 140], ['/stock-ins', 92], ['/more', 70], ['/workshops', 86], ['/workshops/ali', 82], ['/people', 94], ['/warehouses', 86], ['/day-book', 104], ['/balances', 101],
-  ['/reports', 150], ['/stock-in', 116], ['/send-truck', 118], ['/money-out', 78], ['/expense', 79], ['/people/new', 86], ['/settings', 148],
+  ['/', 146], ['/stock-ins', 92], ['/more', 70], ['/workshops', 92], ['/workshops/ali', 82], ['/people', 94], ['/warehouses', 86], ['/day-book', 104], ['/balances', 101],
+  ['/trucks', 150], ['/expenses', 100], ['/stock-in', 116], ['/send-truck', 118], ['/money-out', 78], ['/expense', 79], ['/people/new', 86], ['/settings', 156],
 ])('%s is built from few elements', async (path, most) => {
   open(path);
   await screen.findAllByRole('heading', { level: 1 });

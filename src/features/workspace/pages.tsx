@@ -45,9 +45,9 @@ const Slips = page(() => import('../records/slips'));
 const Waiting = page(() => import('../records/waiting'));
 const Reminders = page(() => import('../records/reminders'));
 const SearchPage = page(() => import('../records/search'));
-const Reports = page(() => import('../reports/reports'));
-const StockReport = page(() => import('../reports/stock_report'));
-const BusinessReport = page(() => import('../reports/business_report'));
+const DayBookPrint = page(() => import('../records/day_book_print'));
+const TruckList = page(() => import('../stock/truck_list'));
+const ExpenseList = page(() => import('../money/expense_list'));
 const Settings = page(() => import('../settings/settings'));
 const SettingsPages = page(() => import('../settings/settings_pages'));
 
@@ -103,6 +103,7 @@ function PageAt({ at }: { at: Location }) {
         </Route>
         <Route path="stock-ins" element={<StockList />} />
         <Route path="stock-ins/:id" element={<StockInPage />} />
+        <Route path="trucks" element={<TruckList />} />
         <Route path="trucks/:id" element={<TruckPage />} />
         {(['workshops', 'people'] as const).map((path) => <Route key={path} path={path}>
           <Route element={<Allowed any={['EditPeople']} />}>
@@ -120,16 +121,13 @@ function PageAt({ at }: { at: Location }) {
         </Route>
         <Route element={<Allowed any={['AddExpenses']} />}><Route path="expense" element={<Expense />} /></Route>
         <Route element={<Allowed any={['SeeBuyerBalances', 'SeeAdvance']} />}><Route path="balances" element={<Balances />} /></Route>
+        <Route element={<Allowed any={['Export']} />}><Route path="day-book/print" element={<DayBookPrint />} /></Route>
+        <Route path="expenses" element={<ExpenseList />} />
         <Route path="day-book" element={<DayBook />} />
         <Route path="slips" element={<Slips />} />
         <Route path="waiting" element={<Waiting />} />
         <Route path="reminders" element={<Reminders />} />
         <Route path="search" element={<SearchPage />} />
-        <Route element={<Allowed any={['SeeProfit', 'SeeMoneyTotals']} />}>
-          <Route path="reports" element={<Reports />} />
-          <Route path="reports/stock" element={<StockReport />} />
-        </Route>
-        <Route element={<Allowed any={['Export']} />}><Route path="reports/business" element={<BusinessReport />} /></Route>
         <Route path="settings" element={<Settings />} />
         <Route path="settings/:page/:id?" element={<SettingsPages />} />
         <Route path="*" element={<Navigate to="/" replace />} />

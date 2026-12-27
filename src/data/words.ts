@@ -37,6 +37,12 @@ export function entryIn(entry: Entry, { people, warehouses, t }: EntryNames): En
   const pattern = moneyTitles[entry.kind];
   const who = people.get(entry.personIds[0] ?? '');
   if (pattern && who) return { ...entry, title: withName(t(pattern), who.name) };
+  // A truck is called by its buyers; one that was saved as "Truck LES-4521" keeps its number in the line under them.
+  if (entry.kind === 'Truck' && !entry.title.startsWith('Sold to ')) {
+    const buyers = entry.personIds.map((id) => people.get(id)).filter((p) => p && p.type !== 'Partner');
+    const number = entry.title.startsWith('Truck') ? entry.title.slice(5).trim() : '';
+    if (buyers.length) return { ...entry, title: buyers[0]!.name + (buyers.length > 1 ? ` +${buyers.length - 1}` : ''), detail: number ? `${number} · ${entry.detail}` : entry.detail };
+  }
   const to = cityAt(entry.toWarehouseId);
   if (entry.kind === 'Move' && to) return { ...entry, title: withName(t('Moved to {name}'), to) };
   const into = cityAt(entry.warehouseId);

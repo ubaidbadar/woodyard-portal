@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ChevronRight, Coins, FileText, HardDriveDownload, Languages, MapPin, Receipt, Scale, ShieldCheck, UserRound, Users, type LucideIcon } from 'lucide-react';
+import { Camera, ChevronRight, Coins, FileText, HardDriveDownload, Languages, MapPin, Receipt, Scale, ShieldCheck, UserRound, Users, type LucideIcon } from 'lucide-react';
 import { num } from '../../data/format';
 import { typePlural } from '../../data/model';
 import { toExpenseType, toUnit } from '../../data/read';
@@ -48,6 +48,7 @@ export default function Settings() {
     {group(t('Safety'), <>
       {owner && item('staff', ShieldCheck, 'Staff', t('Who can use this business and what they see'))}
       {can('Export') && item('backup', HardDriveDownload, 'Backup', t('Download everything as Excel'))}
+      <Link to="/slips" className="row min-h-15"><span className="icon-tile tone-plain"><Camera aria-hidden="true" /></span><RowText title={t('Slips and photos')} detail={t('Every picture you added')} /><ChevronRight aria-hidden="true" className="flip text-muted" /></Link>
       {item('history', FileText, 'Change history', t('Every edit and cancel'))}
     </>)}
   </Page>;

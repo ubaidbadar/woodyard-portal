@@ -16,7 +16,8 @@ type Tab = 'Ledger' | 'Second' | 'Photos' | 'Details';
 const secondOf = (p: Person) => (p.type === 'Buyer' || p.type === 'TruckOwner' ? 'Trucks' : p.type === 'Workshop' ? 'Stock' : 'Jobs');
 const isWages = (l: LedgerLine) => /^wages (earned|· stock in)/i.test(l.title);
 export const isStock = (l: LedgerLine) => l.title.startsWith('Stock in');
-export const isTruck = (l: LedgerLine) => l.title.startsWith('Truck');
+/** A truck is said as the sawdust it carried; before that it was said as "Truck". */
+export const isTruck = (l: LedgerLine) => /^(Sawdust|Truck)/.test(l.title);
 
 /** Ledger | Stock, Trucks or Jobs | Photos | Details, on top of the lines they show. */
 export default function Records({ p, seen }: { p: Person; seen: boolean }) {

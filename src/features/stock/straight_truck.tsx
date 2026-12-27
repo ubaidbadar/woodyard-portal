@@ -60,7 +60,7 @@ export default function StraightTruck({ trucks, old, box, set, from }: TruckForm
   const usual = usualRate(buyer, trucks);
   const rate = rupees(saleRate) || usual;
   const costs = realCosts(box.costs);
-  const drop = withPaid({ buyerId, kg, rate, receivedKg: null, paid: 0, less: rupees(box.less) }, paying);
+  const drop = withPaid({ buyerId, kg, rate, receivedKg: old?.drops[0]?.receivedKg ?? null, byFactory: old?.drops[0]?.byFactory, paid: 0, less: rupees(box.less) }, paying);
   const truck = {
     kg, drops: buyer ? [drop] : [], loadingLabour: 0, rent: rupees(box.rent), rentBy: box.rentBy, otherCosts: costs, avgCostPerMunn: 0,
     pickups, collectCost: rupees(box.collect), insideRate: rupees(box.inside) || business.insideRate, supplyPartnerId: supply || null,

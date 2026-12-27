@@ -1,10 +1,10 @@
-import { fullDay, munn, rs, today } from './format';
+import { dayMonth, fullDay, munn, rs, today } from './format';
 import { sameNames } from './names';
 import { type Entry, advanceLeft, blankPerson, cashPaid, HALF, isDirect, KG_PER_MUNN, onAccount, pickupBill, ratePerMunn, sum, truckTitle, typeLabel, UserError, weOweMore } from './model';
 import type { Cost, EntryKind, EntryStatus, Measure, PayMethod, Person, Pickup, RentBy, Truck, TruckDrop, Warehouse } from './model';
 import { leftOf, lotDeltas, lotsOf, movedTo, noneTaken, ownBusinessId, ownBusinessPerson, type Lot, type LotDelta, type StockPart, type Taken } from './lots';
 import { wageIn } from './stock_cost';
-import { dropBill, dropPaid, entryShares, isStraight, truckMoney, type Share } from './truck_money';
+import { billKg, dropBill, dropPaid, entryShares, fullBill, isStraight, truckMoney, truckTo, type Share } from './truck_money';
 
 /** Changes to one person's running totals; every field is added. */
 export type PersonDelta = Partial<Record<'balance' | 'advanceGiven' | 'advanceUsed' | 'wagesEarned' | 'wagesSettled' | 'sold' | 'received', number>>;
@@ -204,7 +204,7 @@ export const fromStock = { pickups: [], collectCost: 0, insideRate: 0, supplyPar
 export const newTruck = (id: string, d: TruckDraft, warehouse: Warehouse | null, time: string, parts: StockPart[] = []): Truck => ({
   id, number: d.number.trim().toUpperCase(), warehouseId: d.warehouseId, ownerId: d.ownerId, driver: d.driver.trim(), kg: d.kg, drops: d.drops,
   loadingLabour: d.loadingLabour, rent: d.rent, rentBy: d.rentBy, otherCosts: d.otherCosts, avgCostPerMunn: Math.round(warehouse?.avgCostPerMunn ?? 0),
-  step: 'OnRoad', day: d.day, time, photos: d.slipPhotos, pickups: d.pickups, collectCost: d.collectCost, insideRate: d.insideRate, supplyPartnerId: d.supplyPartnerId, supplyShare: d.supplyShare, cancelled: false, parts, soldTo: null, paidNow: false,
+  step: 'OnRoad', day: d.day, time, photos: d.slipPhotos, pickups: d.pickups, collectCost: d.collectCost, insideRate: d.insideRate, supplyPartnerId: d.supplyPartnerId, supplyShare: d.supplyShare, cancelled: false, parts, soldTo: null, paidNow: false, completed: null,
 });
 
 /** `old` with what was changed: it keeps its time, whether it has arrived, its photos and the cost it was sent at. */
@@ -212,6 +212,59 @@ export const changedTruck = (old: Truck, d: TruckDraft, warehouse: Warehouse | n
   ...newTruck(old.id, d, warehouse, old.time, parts), step: old.step, photos: [...old.photos, ...d.slipPhotos],
   avgCostPerMunn: !warehouse ? 0 : old.warehouseId === warehouse.id ? old.avgCostPerMunn : Math.round(warehouse.avgCostPerMunn),
 });
+
+/** What a buyer weighed of his drop, and whether he pays for that weight or for what was sent. */
+export interface DropWeight { kg: number; byFactory: boolean }
+
+/** A completed order stays as it is. */
+export function checkOpen(t: Truck) {
+  if (t.completed) throw new UserError('This order is completed. Reopen it first.');
+}
+
+/** The truck reached the factory: `weights` has what each buyer weighed and which weight he pays for. */
+export function reached(t: Truck, weights: DropWeight[]): Truck {
+  checkOpen(t);
+  if (weights.length !== t.drops.length || weights.some((w) => w.kg <= 0)) throw new UserError('Type the weight.', 'kg');
+  const drops = t.drops.map((d, i) => ({ ...d, receivedKg: weights[i]!.kg, byFactory: weights[i]!.byFactory }));
+  for (const d of drops) sane(fullBill(d), 'kg');
+  return { ...t, step: 'Delivered', drops };
+}
+
+/** The box of what is taken for the drop at this place. */
+export const netField = (at: number) => `net:${at}`;
+
+/**
+ * The order is finished: each buyer pays the `nets` amount for his drop and the rest of the bill is let go. `paid` is what
+ * he has paid of it so far; `now` is what he gives now, for each drop.
+ */
+export function completed(t: Truck, nets: number[], paid: number[], day = today()): { truck: Truck; now: number[] } {
+  checkOpen(t);
+  if (t.cancelled || t.soldTo) throw new UserError('This truck was cancelled.');
+  if (!t.drops.length || t.drops.some((d) => d.rate <= 0)) throw new UserError('Type the rate');
+  t.drops.forEach((d, i) => {
+    if (nets[i]! <= 0) throw new UserError('Type the amount.', netField(i));
+    if (nets[i]! > fullBill(d)) throw new UserError('It cannot be more than the bill.', netField(i));
+    if (nets[i]! < paid[i]!) throw new UserError(`${rs(paid[i]!)} is already received.`, netField(i));
+  });
+  return {
+    truck: { ...t, step: 'Delivered', drops: t.drops.map((d, i) => ({ ...d, less: fullBill(d) - nets[i]! })), completed: { day, payments: [], lessBefore: t.drops.map((d) => d.less) } },
+    now: nets.map((net, i) => net - paid[i]!),
+  };
+}
+
+/** The order is open again. The money that was taken stays; what was let go to complete it is owed again. */
+export function reopened(t: Truck): Truck {
+  const done = t.completed;
+  if (!done) throw new UserError('This order is open.');
+  return { ...t, completed: null, drops: t.drops.map((d, i) => ({ ...d, less: done.lessBefore[i] ?? 0 })) };
+}
+
+/** Money of a completed order cannot be changed: what was taken to complete it, or what this buyer gave while it was open. */
+export function checkPayment(entry: Pick<Entry, 'id' | 'personIds' | 'day'>, trucks: Truck[]) {
+  const order = trucks.find((t) => t.completed && !t.cancelled && (t.completed.payments.includes(entry.id)
+    || (t.drops.some((d) => entry.personIds.includes(d.buyerId)) && entry.day >= t.day && entry.day < t.completed.day)));
+  if (order) throw new UserError(`This money is in the completed order of ${dayMonth(order.day)}. Reopen that order first.`);
+}
 
 /** The purchase of a truck filled at the workshops, as a stock in that went into no warehouse. */
 export const purchaseOf = (t: Truck): StockInDraft => ({
@@ -226,6 +279,7 @@ export function truck(t: Truck, people: Map<string, Person>, warehouse: Warehous
   if (money.sides && t.insideRate <= 0) throw new UserError('Type the price to your own business.', 'insideRate');
   if (isStraight(t) && t.pickups.some((p) => p.rate <= 0)) throw new UserError('Type the rate');
   const delivered = t.step === 'Delivered';
+  const number = t.soldTo || !t.number ? '' : `${t.number} · `;
   const deltas: Record<string, PersonDelta> = {};
   const month: Record<string, number> = {
     sales: money.sale, soldKg: t.kg, trucks: t.soldTo ? 0 : 1, profit: money.profit, costs: money.sendCosts, ...(money.shared > 0 && { shares: money.shared }),
@@ -239,11 +293,11 @@ export function truck(t: Truck, people: Map<string, Person>, warehouse: Warehous
   }
   for (const share of money.shares) addDelta(deltas, share.partnerId, { balance: share.amount, wagesEarned: share.amount });
   return posting({
-    kind: 'Truck', title: truckTitle(t),
-    detail: t.soldTo ? `${munn(t.kg)} munn · ${t.paidNow ? 'paid in cash' : 'to be paid'}` : `${munn(t.kg)} munn to ${plural(t.drops.length, 'buyer')} · ${delivered ? 'delivered' : 'on road'}`,
+    kind: 'Truck', title: t.soldTo ? truckTitle(t) : truckTo(t, people),
+    detail: t.soldTo ? `${munn(t.kg)} munn · ${t.paidNow ? 'paid in cash' : 'to be paid'}` : `${number}${munn(t.kg)} munn to ${plural(t.drops.length, 'buyer')} · ${delivered ? 'delivered' : 'on road'}`,
     amount: money.sale, weightKg: -t.kg, day: t.day, warehouseId: warehouse?.id ?? null, status: delivered ? 'Done' : 'OnRoad', refId: t.id, photos: t.photos, people: deltas,
     ledger: [
-      ...t.drops.map((d) => ({ ...line(d.buyerId, `${truckTitle(t)} · ${munn(d.kg)} munn`, [`Rs ${d.rate} per munn`, d.less > 0 && `${rs(d.less)} less`].filter(Boolean).join(' · '), dropBill(d) - dropPaid(t, d), 'Balance', t.photos.length > 0), ...(dropPaid(t, d) > 0 && { paid: dropPaid(t, d) }) })),
+      ...t.drops.map((d) => ({ ...line(d.buyerId, `${t.soldTo ? truckTitle(t) : 'Sawdust'} · ${munn(billKg(d))} munn`, [`${number}Rs ${d.rate} per munn`, d.less > 0 && `${rs(d.less)} less`].filter(Boolean).join(' · '), dropBill(d) - dropPaid(t, d), 'Balance', t.photos.length > 0), ...(dropPaid(t, d) > 0 && { paid: dropPaid(t, d) }) })),
       ...money.shares.map((s) => shareLine(truckTitle(t), s)),
     ],
     stock: warehouse ? { [warehouse.id]: -t.kg } : {}, cost: warehouse ? { [warehouse.id]: -money.sawdust } : {}, exact: t.parts.length > 0, lots: lotDeltas(taken), cash: sum(t.drops, (d) => dropPaid(t, d)) - money.sendCosts, month,

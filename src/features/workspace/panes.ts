@@ -40,7 +40,7 @@ export function firstOf(list: string, { people, warehouses, me }: Pick<Workspace
   const item = list === '/warehouses' ? warehouses[0] : list === '/workshops' ? people.find((p) => p.type === 'Workshop') : list === '/people' ? people.find((p) => p.type !== 'Workshop') : undefined;
   if (item) return place(`${list}/${item.id}`);
   if (list === '/settings') return place(me.role === 'Owner' ? '/settings/business' : '/settings/account');
-  return place(list === '/reports' ? '/reports/stock' : '/day-book');
+  return place('/day-book');
 }
 
 /** One step below a list: `/people/ali`, but not the form of a new one. */

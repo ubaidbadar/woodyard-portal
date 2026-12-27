@@ -142,7 +142,7 @@ describe('saves write the same records as the Android app', () => {
     expect(readFake(B)?.cash).toBe(1000 - 2000);
     expect(readFake(`${B}/months/${day.slice(0, 7)}`)).toMatchObject({ profit: 26000 - 15000 - 2000, topBuyers: { 'Al-Madina': 26000 } });
     await repo().markDelivered(saved.id);
-    expect(lastEntry()).toMatchObject({ status: 'Done', detail: '50 munn to 1 buyer · delivered' });
+    expect(lastEntry()).toMatchObject({ status: 'Done', detail: 'LES-4521 · 50 munn to 1 buyer · delivered' });
     expect(readFake(`${B}/trucks/${saved.id}`)?.step).toBe('Delivered');
   });
 
@@ -169,11 +169,11 @@ describe('saves write the same records as the Android app', () => {
     // An older truck that nobody paid for yet.
     const { truck: older } = await send([0, 0], undefined, 'LES-1');
     const { truck } = await send([5000, 2000]);
-    expect([truck.number, lastEntry().title]).toEqual(['', 'Truck']);
+    expect([truck.number, lastEntry().title]).toEqual(['', 'Al-Madina +1']);
     expect([who('madina').balance, who('madina').received, who('madina').sold]).toEqual([5000, 5000, 10_000]);
     expect([who('sharif').balance, who('sharif').received]).toEqual([8000, 2000]);
     expect(cash()).toBe(1000 - 1000 - 1000 + 7000);
-    expect(readFake(pathsFake(`${B}/people/madina/lines/`).at(-1)!)).toMatchObject({ title: 'Truck · 10 munn', change: 0, paid: 5000 });
+    expect(readFake(pathsFake(`${B}/people/madina/lines/`).at(-1)!)).toMatchObject({ title: 'Sawdust · 10 munn', change: 0, paid: 5000 });
     // What was given for this truck does not go to the older one.
     const owed = () => { const paid = paidDrops(pathsFake(`${B}/trucks/`).map((path) => toTruck(raw(path))).reverse(), (id) => who(id).balance); return [paid.get(older.id), paid.get(truck.id)]; };
     expect(owed()).toEqual([[0, 0], [5000, 2000]]);

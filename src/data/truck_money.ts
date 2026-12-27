@@ -1,4 +1,4 @@
-import { HALF, hasPartner, KG_PER_MUNN, pickupBill, rentShare, sum, type Entry, type Person, type Pickup, type Truck, type TruckDrop } from './model';
+import { HALF, truckTitle, hasPartner, KG_PER_MUNN, pickupBill, rentShare, sum, type Entry, type Person, type Pickup, type Truck, type TruckDrop } from './model';
 
 /*
  * What a truck earned and who gets it, in whole rupees. Line for line the same rules as the phone app's TruckMoney.kt:
@@ -20,10 +20,28 @@ export interface Share {
   pickups: Pickup[]; labour: number; inside: number; insideRate: number;
 }
 
+type Billed = Pick<TruckDrop, 'kg' | 'rate' | 'less'> & Partial<Pick<TruckDrop, 'receivedKg' | 'byFactory'>>;
+/** The weight the buyer pays for. */
+export const billKg = (d: Billed) => (d.byFactory && d.receivedKg ? d.receivedKg : d.kg);
+/** The bill before anything is let go. */
+export const fullBill = (d: Billed) => pickupBill({ kg: billKg(d), rate: d.rate });
 /** What the buyer pays for a drop: the bill, less what was let go. */
-export const dropBill = (d: Pick<TruckDrop, 'kg' | 'rate' | 'less'>) => Math.max(0, pickupBill(d) - d.less);
-/** What the buyer gave when it was sent: all of it, or what was typed, and never more than the bill. */
-export const dropPaid = (t: Pick<Truck, 'paidNow'>, d: TruckDrop) => (t.paidNow ? dropBill(d) : Math.min(Math.max(0, d.paid), dropBill(d)));
+export const dropBill = (d: Billed) => Math.max(0, fullBill(d) - d.less);
+/** What the buyer gave when it was sent: all of it, or what was typed, and never more than the bill of that day. The factory may weigh less later: what he gave stays. */
+export const dropPaid = (t: Pick<Truck, 'paidNow'>, d: TruckDrop) => (t.paidNow ? dropBill(d) : Math.min(Math.max(0, d.paid), Math.max(dropBill(d), pickupBill(d) - d.less)));
+/** The bills of a truck together, what was let go of them, and what the buyers weighed as far as they did. */
+export const truckBill = (t: Pick<Truck, 'drops'>) => sum(t.drops, fullBill);
+export const truckLetGo = (t: Pick<Truck, 'drops'>) => sum(t.drops, (d) => fullBill(d) - dropBill(d));
+export const factoryKg = (t: Pick<Truck, 'kg' | 'drops'>) => t.kg + sum(t.drops, (d) => (d.receivedKg ?? d.kg) - d.kg);
+export const isWeighed = (t: Pick<Truck, 'drops'>) => t.drops.some((d) => d.receivedKg !== null);
+/** A sale to another business of yours has nothing to complete: it is finished once it is paid. */
+export const isFinished = (t: Truck, paid: number) => t.completed !== null || (t.soldTo !== null && paid >= sum(t.drops, dropBill));
+/** Who it went to: "Alghani", or "Alghani +1" for more buyers; the number when no buyer is known. */
+export function truckTo(t: Pick<Truck, 'soldTo' | 'number' | 'drops'>, people: Map<string, Person>): string {
+  if (t.soldTo) return t.number;
+  const [first, ...more] = [...new Set(t.drops.map((d) => d.buyerId))].map((id) => people.get(id)?.name).filter(Boolean);
+  return first ? first + (more.length ? ` +${more.length}` : '') : truckTitle(t);
+}
 /** Filled at the workshops instead of from a warehouse. */
 export const isStraight = (t: Pick<Truck, 'pickups'>) => t.pickups.length > 0;
 
@@ -126,7 +144,7 @@ export const readyPart = (share: number, paid: number, sale: number) => (paid >=
 
 /**
  * How much of each drop of each truck is paid. What the buyer gave when it was sent is for that truck. All his other money pays the oldest
- * truck first, so what he still owes stands on the newest ones. `trucks` come newest saved first; `owes` is a buyer's balance today.
+ * truck first, so what he still owes stands on the newest ones. A completed order has nothing open. `trucks` come newest saved first; `owes` is a buyer's balance today.
  */
 export function paidDrops(trucks: Truck[], owes: (buyerId: string) => number): Map<string, number[]> {
   const left = new Map<string, number>();
@@ -134,7 +152,7 @@ export function paidDrops(trucks: Truck[], owes: (buyerId: string) => number): M
     const bill = dropBill(d);
     const owed = left.get(d.buyerId) ?? Math.max(0, owes(d.buyerId));
     // What he gave for it is paid whatever he owes, and a sale that was paid on the spot has nothing open.
-    const open = Math.min(bill - dropPaid(t, d), owed);
+    const open = t.completed ? 0 : Math.max(0, Math.min(bill - dropPaid(t, d), owed));
     left.set(d.buyerId, owed - open);
     return bill - open;
   })]));
