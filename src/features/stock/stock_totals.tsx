@@ -35,8 +35,8 @@ export default function StockTotals({ entries, owners }: { entries: Entry[]; own
       <ul className="space-y-1 text-sm">{owner('Only mine', 'bg-action', mine)}{owner('Partnership', 'bg-shared', shared)}</ul>
     </>}
     {/* Only sawdust is the total itself, so there is nothing to tell. */}
-    {seesMoney && parts.length > 1 && <p className="border-t border-line pt-2.5 text-[0.8125rem] text-muted">
-      {parts.map(([label, amount], i) => <span key={label}>{i > 0 && ' · '}<span className="whitespace-nowrap">{t(label)} <b className="amount font-semibold text-ink">{rs(amount)}</b></span></span>)}
-    </p>}
+    {seesMoney && parts.length > 1 && <ul className="grid auto-cols-fr grid-flow-col gap-2 border-t border-line pt-2.5 text-[0.8125rem] text-muted">
+      {parts.map(([label, amount]) => <li key={label} className="min-w-0"><span className="block truncate">{t(label)}</span><b className="amount block text-start text-sm font-semibold text-ink">{rs(amount)}</b></li>)}
+    </ul>}
   </Card>;
 }
