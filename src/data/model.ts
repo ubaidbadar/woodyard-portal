@@ -78,7 +78,10 @@ export interface Entry {
   /** What it did to the cash in hand. */
   cash: number;
 }
-export interface TruckDrop { buyerId: string; kg: number; rate: number; receivedKg: number | null; /** What the buyer gave in cash when the truck was sent. */ paid: number; /** What was let go of the bill. */ less: number }
+export interface TruckDrop { buyerId: string; kg: number; rate: number; receivedKg: number | null; /** What the buyer gave in cash when the truck was sent. */ paid: number; /** What was let go of the bill. */ less: number;
+  /** The buyer pays for what the factory weighed (`receivedKg`) and not for what was sent. */ byFactory?: boolean }
+/** A finished order. Nothing of it can be changed until the owner opens it again. */
+export interface Completed { day: string; /** The entries of the money that was taken when it was completed. */ payments: string[]; /** What was already let go of each drop before, to go back to. */ lessBefore: number[] }
 export interface Truck {
   id: string; number: string; warehouseId: string; ownerId: string | null; driver: string; kg: number; drops: TruckDrop[]; loadingLabour: number;
   rent: number; rentBy: RentBy; otherCosts: Cost[]; avgCostPerMunn: number; step: 'Loaded' | 'OnRoad' | 'Delivered'; day: string; time: string; photos: string[];
@@ -98,8 +101,9 @@ export interface Truck {
   soldTo: string | null;
   /** That business paid on the spot. */
   paidNow: boolean;
+  /** Null while the order is open. */
+  completed: Completed | null;
 }
-/** "Truck LES-4521", or "Sold to Trading". */
 /** "Truck LES-4521", or only "Truck" when nobody typed its number. */
 export const truckTitle = (t: Pick<Truck, 'soldTo' | 'number'>) => ((t.soldTo ? 'Sold to ' : 'Truck ') + t.number).trim();
 export interface LedgerLine {

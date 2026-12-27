@@ -21,6 +21,14 @@ const exact = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
 /** Munn for a printed record, to three places, so 35 kg reads 0.875 and agrees with its charge. */
 export const munnExact = (kg: number) => exact.format(asTyped(Math.abs(kg / KG_PER_MUNN) < 0.0005 ? 0 : kg / KG_PER_MUNN));
 export const signedMunn = (kg: number) => (kg >= 0 ? '+' : MINUS) + munn(Math.abs(kg));
+/** "344 munn 23 kg", as the phone app says a truck's weight. Under one munn it is "0.75 munn". `t` puts the units in the language of the page. */
+export function munnAndKg(kg: number, t: (words: string) => string) {
+  const whole = Math.floor(kg / KG_PER_MUNN + 1e-9);
+  const rest = kg - whole * KG_PER_MUNN;
+  return whole < 1 || rest < 0.005 ? `${munn(kg)} ${t('munn')}` : `${int(whole)} ${t('munn')} ${num(rest)} ${t('kg')}`;
+}
+/** "105 kg less", "60 kg more" or "Same weight": what the factory weighed beside what was sent. */
+export const weightChange = (kg: number, t: (words: string) => string) => (Math.abs(kg) < 0.005 ? t('Same weight') : `${num(Math.abs(kg))} ${t('kg')} ${t(kg < 0 ? 'less' : 'more')}`);
 /** "1 workshop", "3 workshops": the word that goes with the number. */
 export const plural = (count: number, one: string, many = one + 's') => (count === 1 ? one : many);
 /** 0300 1234567 as WhatsApp wants it. */

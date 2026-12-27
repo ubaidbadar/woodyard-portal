@@ -14,8 +14,8 @@ export const paidOn = ({ pay, part }: Paying, bill: number) => (pay === 'Full' ?
 export const payProblem = (p: Paying, bill: number) => p.pay === 'Part' && bill > 0 && (rupees(p.part) <= 0 ? 'Type how much the buyer gave' : rupees(p.part) >= bill && 'It must be less than the bill');
 /** As it was saved. */
 export const payingOf = (d?: TruckDrop): Paying => (!d || d.paid <= 0 ? notPaid : d.paid >= dropBill(d) ? { pay: 'Full', part: '' } : { pay: 'Part', part: String(d.paid) });
-/** The drop with what is given for it. */
-export const withPaid = (drop: TruckDrop, p: Paying): TruckDrop => ({ ...drop, paid: paidOn(p, dropBill(drop)) });
+/** The drop with what is given for it. All of it is the whole bill of the day it was sent, also when the factory weighed less since. */
+export const withPaid = (drop: TruckDrop, p: Paying): TruckDrop => ({ ...drop, paid: paidOn(p, p.pay === 'Full' ? Math.max(dropBill(drop), dropBill({ ...drop, byFactory: false })) : dropBill(drop)) });
 
 /** `id` is the buyer's; the second drop for one buyer on an older truck gets "id#2". A blank rate is the usual one. */
 export interface DropRow extends WeightCells, Paying { rate: string }
@@ -43,8 +43,8 @@ export const usualRate = (buyer: Person | undefined, trucks: Truck[]) =>
 export function toDrop(row: DropRow, unit: WeightUnit, usual: number, old?: Truck): TruckDrop {
   const kg = weightKg({ ...row, unit });
   const before = old && old.drops[oldRows(old).findIndex((other) => other.id === row.id)];
-  // What the buyer weighed belongs to the weight it was sent with.
-  return withPaid({ buyerId: personOf(row), kg, rate: rupees(row.rate) || usual, receivedKg: before?.kg === kg ? before.receivedKg : null, paid: 0, less: before?.less ?? 0 }, row);
+  // What the buyer weighed stays, whatever is corrected here.
+  return withPaid({ buyerId: personOf(row), kg, rate: rupees(row.rate) || usual, receivedKg: before?.receivedKg ?? null, byFactory: before?.byFactory, paid: 0, less: before?.less ?? 0 }, row);
 }
 
 /** What was weighed on the bridge, or else what the buyers get. */

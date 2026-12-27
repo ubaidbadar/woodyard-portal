@@ -1,27 +1,30 @@
 import { munn, num, rs, rsMinus } from '../../data/format';
 import { rentShare, sourceName } from '../../data/model';
-import { dropBill, isPriced, truckMoney, type TruckFigures } from '../../data/truck_money';
+import { dropBill, isPriced, truckBill, truckLetGo, truckMoney, type TruckFigures } from '../../data/truck_money';
 import { useLanguage } from '../../i18n/language';
 import { Result } from '../shared/form_layout';
 import { Line } from '../shared/parts';
 import { useWorkspace } from '../workspace/workspace';
 
-/** What a truck cost and what is left of the sale, before any partner gets his share. */
+/** What a truck cost, as on Stock in, then the bill and what is left of it, before any partner gets his share. */
 export function CostLines({ truck }: { truck: TruckFigures }) {
   const { t } = useLanguage();
-  const { byId, can } = useWorkspace();
-  const { sawdust, whole: profit, collected } = truckMoney(truck);
+  const { byId } = useWorkspace();
+  const { sawdust, costs, whole: profit, collected } = truckMoney(truck);
   const rent = rentShare(truck.rent, truck.rentBy);
-  const minus = (amount: number) => `− ${rs(amount)}`;
+  const letGo = truckLetGo(truck);
   return <>
-    {/* Each workshop of a truck filled at them, as on Stock in. */}
-    {can('SeeProfit') && truck.pickups.map((p, i) => <div key={i}><Line label={t(sourceName(p, byId))} value={rs(collected[i]!.bill)} /><p className="text-[0.8125rem] text-muted"><bdi>{munn(p.kg)} {t('munn')} × {rs(p.rate)}</bdi></p></div>)}
-    {can('SeeProfit') && <Line label={t('Cost of sawdust')} value={minus(sawdust)} />}
-    {truck.collectCost > 0 && <Line label={t('Labour, rickshaw')} value={minus(truck.collectCost)} />}
-    {truck.loadingLabour > 0 && <Line label={t('Loading labour')} value={minus(truck.loadingLabour)} />}
-    {rent > 0 && <Line label={t('Truck rent')} value={minus(rent)} />}
-    {truck.otherCosts.map((c, i) => <Line key={i} label={t(c.label)} value={minus(c.amount)} />)}
-    {can('SeeProfit') && <Result label={t(profit >= 0 ? 'Profit' : 'Loss')} value={rs(profit)} tone={profit >= 0 ? 'good' : 'bad'} />}
+    {truck.pickups.length
+      ? truck.pickups.map((p, i) => <div key={i}><Line label={t(sourceName(p, byId))} value={rs(collected[i]!.bill)} /><p className="text-[0.8125rem] text-muted"><bdi>{munn(p.kg)} {t('munn')} × {rs(p.rate)}</bdi></p></div>)
+      : <Line label={t('Cost of sawdust')} value={rs(sawdust)} />}
+    {truck.collectCost > 0 && <Line label={t('Labour, rickshaw')} value={rs(truck.collectCost)} />}
+    {truck.loadingLabour > 0 && <Line label={t('Loading labour')} value={rs(truck.loadingLabour)} />}
+    {rent > 0 && <Line label={t('Truck rent')} value={rs(rent)} />}
+    {truck.otherCosts.map((c, i) => <Line key={i} label={t(c.label)} value={rs(c.amount)} />)}
+    <div className="border-t border-line pt-2.5"><Line label={t('Total cost')} value={rs(sawdust + costs)} /></div>
+    <Line label={t('Bill')} value={rs(truckBill(truck))} />
+    {letGo > 0 && <Line label={t('Let go')} value={`− ${rs(letGo)}`} tone="bad" />}
+    <Result label={t(profit >= 0 ? 'Profit' : 'Loss')} value={rs(profit)} tone={profit >= 0 ? 'good' : 'bad'} />
   </>;
 }
 

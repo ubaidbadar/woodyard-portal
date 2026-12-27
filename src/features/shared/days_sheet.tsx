@@ -42,7 +42,7 @@ function Choose({ days, onPick, all, marked, button, close }: DaysProps & { clos
   return <div>
     <ChipLine label={t('Period')} items={names.map((name) => ({ label: t(name), on: sameDays(usual[name], chosen), onClick: () => { setChosen(usual[name]); setHalf(false); setTurned(turned + 1); } }))} />
     <Calendar key={turned} range={{ from: parseISO(chosen.from), to: parseISO(chosen.to) }} marked={marked} disablePast={false} max={parseISO(now)} onSelect={(date) => pick(toDay(date))} />
-    <p className="mt-2 text-[0.8125rem] text-muted">{t(marked?.size ? 'Tap one day, or a first and last day. Dots show stock.' : 'Tap one day, or a first and last day.')}</p>
+    <p className="mt-2 text-[0.8125rem] text-muted">{t(marked?.size ? 'Tap one day, or a first and last day. A dot means there is something.' : 'Tap one day, or a first and last day.')}</p>
     <button type="button" className="btn btn-primary btn-large" onClick={() => { onPick(chosen); close(); }}>{button ? button(chosen) : t('Show')}</button>
   </div>;
 }

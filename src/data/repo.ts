@@ -1,17 +1,17 @@
-import { arrayRemove, arrayUnion, collection, doc, getDoc, getDocs, increment, query, serverTimestamp, where, writeBatch,
+import { arrayRemove, arrayUnion, collection, doc, getDoc, getDocs, increment, orderBy, query, serverTimestamp, where, writeBatch,
   type DocumentData, type DocumentReference, type WriteBatch } from 'firebase/firestore';
 import { db } from '../config/firestore';
 import { munn, rateText, timeNow, today } from './format';
 import * as rules from './postings';
-import type { ExpenseDraft, PaymentDraft, Posting, SaleDraft, StockInDraft, TruckDraft } from './postings';
+import type { DropWeight, ExpenseDraft, PaymentDraft, Posting, SaleDraft, StockInDraft, TruckDraft } from './postings';
 import { createBooks, type Actor, type Books } from './books';
 import { noneTaken, ownBusiness, ownBusinessId, take, withTruck, type Lot, type LotDelta, type Taken } from './lots';
 import { putPhotos } from './photos';
 import { nameFields, anyName, fold, sameNames, tidy, type Names } from './names';
 import { firstSaved, toEntry, toLot, toTruck, toWarehouse } from './read';
 import { confirmSave } from './sync';
-import { isStraight } from './truck_money';
-import { blankWarehouse, hasPartner, ratePerMunn, sum, UserError, type City, type Entry, type ExpenseType, type MeasureUnit, type Permission, type Person, type ReminderKind, type SlipKind,
+import { isStraight, paidDrops } from './truck_money';
+import { blankWarehouse, hasPartner, ratePerMunn, sum, UserError, type City, type Entry, type ExpenseType, type MeasureUnit, type PayMethod, type Permission, type Person, type ReminderKind, type SlipKind,
   type Truck, type Warehouse } from './model';
 
 /** What a save needs to know about the open business; the lists are the live ones on screen. */
@@ -29,7 +29,7 @@ const personFields = (p: Person) => ({
 });
 
 /** The saved fields of a truck. */
-const truckFields = ({ id: _id, pickups, ...fields }: Truck) => ({ ...fields, pickups: pickups.map(rules.pickupFields) });
+const truckFields = ({ id: _id, pickups, drops, ...fields }: Truck) => ({ ...fields, drops: drops.map((d) => ({ ...d, byFactory: d.byFactory === true })), pickups: pickups.map(rules.pickupFields) });
 
 /**
  * Every save of a business. The documents and fields are exactly those of the Android app's
@@ -155,6 +155,7 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
     const entries = await entriesOf(id);
     if (!entries.length) throw new UserError('This truck was cancelled.');
     if (old.soldTo) throw new UserError('Cancel this sale and save it again.');
+    rules.checkOpen(old);
     // What the old entry took out of this warehouse is back before the new one leaves.
     const from = into && old.warehouseId === into.id ? withTruck(into, old) : into;
     const taken = from ? take(await lotsWithout(entries.map((e) => e.data())), from, draft.kg) : noneTaken;
@@ -165,6 +166,25 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
     batch.update(ref, truckFields(saved));
     await commit(batch);
     return { truck: saved, entryId };
+  }
+
+  const truckNow = async (id: string) => toTruck({ ...(await getDoc(at(`trucks/${id}`))).data(), id });
+  /** Every truck, newest saved first. */
+  const allTrucks = async () => (await getDocs(query(collection(db, `${base}/trucks`), orderBy('createdAt', 'desc')))).docs.map((d) => toTruck({ ...d.data(), id: d.id }));
+  /** Takes back the sale of a truck and posts it again as `next`. It carries the same sawdust, so the stock and what was bought for it stay. */
+  async function saveAgain(batch: WriteBatch, old: Truck, next: Truck) {
+    const sales = (await entriesOf(old.id)).filter((entry) => entry.data().kind === 'Truck');
+    if (!sales.length) throw new UserError('This truck was cancelled.');
+    const from = isStraight(old) ? null : withTruck(warehouse(old.warehouseId), old);
+    const posting = rules.truck(next, byId, from);
+    for (const sale of sales) takeBack(batch, sale.ref, sale.data(), 'Truck changed', true);
+    // The photos were sent with the first one.
+    addPosting(batch, { ...posting, lots: Object.assign({}, ...sales.map((sale) => sale.data().effects?.lots ?? {})), photos: [], payload: { ...posting.payload, photos: next.photos } });
+    batch.update(at(`trucks/${old.id}`), truckFields(next));
+  }
+  /** Money of a completed order stays as it is. */
+  async function checkMoney(saved: DocumentData, id: string) {
+    if (saved.kind === 'MoneyIn') rules.checkPayment(toEntry({ ...saved, id }), await allTrucks());
   }
 
   /** A payment to or from another business of yours is saved in both. */
@@ -180,6 +200,7 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
     const ref = at(`entries/${id}`);
     const old = (await getDoc(ref)).data();
     if (!old || old.status === 'Cancelled') throw new UserError('This entry was cancelled.');
+    await checkMoney(old, id);
     const posting = rules.payment(draft, person(draft.personId));
     const had = (old.photos ?? []) as string[];
     const batch = writeBatch(db);
@@ -260,6 +281,38 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
       });
     },
 
+    /** The truck reached the factory: what each buyer weighed changes his bill, and with it the profit and the shares. */
+    async saveFactoryWeight(truckId: string, weights: DropWeight[]) {
+      const old = await truckNow(truckId);
+      const batch = writeBatch(db);
+      await saveAgain(batch, old, rules.reached(old, weights));
+      await commit(batch);
+    },
+    /** Finishes the order: each buyer pays `nets`, what is still missing of it is taken now, and the rest is let go. */
+    async completeTruck(truckId: string, nets: number[], method: PayMethod) {
+      const old = await truckNow(truckId);
+      const paid = paidDrops(await allTrucks(), (id) => byId.get(id)?.balance ?? 0).get(truckId);
+      if (!paid) throw new UserError('This truck was cancelled.');
+      const { truck, now } = rules.completed(old, nets, paid);
+      const batch = writeBatch(db);
+      // What he gives now is money of today, so it is an entry of its own and not a part of the sale.
+      const payments: string[] = [];
+      for (const [i, amount] of now.entries()) {
+        if (amount <= 0) continue;
+        const draft: PaymentDraft = { personId: old.drops[i]!.buyerId, moneyIn: true, amount, method, isAdvance: false, photos: [], day: today() };
+        payments.push(await pay(batch, rules.payment(draft, person(draft.personId)), draft));
+      }
+      await saveAgain(batch, old, { ...truck, completed: { ...truck.completed!, payments } });
+      await commit(batch);
+    },
+    /** Only the owner sees the button for it. */
+    async reopenTruck(truckId: string) {
+      const old = await truckNow(truckId);
+      const batch = writeBatch(db);
+      await saveAgain(batch, old, rules.reopened(old));
+      await commit(batch);
+    },
+
     async addTruckPhotos(truckId: string, photos: string[]) {
       await one((batch) => {
         batch.update(at(`trucks/${truckId}`), { photos: arrayUnion(...photos) });
@@ -297,6 +350,8 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
       if (!saved) throw new UserError('This entry was not found.');
       if (saved.status === 'Cancelled') return;
       // A truck and what was bought for it are cancelled together.
+      if (saved.refId && ['Truck', 'StockIn'].includes(saved.kind)) rules.checkOpen(await truckNow(saved.refId));
+      else await checkMoney(saved, entry.id);
       const together = saved.refId && ['Truck', 'StockIn'].includes(saved.kind) ? await entriesOf(saved.refId) : [];
       const takeBackMirrors = await mirrorsOf(together.length ? together.map((e) => e.data()) : [saved]);
       await one((batch) => {

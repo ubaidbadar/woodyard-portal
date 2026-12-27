@@ -72,7 +72,7 @@ export default function DayBook() {
   const search = { text, onText: setText, placeholder: t('Name, truck, amount') };
 
   return <Page title={t('Day book')} search={search} actions={<>
-    {can('Export') && <IconButton icon={Printer} to={`/reports/business?from=${from}&to=${to}`} label={pdf} />}
+    {can('Export') && <IconButton icon={Printer} to={`/day-book/print?from=${from}&to=${to}`} label={pdf} />}
         <Filters title="Filter day book" show={`${t('Show')} ${shown.length} ${t(plural(shown.length, 'entry', 'entries'))}`} onClear={() => { clear(); go(now); setPicking(false); }} component={({ open: show }) => <FilterButton count={active.length} onClick={show} />}>
           <Group label={t('Date')}><Chips label={t('Date')} options={(['Today', 'Yesterday', '7 days', 'This month', 'Pick dates'] as const).map((r) => [r, t(r)] as const)} value={picking ? 'Pick dates' : range}
             onChange={(r) => { setPicking(r === 'Pick dates'); if (r === 'Today') go(now); if (r === 'Yesterday') go(yesterday); if (r === '7 days') go(week, now); if (r === 'This month') go(month, now); }} /></Group>

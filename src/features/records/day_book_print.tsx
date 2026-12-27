@@ -19,7 +19,7 @@ import { useWorkspace } from '../workspace/workspace';
 import { flip } from '../../utils/flip';
 
 /** Money in and out, stock bought and sold, and every entry of the chosen days, on paper or as a PDF. */
-export default function BusinessReport() {
+export default function DayBookPrint() {
   const { t } = useLanguage();
   const { warehouses, everyWarehouse, byId, business, base, can } = useWorkspace();
   const [params] = useSearchParams();
@@ -29,7 +29,7 @@ export default function BusinessReport() {
   const [money, setMoney] = useState(true);
   const mayMoney = can('SeeMoneyTotals');
   const { from, to } = days;
-  return <PrintPage title={t('Business report')} subtitle={rangeTitle(from, to)} back="/reports" fileName={`${safeFileName(business.name)}-${from}-to-${to}`} build={async (words) => {
+  return <PrintPage title={t('Day book')} subtitle={rangeTitle(from, to)} back="/day-book" fileName={`${safeFileName(business.name)}-${from}-to-${to}`} build={async (words) => {
         const found = await getDocs(query(collection(db, `${base}/entries`), where('day', '>=', from), where('day', '<=', to)));
         // Stock now is only true today, so it is left out of older reports.
         const stockNow = to === today() ? sum(warehouses.filter((w) => !ids.length || ids.includes(w.id)), (w) => w.stockKg) : null;

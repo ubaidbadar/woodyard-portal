@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import useLeave from '../../hooks/useLeave';
-import { rs, rsMinus, rupees, today, truckName } from '../../data/format';
-import { typeLabel } from '../../data/model';
+import { dayMonth, rs, rsMinus, rupees, today } from '../../data/format';
+import { typeLabel, type Truck } from '../../data/model';
+import { truckTo } from '../../data/truck_money';
 import { toExpenseType, toTruck } from '../../data/read';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
@@ -20,6 +21,8 @@ export default function Expense() {
   const leave = useLeave();
   const [params] = useSearchParams();
   const workspace = useWorkspace();
+  /** Who it went to and when, as on Trucks. */
+  const truckLabel = (x: Truck) => `${truckTo(x, workspace.byId)} · ${dayMonth(x.day)}`;
   const { warehouses, people, repo, business } = workspace;
   const typeQuery = useRecords('expenseTypes', toExpenseType, { order: 'order' });
   const types = typeQuery.data ?? [];
@@ -44,7 +47,7 @@ export default function Expense() {
     detailsTitle={t('Check before you save')} details={<>
       <Line label={nameOf(type)} value={rs(amount)} />
       {warehouse && <Line label={t('Warehouse')} value={warehouse.name} />}
-      {truck && <Line label={t('Counts in profit of')} value={truckName(truck, t('Truck'))} />}
+      {truck && <Line label={t('Counts in profit of')} value={truckLabel(truck)} />}
       {paidNow ? <Result label={t('Cash in hand after')} value={moneyFor(workspace, 'SeeMoneyTotals', business.cash - amount, rsMinus)} /> : <Result label={t('To give')} value={rs(amount)} tone="bad" />}
     </>}>
     <Panel className="space-y-3.5">
@@ -53,7 +56,7 @@ export default function Expense() {
         <MoneyField label={t('Amount')} value={box.amount} onText={(text) => set({ amount: text })} error={errorOf('amount')} required />
         <DateField label={t('Date')} value={box.day} onText={(day) => set({ day })} error={errorOf('day')} />
         <Select label={t('Warehouse')} value={box.warehouseId} options={[none, ...warehouses.map((w) => ({ value: w.id, label: w.name }))]} onChange={(event) => set({ warehouseId: event.target.value })} />
-        <Select label={t('Truck (optional)')} value={box.truckId} options={[none, ...trucks.filter((x) => !x.soldTo).map((x) => ({ value: x.id, label: truckName(x, t('Truck')) }))]} onChange={(event) => set({ truckId: event.target.value })} />
+        <Select label={t('Truck (optional)')} value={box.truckId} options={[none, ...trucks.filter((x) => !x.soldTo).map((x) => ({ value: x.id, label: truckLabel(x) }))]} onChange={(event) => set({ truckId: event.target.value })} />
       </div>
     </Panel>
     <Panel className="space-y-3.5">

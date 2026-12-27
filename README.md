@@ -9,7 +9,7 @@ React 19, TypeScript, Vite and Tailwind 4 web portal for the existing WoodYard F
 3. Enable Email/Password and Google authentication, and authorize the portal's domain in Firebase Authentication. Keep the Android repository's Firestore rules deployed.
 4. Run `yarn install`, `yarn verify` and `yarn dev`.
 
-The portal does everything the Android app does for the office: stock in, trucks, payments, wages, expenses, stock moves and corrections, people, workshops and warehouses, balances, reports, day book, slips, reminders, staff and settings, in English and Urdu. Staff log in too and see what their permissions allow. New accounts and businesses can be made here.
+The portal does everything the Android app does for the office: stock in, trucks, payments, wages, expenses, stock moves and corrections, people, workshops and warehouses, balances, day book, slips, reminders, staff and settings, in English and Urdu. Staff log in too and see what their permissions allow. New accounts and businesses can be made here.
 
 ## How it is built
 

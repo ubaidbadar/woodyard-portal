@@ -58,11 +58,12 @@ export const toRateChange = (d: Raw): RateChange => ({
 });
 export const toTruck = (d: Raw): Truck => ({
   id: d.id, number: str(d.number), warehouseId: str(d.warehouseId), ownerId: text(d.ownerId), driver: str(d.driver), kg: number(d.kg),
-  drops: maps(d.drops).map((p): TruckDrop => ({ buyerId: str(p.buyerId), kg: number(p.kg), rate: number(p.rate), receivedKg: typeof p.receivedKg === 'number' ? p.receivedKg : null, paid: number(p.paid), less: number(p.less) })),
+  drops: maps(d.drops).map((p): TruckDrop => ({ buyerId: str(p.buyerId), kg: number(p.kg), rate: number(p.rate), receivedKg: typeof p.receivedKg === 'number' ? p.receivedKg : null, paid: number(p.paid), less: number(p.less), byFactory: p.byFactory === true })),
   loadingLabour: number(d.loadingLabour), rent: number(d.rent), rentBy: d.rentBy ?? 'Me', otherCosts: toCosts(d.otherCosts),
   avgCostPerMunn: number(d.avgCostPerMunn), step: d.step ?? 'OnRoad', day: str(d.day) || today(), time: str(d.time), photos: strings(d.photos),
   pickups: maps(d.pickups).map(toPickup), collectCost: number(d.collectCost), insideRate: number(d.insideRate), supplyPartnerId: text(d.supplyPartnerId), supplyShare: percent(d.supplyShare), cancelled: d.cancelled === true,
   parts: maps(d.parts).map((p) => ({ partnerId: text(p.partnerId), percent: percent(p.percent), kg: number(p.kg), cost: number(p.cost) })), soldTo: text(d.soldTo), paidNow: d.paidNow === true,
+  completed: d.completed ? { day: str(d.completed.day), payments: strings(d.completed.payments), lessBefore: (d.completed.lessBefore ?? []).map(number) } : null,
 });
 /** `lots/{entry}_{n}`: one owner's part of a stock in, with what is left of it. */
 export const toLot = (d: Raw): Lot => ({ id: d.id, warehouseId: str(d.warehouseId), day: str(d.day) || today(), order: Number(millis(d.createdAt) ?? Date.now()), partnerId: text(d.partnerId), percent: percent(d.percent), kg: number(d.kg), cost: number(d.cost) });
