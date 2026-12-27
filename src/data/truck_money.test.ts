@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pickupBill, sum, type Pickup } from './model';
 import { fromStock } from './postings';
-import { readyPart, splitBy, truckMoney, type TruckFigures } from './truck_money';
+import { isPriced, readyPart, splitBy, truckMoney, type TruckFigures } from './truck_money';
 
 const pick = (munn: number, rate: number, partnerId?: string): Pickup => ({ workshopId: 'w', kg: munn * 40, rate, photos: [], ...(partnerId && { partnerId }) });
 const truck = (part: Partial<TruckFigures> & { sell: number; less?: number }): TruckFigures => {
@@ -13,6 +13,13 @@ const truck = (part: Partial<TruckFigures> & { sell: number; less?: number }): T
 const parts = (t: TruckFigures) => { const { profit, shares } = truckMoney(t); return [profit, ...['Collect', 'Supply'].map((role) => sum(shares.filter((s) => s.role === role), (s) => s.amount))]; };
 
 describe('who gets what of a truck', () => {
+  it('says no profit while a rate is missing, or before there is a buyer', () => {
+    expect(isPriced(truck({ sell: 750 }))).toBe(true);
+    expect(isPriced(truck({ sell: 0 }))).toBe(false);
+    expect(isPriced(truck({ sell: 750, pickups: [pick(100, 0)] }))).toBe(false);
+    expect(isPriced(truck({ sell: 750, drops: [] }))).toBe(false);
+  });
+
   it('as agreed: the normal truck, a buyer who pays less, a sale too low, and sawdust bought too high', () => {
     expect(parts(truck({ sell: 750 }))).toEqual([16400, 3600, 8000]);
     expect(parts(truck({ sell: 750, less: 5000 }))).toEqual([13900, 3600, 5500]);

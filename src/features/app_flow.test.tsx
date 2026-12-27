@@ -134,10 +134,25 @@ describe('the portal, page by page', () => {
     await type.click(await screen.findByRole('button', { name: /^From/ }));
     await type.click(screen.getByRole('menuitemradio', { name: 'Workshops' }));
     await type.type(await screen.findByLabelText('Ali Workshop, Kg'), '400');
-    await type.click(screen.getByRole('button', { name: /Total sale|Your profit|Loss/ }));
+    await type.click(screen.getByRole('button', { name: /Profit|Loss|Total cost/ }));
     const sheet = within(await screen.findByRole('dialog'));
     expect(sheet.getByText('Ali Workshop')).toBeInTheDocument();
     expect(sheet.getByText('10 munn × Rs 350')).toBeInTheDocument();
+    expect(sheet.getByText('Total cost')).toBeInTheDocument();
+  });
+
+  it('asks for the buyer rate instead of showing a loss', async () => {
+    for (const id of ['madina', 'ghazi']) seedFake(`businesses/demo/people/${id}`, { ...readFake(`businesses/demo/people/${id}`), rate: '' });
+    for (const path of pathsFake('businesses/demo/trucks/')) seedFake(path, { ...readFake(path), drops: [] });
+    const type = userEvent.setup();
+    open('/send-truck');
+    await type.click(await screen.findByRole('button', { name: /^From/ }));
+    await type.click(screen.getByRole('menuitemradio', { name: 'Workshops' }));
+    await type.type(await screen.findByLabelText('Ali Workshop, Kg'), '400');
+    await type.click(screen.getByRole('button', { name: /Total cost/ }));
+    const sheet = within(await screen.findByRole('dialog'));
+    expect(sheet.getByText('Add rate')).toBeInTheDocument();
+    expect(sheet.queryByText(/Loss|Profit/)).not.toBeInTheDocument();
   });
 
   it('takes a workshop off and puts it back with its weight', async () => {

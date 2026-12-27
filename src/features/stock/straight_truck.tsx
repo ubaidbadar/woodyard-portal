@@ -4,7 +4,7 @@ import { Banknote, ChevronDown } from 'lucide-react';
 import { rs, rupees } from '../../data/format';
 import { startBuyers, startPickups } from '../../data/habits';
 import { HALF, hasPartner, KG_PER_MUNN, sum } from '../../data/model';
-import { dropBill, isStraight, truckMoney } from '../../data/truck_money';
+import { dropBill, isPriced, isStraight, truckMoney } from '../../data/truck_money';
 import type { OverlayTrigger } from '../../hoc/withOverlay';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
@@ -13,7 +13,7 @@ import { realCosts } from '../shared/costs';
 import { DateField, Group, MoneyField, PhotosField } from '../shared/fields';
 import FormLayout from '../shared/form_layout';
 import IconButton from '../shared/icon_button';
-import { PersonLine, RowText } from '../shared/parts';
+import { RowText } from '../shared/parts';
 import PickPeople, { addText } from '../shared/pick_people';
 import { HIDDEN, isBuyer, isCollector, isSupplier, isWorkshop, usePeople, useWorkspace } from '../workspace/workspace';
 import BuyersPay, { BuyerPays } from './buyer_pays';
@@ -70,6 +70,8 @@ export default function StraightTruck({ trucks, old, box, set, from }: TruckForm
   };
   const partners = hasPartner(truck);
   const money = truckMoney(truck);
+  // No profit or loss is said until every rate is there.
+  const priced = isPriced({ drops: truck.drops, pickups });
 
   const form = useSave({ buyer: !buyer && 'Choose who buys it', pay: `${(rates && can('AddMoney') && payProblem(paying, dropBill(drop))) || ''}`, less: truck.drops.length > 0 && kg > 0 && truck.drops[0]!.less >= (kg / KG_PER_MUNN) * rate && rate > 0 && 'It must be less than the bill' });
   const { errorOf, clear } = form;
@@ -95,15 +97,17 @@ export default function StraightTruck({ trucks, old, box, set, from }: TruckForm
   return <FormLayout title={t(old ? 'Edit truck' : 'Send truck')} form={form} boxes={['buyer', 'pay', 'less', 'day']} onSubmit={submit} off={!pickups.length}
     action={!pickups.length ? t('Type a weight to send') : unclear ? t('Add rate') : t(old ? 'Save' : 'Send truck')}
     actions={<><DateField variant="text" label={t('Date')} value={box.day} onText={(day) => set({ day })} error={errorOf('day')} />{from}</>}
-    bar={!pickups.length ? undefined : profit ? { label: `${weight} · ${t(money.profit < 0 ? 'Loss' : 'Your profit')}`, value: rs(money.profit), tone: money.profit < 0 ? 'bad' : 'text-accent' } : { label: weight, value: rates ? rs(money.sale) : HIDDEN }}
-    detailsTitle={t(profit ? 'Who gets what' : 'Total sale')} details={!rates ? undefined : profit && partners ? <><ShareLines truck={truck} /><hr className="border-line" /><SideLines truck={truck} /></> : <SaleLines truck={truck} />}
+    bar={!pickups.length ? undefined : !profit ? { label: weight, value: rates ? rs(money.sale) : HIDDEN }
+      : !priced ? { label: `${weight} · ${t('Total cost')}`, value: rs(money.sawdust + money.costs) }
+        : { label: `${weight} · ${t(money.profit < 0 ? 'Loss' : partners ? 'Your profit' : 'Profit')}`, value: rs(money.profit), tone: money.profit < 0 ? 'bad' : 'text-accent' }}
+    detailsTitle={t(profit && partners && priced ? 'Who gets what' : 'Total sale')} details={!rates ? undefined : profit && partners && priced ? <><ShareLines truck={truck} /><hr className="border-line" /><SideLines truck={truck} /></> : <SaleLines truck={truck} />}
     above={removed && <UndoBar name={nameOf(removed)} onUndo={list.undo} />}>
     <RowsCard title={t('Picked up from')} add={t('Add workshop or cash purchase')} picker={picker} unit={unit} onUnit={list.changeUnit} empty={!rows.length && [t('No workshop yet'), t('Tap to choose where you picked up from')]}>
       {rows.map((row, i) => <PurchaseRow key={row.id} row={row} name={nameOf(row)} workshop={row.cash ? undefined : byId.get(personOf(row))} unit={unit} added={added === row.id} percent={shares ? all[i]!.partnerShare ?? 0 : undefined} onChange={list.change} onRemove={list.remove} />)}
     </RowsCard>
     <Group label={t('Sold to')} error={errorOf('buyer')}><Card padding="none" className="px-4 py-1.5">
       {!buyer ? buyerPicker(({ open }) => <button type="button" className="row" onClick={open}><RowText title={t('No buyer yet')} detail={t('Tap to choose who buys it')} /></button>)
-        : <div className="row"><PersonLine person={buyer}>{rates && <DropRate name={buyer.name} kg={kg} rate={rate} usual={usual} onDone={setSaleRate} component={({ open }) => <RateText id="buyer" rate={rate} missing={rate <= 0 && kg > 0} onClick={open} />} />}</PersonLine>
+        : <div className="row"><RowText title={buyer.name}>{rates && <DropRate name={buyer.name} kg={kg} rate={rate} usual={usual} onDone={setSaleRate} component={({ open }) => <RateText id="buyer" rate={rate} missing={rate <= 0 && kg > 0} onClick={open} />} />}</RowText>
           {buyerPicker(({ open }) => <IconButton icon={ChevronDown} look="ghost" className="-me-3 shrink-0 text-ink" label={t('Change buyer')} onClick={open} />)}</div>}
     </Card></Group>
     {buyer && kg > 0 && <BuyersPay><BuyerPays drop={drop} value={paying} onChange={setPaying} error={errorOf('pay')} /></BuyersPay>}
