@@ -1,5 +1,5 @@
 import { munn, num, rs, rsMinus } from '../../data/format';
-import { rentShare } from '../../data/model';
+import { rentShare, sourceName } from '../../data/model';
 import { dropBill, truckMoney, type TruckFigures } from '../../data/truck_money';
 import { useLanguage } from '../../i18n/language';
 import { Result } from '../shared/form_layout';
@@ -9,11 +9,13 @@ import { useWorkspace } from '../workspace/workspace';
 /** What a truck cost and what is left of the sale, before any partner gets his share. */
 export function CostLines({ truck }: { truck: TruckFigures }) {
   const { t } = useLanguage();
-  const { can } = useWorkspace();
-  const { sawdust, whole: profit } = truckMoney(truck);
+  const { byId, can } = useWorkspace();
+  const { sawdust, whole: profit, collected } = truckMoney(truck);
   const rent = rentShare(truck.rent, truck.rentBy);
   const minus = (amount: number) => `− ${rs(amount)}`;
   return <>
+    {/* Each workshop of a truck filled at them, as on Stock in. */}
+    {can('SeeProfit') && truck.pickups.map((p, i) => <div key={i}><Line label={t(sourceName(p, byId))} value={rs(collected[i]!.bill)} /><p className="text-[0.8125rem] text-muted"><bdi>{munn(p.kg)} {t('munn')} × {rs(p.rate)}</bdi></p></div>)}
     {can('SeeProfit') && <Line label={t('Cost of sawdust')} value={minus(sawdust)} />}
     {truck.collectCost > 0 && <Line label={t('Labour, rickshaw')} value={minus(truck.collectCost)} />}
     {truck.loadingLabour > 0 && <Line label={t('Loading labour')} value={minus(truck.loadingLabour)} />}
