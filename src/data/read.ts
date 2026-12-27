@@ -34,7 +34,7 @@ export const toWarehouse = (d: Raw): Warehouse => ({
 });
 const toCosts = (v: unknown): Cost[] => maps(v).map((c) => ({ label: str(c.label), amount: number(c.amount) }));
 const toPickup = (p: DocumentData): Pickup => ({
-  workshopId: str(p.workshopId), kg: number(p.kg), rate: number(p.rate), photos: strings(p.photos), ...(typeof p.seller === 'string' && { seller: p.seller }),
+  workshopId: str(p.workshopId), kg: number(p.kg), rate: number(p.rate), photos: strings(p.photos), ...(typeof p.seller === 'string' && { seller: p.seller }), ...(typeof p.sellerPhone === 'string' && { sellerPhone: p.sellerPhone }),
   ...(p.paidCash === true && { paidCash: true }), ...(typeof p.paidPart === 'number' && { paidPart: p.paidPart }), ...(typeof p.partnerId === 'string' && { partnerId: p.partnerId, partnerShare: percent(p.partnerShare) }),
 });
 /** What an entry gave each labourer, as it was worked out when it was saved. */
@@ -51,6 +51,8 @@ export const toEntry = (d: Raw): Entry => ({
   costs: toCosts(d.costs), wages: earned(d.effects, strings(d.labourerIds)), note: str(d.note), insideRate: number(d.insideRate),
   method: d.method ?? null, typeId: text(d.typeId), cash: number(d.effects?.cash),
 });
+/** When an entry was saved, in ms; for one that took the place of others, the first of them. */
+export const firstSaved = (d: DocumentData) => number(d.firstSaved) || Number(millis(d.createdAt) ?? Date.now());
 export const toRateChange = (d: Raw): RateChange => ({
   id: d.id, from: typeof d.from === 'number' ? d.from : null, to: typeof d.to === 'number' ? d.to : null, day: str(d.day) || today(), by: str(d.by), entryId: text(d.entryId),
 });

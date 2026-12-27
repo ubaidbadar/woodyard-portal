@@ -3,7 +3,7 @@ import useCollection, { type CollectionOptions } from '../../hooks/useCollection
 import { useLanguage } from '../../i18n/language';
 import { rs } from '../../data/format';
 import type { Business, City, Entry, Permission, Person, Role, Warehouse } from '../../data/model';
-import { toEntry } from '../../data/read';
+import { toEntry, toLot } from '../../data/read';
 import { entryIn } from '../../data/words';
 import type { Repo } from '../../data/repo';
 import type { MyBusiness } from '../start/choose_business';
@@ -73,6 +73,9 @@ export function useRecords<T>(name: string | null, map: (doc: { id: string }) =>
   const { base } = useWorkspace();
   return useCollection(name === null ? null : `${base}/${name}`, map, options);
 }
+
+/** What is left of every stock in: whose sawdust is in the warehouses. With `wait` nothing is read. */
+export const useLots = (wait = false) => useRecords(wait ? null : 'lots', toLot, { where: [['kg', '>', 0]] });
 
 /** Turns saved entries into the words of the chosen language, with everyone's name as it is now. */
 export function useEntryWords() {

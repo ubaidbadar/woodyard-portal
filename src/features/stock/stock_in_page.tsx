@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
-import { ArrowDownToLine, FileText, Share2 } from 'lucide-react';
+import { ArrowDownToLine, FileText, Pencil, Share2 } from 'lucide-react';
 import { dayMonth, munn, plural, rs } from '../../data/format';
 import { cashPaid, isDirect, onAccount, pickupBill, sourceName, sum, type Entry, type Pickup } from '../../data/model';
 import { toEntry } from '../../data/read';
+import { mayChange } from '../../data/postings';
 import { stockInPrint } from '../../data/print';
 import { stockCost, type StockInShare } from '../../data/stock_cost';
 import { entryShares } from '../../data/truck_money';
@@ -31,7 +32,10 @@ export default function StockInPage() {
   const cancelled = entry?.status === 'Cancelled';
   // It went straight on a truck, which shows all of it.
   if (entry?.refId && !cancelled) return <Navigate to={`/trucks/${entry.refId}`} replace />;
-  const page = (cancel?: () => void) => <Page title={t('Stock in')} back="/stock-ins" actions={entry && !cancelled && can('Export') && <ShareStock entry={entry} />} menu={[cancel && { label: t('Cancel this entry'), icon: FileText, danger: true, onClick: cancel }]}>
+  const page = (cancel?: () => void) => <Page title={t('Stock in')} back="/stock-ins" actions={entry && !cancelled && <>
+    {mayChange(entry) && can('AddStockIn') && can('EditOld') && <IconButton icon={Pencil} to={`/stock-ins/${entry.id}/edit`} label={t('Edit stock in')} />}
+    {can('Export') && <ShareStock entry={entry} />}
+  </>} menu={[cancel && { label: t('Cancel this entry'), icon: FileText, danger: true, onClick: cancel }]}>
     {cancelled && <Notice tone="bad" title={t('This entry was cancelled.')}>{t('Stock and balances went back as before.')}</Notice>}
     <QueryState query={query} shape="details">{(found) => found ? <Detail entry={found} /> : <Empty icon={ArrowDownToLine} title={t('Nothing found')} />}</QueryState>
   </Page>;
@@ -115,7 +119,7 @@ function From({ pickup: p }: { pickup: Pickup }) {
   const cash = sum([p], cashPaid);
   const how = cash === 0 ? t(isDirect(p) ? 'Pay later' : 'On account') : onAccount(p) === 0 ? t('Paid in cash') : `${t('Paid in cash')} ${rs(cash)}`;
   const inside = <><Face name={name} photo={seller?.photo} type={seller?.type ?? 'Workshop'} />
-    <RowText title={name} detail={<bdi>{munn(p.kg)} {t('munn')}{rates && ` × ${rs(p.rate)}`}</bdi>} />
+    <RowText title={name} detail={<bdi>{munn(p.kg)} {t('munn')}{rates && ` × ${rs(p.rate)}`}{p.partnerId && can('SeeProfit') && ` · ${p.partnerShare}% ${t('with')} ${byId.get(p.partnerId)?.name ?? t('Partner')}`}</bdi>} />
     <EndFigure value={rates ? rs(pickupBill(p)) : HIDDEN} note={rates && how} /></>;
   return seller ? <Link to={`/${seller.type === 'Workshop' ? 'workshops' : 'people'}/${seller.id}`} className="row">{inside}</Link> : <div className="row">{inside}</div>;
 }

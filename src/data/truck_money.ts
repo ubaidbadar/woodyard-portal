@@ -60,11 +60,17 @@ export function stockShares(pickups: Pickup[], spent: number, insideRate: number
 export const entryShares = (e: Entry): Share[] =>
   (e.kind !== 'StockIn' || e.status === 'Cancelled' || e.refId ? [] : stockShares(e.pickups, sum(Object.values(e.wages), (w) => w) + sum(e.costs, (c) => c.amount), e.insideRate));
 
-/** Who shares a workshop, as it is saved with what was bought there: what was `agreed` when the truck was saved, or else what holds today. */
-export function sharedWith(workshopId: string, people: Map<string, Person>, agreed: Pickup[] = []): Pick<Pickup, 'partnerId' | 'partnerShare'> {
+/** Chosen on a purchase instead of a partner. */
+export const ONLY_MINE = 'mine';
+/**
+ * Who shares a purchase, as it is saved with it: what was `chosen` on it, or else for a workshop what was `agreed` when it was saved, or
+ * what holds today. A cash purchase has no `workshopId`, and is shared only when that is chosen.
+ */
+export function sharedWith(workshopId: string, people: Map<string, Person>, agreed: Pickup[] = [], chosen = ''): Pick<Pickup, 'partnerId' | 'partnerShare'> {
   const before = agreed.find((p) => p.workshopId === workshopId);
-  const partnerId = before ? before.partnerId : people.get(workshopId)?.partnerId;
-  if (!partnerId) return {};
+  const usual = !workshopId ? undefined : before ? before.partnerId : people.get(workshopId)?.partnerId;
+  const partnerId = chosen || usual;
+  if (!partnerId || partnerId === ONLY_MINE) return {};
   // One truck has one percentage for each partner, also for a workshop added to it later.
   return { partnerId, partnerShare: agreed.find((p) => p.partnerId === partnerId)?.partnerShare ?? people.get(partnerId)?.sharePercent ?? HALF };
 }

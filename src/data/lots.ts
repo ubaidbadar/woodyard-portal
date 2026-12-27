@@ -63,6 +63,24 @@ export function take(lots: Lot[], w: Warehouse, kg: number): Taken {
   }) };
 }
 
+/** How much of the lots with these ids is still in warehouse `w`. */
+export const leftOf = (lots: Lot[], w: Warehouse, ids: string[]) => total(within(lots, w).filter((lot) => ids.includes(lot.id)));
+
+/** Weight, and all that it cost. */
+export interface StockSum { kg: number; cost: number }
+/** What is only yours and what a partner shares. Together they are all of it. */
+export interface Owners { mine: StockSum; shared: StockSum }
+/** Whose the sawdust in these warehouses is now, and what it cost: all of their stock and its value. */
+export function owners(lots: Lot[], warehouses: Warehouse[]): Owners {
+  const each = warehouses.map((w) => {
+    const his = within(lots, w).filter((lot) => lot.partnerId);
+    const shared = { kg: total(his), cost: sum(his, (lot) => lot.cost) };
+    return { shared, mine: { kg: Math.max(0, w.stockKg - shared.kg), cost: Math.max(0, Math.round((w.stockKg / KG_PER_MUNN) * w.avgCostPerMunn) - shared.cost) } };
+  });
+  const all = (of: keyof Owners) => ({ kg: total(each.map((w) => w[of])), cost: sum(each, (w) => w[of].cost) });
+  return { mine: all('mine'), shared: all('shared') };
+}
+
 /** What it takes from each lot. */
 export const lotDeltas = (taken: Taken): Record<string, LotDelta> => Object.fromEntries(taken.pieces.filter((lot) => lot.id).map((lot) => [lot.id, { kg: -lot.kg, cost: -lot.cost }]));
 

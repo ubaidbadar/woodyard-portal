@@ -3,8 +3,8 @@ import { useSearchParams } from 'react-router';
 import { Banknote, ChevronDown } from 'lucide-react';
 import { rs, rupees } from '../../data/format';
 import { startBuyers, startPickups } from '../../data/habits';
-import { HALF, hasPartner, KG_PER_MUNN, sum, type Pickup } from '../../data/model';
-import { isStraight, sharedWith, truckMoney } from '../../data/truck_money';
+import { HALF, hasPartner, KG_PER_MUNN, sum } from '../../data/model';
+import { isStraight, truckMoney } from '../../data/truck_money';
 import type { OverlayTrigger } from '../../hoc/withOverlay';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
@@ -22,13 +22,13 @@ import MoreDetails from './more_details';
 import PurchaseRow from './purchase_row';
 import RowsCard from './rows_card';
 import SaleLines from './sale_lines';
-import { newRow, rowProblems, toPickup, whoseText, type Purchase } from './stock_rows';
+import { newRow, rowProblems, savedRows, toPickup, toShared, type Purchase } from './stock_rows';
 import { DriverAndOwner, RentAndCosts, TruckNumber, useSendTruck, type TruckFormProps } from './truck_form_parts';
-import { oldPurchases, usualRate } from './truck_rows';
+import { usualRate } from './truck_rows';
 import { ShareLines, SideLines } from './truck_shares';
 import useWeightRows from './useWeightRows';
 import { askRate, RateText, UndoBar } from './weight_row';
-import { shownWeight } from './weights';
+import { personOf, shownWeight } from './weights';
 
 const CASH = 'cash';
 
@@ -42,7 +42,7 @@ export default function StraightTruck({ trucks, old, box, set, from }: TruckForm
   const buyers = usePeople(isBuyer);
   const suppliers = usePeople(isSupplier);
   const shares = usePeople(isCollector).length > 0;
-  const { rows, unit, added, removed, ...list } = useWeightRows<Purchase>(() => (old ? oldPurchases(old) : startPickups(trucks, workshops).map(newRow)));
+  const { rows, unit, added, removed, ...list } = useWeightRows<Purchase>(() => (old ? savedRows(old.pickups) : startPickups(trucks, workshops).map(newRow)));
   const [buyerId, setBuyer] = useState(() => old?.drops[0]?.buyerId ?? startBuyers(trucks, buyers, params.get('buyer') ?? undefined)[0] ?? '');
   const [saleRate, setSaleRate] = useState(old?.drops[0] ? String(old.drops[0].rate) : '');
   // Until something else is chosen: who sold the last truck, or the only one there is.
@@ -50,8 +50,8 @@ export default function StraightTruck({ trucks, old, box, set, from }: TruckForm
   const [supply, setSupply] = useState(old ? old.supplyPartnerId ?? '' : (suppliers.find((p) => p.id === lastSupplier) ?? suppliers[0])?.id ?? '');
 
   const buyer = byId.get(buyerId);
-  const nameOf = (row: Purchase) => (row.cash ? t('Bought with cash') : byId.get(row.id)?.name ?? '');
-  const all = rows.map((row): Pickup => ({ ...toPickup(row, unit, byId.get(row.id)), ...sharedWith(row.id, byId, old?.pickups) }));
+  const nameOf = (row: Purchase) => (row.cash ? t('Bought with cash') : byId.get(personOf(row))?.name ?? '');
+  const all = rows.map((row) => toShared(row, unit, byId, old?.pickups));
   const pickups = all.filter((p) => p.kg > 0);
   const filled = rows.filter((_, i) => all[i]!.kg > 0);
   const kg = sum(pickups, (p) => p.kg);
@@ -72,7 +72,7 @@ export default function StraightTruck({ trucks, old, box, set, from }: TruckForm
   const { errorOf, clear } = form;
   const { send, sent } = useSendTruck(form, box, old);
   // What is missing opens its own pop-up, which says what is wrong.
-  const unclear = filled.find((row) => Object.values(rowProblems(row, toPickup(row, unit, byId.get(row.id)), rates)).some(Boolean))?.id ?? (!rates ? undefined : buyer && rate <= 0 ? 'buyer' : partners && truck.insideRate <= 0 ? 'inside' : undefined);
+  const unclear = filled.find((row) => Object.values(rowProblems(row, toPickup(row, unit, byId.get(personOf(row))), rates)).some(Boolean))?.id ?? (!rates ? undefined : buyer && rate <= 0 ? 'buyer' : partners && truck.insideRate <= 0 ? 'inside' : undefined);
   const submit = () => {
     if (!pickups.length) return;
     if (unclear && buyer && box.number.trim()) return askRate(unclear);
@@ -97,7 +97,7 @@ export default function StraightTruck({ trucks, old, box, set, from }: TruckForm
     above={removed && <UndoBar name={nameOf(removed)} onUndo={list.undo} />}>
     <TruckNumber trucks={trucks} old={old} box={box} set={set} error={errorOf('number')} />
     <RowsCard title={t('Picked up from')} add={t('Add workshop or cash purchase')} picker={picker} unit={unit} onUnit={list.changeUnit} empty={!rows.length && [t('No workshop yet'), t('Tap to choose where you picked up from')]}>
-      {rows.map((row, i) => <PurchaseRow key={row.id} row={row} name={nameOf(row)} workshop={row.cash ? undefined : byId.get(row.id)} unit={unit} added={added === row.id} whose={shares ? whoseText(all[i]!, t) : undefined} onChange={list.change} onRemove={list.remove} />)}
+      {rows.map((row, i) => <PurchaseRow key={row.id} row={row} name={nameOf(row)} workshop={row.cash ? undefined : byId.get(personOf(row))} unit={unit} added={added === row.id} percent={shares ? all[i]!.partnerShare ?? 0 : undefined} onChange={list.change} onRemove={list.remove} />)}
     </RowsCard>
     <Group label={t('Sold to')} error={errorOf('buyer')}><Card padding="none" className="px-4 py-1.5">
       {!buyer ? buyerPicker(({ open }) => <button type="button" className="row" onClick={open}><RowText title={t('No buyer yet')} detail={t('Tap to choose who buys it')} /></button>)
