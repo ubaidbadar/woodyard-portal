@@ -101,8 +101,8 @@ export async function createBusiness(details: NewBusiness, me: { name: string; l
 /** Makes a login for a staff member in a second Firebase app, so the owner stays logged in here. */
 export async function createStaffLogin(login: string, password: string, name: string, business: { id: string; name: string; logoPhotoId: string | null }, role: Role) {
   const id = parseLogin(login);
-  if (!id) throw new UserError('Type a phone number like 0300 1234567, or an email.', 'login');
-  if (password.length < 6) throw new UserError('At least 6 letters or numbers.', 'password');
+  if (!id) throw new UserError('Type a phone number like 0300 1234567, or an email', 'login');
+  if (password.length < 6) throw new UserError('At least 6 letters or numbers', 'password');
   const second = initializeApp(requireAuth().app.options, `staff-${Date.now()}`);
   try {
     const auth = getAuth(second);
@@ -126,7 +126,7 @@ export async function createStaffLogin(login: string, password: string, name: st
 }
 
 export async function changePassword(password: string) {
-  if (password.length < 6) throw new UserError('At least 6 letters or numbers.', 'password');
+  if (password.length < 6) throw new UserError('At least 6 letters or numbers', 'password');
   await updatePassword(current(), password).catch((error: unknown) => recentLogin(error, 'change the password'));
 }
 
@@ -136,7 +136,7 @@ export async function addEmail(email: string, login: string) {
   const phone = parseLogin(login);
   const mail = parseLogin(email);
   if (!phone?.phone) throw new UserError('You already log in with an email.', 'email');
-  if (!mail || mail.phone) throw new UserError('Type an email like name@gmail.com.', 'email');
+  if (!mail || mail.phone) throw new UserError('Type an email like name@gmail.com', 'email');
   await verifyBeforeUpdateEmail(user, mail.email).catch((error: unknown) => recentLogin(error, 'add the email'));
   const batch = writeBatch(db);
   batch.set(doc(db, `users/${user.uid}`), { pendingEmail: mail.email }, { merge: true });

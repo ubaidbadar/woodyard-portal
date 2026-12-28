@@ -42,7 +42,7 @@ export default function SoldTo({ list, many, unit, buyers, drops, usual, error, 
   const nameOf = (row: Row) => byId.get(personOf(row))?.name ?? '';
   const pays = (row: Row, i: number) => <BuyerPays key={row.id} name={many ? nameOf(row) : undefined} drop={drops[i]!} value={row} onChange={({ pay, part }) => list.change({ ...row, pay, part })} error={payErrors?.[i] ? t(payErrors[i]) : undefined} />;
   const units = useUnits();
-  if (many) return <Group label={t('Sold to')} error={error}>
+  if (many) return <Group over label={t('Sold to')} error={error}>
     <TabsCard label={t('Weight')} options={[units.find(([u]) => u === unit)!]} value={unit} onChange={list.changeUnit}>
       {list.rows.map((row, i) => <DropRow key={row.id} row={row} name={nameOf(row)} unit={unit} added={false} kg={drops[i]!.kg} rate={drops[i]!.rate} usual={usual[i]!} onChange={list.change} onRemove={list.remove} />)}
     </TabsCard>
@@ -54,7 +54,7 @@ export default function SoldTo({ list, many, unit, buyers, drops, usual, error, 
   // The rate and the payment typed were for the one before.
   const picker = (component: OverlayTrigger) => <PickPeople title={t('Choose a buyer')} people={buyers} chosen={row ? [personOf(row)] : []} add="Buyer" component={component} detail={(p) => p.city}
     onChange={([id]) => { if (id && (!row || id !== personOf(row))) { list.put([newDrop(id)]); onPicked(); } }} />;
-  return <Group label={t('Sold to')} error={error}><Card padding="none" className="px-4">
+  return <Group over label={t('Sold to')} error={error}><Card padding="none" className="px-4">
     {!row || !drop ? picker(({ open }) => <button type="button" className="row my-1.5" onClick={open}><RowText title={t('No buyer yet')} detail={t('Tap to choose who buys it')} /></button>) : <>
       <div className="flex items-center gap-2 py-2.5">
         <div className="min-w-0 flex-1"><p className="truncate font-semibold text-ink"><bdi>{nameOf(row)}</bdi></p>

@@ -47,7 +47,7 @@ export default function StockIn() {
   const { base } = useWorkspace();
   const entries = useSoon(useEntries({ order: 'createdAt', descending: true, count: 300 }));
   const old = useDocument(id ? `${base}/entries/${id}` : null, toEntry).data;
-  if (!entries || (id && !old)) return <Page title={t(id ? 'Edit stock in' : 'Stock in')}><Loading /></Page>;
+  if (!entries || (id && !old)) return <Page title={t(id ? 'Edit stock in' : 'Stock in')}><Loading shape="form" /></Page>;
   return <StockInForm key={round} runs={recentStockIns(entries, today())} old={old ?? undefined} onAgain={() => setRound(round + 1)} />;
 }
 
@@ -122,7 +122,7 @@ function StockInForm({ runs, old, onAgain }: { runs: Entry[]; old?: Entry; onAga
     // A cash purchase has no usual rate, so only someone who may see rates can record one.
     extra={rates ? { id: CASH, title: t('Bought with cash'), detail: t('Not from a workshop'), icon: Banknote } : undefined} />;
 
-  return <FormLayout title={t(old ? 'Edit stock in' : 'Stock in')} form={form} boxes={['day']} onSubmit={submit} off={!pickups.length}
+  return <FormLayout title={t(old ? 'Edit stock in' : 'Stock in')} form={form} onSubmit={submit} off={!pickups.length}
     action={!pickups.length ? t('Type a weight to save') : unclear && rates && toPickup(unclear, unit, byId.get(personOf(unclear))).rate <= 0 ? t('Add rate') : t('Save')}
     actions={<>
       <DateField variant="text" label={t('Date')} value={day} onText={setDay} error={errorOf('day')} />

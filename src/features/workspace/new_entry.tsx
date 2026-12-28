@@ -26,5 +26,5 @@ export default function NewEntry({ button }: { button: (props: { onClick?: () =>
   const others = useOthersOwned();
   const navigate = useNavigate();
   const items = entries.filter((entry) => can(entry.needs) && (entry.to !== '/move-stock' || everyWarehouse.length > 1) && (entry.to !== '/sell-stock' || others.length > 0)).map((entry) => ({ label: t(entry.label), icon: entry.icon, onClick: () => void navigate(entry.to) }));
-  return items.length > 0 && <ActionMenu title={t('New entry')} items={items} button={button} />;
+  return items.length > 0 && <ActionMenu title={t('Add new')} items={items} button={button} />;
 }

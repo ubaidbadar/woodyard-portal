@@ -5,7 +5,7 @@ import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { noNames } from '../../data/names';
 import { FirstCityField } from '../shared/city_field';
-import { FaceField, TextField } from '../shared/fields';
+import { FaceField, FormCard, TextField } from '../shared/fields';
 import SetupFrame from './setup_frame';
 import useFields from '../../hooks/useFields';
 
@@ -42,10 +42,14 @@ export default function NewBusiness({ me, onMaking, onMade, onBack }: NewBusines
     });
   }}><SetupFrame step={1} back={onBack} top={<strong className="truncate text-figure font-extrabold">{t(onBack ? 'Create a new business' : 'Set up your business')}</strong>} title={t('Business details')}
     button={<SaveButton form={saving} className="btn btn-primary btn-large">{t('Next')}</SaveButton>}>
-    <FaceField base="" id={logo} onChange={setLogo} logo />
-    <TextField label={t('Business name')} placeholder="WoodYard" value={form.name} onText={(name) => set({ name })} error={errorOf('name')} required autoFocus />
-    <FirstCityField value={form.city} onChange={(city) => set({ city })} error={errorOf('city')} />
-    <TextField label={t('Office address')} placeholder={t('Street, area, city')} value={form.officeAddress} onText={(officeAddress) => set({ officeAddress })} />
+    <FormCard>
+      <FaceField base="" id={logo} onChange={setLogo} logo beside={t('Logo')} />
+      <TextField label={t('Business name')} placeholder="WoodYard" value={form.name} onText={(name) => set({ name })} error={errorOf('name')} required autoFocus />
+    </FormCard>
+    <FormCard>
+      <FirstCityField value={form.city} onChange={(city) => set({ city })} error={errorOf('city')} />
+      <TextField label={t('Office address')} placeholder={t('Street, area, city')} value={form.officeAddress} onText={(officeAddress) => set({ officeAddress })} />
+    </FormCard>
     <SaveError form={saving} boxes={['name', 'city']} />
   </SetupFrame></form>;
 }

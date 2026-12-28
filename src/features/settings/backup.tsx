@@ -7,6 +7,7 @@ import { toEntry } from '../../data/read';
 import { download, workbook } from '../../data/xlsx';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
+import { Card } from '../../ui';
 import { Panel, SaveButton, SaveError } from '../shared/parts';
 import SyncState from '../workspace/sync_state';
 import { useEntryWords, useWorkspace } from '../workspace/workspace';
@@ -33,12 +34,12 @@ export function Backup() {
     ]), `${safeFileName(business.name)}-${today()}.xlsx`);
   });
   return <SettingsFrame title={t('Backup')}>
-    <section className="banner"><p className="text-lg font-extrabold">{t('Every entry is saved online by itself')}</p>
-      <dl className="mt-4 grid grid-cols-3 gap-4">{[['Entries', int(business.entryCount)], ['Photos', int(business.photoCount)], ['Stock (munn)', munn(warehouses.reduce((n, w) => n + w.stockKg, 0))]].map(([label, value]) => <div key={label}><dt className="text-sm">{t(label!)}</dt><dd className="amount text-start text-xl">{value}</dd></div>)}</dl></section>
+    <Card className="space-y-3"><p className="text-row font-bold text-ink">{t('Every entry is saved online by itself')}</p>
+      <dl className="grid grid-cols-3 gap-2.5">{[['Entries', int(business.entryCount)], ['Photos', int(business.photoCount)], ['Stock (munn)', munn(warehouses.reduce((n, w) => n + w.stockKg, 0))]].map(([label, value]) => <div key={label}><dt className="text-note text-muted">{t(label!)}</dt><dd className="amount text-start text-row text-ink">{value}</dd></div>)}</dl></Card>
     <Panel title={t('Your data')} action={<SyncState />}>
-      <p className="mb-4 text-sm">{t('One Excel file with all entries, people and stock.')}</p>
+      <p className="mb-3.5 text-sm">{t('One Excel file with all entries, people and stock.')}</p>
       <SaveError form={saving} />
-      <SaveButton form={saving} className="btn btn-primary" onClick={make}><Download aria-hidden="true" />{t('Download Excel')}</SaveButton>
+      <SaveButton form={saving} className="btn btn-primary btn-large" onClick={make}><Download aria-hidden="true" />{t('Download Excel')}</SaveButton>
     </Panel>
   </SettingsFrame>;
 }

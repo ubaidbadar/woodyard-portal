@@ -33,18 +33,18 @@ export default function TruckList() {
   const has = (x: Truck, words: string) => fold(truckTo(x, byId)).includes(words) || fold(x.number).includes(words) || fold(x.driver).includes(words) || x.drops.some((d) => { const p = byId.get(d.buyerId); return p && namesMatch(p.names, words); });
   const isIn = (x: Truck) => orders === 'All' || (orders === 'Cancelled' ? x.cancelled : !x.cancelled && isFinished(x, paidOf(x)) === (orders === 'Completed'));
   const all = [...(query.data?.trucks ?? [])].sort((a, b) => b.day.localeCompare(a.day));
-  return <DayList title="Trucks" query={query} all={all} one="truck" many="trucks" hint="Buyer or truck number" has={has}
+  return <DayList title="Trucks" query={query} shape="trucks" all={all} one="truck" many="trucks" hint="Buyer or truck number" has={has}
     add={can('SendTrucks') && <IconButton icon={Plus} to="/send-truck" label={t('Send truck')} />}
     icon={TruckIcon} none={['No trucks yet', 'Every truck you send shows here.']} noneNow="No trucks on these days">{(found, words, list) => {
       const shown = words ? found : found.filter(isIn);
       const month = Boolean(words) || ofSeveralMonths(shown);
       const [title, text] = kinds[orders] ?? ['', ''];
-      const rows = <Panel className="py-1.5!">{shown.length ? <LongList key={list + orders} items={shown} first={50}>{(x) => <TruckRow key={x.id} truck={x} paid={paidOf(x)} month={month} />}</LongList>
+      const rows = <Panel rows>{shown.length ? <LongList key={list + orders} items={shown} first={50}>{(x) => <TruckRow key={x.id} truck={x} paid={paidOf(x)} month={month} />}</LongList>
         : <Empty icon={TruckIcon} title={t(title)} text={t(text)} />}</Panel>;
       if (words) return rows;
       return <>
         <TruckTotals trucks={found.filter((x) => !x.cancelled)} paid={query.data!.paid} />
-        <Chips label={t('Orders')} options={(Object.keys(kinds) as Orders[]).map((kind) => [kind, t(kind)] as const)} value={orders} onChange={setOrders} />
+        <Chips line label={t('Orders')} options={(Object.keys(kinds) as Orders[]).map((kind) => [kind, t(kind)] as const)} value={orders} onChange={setOrders} />
         {rows}
       </>;
     }}</DayList>;

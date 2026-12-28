@@ -15,7 +15,7 @@ interface PersonRowProps {
   person: Person;
   /** Under the name. Without it: what they are, and their city. */
   detail?: string;
-  /** Among other workshops: an advance is a green number without words. */
+  /** Among other workshops: an advance is a dark green number without words. */
   plain?: boolean;
   open?: boolean;
   replace?: boolean;
@@ -29,7 +29,7 @@ export function PersonRow({ person: p, detail, plain, open, replace, onClick }: 
   const standing = standingOf(p, can);
   return <Link to={`/${p.type === 'Workshop' ? 'workshops' : 'people'}/${p.id}`} replace={replace} onClick={onClick} className="row" aria-current={open || undefined}>
     <PersonLine person={p} detail={detail ?? [t(typeLabel[p.type]), p.city].filter(Boolean).join(' · ')} />
-    {standing && (standing.value ? <EndFigure value={standing.value} tone={standing.tone} note={!(plain && standing.tone === 'good') && t(standing.label)} /> : <span className="sub">{t(standing.label)}</span>)}
+    {standing && (standing.value ? <EndFigure value={standing.value} tone={standing.tone} note={!(plain && standing.tone === 'text-accent') && t(standing.label)} /> : <span className="sub">{t(standing.label)}</span>)}
   </Link>;
 }
 
@@ -64,7 +64,7 @@ export default function PeopleList({ title, base, add, search, tool, children, p
 
   return <Page title={title} back="/more" search={{ ...search, placeholder: t('Name, phone or city') }} actions={<>{tool}{can('EditPeople') && <IconButton icon={Plus} to={`${base}/new`} label={add} />}</>}>
     {children}
-    {people.length > 0 ? <Panel className="py-1.5!"><div ref={rows}>
+    {people.length > 0 ? <Panel rows><div ref={rows}>
       <LongList key={about} items={people} first={Math.max(50, people.findIndex(isOpen) + 1)}>
         {(p) => <PersonRow key={p.id} person={p} detail={detail?.(p)} plain={detail !== undefined} replace={open.startsWith(`${base}/`)} open={isOpen(p)} />}
       </LongList>

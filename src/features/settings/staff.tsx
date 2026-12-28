@@ -6,7 +6,7 @@ import { defaultPermissions, permissionGroups, presetOf, type Role, type StaffMe
 import { toStaff } from '../../data/read';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
-import { Chips, PasswordInput, toast, Toggle } from '../../ui';
+import { Chips, PasswordInput, SegmentedControl, toast, Toggle } from '../../ui';
 import { Group, TextField } from '../shared/fields';
 import FormLayout from '../shared/form_layout';
 import { Empty, Face, Notice, Panel, QueryState, RowText } from '../shared/parts';
@@ -25,9 +25,9 @@ export default function Staff() {
   if (id === 'new') return <AddStaff />;
   const member = query.data?.find((m) => m.id === id);
   if (member && member.role !== 'Owner') return <Member member={member} />;
-  return <SettingsFrame title={t('Staff')} subtitle={t('Who can use this business and what they see')}
+  return <SettingsFrame title={t('Staff')}
     action={<IconButton icon={Plus} to="/settings/staff/new" label={t('Add staff')} />}>
-    <Panel><QueryState query={query}>{(list) => <>
+    <Panel rows><QueryState query={query} shape="lines">{(list) => <>
       {[...list].sort((a, b) => Number(b.role === 'Owner') - Number(a.role === 'Owner')).map((m) => {
         const inside = <><Face name={m.name} /><RowText title={<>{m.name}{m.id === me.uid && ` · ${t('You')}`}</>} detail={[t(m.role), everyWarehouse.filter((w) => m.warehouseIds.includes(w.id)).map((w) => w.name).join(', '), t(m.login)].filter(Boolean).join(' · ')} /></>;
         return m.role === 'Owner' ? <div key={m.id} className="row">{inside}</div> : <Link key={m.id} to={`/settings/staff/${m.id}`} className="row">{inside}<ChevronRight aria-hidden="true" className="flip text-muted" /></Link>;
@@ -44,9 +44,9 @@ function AddStaff() {
   const [box, set] = useFields({ name: '', login: '', password: '' });
   const [role, setRole] = useState<Role>('Assistant');
   const [ids, setIds] = useState<string[]>(warehouses.length === 1 ? [warehouses[0]!.id] : []);
-  const form = useSave({ name: !box.name.trim() && 'Type a name', login: !box.login.trim() && 'Type a phone number or email.', password: box.password.length < 6 && 'At least 6 letters or numbers.', warehouses: !ids.length && 'Choose at least one' });
+  const form = useSave({ name: !box.name.trim() && 'Type a name', login: !box.login.trim() && 'Type a phone number like 0300 1234567, or an email', password: box.password.length < 6 && 'At least 6 letters or numbers', warehouses: !ids.length && 'Choose at least one' });
   const { errorOf, save } = form;
-  return <FormLayout title={t('Add staff')} back="/settings/staff" form={form} boxes={['name', 'login', 'password', 'warehouses']} action={t('Save')}
+  return <FormLayout title={t('Add staff')} back="/settings/staff" form={form} action={t('Save')}
     onSubmit={() => save(async () => {
       const made = await createStaffLogin(box.login, box.password, box.name, business, role);
       await repo.addStaffDocument(made.uid, { name: box.name.trim(), login: made.login, role, permissions: defaultPermissions(role) }, ids);
@@ -56,11 +56,11 @@ function AddStaff() {
     <Panel className="space-y-3.5">
       <TextField label={t('Name')} placeholder={t('Full name')} value={box.name} onText={(name) => set({ name })} error={errorOf('name')} required autoFocus />
       <TextField label={t('Phone or email')} autoComplete="off" placeholder="0300 1234567" hint={t('They log in with this and the password below.')} value={box.login} onText={(login) => set({ login })} error={errorOf('login')} required />
-      <PasswordInput label={t('Password for them')} icon={Lock} autoComplete="new-password" hint={t('At least 6 letters or numbers.')} value={box.password} onChange={(event) => set({ password: event.target.value })} error={errorOf('password')} required />
+      <PasswordInput shown label={t('Password for them')} icon={Lock} autoComplete="new-password" hint={t('At least 6 letters or numbers')} value={box.password} onChange={(event) => set({ password: event.target.value })} error={errorOf('password')} required />
     </Panel>
     <Panel className="space-y-3.5">
-      <Group label={t('Start from')}><Chips label={t('Start from')} options={[['Assistant', t('Assistant')], ['Manager', t('Manager')]] as const} value={role as 'Assistant' | 'Manager'} onChange={setRole} /></Group>
-      {warehouses.length > 1 && <Group label={t('Warehouses they can use')} error={errorOf('warehouses')}><Chips label={t('Warehouses they can use')} options={warehouses.map((w) => [w.id, w.name] as const)} value={ids} onChange={(id) => setIds(flip(ids, id))} /></Group>}
+      <Group label={t('Start from')}><SegmentedControl<Role> aria-label={t('Start from')} options={[['Assistant', t('Assistant')], ['Manager', t('Manager')]]} value={role} onChange={setRole} /></Group>
+      {warehouses.length > 1 && <Group label={t('Warehouses they can use')} required error={errorOf('warehouses')}><Chips label={t('Warehouses they can use')} options={warehouses.map((w) => [w.id, w.name] as const)} value={ids} onChange={(id) => setIds(flip(ids, id))} /></Group>}
       <Notice icon={Lock} title={t('Permissions')}>{t(role === 'Assistant' ? 'Adds stock, trucks, payments and expenses. Sees no totals.' : 'Sees and does everything except owner tools.')} {t('You can change each switch after saving.')}</Notice>
     </Panel>
   </FormLayout>;
@@ -73,14 +73,14 @@ function Member({ member: m }: { member: StaffMember }) {
   const cities = saved.filter((city) => !city.hidden || m.cities.includes(city.id));
   const preset = presetOf(m.permissions);
   return <SettingsFrame title={m.name} subtitle={[t(m.role), t(m.login)].join(' · ')} back="/settings/staff">
-    <div className="grid items-start gap-4 *:min-w-0 xl:grid-cols-2">
-      <Panel title={t('What they see')}><div className="space-y-5">
-        <Group label={t('Preset')}><Chips label={t('Preset')} options={[['Assistant', t('Assistant')], ['Manager', t('Manager')], ...(preset ? [] : [['Custom', t('Custom')] as const])] as const} value={preset ?? 'Custom'} onChange={(role) => { if (role === 'Assistant' || role === 'Manager') saveNow(repo.setPermissions(m.id, defaultPermissions(role))); }} /></Group>
+    <div className="grid items-start gap-3.5 *:min-w-0 xl:grid-cols-2">
+      <Panel title={t('What they see')}><div className="space-y-3.5">
+        <Group label={t('Preset')}><SegmentedControl aria-label={t('Preset')} options={[['Assistant', t('Assistant')], ['Manager', t('Manager')], ...(preset ? [] : [['Custom', t('Custom')] as const])] as const} value={preset ?? 'Custom'} onChange={(role) => { if (role === 'Assistant' || role === 'Manager') saveNow(repo.setPermissions(m.id, defaultPermissions(role))); }} /></Group>
         {warehouses.length > 1 && <Group label={t('Warehouses they can use')}><Chips label={t('Warehouses they can use')} options={warehouses.map((w) => [w.id, w.name] as const)} value={m.warehouseIds} onChange={(id) => saveNow(repo.setStaffScope(m.id, { warehouseIds: flip(m.warehouseIds, id) }))} /></Group>}
         {cities.length > 1 && <Group label={t('Cities they see (none chosen = all)')}><Chips label={t('Cities')} options={cities.map((c) => [c.id, c.name] as const)} value={m.cities} onChange={(city) => saveNow(repo.setStaffScope(m.id, { cities: flip(m.cities, city) }))} /></Group>}
       </div></Panel>
-      {permissionGroups.map((group) => <Panel key={group.title} title={t(group.title)}>
-        {group.note && <p className="mb-2 text-sm text-muted">{t(group.note)}</p>}
+      {permissionGroups.map((group) => <Panel rows key={group.title} title={t(group.title)}>
+        {group.note && <p className="pt-2 text-sm text-muted">{t(group.note)}</p>}
         {group.items.map(([key, label, detail]) => <div key={key} className="row"><RowText title={t(label)} detail={t(detail)} />
           <Toggle aria-label={t(label)} disabled={m.id === me.uid} checked={m.permissions.includes(key)} onChange={(event) => saveNow(repo.setPermission(m.id, key, event.target.checked))} /></div>)}
       </Panel>)}

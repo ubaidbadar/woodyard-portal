@@ -5,9 +5,10 @@ import { KG_PER_MUNN, sum, type Entry, type Warehouse } from '../../data/model';
 import { seenFrom } from '../../data/read';
 import useDocument from '../../hooks/useDocument';
 import { useLanguage } from '../../i18n/language';
+import { Card } from '../../ui';
 import { EntryRow } from '../records/entry_parts';
 import Page from '../shared/page';
-import { EndFigure, Empty, Metric, Panel, QueryState, signTone } from '../shared/parts';
+import { EndFigure, Empty, Figures, Panel, QueryState, signTone, Summary } from '../shared/parts';
 import { moneyFor, useEntries, useWorkspace } from '../workspace/workspace';
 import WarehouseFace from './warehouse_face';
 import IconButton from '../shared/icon_button';
@@ -25,23 +26,18 @@ export default function WarehousePage() {
   return <Page title={w.name || w.city} back="/warehouses" lead={<WarehouseFace warehouse={w} />}
     subtitle={<>{[w.city, w.address].filter(Boolean).join(' · ')}{w.address && <> · <a className="font-semibold text-accent hover:underline" href={`https://www.google.com/maps?q=${encodeURIComponent(map)}`} target="_blank" rel="noreferrer">{t('Map')}</a></>}</>}
     actions={<>{can('MoveStock') && icon(`/correct-stock?warehouse=${w.id}`, 'Correct stock', Scale)}{can('ManageStaff') && icon(`/warehouses/${w.id}/edit`, 'Edit warehouse', Pencil)}</>}>
-    <StockBanner w={w} />
+    <StockCard w={w} />
     {can('MoveStock') && everyWarehouse.length > 1 && <Link className="btn btn-primary btn-large" to={`/move-stock?from=${w.id}`}><ArrowLeftRight aria-hidden="true" />{t('Move stock')}</Link>}
     <Movements key={w.id} w={w} />
   </Page>;
 }
 
-function StockBanner({ w }: { w: Warehouse }) {
+function StockCard({ w }: { w: Warehouse }) {
   const { t } = useLanguage();
   const workspace = useWorkspace();
-  return <section className="banner" aria-label={t('In stock')}>
-    <p className="text-sm font-semibold">{t('In stock')} · {w.city || w.name}</p>
-    <p className="flex flex-wrap items-baseline gap-x-2"><span className="amount text-4xl font-extrabold tracking-tight">{munn(w.stockKg)}</span><span className="font-bold">{t('munn')}</span><span className="amount ms-auto text-note font-semibold">= {num(w.stockKg)} {t('kg')}</span></p>
-    <div className="mt-3 border-t border-on-accent/28 pt-3">
-      <p className="flex items-baseline justify-between gap-3"><span className="text-sm font-semibold">{t('Stock value')}</span><span className="amount text-xl font-extrabold">{moneyFor(workspace, 'SeeMoneyTotals', (w.stockKg / KG_PER_MUNN) * w.avgCostPerMunn)}</span></p>
-      {workspace.can('SeeRates') && <p className="text-end text-note">{rs(w.avgCostPerMunn)} {t('per munn average')}</p>}
-    </div>
-  </section>;
+  return <Summary label={`${t('In stock')} · ${w.city || w.name}`} value={munn(w.stockKg)} unit={t('munn')} note={`= ${num(w.stockKg)} ${t('kg')}`}>
+    <Figures list={[[t('Stock value'), moneyFor(workspace, 'SeeMoneyTotals', (w.stockKg / KG_PER_MUNN) * w.avgCostPerMunn)], ...(workspace.can('SeeRates') ? [[t('Average per munn'), rs(w.avgCostPerMunn)] as const] : [])]} />
+  </Summary>;
 }
 
 /** This month's figures and the list, which read the same entries. */
@@ -53,14 +49,16 @@ function Movements({ w }: { w: Warehouse }) {
   const own = useEntries({ where: [['warehouseId', '==', w.id]], order: 'createdAt', descending: true, count: 200 });
   const arrived = useEntries({ where: [['toWarehouseId', '==', w.id]], order: 'createdAt', descending: true, count: 50 });
   const costs = -sum((own.data ?? []).filter((e) => e.kind === 'Expense' && e.status !== 'Cancelled' && e.day.startsWith(month)), (e) => e.amount);
-  const moved = (label: string, kg: number) => <Metric small label={t(label)} value={kg ? signedMunn(kg) : '0'} tone={kg > 0 ? 'good' : kg < 0 ? 'bad' : undefined} loading={counters.loading} note={t('munn')} />;
+  const figure = (label: string, value: string, loading: boolean, tone = 'text-ink') => <p className="min-w-0 border-line text-note text-muted not-first:border-s not-first:ps-2.5">{t(label)}
+    <b className={`amount block text-start text-sm ${tone}`}>{loading ? <span className="skeleton inline-block h-[0.8em] w-12 max-w-full align-middle" /> : value}</b></p>;
+  const [came, went] = [counters.data?.inKg ?? 0, counters.data?.outKg ?? 0];
   return <>
-    <div className="grid grid-cols-3 gap-2.5">
-      {moved('In this month', counters.data?.inKg ?? 0)}
-      {moved('Out this month', -(counters.data?.outKg ?? 0))}
-      <Metric small label={t('Costs')} value={moneyFor(workspace, 'SeeMoneyTotals', costs)} loading={own.loading} note={t('this month')} />
-    </div>
-    <Panel title={t('Stock movements')} action={<span className="sub">{t('in munn')}</span>}>
+    <Card className="grid grid-cols-3 gap-2.5">
+      {figure('In this month', came ? signedMunn(came) : '0', counters.loading, came > 0 ? 'text-credit' : undefined)}
+      {figure('Out this month', went ? signedMunn(-went) : '0', counters.loading, went > 0 ? 'text-debit' : undefined)}
+      {figure('Costs', moneyFor(workspace, 'SeeMoneyTotals', costs), own.loading)}
+    </Card>
+    <Panel rows title={t('Stock movements')} action={<span className="sub">{t('in munn')}</span>}>
       <QueryState query={own} shape="lines">{(mine) => {
         // Both lists come newest first; the stock after each one is worked back from what is there now.
         const list = [...mine, ...(arrived.data ?? [])].sort((a, b) => b.day.localeCompare(a.day)).map((e) => seenFrom(e, w.id)).filter((e) => e.weightKg !== 0);

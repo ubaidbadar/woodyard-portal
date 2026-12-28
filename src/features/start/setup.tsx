@@ -47,10 +47,10 @@ function useAdded(): Record<StepKey, Item[]> {
 /** "Edit" opens the full form, where a photo, address and the rest can be added. */
 function AddedList({ items }: { items: Item[] }) {
   const { t } = useLanguage();
-  return <Panel title={t('Added')} action={<span className="amount text-muted">{items.length}</span>}>
+  return <Panel rows title={t('Added')} action={<span className="amount text-muted">{items.length}</span>}>
     {items.map((item) => <div key={item.id} className="row">
       <Face name={item.name} photo={item.photo} />
-      <span className="min-w-0 flex-1"><span className="block font-bold text-ink"><bdi>{item.name}</bdi></span><span className="sub"><bdi>{item.detail}</bdi></span></span>
+      <span className="min-w-0 flex-1"><span className="block font-semibold text-ink"><bdi>{item.name}</bdi></span><span className="sub"><bdi>{item.detail}</bdi></span></span>
       <Link to={item.edit} className="btn btn-text" aria-label={`${t('Edit')} ${item.name}`}>{t('Edit')}</Link>
     </div>)}
   </Panel>;

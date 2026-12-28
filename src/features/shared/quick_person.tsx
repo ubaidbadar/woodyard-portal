@@ -16,6 +16,6 @@ export default function QuickPerson({ type, action, onAdded }: { type: PersonTyp
   return <div className="space-y-3.5" onInput={clear}>
     <QuickPersonFields type={type} form={form} onForm={set} errorOf={errorOf} />
     <SaveError form={saving} boxes={['name', 'city', 'phone']} />
-    <SaveButton form={saving} type="button" className="btn btn-primary w-full" onClick={() => save(async () => { const id = await saveQuick(repo, type, form); onAdded(nameOf(form), id); })}>{t(action)}</SaveButton>
+    <SaveButton form={saving} type="button" className="btn btn-primary btn-large" onClick={() => save(async () => { const id = await saveQuick(repo, type, form); onAdded(nameOf(form), id); })}>{t(action)}</SaveButton>
   </div>;
 }

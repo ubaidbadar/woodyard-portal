@@ -25,14 +25,14 @@ export default function Settings() {
   // Going from one setting to another does not pile up pages to go back through.
   const replace = open.startsWith('/settings/');
   const item = (page: string, icon: LucideIcon, title: string, detail?: string) => <MenuRow to={`/settings/${page}`} icon={icon} title={t(title)} detail={detail} replace={replace} />;
-  const group = (title: string, rows: ReactNode) => <section aria-label={title} className="space-y-2"><h2 className="section">{title}</h2><Panel className="py-1.5!">{rows}</Panel></section>;
+  const group = (title: string, rows: ReactNode) => <Panel rows title={title}>{rows}</Panel>;
   return <Page title={t('Settings')} back="/more">
-    <Panel className="py-1.5!">
+    <Panel rows>
       {me.role === 'Owner' && <Link to="/settings/business" replace={replace} className="row min-h-15" aria-current={open === '/settings/business' || undefined}>
         <BusinessMark /><RowText title={business.name} detail={t('Name, phone, address and logo')} /><ChevronRight aria-hidden="true" className="flip text-muted" /></Link>}
       {item('account', UserRound, 'Account', `${me.name} · ${t(me.login)}`)}
     </Panel>
-    <Panel className="py-1.5!">
+    <Panel rows>
       <div className="row min-h-15"><span className="icon-tile tone-plain"><Languages aria-hidden="true" /></span><span className="flex-1 font-semibold text-ink">{t('Language')}</span><LanguageTabs /></div>
       <ThemeRow />
     </Panel>

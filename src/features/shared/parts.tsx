@@ -16,15 +16,27 @@ export { Bar, Notice, RowText, SaveButton, SaveError };
 export type Tone = 'good' | 'bad' | 'text-accent' | undefined;
 export const signTone = (value: number): Tone => (value > 0 ? 'good' : value < 0 ? 'bad' : undefined);
 
-/** White card with a title line and, on the right, a note or a button. */
-export function Panel({ title, action, children, className = '' }: { title?: string; action?: ReactNode; children: ReactNode; className?: string }) {
-  return <Card className={`min-w-0 ${className}`}>
-    {action ? <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      {title && <h2 className="h5">{title}</h2>}
-      {action}
-    </div> : title && <h2 className="h5 mb-3">{title}</h2>}
+/** White card. Its title stands over it, with a note or a button at the end of the line. */
+export function Panel({ title, action, rows, children, className = '' }: { title?: string; action?: ReactNode; /** It holds only list lines, which bring their own space. */ rows?: boolean; children: ReactNode; className?: string }) {
+  const card = <Card className={`min-w-0 ${rows ? 'py-1.5!' : ''} ${className}`}>{children}</Card>;
+  return title ? <section className="min-w-0 space-y-2"><h2 className="section"><span>{title}</span>{action}</h2>{card}</section> : card;
+}
+
+/** The main card of a page: what the number is, the number, and a line under it. `end` stands beside the first line. */
+export function Summary({ label, value, unit, note, end, tone = 'text-ink', children }: { label: ReactNode; value: ReactNode; unit?: string; note?: ReactNode; end?: ReactNode; tone?: string; children?: ReactNode }) {
+  return <Card className="space-y-3">
+    <div className="text-note text-muted">
+      <p className="flex items-baseline justify-between gap-3"><span>{label}</span>{end}</p>
+      <p className={`amount text-start text-[1.75rem] leading-snug font-extrabold ${tone}`}>{value}{unit && <span className="text-base"> {unit}</span>}</p>
+      {note && <p><bdi>{note}</bdi></p>}
+    </div>
     {children}
   </Card>;
+}
+
+/** Smaller numbers under the main one of a card, beside each other. */
+export function Figures({ list }: { list: readonly (readonly [label: string, value: ReactNode, tone?: string])[] }) {
+  return <dl className="grid auto-cols-fr grid-flow-col gap-2 border-t border-line pt-3">{list.map(([label, value, tone = 'text-ink']) => <div key={label} className="min-w-0"><dt className="sub">{label}</dt><dd className={`amount text-start text-sm ${tone}`}>{value}</dd></div>)}</dl>;
 }
 
 /** Small label over a big number; with `to` it opens the list behind that number. */
@@ -39,7 +51,7 @@ export function Metric({ label, value, note, tone, loading, to, small }: { label
 }
 
 /** One of the big numbers in a summary card: its label, the number, and a small note. */
-export function Figure({ label, value, note, tone = 'text-ink' }: { label: string; value: string; note?: ReactNode; tone?: string }) {
+export function Figure({ label, value, note, tone = 'text-ink' }: { label: string; value: ReactNode; note?: ReactNode; tone?: string }) {
   return <p className="min-w-0 text-note text-muted">
     <span>{label}</span><b className={`amount block text-start text-figure leading-snug font-extrabold ${tone}`}>{value}</b>{note}
   </p>;
@@ -47,9 +59,9 @@ export function Figure({ label, value, note, tone = 'text-ink' }: { label: strin
 
 /** "Total weight ... 150 munn" lines of a summary, with how it was worked out `under` it. */
 export function Line({ label, value, under, strong, tone }: { label: string; value: string; under?: ReactNode; strong?: boolean; tone?: Tone }) {
-  const line = <div className={`flex items-baseline justify-between gap-4 ${strong ? 'text-base font-bold text-ink' : 'text-sm'}`}>
+  const line = <div className={`flex items-baseline justify-between gap-4 ${strong ? 'text-row font-bold text-ink' : 'text-sm'}`}>
     <span className={strong ? '' : 'text-body'}>{label}</span>
-    <span className={`amount shrink-0 ${strong ? 'text-lg' : ''} ${tone ?? 'text-ink'}`}>{value}</span>
+    <span className={`amount shrink-0 ${strong ? 'text-lg font-extrabold' : ''} ${tone ?? 'text-ink'}`}>{value}</span>
   </div>;
   return under ? <div>{line}<p className="text-note text-muted"><bdi>{under}</bdi></p></div> : line;
 }

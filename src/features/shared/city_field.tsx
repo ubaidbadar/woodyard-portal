@@ -48,7 +48,7 @@ function PickCityPanel({ cities, chosen, onChoose, onAdd, ...tools }: OverlayPro
   const label = urdu ? `${quoted} ${t('Add')}` : `${t('Add')} ${quoted}`;
 
   return <Modal {...tools} title={t('Choose city')}>
-    <div className="space-y-3" onInput={clear}>
+    <div className="space-y-3.5" onInput={clear}>
       <SearchField label={t('Find a city')} placeholder={t('Find a city or type a new one')} value={text} onText={setText} autoFocus={cities.length > 5 || !cities.length} />
       {own.length > 0 && <div>{own.map((city) => <CityRow key={city.id} names={city.names} uses={city.uses} on={city.id === chosen} disabled={busy} onClick={() => { onChoose(city.id); tools.close(); }} />)}</div>}
       {ideas.length > 0 && <div>
@@ -58,11 +58,11 @@ function PickCityPanel({ cities, chosen, onChoose, onAdd, ...tools }: OverlayPro
       <SaveError form={saving} />
       {isNew ? none ? <>
         <p className="text-sm text-muted">{t('Not in the list yet.')}</p>
-        <SaveButton form={saving} type="button" className="btn btn-primary btn-large w-full" onClick={() => add(completeCity(typed))}>{label}</SaveButton>
+        <SaveButton form={saving} type="button" className="btn btn-primary btn-large" onClick={() => add(completeCity(typed))}>{label}</SaveButton>
       </> : <p className="text-note text-muted">{t('Not your city?')}{' '}
         {/* What was typed may be half of a name in the list, so adding it stays small until nothing matches. */}
         <button type="button" className="min-h-10 cursor-pointer font-semibold text-accent" disabled={busy} onClick={() => add(completeCity(typed))}>{label}</button>
-      </p> : none && <p className="py-4 text-center text-sm text-muted">{t(words ? 'Nothing found' : 'Type the name of the city.')}</p>}
+      </p> : none && <p className="py-4 text-center text-sm text-muted">{t(words ? 'Nothing found' : 'Type a name')}</p>}
     </div>
   </Modal>;
 }

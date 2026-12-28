@@ -126,6 +126,6 @@ export default function Home() {
     </nav>}
     {me.role !== 'Owner' && !money && <Notice title={t('Some things are hidden for your role.')}>{t('The owner decides who can see money, balances and other warehouses.')}</Notice>}
     <h2 className="section"><span>{t('Today')}</span><Link to="/day-book" className="text-note font-bold text-accent hover:underline">{t('Day book')}</Link></h2>
-    <QueryState query={{ ...entries, data: list }} shape="rows">{(all) => all.length ? <Panel className="py-1.5!"><EntryRows entries={all.slice(0, 5)} /></Panel> : <Empty icon={FileText} title={t('Nothing added yet today')} text={t('Stock in, trucks and payments of today show here.')} />}</QueryState>
+    <QueryState query={{ ...entries, data: list }} shape="rows">{(all) => all.length ? <Panel rows><EntryRows entries={all.slice(0, 5)} /></Panel> : <Empty icon={FileText} title={t('Nothing added yet today')} text={t('Stock in, trucks and payments of today show here.')} />}</QueryState>
   </Page>;
 }

@@ -33,7 +33,7 @@ export default function AuthFrame({ title, hint, back, mark: own, action, promis
   const { t } = useLanguage();
   const mark = own === undefined ? <Brand /> : own;
   const goBack = useBack(typeof back === 'string' ? back : true);
-  const arrow = back && <button type="button" className="btn btn-outline btn-icon size-11 min-h-0 shrink-0 bg-surface" aria-label={t('Back')}
+  const arrow = back && <button type="button" className="btn btn-outline btn-icon size-11 min-h-0 shrink-0 text-ink" aria-label={t('Back')}
     onClick={() => (typeof back === 'string' ? goBack() : back())}><ChevronLeft aria-hidden="true" className="flip" /></button>;
   return <div className="flex min-h-dvh flex-col bg-surface wide:gap-4 wide:p-4 wide:flex-row">
     <div className="banner relative overflow-hidden rounded-none px-5 pt-4 pb-11 wide:hidden">

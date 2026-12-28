@@ -49,7 +49,5 @@ export default function TruckReturn({ truck, close }: { truck: Truck; close: () 
 function CameBack({ drop, box, name, onBox }: { drop: TruckDrop; box: WeightBox; name?: string; onBox: (box: WeightBox) => void }) {
   const { t } = useLanguage();
   const keeps = hadOf(drop) - kgOf(box);
-  return <div className="space-y-2">
-    <BuyerWeight label={t('Weight that came back')} drop={drop} name={name} now={keeps < 0.005 ? t('all of it') : `${t('he keeps')} ${munnAndKg(keeps, t)}`} box={box} onBox={onBox} />
-  </div>;
+  return <BuyerWeight label={t('Weight that came back')} drop={drop} name={name} now={keeps < 0.005 ? t('all of it') : `${t('he keeps')} ${munnAndKg(keeps, t)}`} box={box} onBox={onBox} />;
 }

@@ -14,6 +14,7 @@ import { FaceField, FormCard, Group, MoneyField, NumberField, PhoneField, Photos
 import FormLayout from '../shared/form_layout';
 import { RowText } from '../shared/parts';
 import { isCollector, usePeople, useWorkspace } from '../workspace/workspace';
+import { WhoseTabs } from '../stock/whose_profit';
 import { flip } from '../../utils/flip';
 import useFields from '../../hooks/useFields';
 
@@ -44,7 +45,7 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
 
   const typedName = anyName(p.names);
   const [type, ...extraTypes] = chosen;
-  const form = useSave({ name: !typedName && 'Type a name', types: !type && 'Choose at least one', city: !p.cityId && 'Choose the city', share: type === 'Partner' && (percent < 1 || percent > 100) && 'Type 1 to 100', opening: opening !== 'None' && rupees(openingAmount) <= 0 && 'Type how much.' });
+  const form = useSave({ name: !typedName && 'Type a name', types: !type && 'Choose at least one', city: !p.cityId && 'Choose the city', share: type === 'Partner' && (percent < 1 || percent > 100) && 'Type 1 to 100', opening: opening !== 'None' && rupees(openingAmount) <= 0 && 'Type the amount' });
   const { errorOf, save } = form;
   const submit = () => save(async () => {
     const amount = opening === 'None' ? 0 : rupees(openingAmount) * (opening === 'They owe me' ? 1 : -1);
@@ -67,7 +68,7 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
   const profit = t('Profit of this workshop');
   const whose = [...partners.map((one) => [one.id, `${one.sharePercent}% ${t('with')} ${one.name}`] as const), ['', t('Only mine')] as const];
   const mine = (partnerId: string) => set({ partnerId: partnerId || null });
-  return <FormLayout title={t(`${existing ? 'Edit' : 'Add'} ${noun}`)} form={form} boxes={['name', 'phone', 'types', 'share', 'city', 'advanceNow']} onSubmit={submit} action={t('Save')} note={t('You can edit later')}>
+  return <FormLayout title={t(`${existing ? 'Edit' : 'Add'} ${noun}`)} form={form} onSubmit={submit} action={t('Save')}>
     <FormCard>
       <FaceField base={base} id={p.photo} onChange={(photo) => set({ photo })} beside={t(isWorkshop ? 'Workshop photo' : 'Photo')} />
       {isWorkshop ? <NameFields inRow label="Name" value={p.names} onChange={(names) => set({ names })} error={errorOf('name')} autoFocus={!existing} />
@@ -84,10 +85,8 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
       {isWorkshop ? <>
         {rateBox}
         {mayAdvance && <MoneyField label={t('Advance given now')} placeholder={t('Optional')} value={advance} onText={setAdvance} error={errorOf('advanceNow')} />}
-        {partners.length > 0 && <Group label={profit}>{/* Tabs hold two; more partners than one need the room of chips. */}
-          {whose.length > 2 ? <Chips label={profit} options={whose} value={p.partnerId ?? ''} onChange={mine} /> : <SegmentedControl aria-label={profit} options={whose} value={p.partnerId ?? ''} onChange={mine} />}
-        </Group>}
-      </> : <Group label={t('Type (choose one or more)')} error={errorOf('types')}>
+        {partners.length > 0 && <Group label={profit}><WhoseTabs label={profit} options={whose} value={p.partnerId ?? ''} onChange={mine} /></Group>}
+      </> : <Group label={t('Type (choose one or more)')} required error={errorOf('types')}>
         <Chips label={t('Type')} options={types.map((k) => [k, t(typeLabel[k])] as const)} value={chosen} onChange={(k) => setChosen(k === 'Partner' ? (chosen.includes(k) ? [] : [k]) : flip(chosen.filter((one) => one !== 'Partner'), k))} />
       </Group>}
       {buyerRate && rateBox}

@@ -35,12 +35,12 @@ export default function ConfirmPanel({
       title={title}
       footer={(close) => (
         <>
-          <button type="button" className="btn btn-ghost" onClick={close} disabled={isConfirming}>
+          <button type="button" className="btn btn-outline min-h-13 flex-1" onClick={close} disabled={isConfirming}>
             {cancelText}
           </button>
           <button
             type="button"
-            className={`btn btn-${confirmVariant}`}
+            className={`btn btn-${confirmVariant} min-h-13 flex-1`}
             onClick={() => {
               onConfirm();
               close();

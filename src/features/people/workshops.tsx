@@ -8,7 +8,7 @@ import { Chips, DropdownMenu, type DropdownMenuItem } from '../../ui';
 import { flip } from '../../utils/flip';
 import { ActiveFilters } from '../shared/filters';
 import IconButton from '../shared/icon_button';
-import { Metric } from '../shared/parts';
+import { Metric, type Tone } from '../shared/parts';
 import { choices } from '../shared/pick_menu';
 import { isWorkshop, usePeople, useWorkspace } from '../workspace/workspace';
 import PeopleList from './people_list';
@@ -16,10 +16,10 @@ import PeopleList from './people_list';
 /** What is with them and what you owe them, of the ones on the list. */
 function Totals({ people }: { people: Person[] }) {
   const { t } = useLanguage();
-  const total = (label: string, list: Person[], tone: 'good' | 'bad') =>
+  const total = (label: string, list: Person[], tone: Tone) =>
     <Metric label={t(label)} value={rs(list.reduce((sum, p) => sum + Math.abs(p.balance), 0))} tone={list.length ? tone : undefined} note={`${list.length} ${t(plural(list.length, 'workshop'))}`} />;
-  return <div className="grid grid-cols-2 gap-3">
-    {total('Advance left', people.filter((p) => p.balance > 0), 'good')}
+  return <div className="grid grid-cols-2 gap-2.5">
+    {total('Advance left', people.filter((p) => p.balance > 0), 'text-accent')}
     {total('You owe', people.filter((p) => p.balance < 0), 'bad')}
   </div>;
 }
@@ -61,7 +61,7 @@ export default function Workshops() {
     detail={(p) => (mixed ? p.city : '')} none={t('No workshops yet')} hidden={(text !== '' || balance !== 'All' || cities.length > 0) && { title: t('No workshop matches'), clear }}
     tool={several && <SortMenu towns={towns} cities={cities} onCity={flipCity} sort={sort} onSort={setSort} />}>
     {several && can('SeeAdvance') && <>
-      <Chips label={t('Balance')} options={balanceFilters.map((f) => [f, t(f)] as const)} value={balance} onChange={setBalance} />
+      <Chips line label={t('Balance')} options={balanceFilters.map((f) => [f, t(f)] as const)} value={balance} onChange={setBalance} />
       <Totals people={shown} />
     </>}
     <ActiveFilters filters={picked} onClear={() => setCities([])} />

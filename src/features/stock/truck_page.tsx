@@ -10,10 +10,10 @@ import useSave, { type Save } from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { Card, Modal } from '../../ui';
 import CancelEntry from '../records/cancel_entry';
-import { PhotosField } from '../shared/fields';
+import { CameraButton, usePhotos } from '../shared/fields';
 import { Result } from '../shared/form_layout';
 import Page from '../shared/page';
-import { EndFigure, Empty, Face, Line, Notice, Panel, QueryState, RowText, SaveError } from '../shared/parts';
+import { EndFigure, Empty, Face, Line, Notice, Panel, QueryState, RowText, SaveError, Summary } from '../shared/parts';
 import Photo from '../shared/photo';
 import usePaidTrucks from '../workspace/usePaidTrucks';
 import { HIDDEN, useEntries, useWorkspace } from '../workspace/workspace';
@@ -47,7 +47,7 @@ export default function TruckPage() {
     {cancelled && <Notice tone="bad" title={t('This truck was cancelled.')}>{t('Stock and balances went back as before.')}</Notice>}
     {truck?.completed && <Notice icon={Check} title={t('Order completed')}>{t(dayMonth(truck.completed.day))} · {t('Locked until the owner reopens it')}</Notice>}
     {truck?.returned && <Notice icon={Info} tone="wait" title={t('Truck returned')}>{t(dayMonth(truck.returned.day))} · {munnAndKg(backKg(truck), t)} {t('went into My stock')}</Notice>}
-    <QueryState query={query} shape="details">{(found) => found ? <Detail truck={found} cancelled={cancelled} mayEdit={Boolean(edit)} /> : <Empty icon={TruckIcon} title={t('This truck was removed.')} />}</QueryState>
+    <QueryState query={query} shape="truck">{(found) => found ? <Detail truck={found} cancelled={cancelled} mayEdit={Boolean(edit)} /> : <Empty icon={TruckIcon} title={t('This truck was removed.')} />}</QueryState>
   </Page>;
   const withReturn = (cancel?: () => void) => (edit ? <Modal title={t('Truck returned')} component={({ open }) => page(cancel, open)}>{(close) => <TruckReturn truck={truck} close={close} />}</Modal> : page(cancel));
   return entry && !locked && can('EditOld') ? <CancelEntry entry={entry} component={({ open }) => withReturn(open)} /> : withReturn();
@@ -82,10 +82,9 @@ function Bill({ truck, paid }: { truck: Truck; paid?: number[] }) {
   const { t } = useLanguage();
   const { can } = useWorkspace();
   const only = truck.drops.length === 1 && truck.drops[0]!.rate;
-  return <Card className="space-y-3">
-    <div><p className="sub">{t('Total bill')}{only && <> · <span className="amount font-normal">{rs(only)}</span> {t('per munn')}</>}</p><p className="amount text-start text-2xl font-extrabold text-ink">{rs(truckBill(truck))}</p></div>
+  return <Summary label={<>{t('Total bill')}{only && <> · <span className="amount font-normal">{rs(only)}</span> {t('per munn')}</>}</>} value={rs(truckBill(truck))}>
     {paid && can('SeeBuyerBalances') && <Received bill={truckBill(truck)} received={paid.reduce((all, one) => all + one, 0)} letGo={truckLetGo(truck)} bar={!truck.completed && !allBack(truck)} given={truck.returned ? sum(truck.drops, (d) => dropPaid(truck, d)) : 0} />}
-  </Card>;
+  </Summary>;
 }
 
 /** Each buyer of a truck with more than one: his weight and rate, his bill and what is left of it. */
@@ -95,7 +94,7 @@ function Buyers({ truck, paid }: { truck: Truck; paid?: number[] }) {
   const rates = can('SeeRates');
   return <>
     <h2 className="section">{t('Buyers on this truck')}</h2>
-    <Panel className="py-1.5!">{truck.drops.map((d, i) => {
+    <Panel rows>{truck.drops.map((d, i) => {
       const buyer = byId.get(d.buyerId);
       const left = dropBill(d) - (paid?.[i] ?? 0);
       return <Link key={i} to={`/people/${d.buyerId}`} className="row">
@@ -128,7 +127,11 @@ function Weights({ truck, change }: { truck: Truck; change: boolean }) {
 function TruckPhotos({ truck, save }: { truck: Truck; save: Save['save'] }) {
   const { t } = useLanguage();
   const { repo, base } = useWorkspace();
-  return <Panel><PhotosField label={`${t('Weighbridge slips and photos')} · ${truck.photos.length}`} ids={[]} onChange={(ids) => void save(() => repo.addTruckPhotos(truck.id, ids))} />
-    {truck.photos.length > 0 && <div className="mt-2 grid grid-cols-4 gap-2">{truck.photos.map((id) => <Photo key={id} base={base} id={id} alt={t('Weighbridge slip')} className="aspect-square w-full rounded-control" />)}</div>}
-  </Panel>;
+  const { add, error } = usePhotos((ids) => void save(() => repo.addTruckPhotos(truck.id, ids)));
+  const label = t('Weighbridge slips and photos');
+  return <>
+    <h2 className="section items-center!"><span>{label} · {truck.photos.length}</span><CameraButton label={label} onFiles={add} className="-my-3 -me-3" /></h2>
+    {error && <Notice tone="bad">{error}</Notice>}
+    {truck.photos.length > 0 && <Card className="grid grid-cols-4 gap-2">{truck.photos.map((id) => <Photo key={id} base={base} id={id} alt={t('Weighbridge slip')} className="aspect-square w-full rounded-control" />)}</Card>}
+  </>;
 }

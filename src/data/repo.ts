@@ -19,7 +19,7 @@ import { blankWarehouse, hasPartner, ratePerMunn, sum, UserError, type City, typ
 export interface RepoContext { bid: string; businessName: string; me: Actor; kgPerMunn: number; insideRate: number; people: Person[]; warehouses: Warehouse[] }
 
 function checkCity(names: Names) {
-  if (Math.max(names.en.length, names.ur.length) < 2) throw new UserError('Type the city name.', 'name');
+  if (Math.max(names.en.length, names.ur.length) < 2) throw new UserError('Type a name', 'name');
 }
 
 /** What an entry of a truck itself can be. */
@@ -397,7 +397,7 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
     },
 
     async cancelEntry(entry: Entry, reason: string) {
-      if (!reason.trim()) throw new UserError('Choose or type a reason.', 'reason');
+      if (!reason.trim()) throw new UserError('Choose or type a reason', 'reason');
       const ref = at(`entries/${entry.id}`);
       const saved: DocumentData | undefined = (await getDoc(ref)).data();
       if (!saved) throw new UserError('This entry was not found.');

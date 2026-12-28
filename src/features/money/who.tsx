@@ -35,7 +35,7 @@ export default function Who({ kind, onKind, people, chosen, onPick }: Props) {
   const likely = suggested(people, kind);
 
   const plus = t('Choose a person');
-  return <Group label={t(words[kind])} action={everyone(({ open }) => <IconButton icon={Plus} look="end" label={plus} onClick={open} />)}>
+  return <Group over label={t(words[kind])} action={everyone(({ open }) => <IconButton icon={Plus} look="end" label={plus} onClick={open} />)}>
     <TabsCard label={t('Payment')} options={(['In', 'Out', 'Advance'] as const).map((one) => [one, t(kindLabel[one])] as const)} value={kind} onChange={onKind}>
       {chosen ? everyone(({ open }) => <button type="button" className="row" onClick={open}>{row(chosen)}<ChevronDown aria-hidden="true" className="shrink-0 text-muted" /></button>)
         : likely.length ? likely.map((p) => <button key={p.id} type="button" className="row" onClick={() => onPick(p.id)}>{row(p)}</button>)

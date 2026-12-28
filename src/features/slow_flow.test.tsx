@@ -57,7 +57,7 @@ it('a new Google account is asked for its phone, and only for that', async () =>
   expect(await screen.findByRole('heading', { name: 'Your phone number' })).toBeInTheDocument();
   expect(screen.getByText('sana@gmail.com')).toBeInTheDocument();
   await type.click(screen.getByRole('button', { name: 'Continue' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('Type your phone number.');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Type your phone number');
   // One account for each phone.
   await type.type(screen.getByLabelText('Phone number'), '0300 1234567');
   await type.click(screen.getByRole('button', { name: 'Continue' }));

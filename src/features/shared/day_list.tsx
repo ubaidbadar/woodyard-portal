@@ -8,12 +8,15 @@ import type { FirebaseQuery } from '../../hooks/useFirestore';
 import { useLanguage } from '../../i18n/language';
 import { DaysText } from './days_sheet';
 import Page from './page';
+import type { Shape } from './loading';
 import { Empty, QueryState } from './parts';
 
 interface DayListProps<T> {
   title: string;
   back?: string;
   query: FirebaseQuery<unknown>;
+  /** What stands there while it loads. */
+  shape: Shape;
   /** Everything there is, newest first. */
   all: T[];
   /** What it is, for "Show 3 trucks". */
@@ -33,7 +36,7 @@ interface DayListProps<T> {
  * The frame of Stock, Trucks and Expenses: a list of chosen days, with the days and a search at the top. The days are in the address,
  * so coming back keeps them. Until some are chosen: this month, or the newest that has any, so the page is not empty on the first of a month.
  */
-export default function DayList<T extends { day: string }>({ title, back, query, all, one, many, hint, has, add, icon, none, noneNow, children }: DayListProps<T>) {
+export default function DayList<T extends { day: string }>({ title, back, query, shape, all, one, many, hint, has, add, icon, none, noneNow, children }: DayListProps<T>) {
   const { t } = useLanguage();
   const [text, setText] = useState('');
   const [params, setParams] = useSearchParams();
@@ -44,7 +47,7 @@ export default function DayList<T extends { day: string }>({ title, back, query,
   const show = (chosen: Days) => { const count = during(chosen).length; return count ? `${t('Show')} ${count} ${t(count === 1 ? one : many)}` : t('Show'); };
   return <Page title={t(title)} back={back} search={{ text, onText: setText, placeholder: t(hint) }} actions={add}
     before={all.length > 0 && <DaysText all days={days} onPick={(next) => setParams({ from: next.from, to: next.to }, { replace: true })} marked={new Set(all.map((item) => item.day))} button={show} />}>
-    <QueryState query={query} shape="rows">{() => {
+    <QueryState query={query} shape={shape}>{() => {
       if (!all.length) return <Empty icon={icon} title={t(none[0])} text={t(none[1])} />;
       const found = words ? all.filter((item) => has(item, words)) : during(days);
       if (found.length) return children(found, words, words || days.from + days.to);

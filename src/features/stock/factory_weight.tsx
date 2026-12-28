@@ -24,7 +24,7 @@ export default function FactoryWeight({ truck, close }: { truck: Truck; close: (
   const [boxes, setBoxes] = useState(() => truck.drops.map(firstBox));
   const form = useSave();
   const save = () => form.save(() => repo.saveFactoryWeight(truck.id, truck.drops.map((d, i) => weightOf(boxes[i]!, d))), () => { toast.success(t('Saved')); close(); });
-  return <div className="space-y-5">
+  return <div className="space-y-3.5">
     {truck.drops.map((d, i) => <DropBoxes key={i} drop={d} box={boxes[i]!} name={truck.drops.length > 1 ? byId.get(d.buyerId)?.name : undefined} onBox={(box) => setBoxes(boxes.map((old, at) => (at === i ? box : old)))} />)}
     <SaveError form={form} />
     <SaveButton form={form} type="button" className="btn btn-primary btn-large" onClick={() => void save()}>{t('Save')}</SaveButton>

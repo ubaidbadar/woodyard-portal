@@ -277,7 +277,7 @@
     &:is(:hover):not(:disabled, [aria-disabled="true"]) { @apply bg-accent/80 text-ink; }
   }
   .btn-outline {
-    @apply border border-border bg-surface text-ink;
+    @apply border border-border bg-surface text-accent;
     &:is(:hover):not(:disabled, [aria-disabled="true"]) { @apply bg-tint border-action; }
   }
   .btn-ghost {
@@ -349,6 +349,8 @@
 
 @layer components {
   .view { @apply space-y-3.5 motion-safe:animate-arrive; }
+  /* A title is closer to its own card than to the one before it. */
+  .view > .section { @apply mb-2; }
 
   /* One column on a phone. A wide window has two: the app, and the page that is open, each scrolling by itself.
      `contain: layout` keeps what is `fixed` in a pane (the floating bar, a save bar) inside that pane. */
@@ -360,21 +362,21 @@
   /* What stays at the bottom of a pane, as wide as its page. */
   .foot { @apply fixed inset-x-0 bottom-0 z-20 mx-auto max-w-160; }
   /* A title between cards, with a note or a link at its end. */
-  .section { @apply flex items-baseline justify-between gap-3 px-0.5 pt-1; font-size: var(--text-h5); line-height: var(--text-h5--line-height); }
+  .section { @apply flex items-baseline justify-between gap-3 px-0.5 pt-1 text-row leading-snug font-bold text-ink; }
   /* A sheet from the bottom; a wide window shows it in the middle. The grab handle is decoration only. */
   .sheet { @apply flex w-full max-w-lg flex-col overflow-hidden rounded-t-panel bg-surface shadow-sheet before:mx-auto before:mt-3 before:mb-1 before:h-1.5 before:w-12 before:shrink-0 before:rounded-full before:bg-border wide:rounded-panel wide:before:hidden wide:shadow-lg; }
   .auth-form { @apply space-y-3.5; }
   /* The button that ends a form or a pop-up stands a little apart: 20px in all, not on top of the usual gap (`flex` lets the two overlap). */
-  .sheet-body > :is(div, form) > :is(.btn, .sheet-end):last-child, .auth-form > .btn-large, form > .btn.w-full, form > div:has(> .btn.w-full:only-child) { @apply mt-5; }
-  .sheet-body > :is(div, form) > .btn:last-child, .auth-form > .btn-large, form > .btn.w-full { display: flex; }
+  .sheet-body > :is(div, form) > :is(.btn, .sheet-end):last-child, .auth-form > .btn-large { @apply mt-5; }
+  .sheet-body > :is(div, form) > .btn:last-child, .auth-form > .btn-large { display: flex; }
   /* The dark green panel of the app: stock, advance, profit. */
   .banner {
     @apply rounded-panel bg-banner p-5 text-on-accent shadow-card;
   }
   .bar { @apply block h-2 overflow-hidden rounded-pill bg-soft; }
   .bar::before { content: ""; width: var(--part); @apply block h-full rounded-pill bg-action; }
-  .banner .bar:not([data-on-white] *) { @apply h-2.5 bg-on-accent/35; }
-  .banner .bar:not([data-on-white] *)::before { @apply bg-on-accent; }
+  /* What is still to be paid, in soft red. */
+  .bar-owed { @apply bg-danger-100; }
 
   /* Pills to pick from: `aria-pressed` marks what is chosen, in the dark green of the bottom bar. */
   .chip {
@@ -403,7 +405,7 @@
       & select { color: transparent; }
     }
   }
-  .avatar { @apply inline-flex size-[2.8em] shrink-0 items-center justify-center overflow-hidden rounded-full bg-soft text-note font-bold text-accent; }
+  .avatar { @apply inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-soft text-note font-bold text-accent; }
   .icon-tile { @apply inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-soft text-accent; }
   .tone-plain { @apply bg-transparent text-body; }
   .tone-workshop { @apply bg-workshop text-workshop-ink; }

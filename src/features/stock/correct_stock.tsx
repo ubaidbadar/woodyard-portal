@@ -29,14 +29,13 @@ export default function CorrectStock() {
   const form = useSave({ weight: counted <= 0 ? 'Type what you counted' : Math.abs(diff) < 0.001 && 'The app already says this. Nothing to correct.' });
   const { save, errorOf } = form;
   const difference = { label: t('Difference'), value: diff ? signedMunn(diff) : '0', tone: signTone(diff) };
-  return <FormLayout title={t('Stock correction')} form={form} boxes={['weight']} action={t('Save')} bar={{ ...difference, label: `${difference.label} (${t('munn')})` }}
+  return <FormLayout title={t('Stock correction')} form={form} action={t('Save')} bar={{ ...difference, label: `${difference.label} (${t('munn')})` }}
     onSubmit={() => save(() => repo.correctStock(id, counted, reason, photos), () => { toast.success(`${w?.name} · ${t('Saved')}`); leave(`/warehouses/${id}`, '/warehouses'); })}
     detailsTitle={t('Check before you save')} details={<>
       <Line label={`${t('App says')}${w ? ` · ${w.name}` : ''}`} value={`${munn(w?.stockKg ?? 0)} ${t('munn')}`} />
       <Line label={t('You counted')} value={counted > 0 ? `${munn(counted)} ${t('munn')}` : '—'} />
       <Result {...difference} label={`${difference.label} (${t('munn')})`} />
       {can('SeeRates') && w && <Line label={t('Worth about')} value={rs((Math.abs(diff) / KG_PER_MUNN) * w.avgCostPerMunn)} />}
-      <p className="text-note text-muted">{t('Saved in the Day book')}</p>
     </>}>
     <Panel className="space-y-3.5">
       {warehouses.length > 1 && <Select label={t('Warehouse')} value={id} options={warehouses.map((item) => ({ value: item.id, label: `${item.name} · ${munn(item.stockKg)} ${t('munn')}` }))} onChange={(event) => setId(event.target.value)} />}

@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import Input, { type InputProps } from './input';
 
-export default function PasswordInput(props: InputProps) {
-  const [showPassword, setShowPassword] = useState(false);
+/** `shown`: seen from the start, where it is made for someone else. */
+export default function PasswordInput({ shown = false, ...props }: InputProps & { shown?: boolean }) {
+  const [showPassword, setShowPassword] = useState(shown);
 
   return (
     <Input

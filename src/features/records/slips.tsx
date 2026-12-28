@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Camera } from 'lucide-react';
-import { dayMonth, plural } from '../../data/format';
+import { dayMonth } from '../../data/format';
 import { slipLabel, type Slip, type SlipKind } from '../../data/model';
 import { toSlip } from '../../data/read';
 import useSave from '../../hooks/useSave';
@@ -51,10 +51,10 @@ export default function Slips() {
   const used = [...new Set((all ?? []).map((s) => s.kind))] as string[];
   const words = text.trim().toLowerCase();
   const shown = (all ?? []).filter((s) => (kind === 'All' || s.kind === kind) && (!words || s.title.toLowerCase().includes(words) || (s.day !== null && dayMonth(s.day).toLowerCase().includes(words))));
-  return <Page title={t('Slips and photos')} subtitle={all && `${all.length} ${t(plural(all.length, 'photo'))}`} search={{ text, onText: setText, placeholder: t('Person, truck or date') }} actions={<CameraButton label={t('Add photo')} onFiles={add} />}>
+  return <Page title={t('Slips and photos')} search={{ text, onText: setText, placeholder: t('Person, truck or date') }} actions={<CameraButton label={t('Add photo')} onFiles={add} />}>
     {error && <Notice tone="bad">{error}</Notice>}
     <SaveError form={saving} />
-    {used.length > 1 && <Chips label={t('Type')} options={kinds.filter(([key]) => key === 'All' || used.includes(key)).map(([key, label]) => [key, t(label)] as const)} value={kind} onChange={setKind} />}
+    {used.length > 1 && <Chips line label={t('Type')} options={kinds.filter(([key]) => key === 'All' || used.includes(key)).map(([key, label]) => [key, t(label)] as const)} value={kind} onChange={setKind} />}
     {!all ? <Loading shape="photos" /> : shown.length === 0 ? <Empty icon={Camera} title={t(all.length ? 'Nothing found' : 'No photos')} text={t(all.length ? 'Try fewer filters or another name.' : 'Slips you add to entries show here.')} />
       : <ul className="grid grid-cols-3 gap-3">{shown.slice(0, 120).map((s) => <li key={s.id + s.kind} className="min-w-0"><SlipPhoto slip={s} /></li>)}</ul>}
   </Page>;

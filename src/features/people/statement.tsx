@@ -24,7 +24,7 @@ export default function Statement({ workshops = false }: { workshops?: boolean }
   const person = byId.get(id ?? '');
   const lines = useRecords(person ? `${at}/${person.id}/lines` : null, (d) => d, { order: 'createdAt', descending: true });
   if (!person || !can(person.type === 'Buyer' ? 'SeeBuyerBalances' : 'SeeAdvance')) return <Navigate to={`/${at}`} replace />;
-  if (!lines.data) return <Page title={t('Account statement')} subtitle={person.name} back={`/${at}/${person.id}`}><QueryState query={lines} shape="table">{() => null}</QueryState></Page>;
+  if (!lines.data) return <Page title={t('Account statement')} subtitle={person.name} back={`/${at}/${person.id}`}><QueryState query={lines} shape="sums">{() => null}</QueryState></Page>;
   if (person.type === 'Partner') return <PartnerStatement person={person} />;
   return <Options person={person} back={`/${at}/${person.id}`} lines={toLedger(person, lines.data)} />;
 }

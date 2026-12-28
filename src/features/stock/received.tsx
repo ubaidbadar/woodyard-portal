@@ -11,7 +11,7 @@ export default function Received({ bill, received, letGo, bar = true, given = 0 
   const advance = Math.max(0, given - (bill - letGo));
   const line = (label: string, look: string, amount: number, tone = 'text-ink') => <li className="flex items-baseline justify-between gap-3"><span className="text-body"><Dot look={look} />{t(label)}</span><span className={`amount ${tone}`}>{rs(amount)}</span></li>;
   return <>
-    {bar && <Bar part={bill > 0 ? received / bill : 0} />}
+    {bar && <Bar part={bill > 0 ? received / bill : 0} owed />}
     <ul className="space-y-1.5 text-sm">
       {line('Received', 'bg-action', received + advance)}
       {letGo > 0 && line('Let go', 'bg-muted', letGo)}

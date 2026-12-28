@@ -5,7 +5,7 @@ import { allBack } from '../../data/truck_money';
 import type { Save } from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { Modal, toast } from '../../ui';
-import { BottomBar } from '../shared/form_layout';
+import { BottomBar } from '../shared/basics';
 import { SaveButton } from '../shared/parts';
 import { useWorkspace } from '../workspace/workspace';
 import CompleteOrder from './complete_order';

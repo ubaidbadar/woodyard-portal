@@ -59,6 +59,7 @@ export default function useSave(problems: Problems = {}) {
   const errorOf = (field: string) => (tried && problems[field] ? t(problems[field]) : state.field === field ? message : undefined);
   /** Typing or choosing again takes the old message away. */
   const clear = () => { last.current.button = null; if (state.error) setState({ busy: false }); };
-  return { busy: state.busy, error: message, errorOf, save, clear, mistakes: tried ? wrong.length : 0 };
+  // `wrongNow`: the first mistake, wherever its box is, in English.
+  return { busy: state.busy, error: message, errorOf, save, clear, wrongNow: tried ? wrong[0]?.[1] : undefined };
 }
 export type Save = ReturnType<typeof useSave>;

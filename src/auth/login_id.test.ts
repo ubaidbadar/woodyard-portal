@@ -22,5 +22,5 @@ it('names every mistake of a new account at once', () => {
   expect(Object.values(signUpMistakes(right)).some(Boolean)).toBe(false);
   expect(signUpMistakes({ ...right, email: 'ubaid@' }).email).toBe('Check the email. It looks like name@gmail.com.');
   expect(signUpMistakes({ ...right, email: '0300 1234567' }).email).toBe('Check the email. It looks like name@gmail.com.');
-  expect(signUpMistakes({ ...right, phone: '' }).phone).toBe('Type your phone number.');
+  expect(signUpMistakes({ ...right, phone: '' }).phone).toBe('Type your phone number');
 });
