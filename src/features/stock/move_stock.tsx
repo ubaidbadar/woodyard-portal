@@ -36,17 +36,17 @@ export default function MoveStock() {
       {from && <Line label={`${from.name} · ${t('after')}`} value={`${munn(from.stockKg)} → ${munn(from.stockKg - kg)}`} tone={kg > from.stockKg ? 'bad' : undefined} />}
       {to && <Line label={`${to.name} · ${t('after')}`} value={`${munn(to.stockKg)} → ${munn(to.stockKg + kg)}`} />}
       <Result label={t('Total stock')} value={`${munn(sum(everyWarehouse, (w) => w.stockKg))} ${t('munn')}`} />
-      <p className="text-[0.8125rem] text-muted">{t('Total stock stays same')}</p>
+      <p className="text-note text-muted">{t('Total stock stays same')}</p>
     </>}>
     <Panel className="space-y-3.5">
-      <div className="grid gap-3">
+      <div className="grid gap-3.5">
         <Select label={t('From warehouse')} value={fromId} options={options(warehouses)} onChange={(event) => { const next = event.target.value; if (next === toId) setTo(fromId); setFrom(next); }} />
         <Select label={t('To warehouse')} placeholder={t('Choose another warehouse')} value={toId} options={options(everyWarehouse.filter((w) => w.id !== fromId))} error={errorOf('toId')} onChange={(event) => setTo(event.target.value)} />
       </div>
       <WeightField label={t('Weight to move')} value={weight} onChange={setWeight} error={errorOf('weight')} />
     </Panel>
     <Panel className="space-y-3.5">
-      <div className="grid gap-3">
+      <div className="grid gap-3.5">
         <TextField label={t('Truck (optional)')} placeholder="LEA-221" value={truck} onText={setTruck} />
         <MoneyField label={t('Transport cost')} value={cost} onText={setCost} />
       </div>

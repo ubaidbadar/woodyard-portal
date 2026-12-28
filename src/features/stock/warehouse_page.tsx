@@ -36,10 +36,10 @@ function StockBanner({ w }: { w: Warehouse }) {
   const workspace = useWorkspace();
   return <section className="banner" aria-label={t('In stock')}>
     <p className="text-sm font-semibold">{t('In stock')} · {w.city || w.name}</p>
-    <p className="flex flex-wrap items-baseline gap-x-2"><span className="amount text-4xl font-extrabold tracking-tight">{munn(w.stockKg)}</span><span className="font-bold">{t('munn')}</span><span className="amount ms-auto text-[0.8125rem] font-semibold">= {num(w.stockKg)} {t('kg')}</span></p>
+    <p className="flex flex-wrap items-baseline gap-x-2"><span className="amount text-4xl font-extrabold tracking-tight">{munn(w.stockKg)}</span><span className="font-bold">{t('munn')}</span><span className="amount ms-auto text-note font-semibold">= {num(w.stockKg)} {t('kg')}</span></p>
     <div className="mt-3 border-t border-on-accent/28 pt-3">
       <p className="flex items-baseline justify-between gap-3"><span className="text-sm font-semibold">{t('Stock value')}</span><span className="amount text-xl font-extrabold">{moneyFor(workspace, 'SeeMoneyTotals', (w.stockKg / KG_PER_MUNN) * w.avgCostPerMunn)}</span></p>
-      {workspace.can('SeeRates') && <p className="text-end text-[0.8125rem]">{rs(w.avgCostPerMunn)} {t('per munn average')}</p>}
+      {workspace.can('SeeRates') && <p className="text-end text-note">{rs(w.avgCostPerMunn)} {t('per munn average')}</p>}
     </div>
   </section>;
 }

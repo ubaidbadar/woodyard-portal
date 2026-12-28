@@ -46,7 +46,7 @@ export function PrintNow({ form, off, second, onClick }: { form: Save; off?: boo
   const { t } = useLanguage();
   return <div className="space-y-2">
     <SaveButton form={form} type="button" className={`btn btn-large ${second ? 'btn-outline' : 'btn-primary'}`} off={off} onClick={onClick}><FileText aria-hidden="true" />{t('Print or save PDF')}</SaveButton>
-    <p className="text-center text-[0.8125rem] text-muted">{t('For a PDF, choose "Save as PDF" in the print window.')}</p>
+    <p className="text-center text-note text-muted">{t('For a PDF, choose "Save as PDF" in the print window.')}</p>
   </div>;
 }
 

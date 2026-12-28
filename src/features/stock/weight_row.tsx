@@ -42,7 +42,7 @@ export default function WeightRow<T extends WeightCells>({ row, name, unit, adde
 /** Rarely changed, so it is green text; red when a weight waits for it. `more` is how it is paid. */
 export function RateText({ id, rate, missing, more, onClick }: { id: string; rate: number; missing: boolean; more?: string; onClick: () => void }) {
   const { t } = useLanguage();
-  return <button type="button" data-rate={id} onClick={onClick} className={`min-h-8 cursor-pointer text-start text-[0.8125rem] font-semibold ${missing ? 'bad' : 'text-accent'}`}>
+  return <button type="button" data-rate={id} onClick={onClick} className={`min-h-8 cursor-pointer text-start text-note font-semibold ${missing ? 'bad' : 'text-accent'}`}>
     {[rate > 0 ? `${rs(rate)} ${t('per munn')}` : t('Add rate'), more].filter(Boolean).join(' · ')}
   </button>;
 }

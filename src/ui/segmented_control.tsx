@@ -33,7 +33,7 @@ export default function SegmentedControl<T extends string>({ options, value, def
         {activeIndex >= 0 && <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 rounded-pill bg-banner transition-[inset-inline-start] duration-300 ease-emphasized motion-reduce:transition-none"
           style={{ width: `${100 / pairs.length}%`, insetInlineStart: `${(activeIndex * 100) / pairs.length}%` }} />}
         {pairs.map(([key, label]) => (
-          <label key={key} className={`relative flex ${small ? 'min-h-9' : 'min-h-10.5'} cursor-pointer items-center justify-center rounded-pill text-center font-bold ${small ? 'text-[0.8125rem] whitespace-nowrap' : 'text-sm'} ${small ? 'px-3' : 'px-2'} text-body transition-colors hover:text-ink has-checked:text-on-accent has-focus-visible:outline-2 has-focus-visible:outline-accent`}>
+          <label key={key} className={`relative flex ${small ? 'min-h-9' : 'min-h-10.5'} cursor-pointer items-center justify-center rounded-pill text-center font-bold ${small ? 'text-note whitespace-nowrap' : 'text-sm'} ${small ? 'px-3' : 'px-2'} text-body transition-colors hover:text-ink has-checked:text-on-accent has-focus-visible:outline-2 has-focus-visible:outline-accent`}>
             <input type="radio" name={name} value={key} checked={key === selected} onChange={() => setSelected(key)} className="sr-only" />
             {label}
           </label>

@@ -11,7 +11,7 @@ export default function BannerOwners({ owners }: { owners: Owners }) {
   const part = (label: string, look: string, { kg, cost }: StockSum) => <p className="min-w-0 text-sm">
     <span className="block truncate"><Dot look={look} />{t(label)}</span>
     <span className="amount block text-start text-lg">{munn(kg)} {t('munn')}</span>
-    {can('SeeMoneyTotals') && <span className="amount block text-start text-[0.8125rem] font-medium">{rs(cost)}</span>}
+    {can('SeeMoneyTotals') && <span className="amount block text-start text-note font-medium">{rs(cost)}</span>}
   </p>;
   return <div className="mt-4 space-y-3">
     <SplitBar className="bg-on-accent/15" parts={[['bg-on-accent', owners.mine.kg], ['bg-shared', owners.shared.kg]]} />

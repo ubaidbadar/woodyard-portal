@@ -7,7 +7,7 @@ import { truckTo } from '../../data/truck_money';
 import { toExpenseType } from '../../data/read';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
-import { Chips, Select, toast } from '../../ui';
+import { Chips, SegmentedControl, Select, toast } from '../../ui';
 import { DateField, Group, MoneyField, PhotosField } from '../shared/fields';
 import FormLayout, { Result } from '../shared/form_layout';
 import { Line, Panel } from '../shared/parts';
@@ -22,7 +22,7 @@ export default function Expense() {
   const [params] = useSearchParams();
   const workspace = useWorkspace();
   /** Who it went to and when, as on Trucks. */
-  const truckLabel = (x: Truck) => `${truckTo(x, workspace.byId)} · ${dayMonth(x.day)}`;
+  const truckLabel = (x: Truck) => `${truckTo(x, workspace.byId)} · ${t(dayMonth(x.day))}`;
   const { warehouses, people, repo, business } = workspace;
   const typeQuery = useRecords('expenseTypes', toExpenseType, { order: 'order' });
   const types = typeQuery.data ?? [];
@@ -39,6 +39,7 @@ export default function Expense() {
   const warehouse = warehouses.find((w) => w.id === box.warehouseId);
   const truck = trucks.find((x) => x.id === box.truckId);
   return <FormLayout title={t('Expense')} form={form} boxes={['typeId', 'amount', 'paidToId', 'day']} action={t('Save expense')} bar={{ label: nameOf(type), value: rs(amount) }}
+    actions={<DateField variant="text" label={t('Date')} value={box.day} onText={(day) => set({ day })} error={errorOf('day')} />}
     onSubmit={() => save(async () => {
       await repo.saveExpense({ typeId: type!.id, amount, warehouseId: box.warehouseId || null, truckId: box.truckId || null, paidNow, photos, day: box.day }, type!.name, box.paidToId);
       toast.success(`${nameOf(type)} · ${rs(amount)} · ${t('Saved')}`);
@@ -51,20 +52,19 @@ export default function Expense() {
       {paidNow ? <Result label={t('Cash in hand after')} value={moneyFor(workspace, 'SeeMoneyTotals', business.cash - amount, rsMinus)} /> : <Result label={t('To give')} value={rs(amount)} tone="bad" />}
     </>}>
     <Panel className="space-y-3.5">
-      <Group label={t('Type')} error={errorOf('typeId')}>{typeQuery.loading ? <Loading shape="chips" /> : <Chips label={t('Type')} options={types.filter((item) => item.shown).map((item) => [item.id, nameOf(item)] as const)} value={box.typeId} onChange={(typeId) => set({ typeId })} />}</Group>
-      <div className="grid gap-3">
-        <MoneyField label={t('Amount')} value={box.amount} onText={(text) => set({ amount: text })} error={errorOf('amount')} required />
-        <DateField label={t('Date')} value={box.day} onText={(day) => set({ day })} error={errorOf('day')} />
+      <Group label={t('Type')} required error={errorOf('typeId')}>{typeQuery.loading ? <Loading shape="chips" /> : <Chips label={t('Type')} options={types.filter((item) => item.shown).map((item) => [item.id, nameOf(item)] as const)} value={box.typeId} onChange={(typeId) => set({ typeId })} />}</Group>
+      <MoneyField label={t('Amount')} value={box.amount} onText={(text) => set({ amount: text })} error={errorOf('amount')} required />
+      <div className="grid grid-cols-2 gap-2.5">
         <Select label={t('Warehouse')} value={box.warehouseId} options={[none, ...warehouses.map((w) => ({ value: w.id, label: w.name }))]} onChange={(event) => set({ warehouseId: event.target.value })} />
-        <Select label={t('Truck (optional)')} value={box.truckId} options={[none, ...trucks.filter((x) => !x.soldTo).map((x) => ({ value: x.id, label: truckLabel(x) }))]} onChange={(event) => set({ truckId: event.target.value })} />
+        <Select label={t('Truck')} value={box.truckId} options={[none, ...trucks.filter((x) => !x.soldTo).map((x) => ({ value: x.id, label: truckLabel(x) }))]} onChange={(event) => set({ truckId: event.target.value })} />
       </div>
     </Panel>
     <Panel className="space-y-3.5">
+      <div className="space-y-1.5">
+        <SegmentedControl aria-label={t('Payment')} options={[['now', t('Paid now')], ['later', t('Pay later')]]} value={paidNow ? 'now' : 'later'} onChange={(when) => setPaidNow(when === 'now')} />
+        <p className="text-note text-muted">{t('Pay later keeps it in "To give" until you pay.')}</p>
+      </div>
       <PersonField label={t(paidNow ? 'Paid to (optional)' : 'Pay to')} title={t('Paid to')} placeholder={t('Choose a person')} people={people} chosen={box.paidToId ? [box.paidToId] : []} onChange={([id]) => set({ paidToId: id ?? '' })} detail={(p) => t(typeLabel[p.type])} error={errorOf('paidToId')} />
-      <Group label={t('Payment')}>
-        <Chips label={t('Payment')} options={[['now', t('Paid now')], ['later', t('Pay later')]] as const} value={paidNow ? 'now' : 'later'} onChange={(when) => setPaidNow(when === 'now')} />
-        <p className="text-[0.8125rem] text-muted">{t('Pay later keeps it in "To give" until you pay.')}</p>
-      </Group>
       <PhotosField label={t('Bill photo')} ids={photos} onChange={setPhotos} />
     </Panel>
   </FormLayout>;

@@ -5,23 +5,20 @@ export interface LabelProps extends LabelHTMLAttributes<HTMLLabelElement> {
   required?: boolean;
 }
 
+/** The red star of what has to be filled in. */
+export const Star = ({ shown }: { shown?: boolean }) => shown && <span className="ms-1 text-danger-500" aria-hidden="true">*</span>;
+
 export default function Label({
   children,
   required = false,
-  className = '',
   ...props
 }: LabelProps) {
   return (
     <label
-      className={`block text-[0.8125rem] font-semibold text-body mb-1.5 ${className}`}
       {...props}
     >
       {children}
-      {required && (
-        <span className="text-danger-500 ml-1" aria-hidden="true">
-          *
-        </span>
-      )}
+      <Star shown={required} />
     </label>
   );
 }

@@ -24,7 +24,7 @@ export default function BuyerPays({ name, drop, value, onChange, error }: BuyerP
     {name && <p className="truncate font-semibold text-ink"><bdi>{name}</bdi></p>}
     <SegmentedControl<Pays> aria-label={name ? `${t('Buyer pays now')}, ${name}` : t('Buyer pays now')} options={[['None', t('Not paid')], ['Part', t('Advance')], ['Full', t('Paid')]]} value={value.pay} onChange={(pay) => onChange({ ...value, pay })} />
     {value.pay === 'Part' && <MoneyField label={t('Advance received')} value={value.part} onText={(part) => onChange({ ...value, part })} error={error} autoFocus={!rupees(value.part)} />}
-    {bill > 0 && <p className="flex flex-wrap items-baseline justify-between gap-2 text-[0.8125rem] text-muted">
+    {bill > 0 && <p className="flex flex-wrap items-baseline justify-between gap-2 text-note text-muted">
       <span>{t('Bill')} <b className="amount font-semibold text-ink">{rs(bill)}</b></span>
       <span>{left > 0 ? <>{t('Still to take')} <b className="amount bad font-semibold">{rs(left)}</b></> : <b className="good font-semibold">{t('Added to cash in hand')}</b>}</span>
     </p>}

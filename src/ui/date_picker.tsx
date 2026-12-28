@@ -3,6 +3,7 @@ import { format } from 'date-fns';
 import Calendar, { type CalendarProps } from './calendar';
 import { FieldShell, useFieldControl } from './field';
 import Modal from './modal/modal';
+import { useLanguage } from '../i18n/language';
 import { formInputBaseClasses, pickTextClasses } from '../utils/styles';
 
 export interface DatePickerProps extends Pick<CalendarProps, 'disablePast' | 'max' | 'shortcuts'> {
@@ -21,6 +22,7 @@ export interface DatePickerProps extends Pick<CalendarProps, 'disablePast' | 'ma
 
 /** A day, chosen on a calendar in the same pop-up as everything else: from the bottom on a phone. */
 export default function DatePicker({ selected, onChange, placeholder = 'Pick a date', title = 'Choose date', disabled = false, variant = 'field', label, error, className = '', ...calendar }: DatePickerProps) {
+  const { t } = useLanguage();
   const { errorId, controlProps } = useFieldControl(undefined, error);
   const selectedDate = selected ? new Date(selected) : undefined;
   const validDate = selectedDate && !isNaN(selectedDate.getTime()) ? selectedDate : undefined;
@@ -43,7 +45,7 @@ export default function DatePicker({ selected, onChange, placeholder = 'Pick a d
             onClick={open}
             className={`${bare ? pickTextClasses : `${formInputBaseClasses} flex h-12 cursor-pointer items-center justify-between gap-2 text-start`} ${className}`}
           >
-            <span className={validDate ? '' : 'text-subtle'}>{validDate ? <bdi>{format(validDate, pattern)}</bdi> : placeholder}</span>
+            <span className={validDate ? '' : 'text-subtle'}>{validDate ? <bdi>{t(format(validDate, pattern))}</bdi> : placeholder}</span>
             {bare ? <ChevronDown className="text-muted" aria-hidden="true" /> : <CalendarIcon className="text-muted" aria-hidden="true" />}
           </button>
         )}

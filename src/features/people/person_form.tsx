@@ -105,7 +105,7 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
       </button>}><div className="space-y-3.5">
       <TextField label={t(isWorkshop ? 'Owner name' : "Father's name")} value={p.fatherName} onText={(fatherName) => set({ fatherName })} />
       {isWorkshop && address}
-      <TextField inputMode="numeric" dir="ltr" autoComplete="off" label={t('CNIC')} placeholder="35202-XXXXXXX-X" value={p.cnic} onText={(cnic) => set({ cnic })} />
+      <TextField inputMode="numeric" autoComplete="off" label={t('CNIC')} placeholder="35202-XXXXXXX-X" value={p.cnic} onText={(cnic) => set({ cnic })} />
       <PhotosField label={t('CNIC photo')} ids={p.cnicPhoto ? [p.cnicPhoto] : []} onChange={(ids) => set({ cnicPhoto: ids.at(-1) ?? null })} />
       {isWorkshop ? secondPhone : <>{address}<div className="grid grid-cols-2 items-start gap-2.5 *:only:col-span-2">{!buyerRate && rateBox}{secondPhone}</div></>}
       {!existing && <Group label={t('Balance before using the app')}>

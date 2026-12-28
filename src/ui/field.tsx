@@ -25,7 +25,7 @@ interface FieldErrorProps {
   className?: string;
 }
 
-export function FieldError({ id, children, className = 'mt-1.5 text-[0.8125rem]' }: FieldErrorProps) {
+export function FieldError({ id, children, className = 'mt-1.5 text-note' }: FieldErrorProps) {
   if (!children) return null;
 
   return (
@@ -47,17 +47,17 @@ interface FieldShellProps {
   children: ReactNode;
 }
 
-/** Label above, error below: the layout of text-like controls (Input, Select, Textarea). */
+/** The label in the box or on its edge (`.field` in index.css), the error below: the layout of text-like controls (Input, Select, Textarea). */
 export function FieldShell({ controlId, errorId, label, required, error, hint, children }: FieldShellProps) {
   return (
-    <div className="w-full">
+    <div className="field">
       {label && (
         <Label htmlFor={controlId} required={required}>
           {label}
         </Label>
       )}
       {children}
-      {hint && !error && <p className="mt-1.5 text-[0.8125rem] text-muted">{hint}</p>}
+      {hint && !error && <p className="mt-1.5 text-note text-muted">{hint}</p>}
       <FieldError id={errorId}>{error}</FieldError>
     </div>
   );

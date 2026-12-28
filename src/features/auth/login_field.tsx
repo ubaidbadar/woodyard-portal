@@ -20,6 +20,6 @@ export default function LoginField({ by, onBy, value, onText, error, label }: Lo
   return <>
     <SegmentedControl aria-label={label} options={[['phone', t('Phone')], ['email', t('Email')]]} value={by} onChange={(next) => { onBy(next); onText(''); }} />
     {by === 'phone' ? <PhoneField key="phone" label={t('Phone number')} icon={Phone} inputMode="tel" autoComplete="username" value={value} onText={onText} error={error} />
-      : <TextField key="email" label={t('Email')} icon={Mail} type="email" dir="ltr" autoComplete="username" placeholder="name@gmail.com" value={value} onText={onText} error={error} />}
+      : <TextField key="email" label={t('Email')} icon={Mail} type="email" autoComplete="username" placeholder="name@gmail.com" value={value} onText={onText} error={error} />}
   </>;
 }

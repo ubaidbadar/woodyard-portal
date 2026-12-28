@@ -40,7 +40,7 @@ export default function FormLayout({ title, back = true, menu, form, boxes = [],
   const { t } = useLanguage();
   const { mistakes, clear } = form;
   const words = bar && <>
-    <span className="block text-[0.8125rem] text-muted">{bar.label}</span>
+    <span className="block text-note text-muted">{bar.label}</span>
     <span className="flex items-center gap-1"><span className={`amount block truncate text-start text-lg font-extrabold ${bar.tone ?? 'text-ink'}`}>{bar.value}</span>{details && <ChevronUp aria-hidden="true" className="text-accent" />}</span>
   </>;
   return <Page title={title} back={back} menu={menu} actions={actions && <span className="me-3 flex items-center gap-4">{actions}</span>}>
@@ -62,7 +62,7 @@ export default function FormLayout({ title, back = true, menu, form, boxes = [],
           {bar && (details
             ? <Modal title={detailsTitle} component={({ open }) => <button type="button" className="max-w-1/2 min-w-0 cursor-pointer text-start" onClick={open}>{words}</button>}><div className="space-y-2.5">{details}</div></Modal>
             : <div className="max-w-1/2 min-w-0">{words}</div>)}
-          {note && <p className="min-w-0 flex-1 text-[0.8125rem] text-muted">{note}</p>}
+          {note && <p className="min-w-0 flex-1 text-note text-muted">{note}</p>}
           <SaveButton form={form} data-save className={`btn btn-primary min-h-13 min-w-0 ${note ? 'px-8' : 'flex-1'}`} off={off || mistakes > 0}>{action}</SaveButton>
         </div>
       </BottomBar>

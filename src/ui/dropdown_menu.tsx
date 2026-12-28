@@ -92,10 +92,10 @@ function MenuItem({ item, close }: { item: DropdownMenuItem; close: () => void }
   const look = danger ? 'text-danger-600 hover:bg-danger-50 focus-visible:bg-danger-50' : `hover:bg-tint focus-visible:bg-tint ${chosen ? 'font-bold text-ink' : 'text-body'}`;
   return <>
     {/* The same room above these words as under the last item. */}
-    {heading && <p className="px-3.5 pt-3 pb-0.5 text-[0.8125rem] text-muted">{heading}</p>}
+    {heading && <p className="px-3.5 pt-3 pb-0.5 text-note text-muted">{heading}</p>}
     <button type="button" role={!choice ? 'menuitem' : stays ? 'menuitemcheckbox' : 'menuitemradio'} aria-checked={choice ? chosen : undefined} tabIndex={-1} disabled={disabled}
       onClick={() => { if (!stays) close(); onClick(); }}
-      className={`flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-pill px-3.5 text-start text-[0.9375rem] font-semibold whitespace-nowrap transition-colors outline-hidden disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) ${choice && !chosen ? 'pe-11' : ''} ${look}`}>
+      className={`flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-pill px-3.5 text-start text-row font-semibold whitespace-nowrap transition-colors outline-hidden disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled) ${choice && !chosen ? 'pe-11' : ''} ${look}`}>
       {Icon && !iconEnd && <Icon aria-hidden="true" className="size-4.5" />}
       {label}
       {Icon && iconEnd && <Icon aria-hidden="true" className="ms-auto size-4.5" />}

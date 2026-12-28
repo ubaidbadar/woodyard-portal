@@ -13,6 +13,7 @@ import {
   startOfDay,
 } from 'date-fns';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useLanguage } from '../i18n/language';
 import ChipLine from './chip_line';
 
 const DAYS_SHOWN = 42; // six full weeks
@@ -53,6 +54,7 @@ export default function Calendar({
   const today = startOfDay(new Date());
   const gridStart = startOfWeek(month);
   const days = Array.from({ length: DAYS_SHOWN }, (_, i) => addDays(gridStart, i));
+  const { t, urdu } = useLanguage();
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -77,7 +79,7 @@ export default function Calendar({
       <div className="flex items-center justify-between mb-2">
         <MonthButton icon={ChevronLeft} label={choosingMonth ? 'Previous year' : 'Previous month'} onClick={() => setMonth(choosingMonth ? addYears(month, -1) : addMonths(month, -1))} />
         <button type="button" className="btn btn-ghost" aria-expanded={choosingMonth} onClick={() => setChoosingMonth(!choosingMonth)}>
-          <span className="h5 font-body tracking-tight">{format(month, choosingMonth ? 'yyyy' : 'MMMM yyyy')}</span>
+          <span className="h5 font-body tracking-tight">{t(format(month, choosingMonth ? 'yyyy' : 'MMMM yyyy'))}</span>
           <ChevronDown aria-hidden="true" className={choosingMonth ? 'rotate-180' : ''} />
         </button>
         <MonthButton icon={ChevronRight} label={choosingMonth ? 'Next year' : 'Next month'} onClick={() => setMonth(choosingMonth ? addYears(month, 1) : addMonths(month, 1))} />
@@ -95,7 +97,7 @@ export default function Calendar({
                 className="chip"
                 onClick={() => { setMonth(first); setChoosingMonth(false); }}
               >
-                {format(first, 'MMM')}
+                {urdu ? t(format(first, 'MMMM')) : format(first, 'MMM')}
               </button>
             ))}
           </div>
@@ -108,7 +110,7 @@ export default function Calendar({
                 title={format(weekday, 'EEEE')}
                 className="pb-1 text-center text-xs font-medium text-muted no-underline"
               >
-                {format(weekday, 'EEEEE')}
+                {urdu ? t(format(weekday, 'EEE')) : format(weekday, 'EEEEE')}
               </abbr>
             ))}
             {days.map((day) => (

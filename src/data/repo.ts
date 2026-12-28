@@ -117,6 +117,12 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
     const stores = await getDocs(collection(db, `businesses/${businessId}/warehouses`));
     return createBooks({ bid: businessId, me, warehouses: stores.docs.map((d) => toWarehouse({ ...d.data(), id: d.id })), isWorkshop: () => false });
   }
+  /** New people for whoever sold and is not saved yet, in the same batch as what they sold, so the two arrive together even offline. */
+  function addSellers(batch: WriteBatch, added: Person[]) {
+    const refs = new Map(added.map((p) => [p.id, at(`people/${p.id}`)]));
+    for (const p of added) batch.set(refs.get(p.id)!, { ...personFields(p), balance: 0, createdAt: serverTimestamp() });
+    return refs;
+  }
   /** The same event in two businesses: each entry knows the other, so cancelling or changing one does both. */
   function writeBoth(batch: WriteBatch, own: Posting, theirs: Posting, there: Books) {
     const [entry, other] = [fresh('entries'), there.fresh('entries')];
@@ -141,8 +147,7 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
 
   /** Saves a truck with everything that comes with it: a new seller, the purchase, the sale, the shares and the rates. */
   function writeTruck(batch: WriteBatch, saved: Truck, added: Person[], from: Warehouse | null, photos: string[], taken: Taken, old?: Truck) {
-    const refs = new Map(added.map((p) => [p.id, at(`people/${p.id}`)]));
-    for (const p of added) batch.set(refs.get(p.id)!, { ...personFields(p), balance: 0, createdAt: serverTimestamp() });
+    const refs = addSellers(batch, added);
     const known = new Map([...byId, ...added.map((p) => [p.id, p] as const)]);
     if (saved.pickups.length) addPosting(batch, rules.stockIn(rules.purchaseOf(saved), known, null, kgPerMunn, saved), refs);
     const posting = rules.truck(saved, known, from, taken);
@@ -259,10 +264,8 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
       const old = typed.changes ? await stockInBefore(typed, typed.changes) : undefined;
       const { draft, added } = rules.resolveSellers(typed, people, into, () => fresh('people').id);
       const posting = rules.stockIn(draft, new Map([...byId, ...added.map((p) => [p.id, p] as const)]), into, kgPerMunn, undefined, old?.entry);
-      // A new seller is saved in the same batch, so the two arrive together even offline.
       const batch = writeBatch(db);
-      const refs = new Map(added.map((p) => [p.id, at(`people/${p.id}`)]));
-      for (const p of added) batch.set(refs.get(p.id)!, { ...personFields(p), balance: 0, createdAt: serverTimestamp() });
+      const refs = addSellers(batch, added);
       const id = addPosting(batch, old ? inPlaceOf(posting, old) : posting, refs);
       keepRates(batch, rules.newRates(draft, byId, old?.entry), draft.day, id);
       // Both in one batch, so stock and balances never count both. The new one first: then the average is worked out over all that is there.

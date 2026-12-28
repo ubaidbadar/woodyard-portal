@@ -42,11 +42,11 @@ export default function TruckPage() {
   const locked = Boolean(truck?.completed);
   // Changing a truck takes back its old entry, which not everyone may do.
   const edit = truck && !truck.soldTo && !cancelled && !locked && !truck.returned && can('SendTrucks') && can('EditOld');
-  const page = (cancel?: () => void, giveBack?: () => void) => <Page title={truck ? truckTo(truck, byId) : t('Truck')} subtitle={truck && dayMonth(truck.day)} back="/trucks"
+  const page = (cancel?: () => void, giveBack?: () => void) => <Page title={truck ? truckTo(truck, byId) : t('Truck')} subtitle={truck && t(dayMonth(truck.day))} back="/trucks"
     menu={[edit && { label: t('Edit'), icon: Pencil, onClick: () => void navigate(`/trucks/${truck.id}/edit`) }, edit && giveBack && { label: t('Truck returned'), icon: TruckIcon, onClick: giveBack }, cancel && { label: t('Cancel this entry'), icon: FileText, danger: true, onClick: cancel }]}>
     {cancelled && <Notice tone="bad" title={t('This truck was cancelled.')}>{t('Stock and balances went back as before.')}</Notice>}
-    {truck?.completed && <Notice icon={Check} title={t('Order completed')}>{dayMonth(truck.completed.day)} · {t('Locked until the owner reopens it')}</Notice>}
-    {truck?.returned && <Notice icon={Info} tone="wait" title={t('Truck returned')}>{dayMonth(truck.returned.day)} · {munnAndKg(backKg(truck), t)} {t('went into My stock')}</Notice>}
+    {truck?.completed && <Notice icon={Check} title={t('Order completed')}>{t(dayMonth(truck.completed.day))} · {t('Locked until the owner reopens it')}</Notice>}
+    {truck?.returned && <Notice icon={Info} tone="wait" title={t('Truck returned')}>{t(dayMonth(truck.returned.day))} · {munnAndKg(backKg(truck), t)} {t('went into My stock')}</Notice>}
     <QueryState query={query} shape="details">{(found) => found ? <Detail truck={found} cancelled={cancelled} mayEdit={Boolean(edit)} /> : <Empty icon={TruckIcon} title={t('This truck was removed.')} />}</QueryState>
   </Page>;
   const withReturn = (cancel?: () => void) => (edit ? <Modal title={t('Truck returned')} component={({ open }) => page(cancel, open)}>{(close) => <TruckReturn truck={truck} close={close} />}</Modal> : page(cancel));
@@ -112,9 +112,9 @@ function Weights({ truck, change }: { truck: Truck; change: boolean }) {
   const { t } = useLanguage();
   const there = isWeighed(truck);
   const more = factoryKg(truck) - truck.kg;
-  const figure = (label: string, value: string, tone = 'text-ink') => <p className="min-w-0 border-line text-[0.8125rem] text-muted not-first:border-s not-first:ps-2.5">{t(label)}<b className={`block font-bold ${tone}`}>{value}</b></p>;
+  const figure = (label: string, value: string, tone = 'text-ink') => <p className="min-w-0 border-line text-note text-muted not-first:border-s not-first:ps-2.5">{t(label)}<b className={`block font-bold ${tone}`}>{value}</b></p>;
   return <>
-    <h2 className="section"><span>{t('Weight')}</span>{change && <Modal title={t('Reached factory')} component={({ open }) => <button type="button" className="cursor-pointer text-[0.8125rem] font-bold text-accent hover:underline" onClick={open}>{t('Change')}</button>}>{(close) => <FactoryWeight truck={truck} close={close} />}</Modal>}</h2>
+    <h2 className="section"><span>{t('Weight')}</span>{change && <Modal title={t('Reached factory')} component={({ open }) => <button type="button" className="cursor-pointer text-note font-bold text-accent hover:underline" onClick={open}>{t('Change')}</button>}>{(close) => <FactoryWeight truck={truck} close={close} />}</Modal>}</h2>
     <Card className={`grid gap-2.5 ${truck.returned ? 'grid-cols-2' : 'grid-cols-[repeat(3,auto)]'}`}>
       {figure('Sent', munnAndKg(truck.kg, t))}
       {truck.returned ? figure('Came back', munnAndKg(backKg(truck), t)) : <>

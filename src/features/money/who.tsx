@@ -28,7 +28,7 @@ export default function Who({ kind, onKind, people, chosen, onPick }: Props) {
     return { text: [t(line.words), line.amount !== undefined && rs(line.amount)].filter(Boolean).join(' '), tone: tones[line.tone] };
   };
   const row = (p: Person) => <PersonLine person={p}>
-    <span className={`block truncate text-[0.8125rem] font-semibold ${see(p) ? due(p).tone : 'text-muted'}`}><bdi>{see(p) ? due(p).text : `${t(typeLabel[p.type])} · ${place(p)}`}</bdi></span>
+    <span className={`block truncate text-note font-semibold ${see(p) ? due(p).tone : 'text-muted'}`}><bdi>{see(p) ? due(p).text : `${t(typeLabel[p.type])} · ${place(p)}`}</bdi></span>
   </PersonLine>;
   const everyone = (component: (tools: { open: () => void }) => React.ReactNode) => <PickPeople title={t('Choose a person')} people={likelyFirst(people, kind)} chosen={chosen ? [chosen.id] : []} add={newTypes[kind]} component={component}
     onChange={([id]) => { if (id) onPick(id); }} detail={(p) => [t(typeLabel[p.type]), p.city, see(p) && due(p).text].filter(Boolean).join(' · ')} />;

@@ -24,7 +24,7 @@ export default function LabourerChips({ labourers, last, chosen, onChange }: Pro
   const same = last.length > 0 && chosen.length === last.length && last.every((id) => chosen.includes(id));
 
   return <div className="space-y-1.5">
-    <p className="flex justify-between gap-3 text-[0.8125rem] font-semibold text-body"><span>{t('Labourers who collected')}</span>
+    <p className="flex justify-between gap-3 text-note font-semibold text-body"><span>{t('Labourers who collected')}</span>
       {chosen.length > 0 && <span className="font-normal text-muted">{same ? t('Same as last time') : `${chosen.length} ${t('chosen')}`}</span>}</p>
     <div className="flex items-center gap-2">
       <div role="group" aria-label={t('Labourers who collected')} className="flex min-w-0 flex-1 gap-2 overflow-x-auto py-1">

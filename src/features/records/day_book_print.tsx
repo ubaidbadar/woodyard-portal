@@ -29,7 +29,7 @@ export default function DayBookPrint() {
   const [money, setMoney] = useState(true);
   const mayMoney = can('SeeMoneyTotals');
   const { from, to } = days;
-  return <PrintPage title={t('Day book')} subtitle={rangeTitle(from, to)} back="/day-book" fileName={`${safeFileName(business.name)}-${from}-to-${to}`} build={async (words) => {
+  return <PrintPage title={t('Day book')} subtitle={t(rangeTitle(from, to))} back="/day-book" fileName={`${safeFileName(business.name)}-${from}-to-${to}`} build={async (words) => {
         const found = await getDocs(query(collection(db, `${base}/entries`), where('day', '>=', from), where('day', '<=', to)));
         // Stock now is only true today, so it is left out of older reports.
         const stockNow = to === today() ? sum(warehouses.filter((w) => !ids.length || ids.includes(w.id)), (w) => w.stockKg) : null;

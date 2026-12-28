@@ -30,7 +30,7 @@ export default function SetupFrame({ step, top, title, hint, back, skip, button,
       {skip}<LogOutButton />
     </header>
     <div className="grid grid-flow-col auto-cols-fr gap-1.5 pt-3 pb-2" aria-hidden="true">{Array.from({ length: STEPS }, (_, i) => <span key={i} className={`h-1.25 rounded-pill ${i < step ? 'bg-action' : 'bg-border'}`} />)}</div>
-    <div className="flex items-end justify-between gap-3"><h1 className="min-w-0 text-[1.0625rem] leading-tight font-bold tracking-tight rtl:leading-relaxed">{title}</h1><p className="shrink-0 text-[0.8125rem] text-muted">{t(`Step ${step} of ${STEPS}`)}</p></div>
+    <div className="flex items-end justify-between gap-3"><h1 className="min-w-0 text-[1.0625rem] leading-tight font-bold tracking-tight rtl:leading-relaxed">{title}</h1><p className="shrink-0 text-note text-muted">{t(`Step ${step} of ${STEPS}`)}</p></div>
     <div className="space-y-4 pt-4">{hint && <p className="text-sm text-muted">{hint}</p>}{children}</div>
     <BottomBar>{button}</BottomBar>
   </main>;

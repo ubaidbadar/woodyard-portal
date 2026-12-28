@@ -40,7 +40,7 @@ export default function NewBusiness({ me, onMaking, onMade, onBack }: NewBusines
         throw problem;
       }
     });
-  }}><SetupFrame step={1} back={onBack} top={<strong className="truncate text-[1.375rem] font-extrabold">{t(onBack ? 'Create a new business' : 'Set up your business')}</strong>} title={t('Business details')}
+  }}><SetupFrame step={1} back={onBack} top={<strong className="truncate text-figure font-extrabold">{t(onBack ? 'Create a new business' : 'Set up your business')}</strong>} title={t('Business details')}
     button={<SaveButton form={saving} className="btn btn-primary btn-large">{t('Next')}</SaveButton>}>
     <FaceField base="" id={logo} onChange={setLogo} logo />
     <TextField label={t('Business name')} placeholder="WoodYard" value={form.name} onText={(name) => set({ name })} error={errorOf('name')} required autoFocus />

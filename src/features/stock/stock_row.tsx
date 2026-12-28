@@ -30,7 +30,7 @@ export default function StockRow({ entry: e, owners, whose, month }: StockRowPro
   const [first = '', ...others] = [...new Set(pickupsOf(e, whose).map((p) => t(sourceName(p, byId))))];
   const words = !owners ? '' : !whole ? `${t('part of')} ${munn(allKg)} ${t('munn')}` : whose !== 'All' || is === 'Mine' ? '' : t(is === 'Shared' ? 'Partnership' : 'Both');
   const [tile, title] = owners ? looks[whose === 'All' ? is : whose] : ['', ''];
-  const [day, name] = dayMonth(e.day).split(' ');
+  const [day, name] = t(dayMonth(e.day)).split(' ');
   return <Link to={`/stock-ins/${e.id}`} replace={open.startsWith('/stock-ins/')} className="row" aria-current={open === `/stock-ins/${e.id}` || undefined}>
     <time dateTime={e.day} className={`icon-tile flex-col leading-none font-bold ${month ? 'text-sm' : 'text-base'} ${tile}`}>{day}{month && <span className="text-[0.625rem]">{name}</span>}</time>
     <RowText title={title ? <span className={title}>{munn(kg)} {t('munn')}</span> : `${munn(kg)} ${t('munn')}`} detail={<bdi>{first}{others.length > 0 && ` +${others.length}`}{words && <> · <span className="whitespace-nowrap">{words}</span></>}</bdi>} />

@@ -2,7 +2,7 @@ import { fullDay, dayMonth, dayTitle, munnExact as munn, rs, signedRs, rsMinus, 
 import { advanceLeft, isDirect, owedByMe, pickupBill, sourceName, sum, typeLabel, type Entry, type LedgerLine, type Person, type Warehouse } from './model';
 import { dropBill, stockKg, truckMoney, type PartnerRow } from './truck_money';
 import { stockCost, type StockInShare } from './stock_cost';
-import { moneyIn, moneyOf, moneyOut, sellerCounts, type StockReport, type StockShareOptions } from './reports';
+import { moneyIn, moneyOf, moneyOut } from './reports';
 
 export type PrintTone = 'good' | 'bad' | undefined;
 /** One printed report, the same content as the app's PDFs. All words are already in the language of the paper. */
@@ -101,32 +101,6 @@ export function stockInPrint(e: Entry, place: string, people: Map<string, Person
         ...(all ? [[`${t('Total cost')} · ${rs(cost.perMunn)} ${t('per munn')}`, rs(cost.total)] as [string, string]] : []),
       ],
     }] : undefined,
-  };
-}
-
-export function stockPrint(r: StockReport, o: StockShareOptions, words: PrintWords): PrintReport {
-  const { t, period, common, count } = language(words);
-  const advances = r.workshops.filter((w) => w.advanceLeftAfter !== null);
-  // "Not recorded" stands for stock ins without labourers; it is not a person.
-  const named = r.labourers.filter((l) => l.id).length;
-  const who = (id: string, name: string) => t(id ? name : 'Labourer not recorded');
-  const advance = sum(advances, (w) => w.advanceLeftAfter ?? 0);
-  return {
-    ...common, kind: t('STOCK REPORT'), title: t('Stock report'),
-    details: join([period(r.from, r.to), ...sellerCounts(r).map(([n, word]) => `${n} ${t(word)}`), o.who && named > 0 && count(named, 'labourer', 'labourers')]),
-    figures: [
-      { label: t('Munn collected'), value: `${munn(r.kg)} ${t('munn')}`, tone: 'good', big: true },
-      ...(o.money ? [{ label: t('Charged'), value: rs(r.bill), tone: 'bad' as const, big: true }] : []),
-      ...(o.advance && advances.length ? [{ label: t('Advance left'), value: rsMinus(advance), tone: advance < 0 ? 'bad' as const : 'good' as const }] : []),
-    ],
-    header: [t(r.workshops.some((w) => w.direct) ? 'Seller' : 'Workshop'), t('Munn'), ...(o.money ? [t('Rate per munn'), t('Charged')] : []), ...(o.advance ? [t('Advance left')] : [])], textColumns: 1,
-    rows: r.workshops.map((w) => [
-      { text: w.direct ? t(w.name) : w.name, sub: o.who ? w.collectors.every((c) => !c.id) ? t('Labourer not recorded') : w.collectors.map((c) => `${who(c.id, c.name)} ${munn(c.kg)}`).join(', ') : undefined }, { text: munn(w.kg) },
-      ...(o.money ? [{ text: rs(w.rate) }, { text: rs(w.bill), tone: 'bad' as const }] : []),
-      ...(o.advance ? [{ text: w.advanceLeftAfter === null ? '—' : rsMinus(w.advanceLeftAfter), tone: (w.advanceLeftAfter ?? 0) < 0 ? 'bad' as const : 'good' as const }] : []),
-    ]),
-    totals: [t('Totals'), munn(r.kg), ...(o.money ? ['', rs(r.bill)] : []), ...(o.advance ? [advances.length ? rsMinus(advance) : ''] : [])],
-    extras: o.who && r.labourers.length ? [{ title: t('Collected by labourer'), header: [t('Labourer'), t('Munn')], rows: r.labourers.map((l) => [who(l.id, l.name), munn(l.kg)]) }] : undefined,
   };
 }
 

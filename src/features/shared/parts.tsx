@@ -30,20 +30,28 @@ export function Panel({ title, action, children, className = '' }: { title?: str
 /** Small label over a big number; with `to` it opens the list behind that number. */
 export function Metric({ label, value, note, tone, loading, to, small }: { label: string; value: string; note?: string; tone?: Tone; loading?: boolean; to?: string; /** `tight` for big numbers, three in a line. */ small?: boolean | 'tight' }) {
   const inside = <>
-    <span className="block text-[0.8125rem] font-medium text-muted">{label}</span>
-    <span className={`amount mt-0.5 block text-start font-extrabold ${!small ? 'text-xl' : small === 'tight' ? 'text-[0.8125rem]' : 'text-[0.9375rem]'} ${tone ?? 'text-ink'}`}>{loading ? <span className="skeleton inline-block h-[0.8em] w-28 max-w-full align-middle" /> : value}</span>
-    {note && <span className="block text-[0.8125rem] text-muted">{note}</span>}
+    <span className="block text-note font-medium text-muted">{label}</span>
+    <span className={`amount mt-0.5 block text-start font-extrabold ${!small ? 'text-xl' : small === 'tight' ? 'text-note' : 'text-row'} ${tone ?? 'text-ink'}`}>{loading ? <span className="skeleton inline-block h-[0.8em] w-28 max-w-full align-middle" /> : value}</span>
+    {note && <span className="block text-note text-muted">{note}</span>}
   </>;
   const look = 'grid min-w-0 content-center rounded-card bg-surface py-3.5 shadow-card' + (small ? ' px-3' : ' px-4');
   return to ? <Link to={to} className={`${look} transition-colors hover:bg-tint`}>{inside}</Link> : <div className={look}>{inside}</div>;
 }
 
-/** "Total weight ... 150 munn" lines of a summary. */
-export function Line({ label, value, strong, tone }: { label: string; value: string; strong?: boolean; tone?: Tone }) {
-  return <div className={`flex items-baseline justify-between gap-4 ${strong ? 'text-base font-bold text-ink' : 'text-sm'}`}>
+/** One of the big numbers in a summary card: its label, the number, and a small note. */
+export function Figure({ label, value, note, tone = 'text-ink' }: { label: string; value: string; note?: ReactNode; tone?: string }) {
+  return <p className="min-w-0 text-note text-muted">
+    <span>{label}</span><b className={`amount block text-start text-figure leading-snug font-extrabold ${tone}`}>{value}</b>{note}
+  </p>;
+}
+
+/** "Total weight ... 150 munn" lines of a summary, with how it was worked out `under` it. */
+export function Line({ label, value, under, strong, tone }: { label: string; value: string; under?: ReactNode; strong?: boolean; tone?: Tone }) {
+  const line = <div className={`flex items-baseline justify-between gap-4 ${strong ? 'text-base font-bold text-ink' : 'text-sm'}`}>
     <span className={strong ? '' : 'text-body'}>{label}</span>
     <span className={`amount shrink-0 ${strong ? 'text-lg' : ''} ${tone ?? 'text-ink'}`}>{value}</span>
   </div>;
+  return under ? <div>{line}<p className="text-note text-muted"><bdi>{under}</bdi></p></div> : line;
 }
 
 /** Each kind of person has its own colour, the same as in the phone app. */

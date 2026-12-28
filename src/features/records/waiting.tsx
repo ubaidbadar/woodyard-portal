@@ -18,7 +18,7 @@ export default function Waiting() {
       <Notice tone="wait" title={`${entries.length} ${t('entries are not sent yet.')}`}>{t('They are safe here. Nothing is lost. They will be sent when the internet is back.')}</Notice>
       <div className="grid items-start gap-4 *:min-w-0">
         <Panel title={t('Waiting entries')}>{entries.map((e) => <div key={e.id} className="row">
-          <RowText title={<bdi>{e.title}</bdi>} detail={<bdi>{[e.amount !== 0 && can('SeeMoneyTotals') && rs(e.amount), e.time].filter(Boolean).join(' · ')}</bdi>} />
+          <RowText title={<bdi>{t(e.title)}</bdi>} detail={<bdi>{[e.amount !== 0 && can('SeeMoneyTotals') && rs(e.amount), e.time].filter(Boolean).join(' · ')}</bdi>} />
           <span className="tag-wait">{t(online ? 'Sending' : 'No internet')}</span>
         </div>)}</Panel>
         <Panel title={t('What you can do')}><ol className="list-decimal space-y-1.5 ps-5 text-sm">

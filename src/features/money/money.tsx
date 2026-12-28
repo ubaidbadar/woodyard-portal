@@ -87,7 +87,7 @@ function MoneyForm({ personId: opened, firstKind, firstAmount, onAgain, old, ent
   if (done) {
     const balance = done.after.amount ? rs(done.after.amount) : t('Nothing due');
     return <Saved title={t('Payment')} text={t('The balance is updated.')} entryId={done.entryId} again={t('Add another payment')} onAgain={() => onAgain(kind)}>
-      <Line label={t(kindLabel[kind])} value={done.person.name} /><Line label={t('Amount')} value={rs(done.paid)} /><Line label={t('Paid by')} value={t(method)} /><Line label={t('Date')} value={fullDay(day)} />
+      <Line label={t(kindLabel[kind])} value={done.person.name} /><Line label={t('Amount')} value={rs(done.paid)} /><Line label={t('Paid by')} value={t(method)} /><Line label={t('Date')} value={t(fullDay(day))} />
       {can(done.person.type === 'Buyer' ? 'SeeBuyerBalances' : 'SeeAdvance') && <Result label={t(done.after.words)} value={balance} />}
     </Saved>;
   }

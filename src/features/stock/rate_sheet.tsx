@@ -58,6 +58,6 @@ function PurchaseRateForm({ name, row, workshop, unit, percent, partner, owed = 
     {draft.cash && draft.pay !== 'Cash' && <PhoneField label={t('Phone (optional)')} value={draft.phone} onText={(phone) => set({ phone })} />}
     {partner && <WhoseProfit value={draft.chosen || partner} partner={partner} percent={percent} onChange={(chosen) => set({ chosen })} />}
     {bill > 0 && <p className="flex flex-wrap items-baseline justify-between gap-2"><span className="font-bold text-ink">{t('Bill')} <span className="amount">{rs(bill)}</span></span>
-      <span className="text-[0.8125rem] font-semibold text-muted">{after}</span></p>}
+      <span className="text-note font-semibold text-muted">{after}</span></p>}
   </RateForm>;
 }

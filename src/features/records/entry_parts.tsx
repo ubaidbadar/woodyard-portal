@@ -24,12 +24,12 @@ function EntryPanel({ entry, ...tools }: OverlayProps & { entry: Entry }) {
   return <Modal {...tools} title={t('Entry')}>
     <div className="space-y-4">
       <div data-cancelled={entry.status === 'Cancelled' || undefined}>
-        <p className="font-bold text-ink">{entry.title}</p>
-        {entry.detail && <p className="text-sm text-muted">{entry.detail}</p>}
+        <p className="font-bold text-ink">{t(entry.title)}</p>
+        {entry.detail && <p className="text-sm text-muted">{t(entry.detail)}</p>}
       </div>
       <>
         <div className="space-y-2">
-          <Line label={t('Date')} value={`${dayMonth(entry.day)}${entry.time ? ` · ${entry.time}` : ''}`} />
+          <Line label={t('Date')} value={t(`${dayMonth(entry.day)}${entry.time ? ` · ${entry.time}` : ''}`)} />
           {entry.by && <Line label={t('Added by')} value={entry.by} />}
           {place && <Line label={t('Warehouse')} value={place} />}
           {entry.weightKg !== 0 && <Line label={t('Weight')} value={`${munn(Math.abs(entry.weightKg))} ${t('munn')}`} />}
@@ -55,11 +55,12 @@ const icons: Record<EntryKind, LucideIcon> = { StockIn: ArrowDownToLine, Truck, 
 
 /** One line of any list of entries: what it was, when, and the number at the end. A tap opens it. */
 export function EntryRow({ entry: e, when, children }: { entry: Entry; when?: string; children: ReactNode }) {
+  const { t } = useLanguage();
   const Icon = icons[e.kind];
   const cancelled = e.status === 'Cancelled';
   const inside = <>
     <span className="icon-tile"><Icon aria-hidden="true" /></span>
-    <RowText title={<bdi>{e.title}</bdi>} detail={<bdi>{[when, e.detail].filter(Boolean).join(' · ')}</bdi>} />
+    <RowText title={<bdi>{t(e.title)}</bdi>} detail={<bdi>{t([when, e.detail].filter(Boolean).join(' · '))}</bdi>} />
     {children}
   </>;
   if (e.kind === 'StockIn' && !cancelled) return <Link to={`/stock-ins/${e.id}`} className="row">{inside}</Link>;

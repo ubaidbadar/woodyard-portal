@@ -6,12 +6,11 @@ vi.mock('../config/firestore', () => ({ db: {} }));
 import { pathsFake, readFake, resetFake, seedFake } from '../test/fake_firestore';
 import { convertCosts } from './convert';
 import { shiftDay, today } from './format';
-import { advanceLeft, KG_PER_MUNN, owedByMe, sum, UserError, wagesDue, type Entry, type Person, type Pickup, type Truck } from './model';
+import { advanceLeft, owedByMe, sum, UserError, wagesDue, type Entry, type Person, type Pickup, type Truck } from './model';
 import type { TruckDraft } from './postings';
-import { balancesPrint, businessPrint, ledgerReport, partnerPrint, stockInPrint, stockPrint, type PrintReport } from './print';
+import { balancesPrint, businessPrint, ledgerReport, partnerPrint, stockInPrint, type PrintReport } from './print';
 import { toEntry, toLedger, toLot, toPerson, toTruck, toWarehouse } from './read';
 import { createRepo } from './repo';
-import { profitReport, stockReport } from './reports';
 import { stockCost } from './stock_cost';
 import { paidOf, partnerRows, truckMoney, waitingFor } from './truck_money';
 
@@ -267,22 +266,23 @@ function check() {
     expect(w.stockKg).toBeCloseTo(total((n) => n.kg[w.id] ?? 0), 4);
   }
 
-  // Profit: the counters the phone app reads, the portal's report, and the notebook.
+  // Profit: the counters the phone app reads, all trucks and entries added up, and the notebook.
   const months = docs('months') as { id: string; profit?: number; sales?: number; shares?: number; wages?: number; expenses?: number; bought?: number }[];
-  const all3 = profitReport(all, list, byId, '', new Map());
+  const went = list.filter((x) => !x.cancelled && all.some((e) => e.kind === 'Truck' && e.refId === x.id && e.status !== 'Cancelled')).map(truckMoney);
+  const ofKind = (kind: Entry['kind']) => all.filter((e) => e.kind === kind && e.status !== 'Cancelled');
+  const all3 = {
+    sales: sum(went, (m) => m.sale), sawdust: sum(went, (m) => m.sawdust), truckCosts: sum(went, (m) => m.costs), shared: sum(went, (m) => m.shared),
+    expenses: sum(ofKind('Expense'), (e) => -e.amount), wages: sum(ofKind('StockIn'), (e) => sum(Object.values(e.wages), (wage) => wage)), bought: sum(ofKind('StockIn'), (e) => stockCost(e).sawdust),
+    profit: sum(went, (m) => m.profit) - sum(ofKind('Expense'), (e) => -e.amount),
+  };
   const added = (key: 'profit' | 'sales' | 'shares' | 'wages' | 'expenses' | 'bought') => sum(months, (m) => m[key] ?? 0);
   expect({ profit: added('profit'), sales: added('sales'), shares: added('shares'), wages: added('wages'), expenses: added('expenses'), bought: added('bought') })
     .toEqual({ profit: all3.profit, sales: all3.sales, shares: all3.shared, wages: all3.wages, expenses: all3.expenses, bought: all3.bought });
   expect([all3.wages, all3.expenses]).toEqual([total((n) => n.wages), total((n) => n.expense)]);
   expect(all3.profit).toBe(all3.sales - all3.sawdust - all3.truckCosts - all3.shared - all3.expenses);
 
-  // The stock PDFs.
-  const ledgers = new Map(everyone.filter((p) => p.type === 'Workshop').map((p) => [p.id, toLedger(p, docs(`workshops/${p.id}/lines`, 6).reverse())]));
-  const stock = stockPrint(stockReport('2000-01-01', today(), all, byId, ledgers, []), { money: true, advance: true, who: true }, null);
+  // The PDF of each stock in.
   const ins = live.filter((e) => e.kind === 'StockIn');
-  expect(figure(stock, 'Charged')).toBe(sum(ins, (e) => stockCost(e).sawdust));
-  expect(figure(stock, 'Charged')).toBe(column(stock, 3));
-  expect(read(stock.totals![1])).toBeCloseTo(sum(ins, (e) => e.weightKg) / KG_PER_MUNN, 2);
   for (const e of ins) {
     const paper = stockInPrint(e, 'Lahore', byId, { rates: true, labourers: true, expenses: true }, null);
     expect(figure(paper, 'Total cost')).toBe(column(paper, 3) + sum(paper.extras![0]!.rows.slice(0, -1), ([, value]) => (value === 'No wage' ? 0 : read(value))));

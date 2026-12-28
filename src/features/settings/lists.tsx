@@ -25,7 +25,7 @@ function UnitPanel({ unit, all, ...tools }: OverlayProps & { unit?: MeasureUnit;
   const [kg, setKg] = useState(unit ? String(unit.kg) : '');
   const saving = useSave();
   const { errorOf, save, clear } = saving;
-  return <Modal {...tools} title={t(unit ? 'Edit unit' : 'Add unit')}><div onInput={clear} className="space-y-4">
+  return <Modal {...tools} title={t(unit ? 'Edit unit' : 'Add unit')}><div onInput={clear} className="space-y-3.5">
     <TextField label={t('Name')} value={name} onText={setName} error={errorOf('name')} disabled={unit?.main} />
     <NumberField label={t('Weight in kg')} value={kg} onText={setKg} error={errorOf('kg')} />
     <SaveError form={saving} boxes={['name', 'kg']} />
@@ -71,7 +71,7 @@ function CityPanel({ city, ...tools }: OverlayProps & { city?: City }) {
   const [names, setNames] = useState(city?.names ?? noNames);
   const saving = useSave();
   const { busy, errorOf, save, clear } = saving;
-  return <Modal {...tools} title={t(city ? 'Edit city' : 'Add city')}><div onInput={clear} className="space-y-4">
+  return <Modal {...tools} title={t(city ? 'Edit city' : 'Add city')}><div onInput={clear} className="space-y-3.5">
     <NameFields label="City name" value={names} onChange={setNames} error={errorOf('name')} onLeave={() => { if (!city) setNames(completeCity(names)); }} autoFocus />
     <SaveError form={saving} boxes={['name']} />
     {city && <p className="text-sm text-muted">{t('The new name shows on every person, workshop and warehouse there.')}</p>}
@@ -103,7 +103,7 @@ export function Rates() {
   const { save, clear } = saving;
   const groups = [['Workshops: what they charge per munn', people.filter((p) => p.type === 'Workshop')], ['Buyers: what they pay per munn', people.filter((p) => p.type === 'Buyer')]] as const;
   return <SettingsFrame title={t('Usual rates')} subtitle={t('What workshops charge and buyers pay')}>
-    <form onInput={clear} className="space-y-4" onSubmit={(event) => { event.preventDefault(); void save(async () => {
+    <form onInput={clear} className="space-y-3.5" onSubmit={(event) => { event.preventDefault(); void save(async () => {
       for (const p of people) {
         const text = typedRates[p.id];
         if (text === undefined || dailyWage(p) !== null) continue;

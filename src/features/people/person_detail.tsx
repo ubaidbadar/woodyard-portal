@@ -16,7 +16,7 @@ import Records from './person_records';
 const isWorkshop = (p: Person) => p.type === 'Workshop';
 
 /** "Buyer · Kasur · 0321 5550199" */
-const personLine = (p: Person, t: (text: string) => string) => [p.type === 'Partner' ? t(p.partnerRole === 'Supply' ? 'Supply partner' : 'Collecting partner') : [p.type, ...p.extraTypes].map((k) => t(typeLabel[k])).join(', '), place(p), p.phone].filter(Boolean).join(' · ');
+const personLine = (p: Person, t: (text: string) => string) => [p.type === 'Partner' ? t(p.partnerRole === 'Supply' ? 'Supply partner' : 'Collecting partner') : [p.type, ...p.extraTypes].map((k) => t(typeLabel[k])).join(', '), place(p), t(p.phone)].filter(Boolean).join(' · ');
 
 /** One person or workshop, as in the app: what stands between you, the ledger with its tabs, and at the bottom what usually comes next. */
 export default function PersonPage({ workshops }: { workshops: boolean }) {
@@ -52,17 +52,17 @@ function AdvanceCard({ p }: { p: Person }) {
     <p className="flex flex-wrap items-baseline justify-between gap-x-3"><span className="text-sm text-body">{t(left >= 0 ? 'Advance left with' : 'You owe')} <bdi>{p.name}</bdi></span><span className={`amount text-[1.625rem] ${tone}`}>{rs(left)}</span></p>
     <Bar part={p.advanceGiven > 0 ? left / p.advanceGiven : 0} />
     <dl className="grid grid-cols-3 gap-2">{figures.map(([label, amount, look]) => <div key={label} className="min-w-0"><dt className="sub">{t(label)}</dt><dd className={`amount text-start text-sm ${look}`}>{rs(amount)}</dd></div>)}</dl>
-    {left >= 0 && <p className="text-[0.8125rem] text-muted">{t('When the bills are more than the advance, it shows "You owe".')}</p>}
+    {left >= 0 && <p className="text-note text-muted">{t('When the bills are more than the advance, it shows "You owe".')}</p>}
   </Card>;
 }
 
 function LabourCards({ p }: { p: Person }) {
   const { t } = useLanguage();
   const card = (label: string, amount: number, tone: string, words: string, done: number, all: number) => <Card padding="none" className="min-w-0 space-y-2 p-3.5">
-    <p className="text-[0.8125rem] font-semibold text-body">{t(label)}</p>
+    <p className="text-note font-semibold text-body">{t(label)}</p>
     <p className={`amount text-start text-2xl font-extrabold ${tone}`}>{rs(amount)}</p>
     <Bar part={all ? done / all : 0} />
-    <p className="text-[0.8125rem] text-muted">{t(words)} <span className="amount font-normal">{rs(done)}</span> {t('of')} <span className="amount font-normal">{rs(all)}</span></p>
+    <p className="text-note text-muted">{t(words)} <span className="amount font-normal">{rs(done)}</span> {t('of')} <span className="amount font-normal">{rs(all)}</span></p>
   </Card>;
   return <div className="grid grid-cols-2 gap-3">
     {card('Wages to pay him', Math.max(0, wagesDue(p)), 'bad', 'Paid', p.wagesSettled, p.wagesEarned)}

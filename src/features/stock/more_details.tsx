@@ -12,6 +12,6 @@ export default function MoreDetails({ filled = [], empty = '', error, children }
       <span><span className="block font-semibold text-ink">{t('More details')}</span>{words && <span className={`sub ${error ? 'text-debit' : ''}`}>{words}</span>}</span>
       <ChevronDown aria-hidden="true" className="shrink-0 text-muted transition-transform duration-200 group-open:rotate-180" />
     </summary>
-    <div className="space-y-3.5 px-4 pt-1 pb-4">{children}</div>
+    <div className="space-y-3.5 px-4 pt-2.5 pb-4">{children}</div>
   </details></Card>;
 }
