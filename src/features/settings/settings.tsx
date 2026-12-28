@@ -30,7 +30,7 @@ export default function Settings() {
     <Panel className="py-1.5!">
       {me.role === 'Owner' && <Link to="/settings/business" replace={replace} className="row min-h-15" aria-current={open === '/settings/business' || undefined}>
         <BusinessMark /><RowText title={business.name} detail={t('Name, phone, address and logo')} /><ChevronRight aria-hidden="true" className="flip text-muted" /></Link>}
-      {item('account', UserRound, 'Account', `${me.name} · ${me.login}`)}
+      {item('account', UserRound, 'Account', `${me.name} · ${t(me.login)}`)}
     </Panel>
     <Panel className="py-1.5!">
       <div className="row min-h-15"><span className="icon-tile tone-plain"><Languages aria-hidden="true" /></span><span className="flex-1 font-semibold text-ink">{t('Language')}</span><LanguageTabs /></div>

@@ -7,6 +7,7 @@ import { toDay, today, typed } from '../../data/format';
 import { KG_PER_MUNN } from '../../data/model';
 import { useLanguage } from '../../i18n/language';
 import { FieldError } from '../../ui/field';
+import { Star } from '../../ui/label';
 import { Card, DatePicker, SegmentedControl, Toggle, type ToggleProps } from '../../ui';
 import { useWorkspace } from '../workspace/workspace';
 import Photo from './photo';
@@ -23,8 +24,8 @@ export function DateField({ label, value, onText, error, future = false, variant
 }
 
 /** Title over a group of chips or switches. `action` is a small icon button at the end of its line. */
-export function Group({ label, action, error, children, ...props }: HTMLAttributes<HTMLDivElement> & { label: string; action?: ReactNode; error?: string }) {
-  const title = <p className="text-[0.8125rem] font-semibold text-body">{label}</p>;
+export function Group({ label, action, error, required, children, ...props }: HTMLAttributes<HTMLDivElement> & { label: string; action?: ReactNode; error?: string; required?: boolean }) {
+  const title = <p className="text-note font-semibold text-body">{label}<Star shown={required} /></p>;
   return <div className="space-y-1.5" {...props}>
     {action ? <div className="label-line -my-1.5 flex items-center justify-between gap-3">{title}{action}</div> : title}
     {children}
@@ -126,7 +127,7 @@ export function FaceField({ base, id, onChange, logo = false, beside }: { beside
         </span>
         <span aria-hidden="true">
           {beside && <span className="block font-semibold text-ink">{beside}</span>}
-          <span className={`font-semibold text-accent ${beside ? 'text-[0.8125rem]' : 'text-sm'}`}>{words}</span>
+          <span className={`font-semibold text-accent ${beside ? 'text-note' : 'text-sm'}`}>{words}</span>
         </span>
       </label>
       {id && <button type="button" className="btn btn-text bad min-h-9 text-sm" onClick={() => onChange(null)}>{t(logo ? 'Remove logo' : 'Remove photo')}</button>}

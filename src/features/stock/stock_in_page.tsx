@@ -53,7 +53,7 @@ function Detail({ entry: e }: { entry: Entry }) {
     <section className="banner">
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm"><bdi>{everyWarehouse.find((w) => w.id === e.warehouseId)?.name}</bdi></p>
-        <span className="amount rounded-pill bg-on-accent/20 px-3 py-1.5 text-[0.8125rem]">{dayMonth(e.day)}</span>
+        <span className="amount rounded-pill bg-on-accent/20 px-3 py-1.5 text-note">{t(dayMonth(e.day))}</span>
       </div>
       <p className="amount text-start text-3xl font-extrabold tracking-tight">{munn(cost.kg)} <span className="text-base">{t('munn')}</span></p>
       <p className="mt-0.5 text-sm">{t('Total cost')} <b className="amount">{total(cost.total)}</b>{can('SeeMoneyTotals') && <> · <span className="amount">{rs(cost.perMunn)}</span> {t('per munn')}</>}</p>

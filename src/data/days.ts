@@ -34,10 +34,10 @@ export function monthOf(day: string, now: string): Days {
 export function daysLabel(days: Days, now: string, t: (text: string) => string) {
   const { from, to } = days;
   const thisYear = to.slice(0, 4) === now.slice(0, 4);
-  const end = thisYear ? dayMonth(to) : fullDay(to);
+  const end = t(thisYear ? dayMonth(to) : fullDay(to));
   if (isAll(days)) return t('All dates');
   if (from === to) return from === now ? t('Today') : end;
   if (sameDays(days, monthOf(from, now))) return t(format(parseISO(from), 'MMMM')) + (thisYear ? '' : ` ${to.slice(0, 4)}`);
   const sameMonth = from.slice(0, 7) === to.slice(0, 7);
-  return `${sameMonth ? Number(from.slice(8)) : from.slice(0, 4) === to.slice(0, 4) ? dayMonth(from) : fullDay(from)} ${t('to')} ${end}`;
+  return `${sameMonth ? Number(from.slice(8)) : from.slice(0, 4) === to.slice(0, 4) ? t(dayMonth(from)) : t(fullDay(from))} ${t('to')} ${end}`;
 }

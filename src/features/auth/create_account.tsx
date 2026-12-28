@@ -31,12 +31,12 @@ export default function CreateAccount() {
       <Or />
       <TextField label={t('Your name')} icon={UserRound} autoComplete="name" placeholder={t('Full name')} value={name} onText={setName} error={errorOf('name')} />
       <PhoneField label={t('Phone number')} icon={Phone} inputMode="tel" autoComplete="tel" value={phone} onText={setPhone} error={errorOf('phone')} />
-      <TextField label={t('Email')} icon={Mail} type="email" dir="ltr" autoComplete="email" placeholder="name@gmail.com" value={email} onText={setEmail} error={errorOf('email')} />
+      <TextField label={t('Email')} icon={Mail} type="email" autoComplete="email" placeholder="name@gmail.com" value={email} onText={setEmail} error={errorOf('email')} />
       <PasswordInput label={t('Password')} icon={Lock} autoComplete="new-password" hint={t('At least 6 letters or numbers.')} value={password} onChange={(event) => setPassword(event.target.value)} error={errorOf('password')} />
       <SaveError form={saving} boxes={boxes} />
       <SaveButton form={saving} className="btn btn-primary btn-large">{t('Create account')}</SaveButton>
-      <p className="text-center text-[0.8125rem] text-muted">{t('Log in later with your phone or your email.')}</p>
-      <Link to="/login" {...swap('/login')} className="flex min-h-11 items-center justify-center text-[0.9375rem] font-bold text-accent">{t('I already have an account')}</Link>
+      <p className="text-center text-note text-muted">{t('Log in later with your phone or your email.')}</p>
+      <Link to="/login" {...swap('/login')} className="flex min-h-11 items-center justify-center text-row font-bold text-accent">{t('I already have an account')}</Link>
     </form>
   </AuthFrame>;
 }

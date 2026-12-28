@@ -7,6 +7,6 @@ import IconButton from './icon_button';
 export default function SearchField({ label, placeholder, value, onText, autoFocus }: { /** What a screen reader says; "Search" by default. */ label?: string; placeholder: string; value: string; onText: (text: string) => void; autoFocus?: boolean }) {
   const { t } = useLanguage();
   return <Input type="search" icon={Search} aria-label={label ?? t('Search')} placeholder={placeholder} value={value} autoFocus={autoFocus} autoComplete="off" onChange={(event) => onText(event.target.value)}
-    className="rounded-pill! text-[0.9375rem]"
+    className="rounded-pill! text-row"
     rightElement={value ? <IconButton icon={X} look="plain" className="-me-2 text-muted" label={t('Clear search')} onClick={(event) => { onText(''); event.currentTarget.parentElement?.parentElement?.querySelector('input')?.focus(); }} /> : undefined} />;
 }

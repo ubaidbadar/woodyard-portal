@@ -32,8 +32,8 @@ function ChangePanel({ kind, ...tools }: OverlayProps & { kind: Kind }) {
     delete: async () => { if (secret && !first) throw new UserError('Type your password.'); await deleteAccount(first); },
   }[kind];
   const title = { password: 'Change password', email: 'Add email', delete: 'Delete account' }[kind];
-  return <Modal {...tools} title={t(title)}><form noValidate onInput={clear} className="space-y-4" onSubmit={(event) => { event.preventDefault(); void save(work, tools.close); }}>
-    {kind === 'email' && <><p className="text-sm">{t('If you forget your password, we send the reset link here. You still log in with your phone.')}</p><TextField label={t('Email')} type="email" dir="ltr" placeholder="name@gmail.com" value={first} onText={setFirst} required /></>}
+  return <Modal {...tools} title={t(title)}><form noValidate onInput={clear} className="space-y-3.5" onSubmit={(event) => { event.preventDefault(); void save(work, tools.close); }}>
+    {kind === 'email' && <><p className="text-sm">{t('If you forget your password, we send the reset link here. You still log in with your phone.')}</p><TextField label={t('Email')} type="email" placeholder="name@gmail.com" value={first} onText={setFirst} required /></>}
     {kind === 'password' && <><PasswordInput label={t('New password')} autoComplete="new-password" value={first} onChange={(event) => setFirst(event.target.value)} required /><PasswordInput label={t('Type it again')} autoComplete="new-password" value={second} onChange={(event) => setSecond(event.target.value)} required /></>}
     {kind === 'delete' && <><p className="text-sm">{t('You will not be able to log in again. Your business records stay for your staff.')}</p>{secret && <PasswordInput label={t('Your password')} autoComplete="current-password" value={first} onChange={(event) => setFirst(event.target.value)} required />}</>}
     <SaveError form={saving} />
@@ -53,7 +53,7 @@ export default function Account() {
   return <SettingsFrame title={t('Account')}>
     <Panel><div className="flex items-center gap-4"><Face name={me.name} className="size-14 text-lg" /><div><p className="text-lg font-extrabold text-ink">{me.name}</p><p className="text-sm text-muted">{t(me.role)} · {business.name}</p></div></div></Panel>
     <Panel>
-      {line('Sign in with', me.login)}
+      {line('Sign in with', t(me.login))}
       {line('Email', email || t('Not added · add one to reset your password'), !email && <Change kind="email" component={({ open }) => <button className="btn btn-outline" onClick={open}>{t('Add')}</button>} />)}
       {hasPassword(user) && line('Password', '••••••', <Change kind="password" component={({ open }) => <button className="btn btn-outline" onClick={open}>{t('Change')}</button>} />)}
       {line('Google', t(hasGoogle(user) ? 'Connected' : 'Not connected'), !hasGoogle(user) && <SaveButton form={google} className="btn btn-outline" onClick={() => google.save(connectGoogle, () => toast.success(t('Connected')))}>{t('Connect')}</SaveButton>)}

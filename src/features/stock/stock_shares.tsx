@@ -12,10 +12,10 @@ export default function StockShares({ shares, card = 'border border-line' }: { s
   return shares.map((s) => {
     const name = byId.get(s.partnerId)?.name ?? t('Partner');
     return <section key={s.partnerId} className={`space-y-2.5 rounded-card p-4 ${card}`}>
-      <h3 className="text-[0.9375rem] font-bold text-ink"><bdi>{name}</bdi>, {t('collecting partner')}</h3>
+      <h3 className="text-row font-bold text-ink"><bdi>{name}</bdi>, {t('collecting partner')}</h3>
       <div>
         <Line label={t('Price to my business')} value={rs(s.inside)} />
-        <p className="text-[0.8125rem] text-muted"><bdi>{munn(s.kg)} {t('munn')} × {rs(s.insideRate)}</bdi></p>
+        <p className="text-note text-muted"><bdi>{munn(s.kg)} {t('munn')} × {rs(s.insideRate)}</bdi></p>
       </div>
       {s.pickups.map((p, i) => <Line key={i} label={t('Paid to {name}').replace('{name}', t(sourceName(p, byId)))} value={`− ${rs(pickupBill(p))}`} />)}
       {s.labour > 0 && <Line label={t('Labour, rickshaw')} value={`− ${rs(s.labour)}`} />}

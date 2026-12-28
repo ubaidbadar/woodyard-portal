@@ -464,12 +464,12 @@ describe('the portal, page by page', () => {
     await type.click(screen.getByRole('button', { name: 'Next' }));
 
     // Back shows what is there already, and the typed step is not lost.
-    await screen.findByLabelText('Workshop name (English)');
+    await screen.findByLabelText(/Workshop name \(English\)/);
     await type.click(screen.getByRole('button', { name: 'Back' }));
     expect(await screen.findByRole('link', { name: 'Edit Main warehouse' })).toBeInTheDocument();
     await act(() => new Promise((resolve) => setTimeout(resolve, 550)));
     await type.click(screen.getByRole('button', { name: 'Next' }));
-    await type.type(await screen.findByLabelText('Workshop name (English)'), 'Ali Workshop');
+    await type.type(await screen.findByLabelText(/Workshop name \(English\)/), 'Ali Workshop');
     await type.type(screen.getByLabelText('Rate per munn'), '350');
     await type.type(screen.getByLabelText('Advance given now'), '50000');
     await type.click(screen.getByRole('button', { name: 'Add workshop' }));

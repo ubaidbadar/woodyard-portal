@@ -46,7 +46,7 @@ export default function Page({ title, heading = title, subtitle, lead, back = tr
   const more = menu.filter((item) => !!item);
   const [searching, setSearching] = useState(Boolean(search?.text));
   const backButton = (label: string, onClick: () => void) => <button type="button" className="btn btn-icon head-back" aria-label={t(label)} onClick={onClick}><ChevronLeft aria-hidden="true" className="flip" /></button>;
-  const name = <h1 className={`col-3 min-w-0 leading-tight rtl:leading-relaxed ${lead ? 'text-lg' : 'text-[1.375rem]'}`}>{heading}</h1>;
+  const name = <h1 className={`col-3 min-w-0 leading-tight rtl:leading-relaxed ${lead ? 'text-lg' : 'text-figure'}`}>{heading}</h1>;
   // What stands beside the words is in the middle of both lines; the arrow is in the middle of the title.
   const beside = subtitle ? 'row-[1/3]' : 'row-1';
   return <>
@@ -57,7 +57,7 @@ export default function Page({ title, heading = title, subtitle, lead, back = tr
       {arrow && backButton('Back', side ? () => void navigate(pane.up) : goBack)}
       {lead && <div className={`col-2 me-3 ${beside}`}>{lead}</div>}
       {name}
-      {subtitle && <p className="col-3 text-[0.8125rem] text-muted"><bdi>{subtitle}</bdi></p>}
+      {subtitle && <p className="col-3 text-note text-muted"><bdi>{subtitle}</bdi></p>}
       {(search || before || actions || more.length > 0) && <div className={`head-end ${beside}`}>
         {before}
         {search && <IconButton icon={Search} label={t('Search')} onClick={() => setSearching(true)} />}

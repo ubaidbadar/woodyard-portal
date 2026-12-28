@@ -22,12 +22,12 @@ interface NameFieldsProps {
 export default function NameFields({ label, value, onChange, error, autoFocus, onLeave, trailing, inRow = false }: NameFieldsProps) {
   const { t, urdu } = useLanguage();
   const box = (language: keyof Names, first: boolean) => <TextField key={language} label={t(`${label} (${language === 'en' ? 'English' : 'Urdu'})`)}
-    dir={language === 'en' ? 'ltr' : 'rtl'} lang={language} autoComplete="off" value={value[language]} onText={(text) => onChange({ ...value, [language]: text })}
-    onBlur={onLeave} rightElement={first && trailing} error={first ? error : undefined} autoFocus={autoFocus && first} />;
-  const boxes = <div className={`grid items-start ${inRow ? 'grid-cols-2 gap-2.5' : 'gap-3'}`}>{(urdu ? ['ur', 'en'] as const : ['en', 'ur'] as const).map((language, i) => box(language, i === 0))}</div>;
+    dir={language === 'ur' ? 'rtl' : undefined} lang={language} autoComplete="off" value={value[language]} onText={(text) => onChange({ ...value, [language]: text })}
+    onBlur={onLeave} rightElement={first && trailing} error={first ? error : undefined} autoFocus={autoFocus && first} required={first} />;
+  const boxes = <div className={`grid items-start ${inRow ? 'grid-cols-2 gap-2.5' : 'gap-3.5'}`}>{(urdu ? ['ur', 'en'] as const : ['en', 'ur'] as const).map((language, i) => box(language, i === 0))}</div>;
   if (inRow) return boxes;
   return <div className="space-y-1.5">
     {boxes}
-    <p className="text-[0.8125rem] text-muted">{t('One name is enough.')}</p>
+    <p className="text-note text-muted">{t('One name is enough.')}</p>
   </div>;
 }

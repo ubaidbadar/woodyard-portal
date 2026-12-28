@@ -76,7 +76,7 @@ export default function DayBook() {
         <Filters title="Filter day book" show={`${t('Show')} ${shown.length} ${t(plural(shown.length, 'entry', 'entries'))}`} onClear={() => { clear(); go(now); setPicking(false); }} component={({ open: show }) => <FilterButton count={active.length} onClick={show} />}>
           <Group label={t('Date')}><Chips label={t('Date')} options={(['Today', 'Yesterday', '7 days', 'This month', 'Pick dates'] as const).map((r) => [r, t(r)] as const)} value={picking ? 'Pick dates' : range}
             onChange={(r) => { setPicking(r === 'Pick dates'); if (r === 'Today') go(now); if (r === 'Yesterday') go(yesterday); if (r === '7 days') go(week, now); if (r === 'This month') go(month, now); }} /></Group>
-          {(picking || range === 'Pick dates') && <div className="grid grid-cols-2 gap-3"><DateField label={t('From')} value={from} onText={(d) => d && go(d, d > to ? d : to)} /><DateField label={t('To')} value={to} onText={(d) => d && go(d < from ? d : from, d)} /></div>}
+          {(picking || range === 'Pick dates') && <div className="grid grid-cols-2 gap-2.5"><DateField label={t('From')} value={from} onText={(d) => d && go(d, d > to ? d : to)} /><DateField label={t('To')} value={to} onText={(d) => d && go(d < from ? d : from, d)} /></div>}
           {(new Set(all.map((e) => e.kind)).size > 1 || filter.kinds.length > 0) && <Group label={t('Type')}><Chips label={t('Type')} options={kinds.filter(([k]) => filter.kinds.includes(k) || all.some((e) => e.kind === k)).map(([k, label]) => [k, t(label)] as const)} value={filter.kinds as string[]} onChange={(k) => flipKind(k as EntryKind)} /></Group>}
           {people.length > 1 && <Select label={t('Person')} value={filter.person} options={[{ value: '', label: t('Any person') }, ...people.map((p) => ({ value: p.id, label: p.name }))]} onChange={(event) => setFilter({ ...filter, person: event.target.value })} />}
           {warehouses.length > 1 && <Select label={t('Warehouse')} value={filter.warehouse} options={[{ value: '', label: t('Any warehouse') }, ...warehouses.map((w) => ({ value: w.id, label: w.name }))]} onChange={(event) => setFilter({ ...filter, warehouse: event.target.value })} />}
@@ -86,7 +86,7 @@ export default function DayBook() {
   </>}>{text.trim() ? <Found text={text} /> : <>
     <div className="flex items-center justify-between gap-3">
       {arrow('Previous day', -1, ChevronLeft)}
-      <h2 className="h5 text-center" aria-current="date">{rangeTitle(from, to)}</h2>
+      <h2 className="h5 text-center" aria-current="date">{t(rangeTitle(from, to))}</h2>
       {arrow('Next day', 1, ChevronRight, to >= now)}
     </div>
     {money && <CashBanner loading={days.loading} opening={closing - came + went} closing={closing} came={came} went={went} />}
@@ -115,6 +115,6 @@ function CashBanner({ opening, closing, came, went, loading }: { opening: number
   return <section className="banner grid grid-cols-2 gap-x-3 gap-y-3.5">
     <p className="text-sm">{t('Opening cash')}<b className="text-2xl">{show(rsMinus(opening))}</b></p>
     <p className="text-end text-sm">{t('Closing cash')}<b className="text-2xl *:text-end!">{show(rsMinus(closing))}</b></p>
-    {([['Money in', came], ['Money out', went]] as const).map(([label, amount]) => <p key={label} className="rounded-control border border-on-accent/35 px-3.5 py-2 text-[0.8125rem]">{t(label)}<b className="text-lg">{show(rs(amount))}</b></p>)}
+    {([['Money in', came], ['Money out', went]] as const).map(([label, amount]) => <p key={label} className="rounded-control border border-on-accent/35 px-3.5 py-2 text-note">{t(label)}<b className="text-lg">{show(rs(amount))}</b></p>)}
   </section>;
 }

@@ -1,4 +1,5 @@
 import { createStore, useStore } from '../utils/store';
+import { urduLine } from './urdu_line';
 
 export type Translate = (english: string) => string;
 export interface Language { urdu: boolean; t: Translate }
@@ -21,7 +22,7 @@ export async function setLanguage(urdu: boolean) {
   const words = urdu ? await loadUrdu() : null;
   document.documentElement.lang = urdu ? 'ur' : 'en';
   document.documentElement.dir = urdu ? 'rtl' : 'ltr';
-  languageStore.set(words ? { urdu: true, t: (text) => words[text] ?? text } : english);
+  languageStore.set(words ? { urdu: true, t: (text) => words[text] ?? urduLine(text, words) } : english);
 }
 
 export async function restoreLanguage() {

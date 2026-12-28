@@ -25,8 +25,8 @@ const IDEAS = 8;
 function CityRow({ names, uses, on, disabled, onClick }: { names: Names; uses?: number; on?: boolean; disabled?: boolean; onClick: () => void }) {
   const { urdu } = useLanguage();
   return <button type="button" className="row" aria-pressed={on} disabled={disabled} onClick={onClick}>
-    <span className="flex min-w-0 flex-1 items-baseline gap-2"><bdi className="truncate font-semibold text-ink">{shown(names, urdu)}</bdi><bdi className="truncate text-[0.8125rem] font-normal text-muted">{alsoCalled(names, urdu)}</bdi></span>
-    {uses ? <span className="amount text-[0.8125rem] font-normal text-muted">{uses}</span> : null}
+    <span className="flex min-w-0 flex-1 items-baseline gap-2"><bdi className="truncate font-semibold text-ink">{shown(names, urdu)}</bdi><bdi className="truncate text-note font-normal text-muted">{alsoCalled(names, urdu)}</bdi></span>
+    {uses ? <span className="amount text-note font-normal text-muted">{uses}</span> : null}
     {on && <Mark on />}
   </button>;
 }
@@ -52,14 +52,14 @@ function PickCityPanel({ cities, chosen, onChoose, onAdd, ...tools }: OverlayPro
       <SearchField label={t('Find a city')} placeholder={t('Find a city or type a new one')} value={text} onText={setText} autoFocus={cities.length > 5 || !cities.length} />
       {own.length > 0 && <div>{own.map((city) => <CityRow key={city.id} names={city.names} uses={city.uses} on={city.id === chosen} disabled={busy} onClick={() => { onChoose(city.id); tools.close(); }} />)}</div>}
       {ideas.length > 0 && <div>
-        {cities.length > 0 && <p className="pt-1 text-[0.8125rem] font-semibold text-body">{t('Add another city')}</p>}
+        {cities.length > 0 && <p className="pt-1 text-note font-semibold text-body">{t('Add another city')}</p>}
         {ideas.map((idea) => <CityRow key={idea.en} names={idea} disabled={busy} onClick={() => add(idea)} />)}
       </div>}
       <SaveError form={saving} />
       {isNew ? none ? <>
         <p className="text-sm text-muted">{t('Not in the list yet.')}</p>
         <SaveButton form={saving} type="button" className="btn btn-primary btn-large w-full" onClick={() => add(completeCity(typed))}>{label}</SaveButton>
-      </> : <p className="text-[0.8125rem] text-muted">{t('Not your city?')}{' '}
+      </> : <p className="text-note text-muted">{t('Not your city?')}{' '}
         {/* What was typed may be half of a name in the list, so adding it stays small until nothing matches. */}
         <button type="button" className="min-h-10 cursor-pointer font-semibold text-accent" disabled={busy} onClick={() => add(completeCity(typed))}>{label}</button>
       </p> : none && <p className="py-4 text-center text-sm text-muted">{t(words ? 'Nothing found' : 'Type the name of the city.')}</p>}

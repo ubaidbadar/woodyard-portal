@@ -36,7 +36,7 @@ function CostForm({ onAdd }: { onAdd: (cost: Cost) => void }) {
   const [label, setLabel] = useState('');
   const [amount, setAmount] = useState('');
   const ready = label.trim() !== '' && rupees(amount) > 0;
-  return <div className="space-y-4">
+  return <div className="space-y-3.5">
     <TextField label={t('What for')} placeholder={t('Toll, repair')} value={label} onText={setLabel} autoFocus />
     <MoneyField label={t('Amount')} value={amount} onText={setAmount} />
     <button type="button" className="btn btn-primary w-full" disabled={!ready} onClick={() => onAdd({ label: label.trim(), amount: rupees(amount) })}>{t('Add')}</button>

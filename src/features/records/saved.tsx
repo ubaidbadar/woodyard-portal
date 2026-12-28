@@ -34,7 +34,7 @@ export default function Saved({ title, text, entryId, children, again, onAgain }
     <div className="space-y-2.5 py-4 text-center" role="status">
       <span className="icon-tile mx-auto size-24 text-5xl good"><Check aria-hidden="true" /></span>
       <h2 className="text-[1.75rem] font-extrabold">{t('Saved')}</h2>
-      <p className="mx-auto max-w-72 text-[0.9375rem] text-muted">{text}</p>
+      <p className="mx-auto max-w-72 text-row text-muted">{text}</p>
     </div>
     <Panel className="space-y-2.5">{children}</Panel>
     <div className="space-y-2.5 pt-2">

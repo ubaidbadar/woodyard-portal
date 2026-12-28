@@ -30,9 +30,9 @@ function AddReminderPanel({ personId = '', ...tools }: OverlayProps & { personId
   const saving = useSave();
   const { errorOf, save, clear } = saving;
   return <ModalPanel {...tools} title={t('Add reminder')}>
-    <div className="space-y-4" onInput={clear} onClick={(event) => { if (!(event.target as HTMLElement).closest('.btn-primary')) clear(); }}>
+    <div className="space-y-3.5" onInput={clear} onClick={(event) => { if (!(event.target as HTMLElement).closest('.btn-primary')) clear(); }}>
       <PersonField label={t('Who')} title={t('Who')} placeholder={t('Choose a person')} people={people} chosen={who ? [who] : []} onChange={([id]) => setWho(id ?? '')} detail={(p) => t(typeLabel[p.type])} error={errorOf('personId')} />
-      <div className="grid grid-cols-2 gap-3"><NumberField label={t('Amount')} value={amount} onText={setAmount} /><DateField label={t('Date')} future value={day} onText={setDay} /></div>
+      <div className="grid grid-cols-2 gap-2.5"><NumberField label={t('Amount')} value={amount} onText={setAmount} /><DateField label={t('Date')} future value={day} onText={setDay} /></div>
       <TextField label={t('Note (optional)')} placeholder={t('Promised on phone')} value={note} onText={setNote} />
       <PhotosField label={t('Photo (optional)')} ids={photos} onChange={setPhotos} />
       <SaveError form={saving} boxes={['personId']} />
@@ -49,7 +49,7 @@ function ReminderRow({ reminder: r }: { reminder: Reminder }) {
   const person = byId.get(r.personId ?? '');
   const settle = r.kind === 'ToTake' ? { to: `/money-in?person=${r.personId}`, label: 'Take payment' } : r.kind === 'Wages' ? { to: `/wages/${r.personId}`, label: 'Pay wages' } : { to: `/money-out?person=${r.personId}`, label: 'Pay' };
   const ask = `Assalam o Alaikum ${person?.name ?? ''}, ${rs(r.amount)} payment reminder. ${business.name}`;
-  const words = <RowText title={<bdi className={r.done ? 'text-muted line-through' : ''}>{t(r.title)}</bdi>} detail={<>{r.detail} · <bdi>{dayMonth(r.day)}</bdi></>} />;
+  const words = <RowText title={<bdi className={r.done ? 'text-muted line-through' : ''}>{t(r.title)}</bdi>} detail={<>{r.detail} · <bdi>{t(dayMonth(r.day))}</bdi></>} />;
   return <div className="row flex-wrap">
     <Checkbox aria-label={`${t('Done')}: ${r.title} ${r.detail}`} checked={r.done} onChange={() => saveNow(repo.setReminderDone(r.id, !r.done))} />
     {person ? <Link className="flex min-w-0 flex-1 hover:underline" to={`/${person.type === 'Workshop' ? 'workshops' : 'people'}/${person.id}`}>{words}</Link> : words}
@@ -77,7 +77,7 @@ export default function Reminders() {
   return <AddReminder component={({ open: add }) => <Page title={t('Reminders')} subtitle={query.data && `${count('', now)} ${t('today')} · ${count(shiftDay(now, 1), week)} ${t('this week')}`} actions={<IconButton icon={Plus} label={t('Add reminder')} onClick={add} />}>
     {used.length > 1 && <Chips label={t('Type')} options={[['All', t('All')] as const, ...used.map((k) => [k, t(reminderLabel[k])] as const)]} value={kind} onChange={setKind} />}
     <QueryState query={query}>{() => (groups.length ? <>{groups.map(([title, items]) => <section key={title} className="space-y-2"><h2 className="section">{t(title)}</h2><Panel className="py-1.5!">{items.map((r) => <ReminderRow key={r.id} reminder={r} />)}</Panel></section>)}
-      <p className="text-center text-[0.8125rem] text-muted">{t('Your phone gives the notification at 9 AM on the day.')}</p></>
+      <p className="text-center text-note text-muted">{t('Your phone gives the notification at 9 AM on the day.')}</p></>
       : <Empty icon={Bell} title={t('No reminders')} text={t('Add one for a payment you have to take or give.')} />)}</QueryState>
   </Page>} />;
 }

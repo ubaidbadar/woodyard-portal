@@ -55,7 +55,7 @@ function Total({ tab, buyers, advances, toGive }: { tab: Tab; buyers: Person[]; 
     advance: ['Advance still given out', sum(advances, advanceLeft), `${t('Workshops')} ${of('Workshop')} · ${t('Labour')} ${of('Labourer')}`] as const,
     give: ['Total you have to give', sum(toGive, owedByMe), t('Wages, truck rent and unpaid bills')] as const,
   }[tab];
-  return <section className="banner p-4!"><p className="text-sm">{t(label)}</p><p className="amount text-start text-[1.75rem] font-extrabold tracking-tight">{rs(amount)}</p><p className="text-[0.8125rem]"><bdi>{line}</bdi></p></section>;
+  return <section className="banner p-4!"><p className="text-sm">{t(label)}</p><p className="amount text-start text-[1.75rem] font-extrabold tracking-tight">{rs(amount)}</p><p className="text-note"><bdi>{line}</bdi></p></section>;
 }
 
 const Heading = ({ title, note }: { title: string; note: string }) => { const { t } = useLanguage(); return <h2 className="section pt-3"><span>{t(title)}</span><span className="sub">{t(note)}</span></h2>; };
@@ -97,7 +97,7 @@ function ToGive({ people }: { people: Person[] }) {
   const { t } = useLanguage();
   const { warehouses, can } = useWorkspace();
   const rents = warehouses.filter((w) => w.rent > 0);
-  const owed = (amount: number) => <span className="amount bad text-[0.9375rem]">{rs(amount)}</span>;
+  const owed = (amount: number) => <span className="amount bad text-row">{rs(amount)}</span>;
   if (!people.length && !rents.length) return <Empty icon={Check} title={t('You owe nobody')} text={t('Wages, rent and unpaid bills show here.')} />;
   return <>
     <Heading title="Who to pay" note="Tap to pay" />

@@ -75,7 +75,7 @@ function SaleForm({ onAgain }: { onAgain: () => void }) {
     detailsTitle={t('Who gets what')} details={now && <StockSides truck={now} paid={`${now.number} ${t('pays')}`} />}>
     <TabsCard label={t('Weight')} options={units} value={unit} onChange={(next) => { setCells(inUnit(cells, unit, next)); setUnit(next); }}>
       <div className="flex items-center gap-2 py-2.5">
-        <div className="min-w-0 flex-1"><p className="font-semibold text-ink">{t('Weight')}</p>{from && <p className="text-[0.8125rem] text-muted">{munn(from.stockKg)} {t('munn')} {t('in stock')}</p>}</div>
+        <div className="min-w-0 flex-1"><p className="font-semibold text-ink">{t('Weight')}</p>{from && <p className="text-note text-muted">{munn(from.stockKg)} {t('munn')} {t('in stock')}</p>}</div>
         <WeightBoxes name={t('Weight')} cells={cells} unit={unit} added onChange={(typed) => setCells({ ...cells, ...typed })} />
       </div>
     </TabsCard>

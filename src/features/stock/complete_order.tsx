@@ -28,12 +28,12 @@ export default function CompleteOrder({ truck, paid, close }: { truck: Truck; pa
         <Line label={t('Bill')} value={rs(fullBill(d))} />
         <Line label={t('Received before')} value={rs(paid[i] ?? 0)} />
         <MoneyField label={t('Net amount you accept')} value={nets[i]!} onText={(text) => setNets(nets.map((net, at) => (at === i ? text : net)))} error={form.errorOf(netField(i))} />
-        {letGo > 0 && <p className="text-[0.8125rem] text-muted">{rs(letGo)} {t('will be let go')}</p>}
+        {letGo > 0 && <p className="text-note text-muted">{rs(letGo)} {t('will be let go')}</p>}
       </div>;
     })}
     <Result label={t('Receiving now')} value={rs(now)} tone="text-accent" />
     {now > 0 && <Group label={t('Paid by')}><Chips label={t('Paid by')} options={payMethods.map((one) => [one, t(one)] as const)} value={method} onChange={setMethod} /></Group>}
-    <p className="text-[0.8125rem] text-muted">{t('After this, the weight, rate, bill and payments of this order are locked.')}</p>
+    <p className="text-note text-muted">{t('After this, the weight, rate, bill and payments of this order are locked.')}</p>
     <SaveError form={form} boxes={truck.drops.map((_, i) => netField(i))} />
     <SaveButton form={form} type="button" className="btn btn-primary btn-large" onClick={() => void save()}>{t('Complete order')}</SaveButton>
   </div>;

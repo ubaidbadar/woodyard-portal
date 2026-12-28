@@ -22,7 +22,7 @@ export function MenuRow({ to, icon: Icon, title, detail, replace }: { to: string
 export default function More() {
   const { t } = useLanguage();
   const { business, me, switchBusiness } = useWorkspace();
-  const inside = <><BusinessMark /><RowText title={business.name} detail={switchBusiness ? t('Switch business') : [t(me.role), business.phone].filter(Boolean).join(' · ')} /></>;
+  const inside = <><BusinessMark /><RowText title={business.name} detail={switchBusiness ? t('Switch business') : [t(me.role), t(business.phone)].filter(Boolean).join(' · ')} /></>;
   const arrow = <ChevronRight aria-hidden="true" className="flip text-muted" />;
   return <Page title={t('More')}>
     <Panel className="py-1.5!">{switchBusiness ? <button type="button" className="row min-h-15" onClick={switchBusiness}>{inside}{arrow}</button>

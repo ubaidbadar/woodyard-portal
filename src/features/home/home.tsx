@@ -33,7 +33,7 @@ const actions: { to: string; label: string; icon: LucideIcon; needs: Permission 
 function StockCard({ title, kg, children }: { title: string; kg: number; children: ReactNode }) {
   const { t } = useLanguage();
   return <section className="banner" aria-label={title}>
-    <div className="flex items-start justify-between gap-3"><p className="text-sm">{title}</p><span className="amount rounded-pill bg-on-accent/20 px-3 py-1.5 text-[0.8125rem]">= {int(kg)} kg</span></div>
+    <div className="flex items-start justify-between gap-3"><p className="text-sm">{title}</p><span className="amount rounded-pill bg-on-accent/20 px-3 py-1.5 text-note">= {int(kg)} kg</span></div>
     <p className="amount flex items-baseline gap-2 text-4xl font-extrabold tracking-tight">{munn(kg)} <span className="text-base font-semibold tracking-normal">{t('munn')}</span></p>
     {children}
   </section>;
@@ -63,7 +63,7 @@ function OneStock({ entries, whose }: { entries?: Entry[]; whose?: Owners }) {
   const { warehouses } = useWorkspace();
   const w = warehouses[0];
   const moved = (entries ?? []).filter((e) => e.status !== 'Cancelled').map((e) => seenFrom(e, w?.id ?? ''));
-  const box = (label: string, kg: number, sign: string) => <div className="rounded-control border border-on-accent/35 px-3.5 py-2"><p className="text-[0.8125rem]">{t(label)}</p><p className="text-lg font-bold">{entries ? <><span className="amount">{kg ? sign + munn(kg) : '0'}</span> {t('munn')}</> : <span className="amount opacity-60">…</span>}</p></div>;
+  const box = (label: string, kg: number, sign: string) => <div className="rounded-control border border-on-accent/35 px-3.5 py-2"><p className="text-note">{t(label)}</p><p className="text-lg font-bold">{entries ? <><span className="amount">{kg ? sign + munn(kg) : '0'}</span> {t('munn')}</> : <span className="amount opacity-60">…</span>}</p></div>;
   return <StockCard title={w ? `${t('Sawdust in')} ${w.name || w.city}` : t('Total sawdust in stock')} kg={Math.max(0, w?.stockKg ?? 0)}>
     {/* Two boxes with 0 only push down what is worth reading. */}
     {(!whose || moved.some((e) => e.weightKg !== 0)) && <div className="mt-4 grid grid-cols-2 gap-3">
@@ -108,7 +108,7 @@ export default function Home() {
   const quick = actions.filter((action) => can(action.needs) && (action.to !== '/move-stock' || workspace.everyWarehouse.length > 1)).slice(0, 4);
   const list = entries.data?.filter(mine).sort((a, b) => minutes(b.time) - minutes(a.time));
   const icon = (to: string, label: string, Icon: LucideIcon) => <IconButton icon={Icon} to={to} label={t(label)} />;
-  return <Page title={t('Home')} heading={<BusinessMenu />} lead={<BusinessMark />} subtitle={<span className="inline-flex flex-wrap items-center gap-x-1.5">{format(parseISO(day), 'EEEE, d MMM')}<SyncState quiet /></span>}
+  return <Page title={t('Home')} heading={<BusinessMenu />} lead={<BusinessMark />} subtitle={<span className="inline-flex flex-wrap items-center gap-x-1.5">{t(format(parseISO(day), 'EEEE, d MMM'))}<SyncState quiet /></span>}
     actions={<>{icon('/search', 'Search', Search)}{icon('/reminders', 'Reminders', Bell)}</>}>
     {!online && <Notice tone="wait" title={waiting ? `${t('No internet.')} ${waiting} ${t('waiting')}.` : t('No internet.')}>{t('Everything is saved here. It is sent by itself when the internet is back.')} {waiting > 0 && <Link to="/waiting" className="font-bold text-accent">{t('See waiting entries')}</Link>}</Notice>}
     {justSetUp && <Notice title={t('You are ready.')}>{t('Start with your first stock in.')}</Notice>}
@@ -120,12 +120,12 @@ export default function Home() {
       <Metric label={t('To give (wages, rent)')} value={moneyFor(workspace, 'SeeAdvance', sum(everyone, owedByMe))} tone="bad" to={can('SeeAdvance') ? '/balances?tab=give' : undefined} />
     </div>}
     {quick.length > 0 && <nav aria-label={t('New entry')} className="grid grid-cols-4 gap-2">
-      {quick.map((action) => <Link key={action.to} to={action.to} className="flex aspect-square flex-col items-center justify-center gap-2 rounded-card bg-surface p-1 text-center text-[0.8125rem] leading-tight font-semibold text-ink shadow-card transition-colors hover:bg-tint">
+      {quick.map((action) => <Link key={action.to} to={action.to} className="flex aspect-square flex-col items-center justify-center gap-2 rounded-card bg-surface p-1 text-center text-note leading-tight font-semibold text-ink shadow-card transition-colors hover:bg-tint">
         <action.icon aria-hidden="true" className="size-[1.375rem] text-accent" />{t(action.label)}
       </Link>)}
     </nav>}
     {me.role !== 'Owner' && !money && <Notice title={t('Some things are hidden for your role.')}>{t('The owner decides who can see money, balances and other warehouses.')}</Notice>}
-    <h2 className="section"><span>{t('Today')}</span><Link to="/day-book" className="text-[0.8125rem] font-bold text-accent hover:underline">{t('Day book')}</Link></h2>
+    <h2 className="section"><span>{t('Today')}</span><Link to="/day-book" className="text-note font-bold text-accent hover:underline">{t('Day book')}</Link></h2>
     <QueryState query={{ ...entries, data: list }} shape="rows">{(all) => all.length ? <Panel className="py-1.5!"><EntryRows entries={all.slice(0, 5)} /></Panel> : <Empty icon={FileText} title={t('Nothing added yet today')} text={t('Stock in, trucks and payments of today show here.')} />}</QueryState>
   </Page>;
 }

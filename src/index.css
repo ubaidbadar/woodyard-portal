@@ -97,6 +97,9 @@
   --text-h5--line-height: 1.4;
   --text-h6: 0.75rem;
   --text-h6--line-height: 1.4;
+  --text-note: 0.8125rem;    /* the small grey words: labels, notes, the line under a name */
+  --text-row: 0.9375rem;
+  --text-figure: 1.375rem;   /* the big numbers of a summary */
   --text-button: 1rem;
   --text-button--line-height: 1.25;
 
@@ -379,7 +382,28 @@
     &:is([aria-pressed="true"], [data-on]) { @apply border-transparent bg-banner bg-origin-border text-on-accent; }
     &:disabled { @apply cursor-not-allowed opacity-(--opacity-disabled); }
   }
-  .avatar { @apply inline-flex size-[2.8em] shrink-0 items-center justify-center overflow-hidden rounded-full bg-soft text-[0.8125rem] font-bold text-accent; }
+  /* The label of a box stands in the box while it is empty, and small on its edge once the cursor or something typed is there.
+     Only a thin line of it is filled, to open the edge behind the words. */
+  .field { @apply relative w-full; --high: 3rem; --from: 0.75rem; --kept: 0rem;
+    & > label {
+      @apply pointer-events-none absolute start-2.5 top-0 z-1 max-w-[calc(100%-1.25rem)] -translate-y-1/2 px-1 text-note leading-5 font-semibold text-ellipsis whitespace-nowrap text-body motion-safe:transition-[top,font-size,inset-inline-start] motion-safe:duration-150;
+      overflow-x: clip;
+      background: linear-gradient(var(--color-surface), var(--color-surface)) center / 100% 3px no-repeat;
+    }
+    /* The empty label, the example and the words beside what is typed (Rs, munn) are one size, close to the label on the edge. */
+    & > label ~ ::placeholder, & > label ~ * ::placeholder, & .lead, & [data-end] { @apply text-sm; }
+    &:has([data-icon]) { --from: 2.5rem; }
+    &:has([data-end] button, select, .choose-box) { --kept: 2rem; }
+    &:has(:focus) > label { @apply text-accent; }
+    &:has([aria-invalid="true"]) > label { @apply text-debit; }
+    &:has(:is(input, textarea):placeholder-shown:not(:focus, :autofill), [data-empty], option:disabled:checked) {
+      & > label { @apply max-w-[calc(100%-var(--from)-var(--kept)-0.5rem)] bg-none text-sm font-normal text-muted; top: calc(var(--high) / 2); inset-inline-start: var(--from); }
+      /* What the label takes the place of: the example, "Rs" and "munn". */
+      & > label ~ ::placeholder, & > label ~ * ::placeholder, & > label ~ * :is(.lead, [data-end] > span) { opacity: 0; }
+      & select { color: transparent; }
+    }
+  }
+  .avatar { @apply inline-flex size-[2.8em] shrink-0 items-center justify-center overflow-hidden rounded-full bg-soft text-note font-bold text-accent; }
   .icon-tile { @apply inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-soft text-accent; }
   .tone-plain { @apply bg-transparent text-body; }
   .tone-workshop { @apply bg-workshop text-workshop-ink; }
@@ -401,11 +425,11 @@
 
   .table { @apply w-full border-separate border-spacing-0 text-sm; }
   .table :is(th, td) { @apply border-b border-line px-2 py-3 text-start align-middle; }
-  .table thead th { overflow-wrap: normal; @apply pt-1 pb-2 whitespace-nowrap text-[0.8125rem] font-semibold text-muted; }
+  .table thead th { overflow-wrap: normal; @apply pt-1 pb-2 whitespace-nowrap text-note font-semibold text-muted; }
   .table tbody tr:last-child > * { @apply border-b-0; }
   .table tfoot > tr > * { @apply border-t border-b-0 border-border font-bold text-ink; }
   .table .end { @apply text-end; }
-  .sub { @apply block text-[0.8125rem] font-normal text-muted; }
+  .sub { @apply block text-note font-normal text-muted; }
   /* A cancelled entry: faded, with a line through all of its text, the name, the details and the amount. */
   .row[data-cancelled] > * { opacity: 0.55; }
   [data-cancelled] :is(p, bdi, .amount) { @apply text-muted line-through; }
@@ -429,7 +453,7 @@
     inset-inline-start: calc(0.375rem + var(--at, 0) * (var(--one) + 0.125rem));
     width: calc(2.1 * var(--one));
   }
-  .dock-link { @apply inline-flex min-w-0 flex-1 items-center justify-center rounded-pill text-[0.9375rem] font-bold text-muted transition-[flex-grow,color] duration-300 ease-emphasized motion-reduce:transition-none; }
+  .dock-link { @apply inline-flex min-w-0 flex-1 items-center justify-center rounded-pill text-row font-bold text-muted transition-[flex-grow,color] duration-300 ease-emphasized motion-reduce:transition-none; }
   .dock-link .lucide { @apply size-6; }
   .dock-label { @apply grid grid-cols-[0fr] transition-[grid-template-columns,margin] duration-300 ease-emphasized motion-reduce:transition-none; }
   .dock-label > span { @apply min-w-0 overflow-x-clip whitespace-nowrap; }
@@ -449,6 +473,7 @@
 }
 
 /* The login boxes are a little taller than the ones inside the app. */
+.auth-form .field { --high: 3.375rem; }
 .auth-form :is(input:not([type="checkbox"], [type="radio"]), .choose-box) { height: 3.375rem; border-radius: 1rem; }
 
 /* Urdu: Nastaliq needs taller lines, and no squeezed letters. */

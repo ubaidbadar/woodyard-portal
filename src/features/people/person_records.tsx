@@ -57,7 +57,7 @@ function Line({ l, p, seen }: { l: LedgerLine; p: Person; seen: boolean }) {
   const opens = l.cancelled || l.entryId === '' ? '' : isStock(l) || isWages(l) ? `/stock-ins/${l.entryId}` : can('EditOld') && /^(Advance given|Payment taken|Payment given) ·/.test(l.title) ? `/money-out?change=${l.entryId}` : '';
   const parts = <>
     <span className={`icon-tile ${l.cancelled ? '' : tone}`}><Icon aria-hidden="true" /></span>
-    <RowText title={<bdi>{t(l.title)}</bdi>} detail={<bdi>{[dayMonth(l.day), l.detail, l.paid > 0 && !onlyCash && seen && `${t('Paid')} ${rs(l.paid)}`, l.cancelled && t('Cancelled')].filter(Boolean).join(' · ')}</bdi>} />
+    <RowText title={<bdi>{t(l.title)}</bdi>} detail={<bdi>{t([dayMonth(l.day), l.detail, l.paid > 0 && !onlyCash && seen && `${t('Paid')} ${rs(l.paid)}`, l.cancelled && t('Cancelled')].filter(Boolean).join(' · '))}</bdi>} />
     <span className="text-end">
       <span className={`amount block text-sm ${onlyCash || !seen ? 'text-muted' : l.change >= 0 ? 'good' : 'bad'}`}>{!seen ? HIDDEN : onlyCash ? `${t('Paid')} ${rs(l.paid)}` : signedRs(l.change)}</span>
       {seen && !l.cancelled && <span className="sub text-xs">{t(words)} <span className="amount font-normal">{after}</span></span>}
@@ -83,7 +83,7 @@ export function Details({ p }: { p: Person }) {
   const { t } = useLanguage();
   const { can } = useWorkspace();
   const facts = ([['Phone', p.phone || '—'], ['Second phone', p.phone2], [p.type === 'Workshop' ? 'Owner name' : "Father's name", p.fatherName], ['City', p.city], ['Address', p.area], ['CNIC', p.cnic], ['Usual rate', can('SeeRates') ? p.rate ?? '' : ''], ['Note', p.note]] as const).filter(([, value]) => value);
-  return <dl className="space-y-2.5 py-3">{facts.map(([label, value]) => <div key={label} className="flex flex-wrap justify-between gap-x-4 text-sm"><dt className="text-body">{t(label)}</dt><dd className="font-semibold text-ink"><bdi>{value}</bdi></dd></div>)}</dl>;
+  return <dl className="space-y-2.5 py-3">{facts.map(([label, value]) => <div key={label} className="flex flex-wrap justify-between gap-x-4 text-sm"><dt className="text-body">{t(label)}</dt><dd className="font-semibold text-ink"><bdi>{t(value)}</bdi></dd></div>)}</dl>;
 }
 
 /** Their own pictures, then every one saved with their entries. */

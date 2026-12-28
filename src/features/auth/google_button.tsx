@@ -32,5 +32,5 @@ export default function GoogleButton({ label = 'Continue with Google', disabled 
 
 export function Or() {
   const { t } = useLanguage();
-  return <p className="flex items-center gap-3 text-[0.8125rem] text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">{t('or')}</p>;
+  return <p className="flex items-center gap-3 text-note text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">{t('or')}</p>;
 }

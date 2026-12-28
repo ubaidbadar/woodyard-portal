@@ -113,9 +113,9 @@ export default function Setup() {
     skip={!step.needed && items.length === 0 && <button type="button" className="btn btn-text min-h-11 px-2 text-accent" disabled={busy} onClick={() => save(next)}>{t('Skip')}</button>}
     button={<SaveButton form={saving} type="button" className="btn btn-primary btn-large" off={!written && !items.length} onClick={finish}>{t(index === steps.length - 1 ? 'Finish' : 'Next')}</SaveButton>}>
     <form noValidate onInput={clear} onSubmit={(event) => { event.preventDefault(); void save(add); }}>
-      <Card><div ref={fields} className="space-y-3">
+      <Card><div ref={fields} className="space-y-3.5">
         {/* The button may be taller than the words without pushing the card apart. */}
-        <div className="flex h-6 items-center justify-between gap-3"><h2 className="text-[0.9375rem] font-bold">{t(step.one)}</h2><IconButton icon={Plus} look="end" type="submit" label={t(step.add)} disabled={busy} /></div>
+        <div className="flex h-6 items-center justify-between gap-3"><h2 className="text-row font-bold">{t(step.one)}</h2><IconButton icon={Plus} look="end" type="submit" label={t(step.add)} disabled={busy} /></div>
         {step.key === 'warehouses' ? <>
           <TextField label={t('Warehouse name')} placeholder={t('Main warehouse')} value={form.names.en} onText={(en) => set({ names: { en, ur: '' } })} error={errorOf('name')} required autoFocus />
           <div className="grid grid-cols-2 items-start gap-2.5">

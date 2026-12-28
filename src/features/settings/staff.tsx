@@ -29,7 +29,7 @@ export default function Staff() {
     action={<IconButton icon={Plus} to="/settings/staff/new" label={t('Add staff')} />}>
     <Panel><QueryState query={query}>{(list) => <>
       {[...list].sort((a, b) => Number(b.role === 'Owner') - Number(a.role === 'Owner')).map((m) => {
-        const inside = <><Face name={m.name} /><RowText title={<>{m.name}{m.id === me.uid && ` · ${t('You')}`}</>} detail={[t(m.role), everyWarehouse.filter((w) => m.warehouseIds.includes(w.id)).map((w) => w.name).join(', '), m.login].filter(Boolean).join(' · ')} /></>;
+        const inside = <><Face name={m.name} /><RowText title={<>{m.name}{m.id === me.uid && ` · ${t('You')}`}</>} detail={[t(m.role), everyWarehouse.filter((w) => m.warehouseIds.includes(w.id)).map((w) => w.name).join(', '), t(m.login)].filter(Boolean).join(' · ')} /></>;
         return m.role === 'Owner' ? <div key={m.id} className="row">{inside}</div> : <Link key={m.id} to={`/settings/staff/${m.id}`} className="row">{inside}<ChevronRight aria-hidden="true" className="flip text-muted" /></Link>;
       })}
       {list.length <= 1 && <Empty icon={UserRound} title={t('No staff yet')} text={t('Add an assistant for a warehouse')}><Link to="/settings/staff/new" className="btn btn-primary">{t('Add staff')}</Link></Empty>}
@@ -55,7 +55,7 @@ function AddStaff() {
     })}>
     <Panel className="space-y-3.5">
       <TextField label={t('Name')} placeholder={t('Full name')} value={box.name} onText={(name) => set({ name })} error={errorOf('name')} required autoFocus />
-      <TextField label={t('Phone or email')} dir="ltr" autoComplete="off" placeholder="0300 1234567" hint={t('They log in with this and the password below.')} value={box.login} onText={(login) => set({ login })} error={errorOf('login')} required />
+      <TextField label={t('Phone or email')} autoComplete="off" placeholder="0300 1234567" hint={t('They log in with this and the password below.')} value={box.login} onText={(login) => set({ login })} error={errorOf('login')} required />
       <PasswordInput label={t('Password for them')} icon={Lock} autoComplete="new-password" hint={t('At least 6 letters or numbers.')} value={box.password} onChange={(event) => set({ password: event.target.value })} error={errorOf('password')} required />
     </Panel>
     <Panel className="space-y-3.5">
@@ -72,7 +72,7 @@ function Member({ member: m }: { member: StaffMember }) {
   const { warehouses, cities: saved, repo, me } = useWorkspace();
   const cities = saved.filter((city) => !city.hidden || m.cities.includes(city.id));
   const preset = presetOf(m.permissions);
-  return <SettingsFrame title={m.name} subtitle={[t(m.role), m.login].join(' · ')} back="/settings/staff">
+  return <SettingsFrame title={m.name} subtitle={[t(m.role), t(m.login)].join(' · ')} back="/settings/staff">
     <div className="grid items-start gap-4 *:min-w-0 xl:grid-cols-2">
       <Panel title={t('What they see')}><div className="space-y-5">
         <Group label={t('Preset')}><Chips label={t('Preset')} options={[['Assistant', t('Assistant')], ['Manager', t('Manager')], ...(preset ? [] : [['Custom', t('Custom')] as const])] as const} value={preset ?? 'Custom'} onChange={(role) => { if (role === 'Assistant' || role === 'Manager') saveNow(repo.setPermissions(m.id, defaultPermissions(role))); }} /></Group>

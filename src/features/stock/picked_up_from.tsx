@@ -46,7 +46,7 @@ export default function PickedUpFrom({ list, onUnit, pickups, shares, places, wa
     // Only what there is: without stock of your own it is not offered.
     before={!has && from && from.stockKg > 0 ? { id: STOCK, title: t('My stock'), detail: available!, icon: WarehouseIcon } : undefined}
     extra={rates ? { id: CASH, title: t('Bought with cash'), detail: t('Not from a workshop'), icon: Banknote } : undefined} />;
-  const green = 'min-h-8 text-start text-[0.8125rem] font-semibold text-accent';
+  const green = 'min-h-8 text-start text-note font-semibold text-accent';
   return <RowsCard title={t('Picked up from')} add={t('Add workshop or cash purchase')} picker={picker} unit={unit} onUnit={onUnit} empty={!rows.length && [t('No workshop yet'), t('Tap to choose where you picked up from')]}>
     {rows.map((row) => (row.id === STOCK
       ? <WeightRow key={STOCK} row={row} name={t('My stock')} unit={unit} added={added === STOCK} onChange={list.change} onRemove={list.remove}>

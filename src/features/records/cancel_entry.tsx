@@ -23,8 +23,8 @@ function CancelEntryPanel({ entry, onDone, ...tools }: OverlayProps & { entry: E
   const { busy, save } = saving;
   const cancel = () => save(() => repo.cancelEntry(entry, reason + (note.trim() ? ` · ${note.trim()}` : '')), () => { toast.success(t('Entry cancelled')); tools.close(); if (onDone) afterClosing(onDone); });
   return <Modal {...tools} title={t('Cancel this entry?')}>
-    <div className="space-y-4">
-      <p className="text-sm"><b className="text-ink"><bdi>{entry.title}{entry.amount !== 0 && can('SeeMoneyTotals') && ` · ${rs(entry.amount)}`}</bdi></b><br />{t('The entry stays in the book as Cancelled. Stock and balances go back as before.')}</p>
+    <div className="space-y-3.5">
+      <p className="text-sm"><b className="text-ink"><bdi>{t(entry.title)}{entry.amount !== 0 && can('SeeMoneyTotals') && ` · ${rs(entry.amount)}`}</bdi></b><br />{t('The entry stays in the book as Cancelled. Stock and balances go back as before.')}</p>
       <Group label={t('Why are you cancelling?')}><Chips label={t('Reason')} options={reasons.map((r) => [r, t(r)] as const)} value={reason} onChange={setReason} /></Group>
       <TextField label={t('Note (optional)')} value={note} onText={setNote} />
       <SaveError form={saving} />

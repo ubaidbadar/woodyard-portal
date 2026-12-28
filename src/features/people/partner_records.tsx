@@ -73,7 +73,7 @@ function ShareRow({ row: { id, day, truck, share, ready, due }, seen }: { row: P
   const Icon = truck ? Truck : ArrowDownToLine;
   return <Link to={truck ? `/trucks/${id}` : `/stock-ins/${id}`} className="row">
     <span className="icon-tile"><Icon aria-hidden="true" /></span>
-    <RowText title={`${munn(share.kg)} ${t('munn')}`} detail={<bdi>{dayMonth(day)} · {!truck && `${t('Stock in')}, `}{first}{others.length > 0 && ` +${others.length}`}</bdi>} />
+    <RowText title={`${munn(share.kg)} ${t('munn')}`} detail={<bdi>{t(dayMonth(day))} · {!truck && `${t('Stock in')}, `}{first}{others.length > 0 && ` +${others.length}`}</bdi>} />
     <EndFigure value={seen ? rs(share.amount) : HIDDEN} note={seen && state} tone={share.amount > 0 ? 'good' : undefined} />
   </Link>;
 }

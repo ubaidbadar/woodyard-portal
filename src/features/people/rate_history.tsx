@@ -23,6 +23,6 @@ function Rows({ rates, p }: { rates: RateChange[]; p: Person }) {
   const { t } = useLanguage();
   return <div>{rates.map((r) => <div key={r.id} className="row">
     <RowText title={<bdi>{r.to === null ? t('Rate removed') : `${rs(r.to)} ${t('per munn')}`}</bdi>} detail={[r.from !== null && `${t('Before')} ${rs(r.from)}`, r.entryId && t(p.type === 'Buyer' ? 'Truck' : 'Stock in'), r.by].filter(Boolean).join(' · ')} />
-    <span className="text-sm text-muted"><bdi>{fullDay(r.day)}</bdi></span>
+    <span className="text-sm text-muted"><bdi>{t(fullDay(r.day))}</bdi></span>
   </div>)}</div>;
 }

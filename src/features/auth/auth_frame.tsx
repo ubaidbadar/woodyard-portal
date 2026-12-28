@@ -65,14 +65,14 @@ export default function AuthFrame({ title, hint, back, mark: own, action, promis
             {arrow}
             <div className="min-w-0 flex-1">
               <h1 className={`text-[1.625rem] leading-tight wide:text-[2.125rem] rtl:leading-relaxed ${back ? 'mt-1.5 wide:mt-0' : ''}`}>{title}</h1>
-              {hint && <p className="mt-2 text-[0.9375rem] leading-normal text-muted">{hint}</p>}
+              {hint && <p className="mt-2 text-row leading-normal text-muted">{hint}</p>}
             </div>
             {action && <span className="flex shrink-0 items-center gap-1 wide:hidden">{action}</span>}
           </div>
           {children}
         </div>
       </div>
-      <p className="mt-8 hidden text-center text-[0.8125rem] text-muted wide:block wide:mt-0">{t('Works without internet')} · {t('Same records as your phone')}</p>
+      <p className="mt-8 hidden text-center text-note text-muted wide:block wide:mt-0">{t('Works without internet')} · {t('Same records as your phone')}</p>
     </main>
   </div>;
 }
@@ -98,9 +98,9 @@ function Examples() {
   </Sample>;
   return <div aria-hidden="true" className="relative grid grid-cols-[1.1fr_1fr] items-start gap-3 wide:flex wide:max-w-115 wide:flex-col wide:items-stretch">
     <Sample className="px-4.5 py-4">
-      <p className="text-[0.8125rem] text-muted">{t('Total sawdust in stock')}</p>
+      <p className="text-note text-muted">{t('Total sawdust in stock')}</p>
       <p className="text-[2rem] leading-snug font-extrabold tracking-tight">{munn(2450 * KG_PER_MUNN)} <span className="text-sm font-semibold tracking-normal text-muted">{t('munn')}</span></p>
-      <div className="mt-2 space-y-2">{places.map(([city, stock]) => <div key={city} className="grid grid-cols-[5.5rem_1fr_2.75rem] items-center gap-2.5 text-[0.8125rem]">
+      <div className="mt-2 space-y-2">{places.map(([city, stock]) => <div key={city} className="grid grid-cols-[5.5rem_1fr_2.75rem] items-center gap-2.5 text-note">
         <span className="text-muted">{city}</span><Bar part={stock / 1200} /><b className="text-end">{num(stock)}</b>
       </div>)}</div>
     </Sample>

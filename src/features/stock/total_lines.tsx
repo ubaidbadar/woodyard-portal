@@ -14,14 +14,11 @@ export default function TotalLines({ pickups, people, wages, costs, total }: Pro
   const later = sum(pickups.filter(isDirect), onAccount);
   return <div className="space-y-2.5">
     <Line label={t('Total weight')} value={`${num(kg)} ${t('kg')} = ${munn(kg)} ${t('munn')}`} />
-    {pickups.map((p, i) => <div key={i}>
-      <Line label={people.get(p.workshopId)?.name ?? (p.seller || t('Bought with cash'))} value={rs(pickupBill(p))} />
-      <p className="text-[0.8125rem] text-muted"><bdi>{munn(p.kg)} {t('munn')} × {rs(p.rate)}</bdi></p>
-    </div>)}
+    {pickups.map((p, i) => <Line key={i} label={people.get(p.workshopId)?.name ?? (p.seller || t('Bought with cash'))} value={rs(pickupBill(p))} under={`${munn(p.kg)} ${t('munn')} × ${rs(p.rate)}`} />)}
     {cashNow > 0 && <Line label={t('Paid in cash now')} value={rs(cashNow)} />}
     {later > 0 && <Line label={t('To pay later')} value={rs(later)} tone="bad" />}
     {wages.length > 0 && <Line label={`${t('Labour wages, unpaid')} (${wages.length})`} value={rs(sum(wages, (w) => w))} />}
-    {wages.length > 1 && <p className="text-[0.8125rem] text-muted">{t('Weight is shared equally between them.')}</p>}
+    {wages.length > 1 && <p className="text-note text-muted">{t('Weight is shared equally between them.')}</p>}
     {costs.map((c, i) => <Line key={i} label={t(c.label)} value={rs(c.amount)} />)}
     <Result label={t('Total cost')} value={rs(total)} />
   </div>;
