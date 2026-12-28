@@ -1,17 +1,15 @@
-import { useState } from 'react';
 import { collection, getDocs, orderBy, query } from 'firebase/firestore';
-import { Download, FileText } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { db } from '../../config/firestore';
 import { int, munn, safeFileName, today } from '../../data/format';
 import { statusLabel } from '../../data/model';
-import { toChange, toEntry } from '../../data/read';
+import { toEntry } from '../../data/read';
 import { download, workbook } from '../../data/xlsx';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
-import { Chips } from '../../ui';
-import { Empty, Panel, QueryState, RowText, SaveButton, SaveError } from '../shared/parts';
+import { Panel, SaveButton, SaveError } from '../shared/parts';
 import SyncState from '../workspace/sync_state';
-import { useEntryWords, useRecords, useWorkspace } from '../workspace/workspace';
+import { useEntryWords, useWorkspace } from '../workspace/workspace';
 import SettingsFrame from './settings_frame';
 
 const round = (value: number) => Math.round(value * 100) / 100;
@@ -42,20 +40,5 @@ export function Backup() {
       <SaveError form={saving} />
       <SaveButton form={saving} className="btn btn-primary" onClick={make}><Download aria-hidden="true" />{t('Download Excel')}</SaveButton>
     </Panel>
-  </SettingsFrame>;
-}
-
-export function History() {
-  const { t } = useLanguage();
-  const [kind, setKind] = useState<'All' | 'Edited' | 'Cancelled'>('All');
-  const changes = useRecords('changes', toChange, { order: 'createdAt', descending: true, count: 100 });
-  return <SettingsFrame title={t('Change history')} subtitle={t('Every edit and cancel')}>
-    {new Set(changes.data?.map((c) => c.kind)).size > 1 && <Chips label={t('Type')} options={(['All', 'Edited', 'Cancelled'] as const).map((k) => [k, t(k)] as const)} value={kind} onChange={setKind} />}
-    <Panel><QueryState query={changes}>{(all) => {
-      const list = all.filter((c) => kind === 'All' || c.kind === kind);
-      return list.length ? <>{list.map((c) => <div key={c.id} className="row"><RowText title={c.what} detail={<>{c.who} · {c.when}</>}>
-        {c.from && c.to && <span className="mt-1 block text-sm"><s className="text-muted">{c.from}</s> → <b className="text-ink">{c.to}</b></span>}{c.reason && <span className="mt-1 block text-sm">{c.reason}</span>}</RowText>
-        <span className={`text-[0.8125rem] font-bold ${c.kind === 'Edited' ? 'text-accent' : 'bad'}`}>{t(c.kind)}</span></div>)}</> : <Empty icon={FileText} title={t('Nothing here')} text={t('Edits and cancelled entries show here.')} />;
-    }}</QueryState></Panel>
   </SettingsFrame>;
 }

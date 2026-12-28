@@ -1,10 +1,10 @@
 import type { Lot } from './lots';
 import type { DocumentData } from 'firebase/firestore';
-import { stamp, today } from './format';
+import { today } from './format';
 import { noNames, toNames as namesOf, type Names } from './names';
-import { allPermissions, defaultPermissions, type Business, type Change, type City, type Cost, type Entry, type ExpenseType, type LedgerLine, type Measure,
+import { allPermissions, defaultPermissions, type Business, type City, type Cost, type Entry, type ExpenseType, type LedgerLine, type Measure,
   type MeasureUnit, type Permission, type Person, type Pickup, type RateChange, type Reminder, type Role, type Slip, type StaffMember, type Truck,
-  type TruckDrop, type Warehouse, HALF, isDirect, settled } from './model';
+  type TruckDrop, type Warehouse, HALF, isDirect, movedKg, settled } from './model';
 
 /** Document to record. A missing or odd field takes its default, so an old document never breaks a page. */
 type Raw = DocumentData & { id: string };
@@ -26,7 +26,7 @@ export const toPerson = (d: Raw, workshop = false): Person => settled({
   cnic: str(d.cnic), whatsapp: d.whatsapp !== false, photo: text(d.photo), cnicPhoto: text(d.cnicPhoto), note: str(d.note),
   balance: number(d.balance), advanceGiven: number(d.advanceGiven), advanceUsed: number(d.advanceUsed), wagesEarned: number(d.wagesEarned),
   wagesSettled: number(d.wagesSettled), sold: number(d.sold), received: number(d.received),
-  partnerRole: d.type === 'Partner' ? (d.partnerRole === 'Supply' ? 'Supply' : 'Collect') : null, sharePercent: percent(d.sharePercent), partnerId: workshop ? text(d.partnerId) : null, waiting: 0,
+  partnerRole: d.type === 'Partner' ? (d.partnerRole === 'Supply' ? 'Supply' : 'Collect') : null, sharePercent: percent(d.sharePercent), partnerId: workshop ? text(d.partnerId) : null, trucks: number(d.trucks), waiting: 0,
 });
 export const toWarehouse = (d: Raw): Warehouse => ({
   id: d.id, name: str(d.name), city: '', ...cityOf(d), address: str(d.address), stockKg: number(d.stockKg), inCharge: text(d.inCharge),
@@ -50,6 +50,7 @@ export const toEntry = (d: Raw): Entry => ({
   pickups: maps(d.pickups).map(toPickup).filter((p) => p.workshopId || isDirect(p)),
   costs: toCosts(d.costs), wages: earned(d.effects, strings(d.labourerIds)), note: str(d.note), insideRate: number(d.insideRate),
   method: d.method ?? null, typeId: text(d.typeId), cash: number(d.effects?.cash),
+  stockKg: typeof d.stockKg === 'number' ? d.stockKg : null, returned: d.returned === true,
 });
 /** When an entry was saved, in ms; for one that took the place of others, the first of them. */
 export const firstSaved = (d: DocumentData) => number(d.firstSaved) || Number(millis(d.createdAt) ?? Date.now());
@@ -58,12 +59,13 @@ export const toRateChange = (d: Raw): RateChange => ({
 });
 export const toTruck = (d: Raw): Truck => ({
   id: d.id, number: str(d.number), warehouseId: str(d.warehouseId), ownerId: text(d.ownerId), driver: str(d.driver), kg: number(d.kg),
-  drops: maps(d.drops).map((p): TruckDrop => ({ buyerId: str(p.buyerId), kg: number(p.kg), rate: number(p.rate), receivedKg: typeof p.receivedKg === 'number' ? p.receivedKg : null, paid: number(p.paid), less: number(p.less), byFactory: p.byFactory === true })),
+  drops: maps(d.drops).map((p): TruckDrop => ({ buyerId: str(p.buyerId), kg: number(p.kg), rate: number(p.rate), receivedKg: typeof p.receivedKg === 'number' ? p.receivedKg : null, paid: number(p.paid), less: number(p.less), byFactory: p.byFactory === true, backKg: number(p.backKg) })),
   loadingLabour: number(d.loadingLabour), rent: number(d.rent), rentBy: d.rentBy ?? 'Me', otherCosts: toCosts(d.otherCosts),
   avgCostPerMunn: number(d.avgCostPerMunn), step: d.step ?? 'OnRoad', day: str(d.day) || today(), time: str(d.time), photos: strings(d.photos),
   pickups: maps(d.pickups).map(toPickup), collectCost: number(d.collectCost), insideRate: number(d.insideRate), supplyPartnerId: text(d.supplyPartnerId), supplyShare: percent(d.supplyShare), cancelled: d.cancelled === true,
   parts: maps(d.parts).map((p) => ({ partnerId: text(p.partnerId), percent: percent(p.percent), kg: number(p.kg), cost: number(p.cost) })), soldTo: text(d.soldTo), paidNow: d.paidNow === true,
   completed: d.completed ? { day: str(d.completed.day), payments: strings(d.completed.payments), lessBefore: (d.completed.lessBefore ?? []).map(number) } : null,
+  returned: d.returned ? { day: str(d.returned.day), rent: number(d.returned.rent), warehouseId: str(d.returned.warehouseId) } : null, serial: number(d.serial),
 });
 /** `lots/{entry}_{n}`: one owner's part of a stock in, with what is left of it. */
 export const toLot = (d: Raw): Lot => ({ id: d.id, warehouseId: str(d.warehouseId), day: str(d.day) || today(), order: Number(millis(d.createdAt) ?? Date.now()), partnerId: text(d.partnerId), percent: percent(d.percent), kg: number(d.kg), cost: number(d.cost) });
@@ -74,10 +76,6 @@ export const toCity = (d: Raw): Pick<City, 'id' | 'names' | 'hidden'> => ({ id: 
 export const toExpenseType = (d: Raw): ExpenseType => ({ id: d.id, name: str(d.name), urdu: str(d.urdu), shown: d.shown !== false, order: number(d.order) });
 export const toUnit = (d: Raw): MeasureUnit => ({ id: d.id, name: str(d.name), kg: number(d.kg), main: d.main === true });
 export const toSlip = (d: Raw): Slip => ({ id: str(d.photo), kind: d.kind ?? 'Receipt', title: str(d.title), day: text(d.day) });
-export const toChange = (d: Raw): Change => {
-  const at = millis(d.createdAt);
-  return { id: d.id, what: str(d.what), kind: d.kind ?? 'Edited', who: str(d.who), when: at ? stamp(at) : str(d.time), from: text(d.from), to: text(d.to), reason: text(d.reason) };
-};
 export const toStaff = (d: Raw): StaffMember => {
   const role: Role = d.role ?? 'Assistant';
   return {
@@ -116,4 +114,4 @@ export function toLedger(p: Person, docs: Raw[]): LedgerLine[] {
 
 /** How an entry looks in one warehouse's list: a move arrives there as plus stock. */
 export const seenFrom = (e: Entry, warehouseId: string): Entry =>
-  e.kind === 'Move' && e.toWarehouseId === warehouseId && e.warehouseId !== warehouseId ? { ...e, title: 'Moved in', weightKg: Math.abs(e.weightKg), amount: 0 } : e;
+  e.kind === 'Move' && e.toWarehouseId === warehouseId && e.warehouseId !== warehouseId ? { ...e, title: 'Moved in', weightKg: Math.abs(e.weightKg), amount: 0 } : { ...e, weightKg: movedKg(e) };

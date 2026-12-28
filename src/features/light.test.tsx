@@ -31,7 +31,7 @@ beforeEach(async () => {
  */
 it.each([
   ['/', 146], ['/stock-ins', 92], ['/more', 70], ['/workshops', 92], ['/workshops/ali', 82], ['/people', 94], ['/warehouses', 86], ['/day-book', 104], ['/balances', 101],
-  ['/trucks', 150], ['/expenses', 100], ['/stock-in', 116], ['/send-truck', 118], ['/money-out', 78], ['/expense', 79], ['/people/new', 86], ['/settings', 156],
+  ['/trucks', 150], ['/expenses', 100], ['/stock-in', 116], ['/send-truck', 150], ['/money-out', 78], ['/expense', 79], ['/people/new', 86], ['/settings', 156],
 ])('%s is built from few elements', async (path, most) => {
   open(path);
   await screen.findAllByRole('heading', { level: 1 });
@@ -60,7 +60,7 @@ it('a tap draws what it changes; not the page around it', async () => {
   const type = userEvent.setup();
   const over: string[] = [];
   for (const [path, name, most] of [['/workshops', 'Sort by', 9], ['/workshops', 'You owe', 21], ['/workshops/ali', 'More', 9], ['/people', /^Buyers/, 22], ['/stock-in', 'Munn', 43], ['/stock-in', /^To warehouse/, 6],
-    ['/send-truck', 'Munn', 34], ['/money-out', 'Advance', 20], ['/money-out', /^Paid by/, 8], ['/balances', /give/i, 41], ['/stock-ins', /^Dates/, 56]] as const) {
+    ['/send-truck', 'Munn', 57], ['/money-out', 'Advance', 20], ['/money-out', /^Paid by/, 8], ['/balances', /give/i, 41], ['/stock-ins', /^Dates/, 56]] as const) {
     open(path);
     await screen.findAllByRole('heading', { level: 1 });
     await waitFor(() => expect(document.querySelector('.skeleton')).toBeNull());

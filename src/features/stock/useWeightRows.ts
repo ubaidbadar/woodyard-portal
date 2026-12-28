@@ -29,6 +29,8 @@ export default function useWeightRows<T extends WeightCells>(start: () => T[]) {
     rows, unit, added,
     removed: gone && !rows.some((row) => row.id === gone.row.id) ? gone.row : undefined,
     add: (fresh: T[]) => setList((list) => ({ ...list, rows: [...list.rows, ...fresh], added: fresh[0]?.id ?? '' })),
+    /** These and no others. */
+    put: (fresh: T[]) => setList((list) => ({ ...list, rows: fresh })),
     change: (next: T) => setList((list) => ({ ...list, rows: list.rows.map((row) => (row.id === next.id ? next : row)) })),
     remove: (row: T) => setList((list) => ({ ...list, gone: { row, at: list.rows.indexOf(row) }, rows: list.rows.filter((other) => other.id !== row.id) })),
     undo: () => setList(({ gone: back, ...list }) => (back ? { ...list, rows: [...list.rows.slice(0, back.at), back.row, ...list.rows.slice(back.at)] } : list)),

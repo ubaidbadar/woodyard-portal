@@ -3,7 +3,8 @@ import useCollection, { type CollectionOptions } from '../../hooks/useCollection
 import { useLanguage } from '../../i18n/language';
 import { rs } from '../../data/format';
 import type { Business, City, Entry, Permission, Person, Role, Warehouse } from '../../data/model';
-import { toEntry, toLot } from '../../data/read';
+import { toEntry, toLot, toTruck } from '../../data/read';
+import { numbered } from '../../data/truck_numbers';
 import { entryIn } from '../../data/words';
 import type { Repo } from '../../data/repo';
 import type { MyBusiness } from '../start/choose_business';
@@ -72,6 +73,12 @@ export const moneyFor = (workspace: Workspace, permission: Permission, amount: n
 export function useRecords<T>(name: string | null, map: (doc: { id: string }) => T, options?: CollectionOptions) {
   const { base } = useWorkspace();
   return useCollection(name === null ? null : `${base}/${name}`, map, options);
+}
+
+/** Every truck with its number, newest saved first. */
+export function useTrucks() {
+  const query = useRecords('trucks', toTruck, { order: 'createdAt', descending: true });
+  return { ...query, data: query.data && numbered(query.data) };
 }
 
 /** What is left of every stock in: whose sawdust is in the warehouses. With `wait` nothing is read. */

@@ -1,6 +1,6 @@
 import { fullDay, dayMonth, dayTitle, munnExact as munn, rs, signedRs, rsMinus, today, truckName, MINUS } from './format';
 import { advanceLeft, isDirect, owedByMe, pickupBill, sourceName, sum, typeLabel, type Entry, type LedgerLine, type Person, type Warehouse } from './model';
-import { dropBill, truckMoney, type PartnerRow } from './truck_money';
+import { dropBill, stockKg, truckMoney, type PartnerRow } from './truck_money';
 import { stockCost, type StockInShare } from './stock_cost';
 import { moneyIn, moneyOf, moneyOut, sellerCounts, type StockReport, type StockShareOptions } from './reports';
 
@@ -196,12 +196,15 @@ export function partnerPrint(p: Person, all: PartnerRow[], range: [string, strin
   const working = ({ truck, share: s, ready: part }: PartnerRow): [string, string][] => {
     const side: [string, string][] = [];
     if (truck && s.role === 'Supply') {
-      const { sendCosts } = truckMoney(truck);
+      const { sendCosts, pickedTaking } = truckMoney(truck);
       side.push([`${inMunn(s.kg)} · ${at('Taken', s.insideRate)}`, rs(s.inside)]);
-      if (sendCosts > 0) side.push([t('Truck rent and costs'), rs(sendCosts)]);
-      for (const d of truck.drops) side.push([at('Sold', d.rate) + (d.less > 0 ? ` ${MINUS} ${rs(d.less)}` : ''), rs(dropBill(d))]);
+      // With other sawdust on the same truck, only the part of the sale that is for this one.
+      if (stockKg(truck) > 0) side.push([t('Sale, less truck costs'), rs(pickedTaking)]);
+      else if (sendCosts > 0) side.push([t('Truck rent and costs'), rs(sendCosts)]);
+      if (stockKg(truck) <= 0) for (const d of truck.drops) side.push([at('Sold', d.rate) + (d.less > 0 ? ` ${MINUS} ${rs(d.less)}` : ''), rs(dropBill(d))]);
     } else {
       for (const x of s.pickups) side.push([`${t(sourceName(x, people))} · ${inMunn(x.kg)} · ${at('Bought', x.rate)}`, rs(pickupBill(x))]);
+      if (s.back > 0) side.push([t('Came back'), `${MINUS} ${rs(s.back)}`]);
       if (s.labour > 0) side.push([t('Labour, rickshaw'), rs(s.labour)]);
       // Out of the warehouse: what his sawdust was sold for, and what it had cost.
       if (!s.pickups.length) side.push([t('Sold'), rs(s.inside)], [t('Workshop and labour'), rs(s.inside - s.profit)]);

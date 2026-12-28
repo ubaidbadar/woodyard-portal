@@ -22,7 +22,7 @@ export function WeightBoxes({ name, cells, unit, added, onChange }: { name: stri
   const { t } = useLanguage();
   const both = unit === 'Mixed';
   const box = (field: 'munn' | 'kg', label: string, focus: boolean) => <NumberField bare aria-label={`${name}, ${label}`} placeholder={both ? label : '0'} autoFocus={added && focus}
-    className={`shrink-0 px-3! ${both ? 'w-16!' : 'w-22!'}`} value={cells[field]} onText={(text) => onChange({ [field]: text })} />;
+    className={`shrink-0 ${both ? 'w-16! px-2!' : 'w-22! px-3!'}`} value={cells[field]} onText={(text) => onChange({ [field]: text })} />;
   return <>
     {unit !== 'Kg' && box('munn', t('Munn'), true)}
     {unit !== 'Munn' && box('kg', t('Kg'), unit === 'Kg')}

@@ -3,7 +3,7 @@ import { Navigate, useParams } from 'react-router';
 import type { Permission } from '../../data/model';
 import { useWorkspace } from '../workspace/workspace';
 import Account from './account';
-import { Backup, History } from './backup';
+import { Backup } from './backup';
 import BusinessSettings from './business';
 import { Cities, ExpenseTypes, Rates, Units } from './lists';
 import PeopleTypes from './people_types';
@@ -11,7 +11,7 @@ import Staff from './staff';
 
 const pages: Record<string, { page: ComponentType; needs?: Permission }> = {
   business: { page: BusinessSettings, needs: 'ManageStaff' }, 'people-types': { page: PeopleTypes, needs: 'ManageStaff' },
-  account: { page: Account }, history: { page: History }, backup: { page: Backup, needs: 'Export' }, units: { page: Units, needs: 'ManageStaff' },
+  account: { page: Account }, backup: { page: Backup, needs: 'Export' }, units: { page: Units, needs: 'ManageStaff' },
   'expense-types': { page: ExpenseTypes, needs: 'ManageStaff' }, cities: { page: Cities }, rates: { page: Rates, needs: 'EditPeople' }, staff: { page: Staff, needs: 'ManageStaff' },
 };
 

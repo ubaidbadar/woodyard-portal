@@ -31,6 +31,9 @@ const moneyTitles: Partial<Record<Entry['kind'], string>> = { MoneyIn: 'Payment 
 const apart = (name: string, line: string) => (hasUrdu(name) || hasUrdu(line) ? `\u2068${name}\u2069` : name);
 const withName = (pattern: string, name: string) => pattern.replace('{name}', apart(name, pattern));
 
+/** " #4" out of "Alghani #4 +1": which of his trucks it was. */
+const truckNumber = (title: string) => / #\d+/.exec(title)?.[0] ?? '';
+
 /** An entry keeps the words of the day it was saved. The names in them follow the person, the warehouse and the language. */
 export function entryIn(entry: Entry, { people, warehouses, t }: EntryNames): Entry {
   const cityAt = (id: string | null) => warehouses.find((w) => w.id === id)?.city;
@@ -41,8 +44,9 @@ export function entryIn(entry: Entry, { people, warehouses, t }: EntryNames): En
   if (entry.kind === 'Truck' && !entry.title.startsWith('Sold to ')) {
     const buyers = entry.personIds.map((id) => people.get(id)).filter((p) => p && p.type !== 'Partner');
     const number = entry.title.startsWith('Truck') ? entry.title.slice(5).trim() : '';
-    if (buyers.length) return { ...entry, title: buyers[0]!.name + (buyers.length > 1 ? ` +${buyers.length - 1}` : ''), detail: number ? `${number} · ${entry.detail}` : entry.detail };
+    if (buyers.length) return { ...entry, title: buyers[0]!.name + truckNumber(entry.title) + (buyers.length > 1 ? ` +${buyers.length - 1}` : ''), detail: number ? `${number} · ${entry.detail}` : entry.detail };
   }
+  if (entry.returned && who) return { ...entry, title: withName(t('Returned from {name}'), who.name + truckNumber(entry.title)) };
   const to = cityAt(entry.toWarehouseId);
   if (entry.kind === 'Move' && to) return { ...entry, title: withName(t('Moved to {name}'), to) };
   const into = cityAt(entry.warehouseId);

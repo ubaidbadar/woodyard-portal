@@ -10,7 +10,8 @@ import { putPhotos } from './photos';
 import { nameFields, anyName, fold, sameNames, tidy, type Names } from './names';
 import { firstSaved, toEntry, toLot, toTruck, toWarehouse } from './read';
 import { confirmSave } from './sync';
-import { isStraight, paidDrops } from './truck_money';
+import { isStraight, paidDrops, stockKg } from './truck_money';
+import { firstBuyer, missingNumbers, nextNumber, numbered, withNumber } from './truck_numbers';
 import { blankWarehouse, hasPartner, ratePerMunn, sum, UserError, type City, type Entry, type ExpenseType, type MeasureUnit, type PayMethod, type Permission, type Person, type ReminderKind, type SlipKind,
   type Truck, type Warehouse } from './model';
 
@@ -21,6 +22,9 @@ function checkCity(names: Names) {
   if (Math.max(names.en.length, names.ur.length) < 2) throw new UserError('Type the city name.', 'name');
 }
 
+/** What an entry of a truck itself can be. */
+const TRUCK_KINDS = ['Truck', 'StockIn', 'Move'];
+
 /** What the person form saves; the totals are never written here. */
 const personFields = (p: Person) => ({
   ...nameFields(p.names), type: p.type, extraTypes: p.extraTypes, cityId: p.cityId, area: p.area.trim(), phone: p.phone.trim(), fatherName: p.fatherName.trim(),
@@ -29,7 +33,7 @@ const personFields = (p: Person) => ({
 });
 
 /** The saved fields of a truck. */
-const truckFields = ({ id: _id, pickups, drops, ...fields }: Truck) => ({ ...fields, drops: drops.map((d) => ({ ...d, byFactory: d.byFactory === true })), pickups: pickups.map(rules.pickupFields) });
+const truckFields = ({ id: _id, pickups, drops, ...fields }: Truck) => ({ ...fields, drops: drops.map((d) => ({ ...d, byFactory: d.byFactory === true, backKg: d.backKg ?? 0 })), pickups: pickups.map(rules.pickupFields) });
 
 /**
  * Every save of a business. The documents and fields are exactly those of the Android app's
@@ -75,9 +79,9 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
     return id;
   }
 
-  /** The live entries of a truck: its sale and, when it was filled at the workshops, its purchase. Expenses that name the truck stand on their own. */
+  /** The live entries of a truck: its sale, what was bought at the workshops for it, and what came back. Expenses that name the truck stand on their own. */
   const entriesOf = async (truckId: string) => (await getDocs(query(collection(db, `${base}/entries`), where('refId', '==', truckId)))).docs
-    .filter((found) => ['Truck', 'StockIn'].includes(found.data().kind) && found.data().status !== 'Cancelled');
+    .filter((found) => TRUCK_KINDS.includes(found.data().kind) && found.data().status !== 'Cancelled');
 
   /** What is left of every stock in, for whose sawdust goes out next. */
   const lotsLeft = async () => (await getDocs(query(collection(db, `${base}/lots`), where('kg', '>', 0)))).docs.map((d) => toLot({ ...d.data(), id: d.id }));
@@ -140,11 +144,13 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
     const refs = new Map(added.map((p) => [p.id, at(`people/${p.id}`)]));
     for (const p of added) batch.set(refs.get(p.id)!, { ...personFields(p), balance: 0, createdAt: serverTimestamp() });
     const known = new Map([...byId, ...added.map((p) => [p.id, p] as const)]);
-    if (isStraight(saved)) addPosting(batch, rules.stockIn(rules.purchaseOf(saved), known, null, kgPerMunn, saved), refs);
+    if (saved.pickups.length) addPosting(batch, rules.stockIn(rules.purchaseOf(saved), known, null, kgPerMunn, saved), refs);
     const posting = rules.truck(saved, known, from, taken);
     const entryId = addPosting(batch, { ...posting, photos, payload: { ...posting.payload, photos: saved.photos } });
     keepRates(batch, rules.newRates(saved, byId, old), saved.day, entryId);
-    if (hasPartner(saved)) keepInsideRate(batch, saved.insideRate);
+    if (saved.pickups.length && hasPartner(saved)) keepInsideRate(batch, saved.insideRate);
+    const buyerId = firstBuyer(saved);
+    if (buyerId && saved.serial > (byId.get(buyerId)?.trucks ?? 0)) batch.update(personDoc(buyerId), { trucks: saved.serial });
     return entryId;
   }
 
@@ -156,21 +162,45 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
     if (!entries.length) throw new UserError('This truck was cancelled.');
     if (old.soldTo) throw new UserError('Cancel this sale and save it again.');
     rules.checkOpen(old);
+    rules.checkOut(old);
     // What the old entry took out of this warehouse is back before the new one leaves.
     const from = into && old.warehouseId === into.id ? withTruck(into, old) : into;
-    const taken = from ? take(await lotsWithout(entries.map((e) => e.data())), from, draft.kg) : noneTaken;
-    const saved = rules.changedTruck(old, draft, from, taken.parts);
+    const taken = from ? take(await lotsWithout(entries.map((e) => e.data())), from, stockKg(draft)) : noneTaken;
+    const saved = { ...rules.changedTruck(old, draft, from, taken.parts), serial: await numberFor(draft, old) };
     const batch = writeBatch(db);
     for (const entry of entries) takeBack(batch, entry.ref, entry.data(), 'Truck changed', true);
     const entryId = writeTruck(batch, saved, added, from, draft.slipPhotos, taken, old);
     batch.update(ref, truckFields(saved));
     await commit(batch);
+    keepNumbers();
     return { truck: saved, entryId };
   }
 
-  const truckNow = async (id: string) => toTruck({ ...(await getDoc(at(`trucks/${id}`))).data(), id });
-  /** Every truck, newest saved first. */
-  const allTrucks = async () => (await getDocs(query(collection(db, `${base}/trucks`), orderBy('createdAt', 'desc')))).docs.map((d) => toTruck({ ...d.data(), id: d.id }));
+  /** The numbers its trucks do not have saved yet, as they were last read. */
+  let missing = new Map<string, number>();
+  /** Every truck with its number, newest saved first. */
+  async function allTrucks(): Promise<Truck[]> {
+    const trucks = (await getDocs(query(collection(db, `${base}/trucks`), orderBy('createdAt', 'desc')))).docs.map((d) => toTruck({ ...d.data(), id: d.id }));
+    missing = missingNumbers(trucks);
+    return numbered(trucks);
+  }
+  const truckNow = async (id: string) => withNumber(toTruck({ ...(await getDoc(at(`trucks/${id}`))).data(), id }), await allTrucks());
+  /** Which of his trucks it is. Sent to someone else after all, it is one of theirs. */
+  async function numberFor(draft: TruckDraft, old?: Truck) {
+    const trucks = await allTrucks();
+    const buyerId = draft.drops[0]?.buyerId ?? '';
+    const before = old && firstBuyer(old) === buyerId ? withNumber(old, trucks).serial : 0;
+    return before || nextNumber(trucks, buyerId, byId.get(buyerId)?.trucks ?? 0);
+  }
+  /** Saves the numbers that trucks from before did not have yet, or that two phones gave twice. Every reader works out the same ones, so until then nothing looks different. */
+  function keepNumbers() {
+    const numbers = [...missing];
+    for (let i = 0; i < numbers.length; i += 400) {
+      const batch = writeBatch(db);
+      for (const [id, serial] of numbers.slice(i, i + 400)) batch.update(at(`trucks/${id}`), { serial });
+      void commit(batch).catch(() => undefined);
+    }
+  }
   /** Takes back the sale of a truck and posts it again as `next`. It carries the same sawdust, so the stock and what was bought for it stay. */
   async function saveAgain(batch: WriteBatch, old: Truck, next: Truck) {
     const sales = (await entriesOf(old.id)).filter((entry) => entry.data().kind === 'Truck');
@@ -181,6 +211,15 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
     // The photos were sent with the first one.
     addPosting(batch, { ...posting, lots: Object.assign({}, ...sales.map((sale) => sale.data().effects?.lots ?? {})), photos: [], payload: { ...posting.payload, photos: next.photos } });
     batch.update(at(`trucks/${old.id}`), truckFields(next));
+  }
+  /** The truck is out again: what came back goes out of the stock, and the buyer has his whole bill. */
+  async function undoReturn(ref: DocumentReference, saved: DocumentData, reason: string) {
+    const old = await truckNow(saved.refId);
+    const next = rules.notReturned(old, warehouses.find((w) => w.id === old.returned?.warehouseId));
+    const batch = writeBatch(db);
+    takeBack(batch, ref, saved, reason);
+    await saveAgain(batch, old, next);
+    await commit(batch);
   }
   /** Money of a completed order stays as it is. */
   async function checkMoney(saved: DocumentData, id: string) {
@@ -237,12 +276,13 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
       const { draft, added } = rules.resolveSellers(typed, people, from ?? warehouses[0] ?? blankWarehouse, () => fresh('people').id);
       if (draft.id) return changeTruck(draft, draft.id, from, added);
       const ref = fresh('trucks');
-      const taken = from ? take(await lotsLeft(), from, draft.kg) : noneTaken;
-      const saved = rules.newTruck(ref.id, draft, from, timeNow(), taken.parts);
+      const taken = from ? take(await lotsLeft(), from, stockKg(draft)) : noneTaken;
+      const saved = { ...rules.newTruck(ref.id, draft, from, timeNow(), taken.parts), serial: await numberFor(draft) };
       const batch = writeBatch(db);
       const entryId = writeTruck(batch, saved, added, from, saved.photos, taken);
       batch.set(ref, { ...truckFields(saved), createdAt: serverTimestamp() });
       await commit(batch);
+      keepNumbers();
       return { truck: saved, entryId };
     },
 
@@ -305,6 +345,16 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
       await saveAgain(batch, old, { ...truck, completed: { ...truck.completed!, payments } });
       await commit(batch);
     },
+    /** The truck came back with `backs` kg of each drop, which go into this warehouse as your own stock. */
+    async returnTruck(truckId: string, backs: number[], rent: number, warehouseId: string) {
+      const old = await truckNow(truckId);
+      const into = warehouse(warehouseId);
+      const next = rules.returned(old, backs, rent, into.id);
+      const batch = writeBatch(db);
+      await saveAgain(batch, old, next);
+      addPosting(batch, rules.cameBack(next, byId, into));
+      await commit(batch);
+    },
     /** Only the owner sees the button for it. */
     async reopenTruck(truckId: string) {
       const old = await truckNow(truckId);
@@ -349,10 +399,15 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
       const saved: DocumentData | undefined = (await getDoc(ref)).data();
       if (!saved) throw new UserError('This entry was not found.');
       if (saved.status === 'Cancelled') return;
-      // A truck and what was bought for it are cancelled together.
-      if (saved.refId && ['Truck', 'StockIn'].includes(saved.kind)) rules.checkOpen(await truckNow(saved.refId));
-      else await checkMoney(saved, entry.id);
-      const together = saved.refId && ['Truck', 'StockIn'].includes(saved.kind) ? await entriesOf(saved.refId) : [];
+      if (saved.returned === true) return undoReturn(ref, saved, reason);
+      // A truck, what was bought for it and what came back of it are cancelled together.
+      const ofTruck = Boolean(saved.refId) && TRUCK_KINDS.includes(saved.kind);
+      if (ofTruck) {
+        const truck = await truckNow(saved.refId);
+        rules.checkOpen(truck);
+        rules.checkStillThere(truck, warehouses.find((w) => w.id === truck.returned?.warehouseId));
+      } else await checkMoney(saved, entry.id);
+      const together = ofTruck ? await entriesOf(saved.refId) : [];
       const takeBackMirrors = await mirrorsOf(together.length ? together.map((e) => e.data()) : [saved]);
       await one((batch) => {
         takeBackMirrors(batch, reason);

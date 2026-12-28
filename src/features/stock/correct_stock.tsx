@@ -36,7 +36,7 @@ export default function CorrectStock() {
       <Line label={t('You counted')} value={counted > 0 ? `${munn(counted)} ${t('munn')}` : '—'} />
       <Result {...difference} label={`${difference.label} (${t('munn')})`} />
       {can('SeeRates') && w && <Line label={t('Worth about')} value={rs((Math.abs(diff) / KG_PER_MUNN) * w.avgCostPerMunn)} />}
-      <p className="text-[0.8125rem] text-muted">{t('Saved in change history')}</p>
+      <p className="text-[0.8125rem] text-muted">{t('Saved in the Day book')}</p>
     </>}>
     <Panel className="space-y-3.5">
       {warehouses.length > 1 && <Select label={t('Warehouse')} value={id} options={warehouses.map((item) => ({ value: item.id, label: `${item.name} · ${munn(item.stockKg)} ${t('munn')}` }))} onChange={(event) => setId(event.target.value)} />}
