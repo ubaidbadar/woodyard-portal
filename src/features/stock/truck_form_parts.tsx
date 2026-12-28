@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { munn, rs } from '../../data/format';
+import { munnAndKg, rs } from '../../data/format';
 import { rentLabel, sum, type RentBy, type Truck } from '../../data/model';
 import type { TruckDraft } from '../../data/postings';
 import { dropPaid, truckMoney } from '../../data/truck_money';
@@ -15,8 +15,6 @@ import { Line } from '../shared/parts';
 import { isTruckOwner, usePeople, useWorkspace } from '../workspace/workspace';
 import type { TruckBox } from './truck_rows';
 
-/** What both ways of filling a truck get: the last trucks, the one being changed, the boxes, and the choice of where it is filled. */
-export interface TruckFormProps { trucks: Truck[]; old?: Truck; box: TruckBox; set: (part: Partial<TruckBox>) => void; from: ReactNode }
 interface BoxProps { box: TruckBox; set: (part: Partial<TruckBox>) => void }
 
 /** How many trucks used lately wait under the number box. */
@@ -74,7 +72,7 @@ function Sent({ truck, entryId }: { truck: Truck; entryId: string }) {
   const money = truckMoney(truck);
   const paid = sum(truck.drops, (d) => dropPaid(truck, d));
   return <Saved title={t('Send truck')} text={t("The truck is on the road. The buyers' balances are updated.")} entryId={entryId} again={t('Open truck')} onAgain={() => void navigate(`/trucks/${truck.id}`, { replace: true })}>
-    {truck.number && <Line label={t('Truck')} value={truck.number} />}<Line label={t('Weight')} value={`${munn(truck.kg)} ${t('munn')}`} /><Line label={t('Buyers')} value={String(truck.drops.length)} />
+    {truck.number && <Line label={t('Truck')} value={truck.number} />}<Line label={t('Weight')} value={munnAndKg(truck.kg, t)} /><Line label={t('Buyers')} value={String(truck.drops.length)} />
     {can('SeeRates') && <Line label={t('Sale')} value={rs(money.sale)} />}
     {can('SeeRates') && paid > 0 && <Line label={t('Buyer paid')} value={rs(paid)} tone="good" />}
     {can('SeeProfit') && <Line label={t(money.profit < 0 ? 'Loss' : money.partners ? 'Your profit' : 'Profit')} value={rs(money.profit)} tone={money.profit >= 0 ? 'good' : 'bad'} />}

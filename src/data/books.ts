@@ -77,7 +77,7 @@ export function createBooks({ bid, me, warehouses, isWorkshop }: { bid: string; 
     for (const { id, lot } of newLots) batch.set(at(`lots/${id}`), { ...lot, createdAt: p.firstSaved ? new Date(p.firstSaved) : serverTimestamp() });
     batch.set(entry, {
       kind: p.kind, title: p.title, detail: p.detail, amount: p.amount, weightKg: p.weightKg, day: p.day, month: p.day.slice(0, 7), time: timeNow(),
-      by: me.name, byUid: me.uid, warehouseId: p.warehouseId, status: p.status, photos: p.photos, refId: p.refId, personIds: Object.keys(p.people),
+      by: me.name, byUid: me.uid, warehouseId: p.warehouseId, status: p.status, photos: p.photos, refId: p.refId, personIds: p.personIds ?? Object.keys(p.people),
       createdAt: serverTimestamp(),
       effects: { people: Object.fromEntries(Object.entries(p.people).map(([id, d]) => [id, clean(d)])), stock: p.stock, cost: p.cost, cash: p.cash, month: p.month, lines,
         lots: { ...p.lots, ...Object.fromEntries(newLots.map(({ id, lot }) => [id, { kg: lot.kg, cost: lot.cost }])) } },

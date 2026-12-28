@@ -17,6 +17,11 @@ export const newRow = (workshopId?: string): Purchase => ({
   id: workshopId ?? `cash-${++cashRows}`, cash: !workshopId, seller: '', phone: '', munn: '', kg: '', rate: '', pay: workshopId ? 'Account' : 'Cash', part: '', chosen: '',
 });
 
+/** The row of your own sawdust, among the workshops a truck was filled at. */
+export const STOCK = 'stock';
+/** What a truck was filled with, as it was saved: your own stock first. */
+export const loadedRows = (stockKg: number, pickups: Pickup[]): Purchase[] => [...(stockKg > 0 ? [{ ...newRow(STOCK), kg: boxText(stockKg) }] : []), ...savedRows(pickups)];
+
 const money = (amount: number) => (amount > 0 ? String(amount) : '');
 /** Purchases as they were saved, to be changed. */
 export const savedRows = (pickups: Pickup[]): Purchase[] => pickups.map((p, i) => ({

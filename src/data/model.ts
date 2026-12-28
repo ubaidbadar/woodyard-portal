@@ -40,6 +40,8 @@ export interface Person {
   sharePercent: number;
   /** Only on a workshop: the partner who shares its profit; null when it is all yours. */
   partnerId: string | null;
+  /** Only on a buyer: how many trucks he was sent, ever. The next one gets the number after it. */
+  trucks: number;
   /** Only on a partner, worked out when it is read: the part of his balance that waits for the buyers' money. */
   waiting: number;
 }
@@ -77,15 +79,23 @@ export interface Entry {
   method: PayMethod | null; typeId: string | null;
   /** What it did to the cash in hand. */
   cash: number;
+  /** What of a truck's weight came out of the warehouse, when it carried other sawdust too. */
+  stockKg: number | null;
+  /** A truck that came back. */
+  returned: boolean;
 }
+/** What an entry did to the stock of its warehouse. */
+export const movedKg = (e: Pick<Entry, 'stockKg' | 'weightKg'>) => (e.stockKg !== null ? -e.stockKg : e.weightKg);
 export interface TruckDrop { buyerId: string; kg: number; rate: number; receivedKg: number | null; /** What the buyer gave in cash when the truck was sent. */ paid: number; /** What was let go of the bill. */ less: number;
-  /** The buyer pays for what the factory weighed (`receivedKg`) and not for what was sent. */ byFactory?: boolean }
+  /** The buyer pays for what the factory weighed (`receivedKg`) and not for what was sent. */ byFactory?: boolean; /** What of it came back. */ backKg?: number }
 /** A finished order. Nothing of it can be changed until the owner opens it again. */
 export interface Completed { day: string; /** The entries of the money that was taken when it was completed. */ payments: string[]; /** What was already let go of each drop before, to go back to. */ lessBefore: number[] }
+/** The truck came back, with all of it or some (`backKg` of its drops), and that went into this warehouse as your own stock. `rent` is what bringing it back cost. */
+export interface Returned { day: string; rent: number; warehouseId: string }
 export interface Truck {
-  id: string; number: string; warehouseId: string; ownerId: string | null; driver: string; kg: number; drops: TruckDrop[]; loadingLabour: number;
+  id: string; /** The number plate, when it was typed. The same truck goes many times: a trip is told by its `serial`. */ number: string; warehouseId: string; ownerId: string | null; driver: string; kg: number; drops: TruckDrop[]; loadingLabour: number;
   rent: number; rentBy: RentBy; otherCosts: Cost[]; avgCostPerMunn: number; step: 'Loaded' | 'OnRoad' | 'Delivered'; day: string; time: string; photos: string[];
-  /** Filled straight at these workshops; empty when it came out of a warehouse, and then `warehouseId` is set. */
+  /** Bought at these workshops for this truck. The rest of its weight came out of the warehouse `warehouseId`, which is '' when nothing did. */
   pickups: Pickup[];
   /** Labour and rickshaw to collect it. */
   collectCost: number;
@@ -103,6 +113,9 @@ export interface Truck {
   paidNow: boolean;
   /** Null while the order is open. */
   completed: Completed | null;
+  returned: Returned | null;
+  /** 4: the fourth truck to this buyer, ever. 0 on one that was saved before they were counted. */
+  serial: number;
 }
 /** "Truck LES-4521", or only "Truck" when nobody typed its number. */
 export const truckTitle = (t: Pick<Truck, 'soldTo' | 'number'>) => ((t.soldTo ? 'Sold to ' : 'Truck ') + t.number).trim();
@@ -118,7 +131,6 @@ export interface Reminder { id: string; title: string; detail: string; amount: n
 export interface ExpenseType { id: string; name: string; urdu: string; shown: boolean; order: number }
 export interface MeasureUnit { id: string; name: string; kg: number; main: boolean }
 export interface City { id: string; name: string; names: Names; hidden: boolean; workshops: number; people: number; warehouses: number }
-export interface Change { id: string; what: string; kind: 'Edited' | 'Cancelled' | 'Deleted'; who: string; when: string; from: string | null; to: string | null; reason: string | null }
 export interface Business {
   id: string; name: string; phone: string; officeAddress: string; cityId: string; ownerUid: string; kgPerMunn: number; cash: number;
   entryCount: number; photoCount: number; logoPhotoId: string | null; setupDone: boolean;
@@ -147,7 +159,7 @@ export const permissionGroups = [
     ['AddExpenses', 'Add expenses', 'Rent, diesel, bags, tea, repair'],
     ['EditPeople', 'Add and edit people and workshops', 'Names, phones, rates'],
     ['AddCities', 'Add cities', 'Off: pick from the list only'],
-    ['EditOld', 'Edit or cancel old entries', 'Changes stay in the change history'],
+    ['EditOld', 'Edit or cancel old entries', 'Cancelled entries stay in the Day book'],
     ['MoveStock', 'Move and correct stock', 'Between warehouses, after weighing'],
     ['Export', 'Export and print', 'Excel, PDF and print buttons'],
   ] },
@@ -204,6 +216,8 @@ export const isDirect = (p: Pickup) => p.seller !== undefined;
 export const sourceKey = (p: Pickup) => (isDirect(p) ? 'cash:' + p.seller!.trim().toLowerCase() : p.workshopId);
 export const sourceName = (p: Pickup, people: Map<string, Person>) => (isDirect(p) ? p.seller!.trim() || 'Cash purchase' : people.get(p.workshopId)?.name ?? 'Workshop');
 export const rentShare = (rent: number, by: RentBy) => (by === 'Me' ? rent : by === 'Buyer' ? 0 : Math.trunc(rent / 2));
+/** What is left of a weight, without the dust of adding fractions. */
+export const restOf = (kg: number, part: number) => (part === 0 ? kg : Math.max(0, Math.round((kg - part) * 1000) / 1000));
 export const sum = <T>(list: T[], of: (item: T) => number) => list.reduce((total, item) => total + of(item), 0);
 
 /** Until something else is typed, a partner gets half. */
@@ -249,6 +263,6 @@ export function settled(p: Person): Person {
 export const blankPerson: Person = {
   id: '', name: '', names: noNames, type: 'Buyer', extraTypes: [], city: '', cityId: '', cityNames: noNames, area: '', phone: '', phone2: '', fatherName: '', rate: null, cnic: '', whatsapp: true, photo: null,
   cnicPhoto: null, note: '', balance: 0, advanceGiven: 0, advanceUsed: 0, wagesEarned: 0, wagesSettled: 0, sold: 0, received: 0,
-  partnerRole: null, sharePercent: HALF, partnerId: null, waiting: 0,
+  partnerRole: null, sharePercent: HALF, partnerId: null, trucks: 0, waiting: 0,
 };
 export const blankWarehouse: Warehouse = { id: '', name: '', city: '', cityId: '', cityNames: noNames, address: '', stockKg: 0, inCharge: null, rent: 0, capacityKg: 0, avgCostPerMunn: 0, active: true, photo: null, fullCost: true };

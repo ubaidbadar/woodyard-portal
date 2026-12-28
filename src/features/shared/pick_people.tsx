@@ -34,9 +34,11 @@ interface PickPeopleProps {
   everyone?: string;
   /** Shows "New ..." under the list, which adds someone of this type right here; with several, they choose which. */
   add?: PersonType | PersonType[];
-  /** A last line that is not a person, such as a cash purchase. */
-  extra?: { id: string; title: string; detail: string; icon: LucideIcon };
+  /** A first and a last line that are not a person, such as your own stock and a cash purchase. */
+  before?: Extra;
+  extra?: Extra;
 }
+interface Extra { id: string; title: string; detail: string; icon: LucideIcon }
 
 /** A tick box for several, a round one for a single choice. */
 export function Mark({ on, several }: { on: boolean; several?: boolean }) {
@@ -45,7 +47,7 @@ export function Mark({ on, several }: { on: boolean; several?: boolean }) {
   </span>;
 }
 
-function PickPeoplePanel({ title, people, adding: together, detail, everyone, add, extra, ...props }: PickPeopleProps & OverlayProps) {
+function PickPeoplePanel({ title, people, adding: together, detail, everyone, add, before, extra, ...props }: PickPeopleProps & OverlayProps) {
   const { state, open, close } = props;
   const tools = { state, open, close };
   const { t } = useLanguage();
@@ -64,6 +66,11 @@ function PickPeoplePanel({ title, people, adding: together, detail, everyone, ad
     {types.length > 1 && <SegmentedControl aria-label={t(words.title)} className="mb-4" options={types.map((kind) => [kind, t(typeLabel[kind])] as const)} value={type} onChange={setType} />}
     <QuickPerson key={type} type={type} action={addWords[type]!.action} onAdded={(_name, id) => { onChange(several ? [...chosen, id] : [id]); if (several) setAdding(false); else close(); }} />
   </Modal>;
+  const line = ({ id, title: name, detail: under, icon: Icon }: Extra) => <button type="button" className="row" aria-pressed={chosen.includes(id)} onClick={() => choose(id)}>
+    <span className="icon-tile size-9"><Icon aria-hidden="true" /></span>
+    <RowText title={name} detail={under} />
+    <Mark on={chosen.includes(id)} several={several} />
+  </button>;
   const footer = together ? <button type="button" className="btn btn-primary btn-large" disabled={!ticked.length} onClick={() => { props.onChange(ticked); close(); }}>{ticked.length ? together.text(ticked) : title}</button>
     : several ? <div className="flex w-full gap-2.5">{chosen.length > 0 && <button type="button" className="btn btn-outline" onClick={() => onChange([])}>{t('Clear')}</button>}<button type="button" className="btn btn-primary flex-1" onClick={close}>{t('Done')}{chosen.length > 0 && ` · ${chosen.length}`}</button></div> : undefined;
   return <Modal {...tools} title={title} footer={footer}>
@@ -71,6 +78,7 @@ function PickPeoplePanel({ title, people, adding: together, detail, everyone, ad
       {people.length > 3 && <SearchField placeholder={t('Name, phone or city')} value={text} onText={setText} autoFocus />}
       <div>
         {everyone && !text && <button type="button" className="row" aria-pressed={!chosen.length} onClick={() => onChange([])}><span className="flex-1 font-semibold text-ink">{everyone}</span><Mark on={!chosen.length} several={several} /></button>}
+        {before && !text && line(before)}
         {found.map((p) => {
           const on = chosen.includes(p.id);
           return <button key={p.id} type="button" className="row" aria-pressed={on} onClick={() => choose(p.id)}>
@@ -78,12 +86,8 @@ function PickPeoplePanel({ title, people, adding: together, detail, everyone, ad
             <Mark on={on} several={several} />
           </button>;
         })}
-        {!found.length && !extra && <p className="py-6 text-center text-sm text-muted">{t('Nothing found')}</p>}
-        {extra && <button type="button" className="row" aria-pressed={chosen.includes(extra.id)} onClick={() => choose(extra.id)}>
-          <span className="icon-tile size-9"><extra.icon aria-hidden="true" /></span>
-          <RowText title={extra.title} detail={extra.detail} />
-          <Mark on={chosen.includes(extra.id)} several={several} />
-        </button>}
+        {!found.length && !extra && !(before && !text) && <p className="py-6 text-center text-sm text-muted">{t('Nothing found')}</p>}
+        {extra && line(extra)}
       </div>
       {words && can('EditPeople') && <button type="button" className="btn btn-outline w-full" onClick={() => setAdding(true)}><Plus aria-hidden="true" />{t(words.title)}</button>}
     </div>

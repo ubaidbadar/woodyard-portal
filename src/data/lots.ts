@@ -1,6 +1,6 @@
 import { blankPerson, blendAverage, HALF, KG_PER_MUNN, pickupBill, sum, type Person, type Pickup, type PersonType, type Truck, type Warehouse } from './model';
 import { rateText } from './format';
-import { splitBy, truckMoney } from './truck_money';
+import { splitBy, stockKg, truckMoney } from './truck_money';
 
 /*
  * Whose sawdust is in a warehouse. Every stock in leaves a lot for each partner who shares it and one for what is only yours, and
@@ -86,7 +86,7 @@ export const lotDeltas = (taken: Taken): Record<string, LotDelta> => Object.from
 
 /** The warehouse as it was before `old` took its sawdust out. */
 export const withTruck = (w: Warehouse, old: Truck): Warehouse => ({
-  ...w, stockKg: w.stockKg + old.kg, avgCostPerMunn: old.parts.length ? blendAverage(w.stockKg, w.avgCostPerMunn, old.kg, truckMoney(old).sawdust) : w.avgCostPerMunn,
+  ...w, stockKg: w.stockKg + stockKg(old), avgCostPerMunn: old.parts.length ? blendAverage(w.stockKg, w.avgCostPerMunn, stockKg(old), truckMoney(old).stockSent) : w.avgCostPerMunn,
 });
 
 type NewLot = Omit<Lot, 'id' | 'order'>;

@@ -107,8 +107,8 @@ describe('an order after it was sent', () => {
   it('is called by its buyers, also when it was saved as "Truck"', async () => {
     const sent = await send();
     const byId = new Map(people().map((p) => [p.id, p]));
-    expect([truckTo(sent, byId), entries('Truck')[0]!.title]).toEqual(['Sharif', 'Sharif']);
-    expect(truckTo({ ...sent, drops: [...sent.drops, { ...sent.drops[0]!, buyerId: 'madina' }] }, byId)).toBe('Sharif +1');
+    expect([truckTo(sent, byId), entries('Truck')[0]!.title]).toEqual(['Sharif #1', 'Sharif #1']);
+    expect(truckTo({ ...sent, drops: [...sent.drops, { ...sent.drops[0]!, buyerId: 'madina' }] }, byId)).toBe('Sharif #1 +1');
     const saved = entryIn({ ...entries('Truck')[0]!, title: 'Truck LES-4521', detail: '10 munn to 1 buyer · on road' }, { people: byId, warehouses: [], t: (s) => s });
     expect([saved.title, saved.detail]).toEqual(['Sharif', 'LES-4521 · 10 munn to 1 buyer · on road']);
   });

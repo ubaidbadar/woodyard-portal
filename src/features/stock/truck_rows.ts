@@ -1,6 +1,6 @@
 // The buyers of a truck as they are typed on Send truck, and what they become. The same rules as the phone app's Drops.kt.
 import { boxText, rupees } from '../../data/format';
-import { KG_PER_MUNN, ratePerMunn, sum, type Cost, type Person, type RentBy, type Truck, type TruckDrop } from '../../data/model';
+import { ratePerMunn, sum, type Cost, type Person, type RentBy, type Truck, type TruckDrop } from '../../data/model';
 import { dropBill } from '../../data/truck_money';
 import { weightKg, type WeightUnit } from '../shared/fields';
 import { personOf, rowId, type WeightCells } from './weights';
@@ -21,18 +21,16 @@ export const withPaid = (drop: TruckDrop, p: Paying): TruckDrop => ({ ...drop, p
 export interface DropRow extends WeightCells, Paying { rate: string }
 export const newDrop = (id: string): DropRow => ({ id, munn: '', kg: '', rate: '', ...notPaid });
 
-export interface TruckBox { warehouseId: string; day: string; number: string; driver: string; ownerId: string; munn: string; loading: string; rent: string; rentBy: RentBy; costs: Cost[]; photos: string[];
-  /** Only on a truck filled at the workshops: labour and rickshaw, the price to your own business, and what the buyer pays less. */
-  collect: string; inside: string; less: string }
+export interface TruckBox { warehouseId: string; day: string; number: string; driver: string; ownerId: string; /** Labour and rickshaw: to collect it, or to load your own stock. */ labour: string; rent: string; rentBy: RentBy; costs: Cost[]; photos: string[];
+  /** The price to your own business. */
+  inside: string }
 const money = (amount: number) => (amount > 0 ? String(amount) : '');
 
 /** Empty for a new truck; everything as it was saved when one is being changed. */
 export function truckBox(warehouseId: string, day: string, old?: Truck): TruckBox {
-  if (!old) return { warehouseId, day, number: '', driver: '', ownerId: '', munn: '', loading: '', rent: '', rentBy: 'Me', costs: [], photos: [], collect: '', inside: '', less: '' };
-  const spare = old.kg - sum(old.drops, (d) => d.kg);
-  return { warehouseId: old.warehouseId, day: old.day, number: old.number, driver: old.driver, ownerId: old.ownerId ?? '', munn: spare > 0.01 ? boxText(old.kg / KG_PER_MUNN) : '',
-    loading: money(old.loadingLabour), rent: money(old.rent), rentBy: old.rentBy, costs: old.otherCosts, photos: [],
-    collect: money(old.collectCost), inside: money(old.insideRate), less: money(old.drops[0]?.less ?? 0) };
+  if (!old) return { warehouseId, day, number: '', driver: '', ownerId: '', labour: '', rent: '', rentBy: 'Me', costs: [], photos: [], inside: '' };
+  return { warehouseId: old.warehouseId, day: old.day, number: old.number, driver: old.driver, ownerId: old.ownerId ?? '',
+    labour: money(old.collectCost + old.loadingLabour), rent: money(old.rent), rentBy: old.rentBy, costs: old.otherCosts, photos: [], inside: money(old.insideRate) };
 }
 export const oldRows = (old: Truck): DropRow[] => old.drops.map((d, i) => ({ id: rowId(d.buyerId, old.drops.slice(0, i).map((other) => other.buyerId)), munn: '', kg: boxText(d.kg), rate: money(d.rate), ...payingOf(d) }));
 
@@ -40,12 +38,15 @@ export const oldRows = (old: Truck): DropRow[] => old.drops.map((d, i) => ({ id:
 export const usualRate = (buyer: Person | undefined, trucks: Truck[]) =>
   ratePerMunn(buyer) ?? trucks.flatMap((truck) => truck.drops).find((d) => d.buyerId === buyer?.id && d.rate > 0)?.rate ?? 0;
 
-export function toDrop(row: DropRow, unit: WeightUnit, usual: number, old?: Truck): TruckDrop {
-  const kg = weightKg({ ...row, unit });
+/** What one buyer of an older truck with several of them gets: the weight of his own row. */
+export const toDrop = (row: DropRow, unit: WeightUnit, usual: number, old?: Truck) => soldDrop(row, weightKg({ ...row, unit }), usual, old);
+/** The drop of a buyer who gets `kg`. What he weighed and what he was let off stay, whatever is corrected here. */
+export function soldDrop(row: DropRow, kg: number, usual: number, old?: Truck): TruckDrop {
   const before = old && old.drops[oldRows(old).findIndex((other) => other.id === row.id)];
-  // What the buyer weighed stays, whatever is corrected here.
   return withPaid({ buyerId: personOf(row), kg, rate: rupees(row.rate) || usual, receivedKg: before?.receivedKg ?? null, byFactory: before?.byFactory, paid: 0, less: before?.less ?? 0 }, row);
 }
 
-/** What was weighed on the bridge, or else what the buyers get. */
-export const truckKg = (box: TruckBox, drops: TruckDrop[]) => weightKg({ unit: 'Munn', munn: box.munn, kg: '' }) || sum(drops, (d) => d.kg);
+/** A truck saved with more buyers than one: each keeps his own weight. Any other truck goes to one buyer, who gets all of it. */
+export const isMany = (old?: Truck) => (old?.drops.length ?? 0) > 1;
+/** What was on an older truck and not sold. */
+export const spareKg = (old?: Truck) => { const spare = old && !isMany(old) ? old.kg - sum(old.drops, (d) => d.kg) : 0; return spare > 0.01 ? spare : 0; };

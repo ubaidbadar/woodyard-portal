@@ -4,7 +4,7 @@ import useLeave from '../../hooks/useLeave';
 import { dayMonth, rs, rsMinus, rupees, today } from '../../data/format';
 import { typeLabel, type Truck } from '../../data/model';
 import { truckTo } from '../../data/truck_money';
-import { toExpenseType, toTruck } from '../../data/read';
+import { toExpenseType } from '../../data/read';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { Chips, Select, toast } from '../../ui';
@@ -13,7 +13,7 @@ import FormLayout, { Result } from '../shared/form_layout';
 import { Line, Panel } from '../shared/parts';
 import { PersonField } from '../shared/pick_people';
 import Loading from '../shared/loading';
-import { moneyFor, useRecords, useWorkspace } from '../workspace/workspace';
+import { moneyFor, useRecords, useTrucks, useWorkspace } from '../workspace/workspace';
 import useFields from '../../hooks/useFields';
 
 export default function Expense() {
@@ -26,7 +26,7 @@ export default function Expense() {
   const { warehouses, people, repo, business } = workspace;
   const typeQuery = useRecords('expenseTypes', toExpenseType, { order: 'order' });
   const types = typeQuery.data ?? [];
-  const trucks = useRecords('trucks', toTruck, { order: 'createdAt', descending: true, count: 50 }).data ?? [];
+  const trucks = useTrucks().data ?? [];
   const [box, set] = useFields({ typeId: '', amount: '', warehouseId: params.get('warehouse') ?? '', truckId: '', paidToId: '', day: today() });
   const [paidNow, setPaidNow] = useState(true);
   const [photos, setPhotos] = useState<string[]>([]);

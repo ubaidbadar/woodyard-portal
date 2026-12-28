@@ -169,7 +169,7 @@ describe('saves write the same records as the Android app', () => {
     // An older truck that nobody paid for yet.
     const { truck: older } = await send([0, 0], undefined, 'LES-1');
     const { truck } = await send([5000, 2000]);
-    expect([truck.number, lastEntry().title]).toEqual(['', 'Al-Madina +1']);
+    expect([truck.number, lastEntry().title]).toEqual(['', 'Al-Madina #2 +1']);
     expect([who('madina').balance, who('madina').received, who('madina').sold]).toEqual([5000, 5000, 10_000]);
     expect([who('sharif').balance, who('sharif').received]).toEqual([8000, 2000]);
     expect(cash()).toBe(1000 - 1000 - 1000 + 7000);

@@ -22,6 +22,8 @@ configure({ asyncUtilTimeout: 5000 });
 const user = { uid: 'owner', displayName: 'Rehan', email: '923001234567@phone.woodyard.app', providerData: [{ providerId: 'password' }] } as User;
 const open = (path: string) => render(<MemoryRouter initialEntries={[path]}><SignedIn user={user} /></MemoryRouter>);
 const main = () => within(screen.getByRole('main'));
+/** What all warehouses hold together. */
+const stock = () => pathsFake('businesses/demo/warehouses/').reduce((kg, path) => kg + Number(readFake(path)!.stockKg), 0);
 
 beforeEach(async () => {
   window.scrollTo = vi.fn();
@@ -55,12 +57,11 @@ describe('the portal, page by page', () => {
     const type = userEvent.setup();
     open('/send-truck');
     const before = { cash: readFake('businesses/demo')!.cash as number, balance: readFake('businesses/demo/people/madina')!.balance as number };
-    const box = await screen.findByLabelText('Al-Madina Bricks, Kg');
+    const box = await screen.findByLabelText('My stock, Kg');
     // The number waits with what is not needed every day.
     expect(screen.getByLabelText('Truck number').closest('details')).not.toHaveAttribute('open');
-    expect(screen.queryByRole('radiogroup', { name: 'Payment from buyer' })).toBeNull();
     await type.type(box, '400');
-    const pays = within(await screen.findByRole('radiogroup', { name: 'Payment from buyer' }));
+    const pays = within(await screen.findByRole('radiogroup', { name: 'Buyer pays now' }));
     expect(pays.getByRole('radio', { name: 'Not paid' })).toBeChecked();
     await type.click(pays.getByRole('radio', { name: 'Advance' }));
     await type.click(screen.getAllByRole('button', { name: 'Send truck' })[0]!);
@@ -72,7 +73,7 @@ describe('the portal, page by page', () => {
     expect(readFake('businesses/demo')!.cash).toBe(before.cash + 2000);
     expect(readFake('businesses/demo/people/madina')!.balance).toBe(before.balance + 3200);
     await type.click(screen.getByRole('button', { name: 'Open truck' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Al-Madina Bricks' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Al-Madina Bricks #\d+$/ })).toBeInTheDocument();
     expect((await screen.findByText('Left to take')).closest('li')).toHaveTextContent('Rs 3,200');
   });
 
@@ -80,10 +81,10 @@ describe('the portal, page by page', () => {
     const type = userEvent.setup();
     open('/send-truck');
     const before = { cash: readFake('businesses/demo')!.cash as number, balance: readFake('businesses/demo/people/madina')!.balance as number };
-    await type.type(await screen.findByLabelText('Al-Madina Bricks, Kg'), '400');
+    await type.type(await screen.findByLabelText('My stock, Kg'), '400');
     await type.click(screen.getAllByRole('button', { name: 'Send truck' })[0]!);
     await type.click(await screen.findByRole('button', { name: 'Open truck' }));
-    await screen.findByRole('heading', { level: 1, name: 'Al-Madina Bricks' });
+    await screen.findByRole('heading', { level: 1, name: /^Al-Madina Bricks #\d+$/ });
     const total = async () => (await screen.findByText(/^Total bill/)).parentElement!;
     expect(await total()).toHaveTextContent('Rs 5,200');
     expect(screen.queryByRole('button', { name: 'Complete order' })).toBeNull();
@@ -113,13 +114,14 @@ describe('the portal, page by page', () => {
     await type.click(complete.getByRole('button', { name: 'Complete order' }));
     expect((await main().findAllByText('Order completed')).length).toBeGreaterThan(0);
     expect([readFake('businesses/demo')!.cash, readFake('businesses/demo/people/madina')!.balance]).toEqual([before.cash + 4900, before.balance]);
-    expect(screen.queryByRole('link', { name: 'Edit truck' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'More' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Take payment' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();
 
     await type.click(screen.getByRole('button', { name: 'Reopen order' }));
     await type.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Reopen' }));
-    expect(await screen.findByRole('link', { name: 'Edit truck' })).toBeInTheDocument();
+    await type.click(await screen.findByRole('button', { name: 'More' }));
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Edit', 'Truck returned', 'Cancel this entry']);
     expect(readFake('businesses/demo/people/madina')!.balance).toBe(before.balance + 40);
   });
 
@@ -130,9 +132,9 @@ describe('the portal, page by page', () => {
     await waitFor(() => expect(rows().length).toBeGreaterThan(1));
     const all = rows().length;
     expect(rows()[0]!.textContent).not.toMatch(/Truck|LES/);
-    await type.click(main().getByRole('radio', { name: 'Completed' }));
+    await type.click(main().getByRole('button', { name: 'Completed' }));
     const done = rows().length;
-    await type.click(main().getByRole('radio', { name: 'Open' }));
+    await type.click(main().getByRole('button', { name: 'Open' }));
     expect(rows().length + done).toBe(all);
     await type.click(main().getByRole('button', { name: 'Search' }));
     await type.type(screen.getByPlaceholderText('Buyer or truck number'), 'les-4521');
@@ -217,11 +219,74 @@ describe('the portal, page by page', () => {
     expect(history).toContainEqual(expect.objectContaining({ from: before, to: 565, by: 'Rehan' }));
   });
 
+  it('loads my own stock and a workshop on one truck, for one buyer', async () => {
+    const type = userEvent.setup();
+    open('/send-truck');
+    await screen.findByLabelText('My stock, Kg');
+    const had = stock();
+    // Taken off, it waits behind the plus.
+    await type.click(screen.getByRole('button', { name: 'Remove My stock' }));
+    await type.click(screen.getByRole('button', { name: 'Add workshop or cash purchase' }));
+    await type.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /^My stock/ }));
+    await type.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add 1' }));
+    await type.type(await screen.findByLabelText('My stock, Kg'), '400');
+    await type.type(screen.getByLabelText('Ali Workshop, Kg'), '205');
+    await type.click(screen.getByRole('button', { name: /Profit|Loss/ }));
+    const sheet = within(await screen.findByRole('dialog'));
+    expect(sheet.getByText(/^605 kg/)).toHaveTextContent('605 kg = 15 munn 5 kg');
+    expect(sheet.getByText('5 munn 5 kg × Rs 350')).toBeInTheDocument();
+    await type.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await type.click(screen.getAllByRole('button', { name: 'Send truck' })[0]!);
+    expect(await screen.findByRole('button', { name: 'Open truck' })).toBeInTheDocument();
+    expect(stock()).toBe(had - 400);
+  });
+
+  it('takes a truck back: all of it is my stock, and the list says so', async () => {
+    const type = userEvent.setup();
+    open('/send-truck');
+    await screen.findByLabelText('My stock, Kg');
+    const before = { stock: stock(), balance: readFake('businesses/demo/people/madina')!.balance as number };
+    await type.type(screen.getByLabelText('My stock, Kg'), '400');
+    await type.type(screen.getByLabelText('Truck rent'), '500');
+    await type.click(screen.getAllByRole('button', { name: 'Send truck' })[0]!);
+    await type.click(await screen.findByRole('button', { name: 'Open truck' }));
+    await type.click(await screen.findByRole('button', { name: 'More' }));
+    await type.click(screen.getByRole('menuitem', { name: 'Truck returned' }));
+    const sheet = within(await screen.findByRole('dialog'));
+    expect(sheet.getByLabelText('Weight that came back, Munn')).toHaveValue('10');
+    expect(sheet.getByText(/all of it/)).toBeInTheDocument();
+    await type.type(sheet.getByLabelText('Return rent'), '300');
+    expect(sheet.getByText('Loss').parentElement).toHaveTextContent('Rs 800');
+    await type.click(sheet.getByRole('button', { name: 'Save' }));
+    expect(await main().findByText(/went into My stock/)).toHaveTextContent('10 munn');
+    expect(main().getByText('Came back').parentElement).toHaveTextContent('10 munn');
+    expect(screen.queryByRole('link', { name: 'Take payment' })).toBeNull();
+    expect([stock(), readFake('businesses/demo/people/madina')!.balance]).toEqual([before.stock, before.balance]);
+    cleanup();
+    open('/trucks');
+    await screen.findByRole('main');
+    expect(await main().findByRole('link', { name: /10 munn came back.*Returned/ })).toBeInTheDocument();
+  });
+
+  it('keeps a cancelled truck in the list, crossed out and not counted', async () => {
+    const type = userEvent.setup();
+    const [path] = pathsFake('businesses/demo/trucks/');
+    const count = pathsFake('businesses/demo/trucks/').length;
+    seedFake(path!, { ...readFake(path!), cancelled: true });
+    open('/trucks');
+    await screen.findByRole('main');
+    await type.click(await main().findByRole('button', { name: 'Cancelled' }));
+    const rows = main().getAllByRole('link', { name: /munn/ });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveAttribute('data-cancelled', 'true');
+    expect(rows[0]).toHaveTextContent('Cancelled');
+    expect(main().getByText(/^\d+ trucks?$/)).toHaveTextContent(`${count - 1} truck`);
+  });
+
   it('lists what each workshop cost on a truck filled at them', async () => {
     const type = userEvent.setup();
     open('/send-truck');
-    await type.click(await screen.findByRole('button', { name: /^From/ }));
-    await type.click(screen.getByRole('menuitemradio', { name: 'Workshops' }));
     await type.type(await screen.findByLabelText('Ali Workshop, Kg'), '400');
     await type.click(screen.getByRole('button', { name: /Profit|Loss|Total cost/ }));
     const sheet = within(await screen.findByRole('dialog'));
@@ -235,8 +300,6 @@ describe('the portal, page by page', () => {
     for (const path of pathsFake('businesses/demo/trucks/')) seedFake(path, { ...readFake(path), drops: [] });
     const type = userEvent.setup();
     open('/send-truck');
-    await type.click(await screen.findByRole('button', { name: /^From/ }));
-    await type.click(screen.getByRole('menuitemradio', { name: 'Workshops' }));
     await type.type(await screen.findByLabelText('Ali Workshop, Kg'), '400');
     await type.click(screen.getByRole('button', { name: /Total cost/ }));
     const sheet = within(await screen.findByRole('dialog'));
