@@ -51,7 +51,7 @@ function SaleForm({ onAgain }: { onAgain: () => void }) {
   const draft: SaleDraft = { warehouseId: box.from, day: box.day, kg, rate, paidNow: box.paidNow, toBusinessId: box.to, toBusinessName: to?.name ?? '', toWarehouseId: into?.id ?? '' };
   const now = from && kg > 0 && rate > 0 ? sale('', draft, from, take(lots, from, kg), '') : undefined;
   const tooMuch = kg > (from?.stockKg ?? 0) + 0.001;
-  const form = useSave({ into: there && !into && 'Add a warehouse in that business first.' });
+  const form = useSave({ into: there && !into && 'Add a warehouse in that business first' });
   const submit = () => {
     if (kg <= 0 || tooMuch) return;
     if (rate <= 0) return askRate('sold');
@@ -65,7 +65,7 @@ function SaleForm({ onAgain }: { onAgain: () => void }) {
   </Saved>;
 
   const line = (label: string, end: ReactNode) => <div className="flex min-h-8 items-center justify-between gap-3 border-b border-line pb-3 text-sm"><span className="text-body">{t(label)}</span>{end}</div>;
-  return <FormLayout title={t('Sell stock')} form={form} boxes={['day']} onSubmit={submit} off={kg <= 0 || tooMuch || !to}
+  return <FormLayout title={t('Sell stock')} form={form} onSubmit={submit} off={kg <= 0 || tooMuch || !to}
     action={t(kg <= 0 ? 'Type a weight to save' : tooMuch ? 'More than in stock' : rate <= 0 ? 'Add rate' : 'Save')}
     actions={<>
       <DateField variant="text" label={t('Date')} value={box.day} onText={(day) => set({ day })} error={form.errorOf('day')} />
@@ -80,7 +80,7 @@ function SaleForm({ onAgain }: { onAgain: () => void }) {
       </div>
     </TabsCard>
     <FormCard>
-      {line('Sell to', others.length > 1 ? <PickMenu label={t('Sell to')} options={others.map((b) => [b.id, b.name] as const)} value={box.to} onChange={(id) => set({ to: id, into: '' })} /> : <b className="text-ink">{to?.name}</b>)}
+      {line('Sell to', others.length > 1 ? <PickMenu label={t('Sell to')} options={others.map((b) => [b.id, b.name] as const)} value={box.to} onChange={(id) => set({ to: id, into: '' })} /> : <b className="text-ink">{to?.name ?? t('No other business yet')}</b>)}
       {there && there.length > 1 && line('Its warehouse', <PickMenu label={t('Its warehouse')} options={there.map((w) => [w.id, w.name] as const)} value={into?.id ?? ''} onChange={(id) => set({ into: id })} />)}
       {line('Price', <DropRate name={to?.name ?? ''} kg={kg} rate={rate} usual={usual} onDone={(text) => set({ rate: text })} component={({ open }) => <RateText id="sold" rate={rate} missing={rate <= 0 && kg > 0} onClick={open} />} />)}
       <SwitchRow label={t('Paid now')} checked={box.paidNow} onChange={(event) => set({ paidNow: event.target.checked })} />

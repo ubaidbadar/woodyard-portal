@@ -33,7 +33,7 @@ function ChangeMoney({ id }: { id: string }) {
   const { base, byId } = useWorkspace();
   const query = useDocument(`${base}/entries/${id}`, toEntry);
   const entry = query.data;
-  if (entry === undefined) return <Page title={t('Edit payment')} back><QueryState query={query} shape="page">{() => null}</QueryState></Page>;
+  if (entry === undefined) return <Page title={t('Edit payment')} back><QueryState query={query} shape="form">{() => null}</QueryState></Page>;
   const old = entry && isPayment(entry) && byId.has(entry.personIds[0]!) ? paymentOf(entry) : null;
   if (!entry || !old) return <Navigate to="/day-book" replace />;
   return <MoneyForm personId={old.personId} firstKind={old.moneyIn ? 'In' : old.isAdvance ? 'Advance' : 'Out'} old={old} entry={entry} onAgain={() => {}} />;
@@ -95,7 +95,7 @@ function MoneyForm({ personId: opened, firstKind, firstAmount, onAgain, old, ent
   const action = !person ? t('Choose a person') : paid <= 0 ? t('Type the amount') : t('Save');
   const shown = after && { label: t(after.words), value: after.amount ? rs(after.amount) : t('Nothing due') };
 
-  return <FormLayout title={t(old ? 'Edit payment' : 'Payment')} form={form} boxes={['amount', 'day']} onSubmit={submit} action={action} off={!person || paid <= 0} bar={shown}
+  return <FormLayout title={t(old ? 'Edit payment' : 'Payment')} form={form} onSubmit={submit} action={action} off={!person || paid <= 0} bar={shown}
     actions={<DateField variant="text" label={t('Date')} value={day} onText={setDay} error={errorOf('day')} />}>
     <Who kind={kind} people={onList} chosen={person} onPick={(id) => { setPerson(id); setPicked(picked + 1); clear(); }}
       onKind={(next) => {
@@ -117,7 +117,7 @@ function MoneyForm({ personId: opened, firstKind, firstAmount, onAgain, old, ent
         {due > 0 && due !== paid && <button type="button" className="btn btn-text" onClick={() => setAmount(int(due))}>{t('All')} {rs(due)}</button>}
       </div>
     </Card>
-    <PhotosField label={t('Receipt photo')} ids={photos} onChange={setPhotos} />
+    <Card><PhotosField label={t('Receipt photo')} ids={photos} onChange={setPhotos} /></Card>
     {entry && entry.status !== 'Cancelled' && <CancelEntry entry={entry} onDone={back} component={({ open }) => <button type="button" className="min-h-11 cursor-pointer text-sm font-bold bad" onClick={open}>{t('Cancel this entry')}</button>} />}
   </FormLayout>;
 }

@@ -65,7 +65,7 @@ describe('the portal, page by page', () => {
     expect(pays.getByRole('radio', { name: 'Not paid' })).toBeChecked();
     await type.click(pays.getByRole('radio', { name: 'Advance' }));
     await type.click(screen.getAllByRole('button', { name: 'Send truck' })[0]!);
-    expect(await screen.findByText('Type how much the buyer gave')).toBeInTheDocument();
+    expect(await screen.findAllByText('Type how much the buyer gave')).toHaveLength(2);
     await type.type(screen.getByLabelText('Advance received'), '2000');
     expect(screen.getByText('Still to take')).toHaveTextContent('Rs 3,200');
     await type.click(screen.getAllByRole('button', { name: 'Send truck' })[0]!);
@@ -85,7 +85,7 @@ describe('the portal, page by page', () => {
     await type.click(screen.getAllByRole('button', { name: 'Send truck' })[0]!);
     await type.click(await screen.findByRole('button', { name: 'Open truck' }));
     await screen.findByRole('heading', { level: 1, name: /^Al-Madina Bricks #\d+$/ });
-    const total = async () => (await screen.findByText(/^Total bill/)).parentElement!;
+    const total = async () => (await screen.findByText(/^Total bill/)).closest('.shadow-card')!;
     expect(await total()).toHaveTextContent('Rs 5,200');
     expect(screen.queryByRole('button', { name: 'Complete order' })).toBeNull();
 
@@ -334,7 +334,7 @@ describe('the portal, page by page', () => {
     // No usual rate: the button asks for it and opens the row's sheet.
     await type.click(screen.getAllByRole('button', { name: 'Add rate' }).at(-1)!);
     await type.type(await screen.findByLabelText('Rate per munn'), '400');
-    await type.click(screen.getByRole('button', { name: 'Part cash' }));
+    await type.click(screen.getByRole('radio', { name: 'Part cash' }));
     const done = () => type.click(screen.getByRole('button', { name: 'Done' }));
     await done();
     expect(await screen.findByText("Type the seller's name")).toBeInTheDocument();
@@ -366,8 +366,8 @@ describe('the portal, page by page', () => {
     page.unmount();
     open('/move-stock');
     expect(within(await screen.findByLabelText('From warehouse')).getAllByRole('option')).toHaveLength(1);
-    expect(within(screen.getByLabelText('To warehouse')).queryByRole('option', { name: /Lahore/ })).not.toBeInTheDocument();
-    expect(within(screen.getByLabelText('To warehouse')).getByRole('option', { name: /Faisalabad/ })).toBeInTheDocument();
+    expect(within(screen.getByLabelText(/^To warehouse/)).queryByRole('option', { name: /Lahore/ })).not.toBeInTheDocument();
+    expect(within(screen.getByLabelText(/^To warehouse/)).getByRole('option', { name: /Faisalabad/ })).toBeInTheDocument();
   });
 
   it('keeps a staff member out of pages he may not use, also by address, and hides what stock cost', async () => {
@@ -600,8 +600,8 @@ describe('mine and partnership', () => {
     expect(rate('Ali Workshop')).toHaveTextContent(/· 40%$/);
     await type.click(rate('Ali Workshop'));
     const sheet = within(await screen.findByRole('dialog'));
-    expect(sheet.getByRole('button', { name: '40% with Usman' })).toHaveAttribute('aria-pressed', 'true');
-    await type.click(sheet.getByRole('button', { name: 'Only mine' }));
+    expect(sheet.getByRole('radio', { name: '40% with Usman' })).toBeChecked();
+    await type.click(sheet.getByRole('radio', { name: 'Only mine' }));
     await type.click(sheet.getByRole('button', { name: 'Done' }));
     expect(rate('Ali Workshop')).toHaveTextContent(/· Mine$/);
     await type.click(screen.getByRole('button', { name: 'Add workshop or cash purchase' }));
@@ -610,9 +610,9 @@ describe('mine and partnership', () => {
     await type.type(await screen.findByLabelText('Bought with cash, Kg'), '800');
     await type.click(screen.getAllByRole('button', { name: /^Add rate/ })[0]!);
     const cash = within(await screen.findByRole('dialog'));
-    expect(cash.getByRole('button', { name: 'Only mine' })).toHaveAttribute('aria-pressed', 'true');
+    expect(cash.getByRole('radio', { name: 'Only mine' })).toBeChecked();
     await type.type(cash.getByLabelText('Rate per munn'), '300');
-    await type.click(cash.getByRole('button', { name: '40% with Usman' }));
+    await type.click(cash.getByRole('radio', { name: '40% with Usman' }));
     await type.click(cash.getByRole('button', { name: 'Done' }));
     await type.click(screen.getAllByRole('button', { name: 'Save' })[0]!);
     await screen.findByText(/1 cash purchase/);
@@ -634,8 +634,8 @@ describe('mine and partnership', () => {
     await type.type(screen.getByLabelText('Ali Workshop, Kg'), '2000');
     await type.click(screen.getAllByRole('button', { name: 'Save' })[0]!);
     // 50 munn at Rs 400, the rickshaw as before, and Bashir's wage.
-    expect(await main().findByText('Rs 22,200', { selector: 'b' })).toBeInTheDocument();
-    expect(main().getByText(/40% with Usman/)).toBeInTheDocument();
+    expect((await main().findAllByText('Rs 22,200')).length).toBeGreaterThan(0);
+    expect(await main().findByText(/40% with Usman/)).toBeInTheDocument();
     expect(readFake(`businesses/demo/entries/${old.id}`)).toMatchObject({ status: 'Cancelled', cancelReason: 'Stock in changed' });
     expect(readFake('businesses/demo/warehouses/guj')!.stockKg).toBe(stock - 400);
   });
@@ -663,7 +663,8 @@ describe('names in English and Urdu', () => {
     const type = userEvent.setup();
     open('/workshops/new');
     await type.click((await screen.findAllByRole('button', { name: 'Save' }))[0]!);
-    expect(await screen.findByText('Type a name')).toBeInTheDocument();
+    // Under its box, and over the button.
+    expect(await screen.findAllByText('Type a name')).toHaveLength(2);
     await type.type(screen.getByLabelText('Name (Urdu)'), 'بسم اللہ آرا');
     expect(screen.queryByText('Type a name')).not.toBeInTheDocument();
     await type.click(screen.getByLabelText(/^City/));

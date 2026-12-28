@@ -9,11 +9,11 @@ it('shows all mistakes together after the first try, and each goes away once its
   expect(result.current.errorOf('name')).toBeUndefined();
   await act(() => result.current.save(work));
   expect(work).not.toHaveBeenCalled();
-  expect(result.current.mistakes).toBe(2);
+  expect(result.current.wrongNow).toBe('Type a name');
   expect([result.current.errorOf('name'), result.current.errorOf('city')]).toEqual(['Type a name', 'Choose the city']);
   rerender({ name: false, city: 'Choose the city' });
   expect(result.current.errorOf('name')).toBeUndefined();
-  expect(result.current.mistakes).toBe(1);
+  expect(result.current.wrongNow).toBe('Choose the city');
   rerender({ name: false, city: false });
   await act(() => result.current.save(work));
   expect(work).toHaveBeenCalledOnce();

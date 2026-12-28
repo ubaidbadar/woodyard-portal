@@ -25,9 +25,9 @@ export default function More() {
   const inside = <><BusinessMark /><RowText title={business.name} detail={switchBusiness ? t('Switch business') : [t(me.role), t(business.phone)].filter(Boolean).join(' · ')} /></>;
   const arrow = <ChevronRight aria-hidden="true" className="flip text-muted" />;
   return <Page title={t('More')}>
-    <Panel className="py-1.5!">{switchBusiness ? <button type="button" className="row min-h-15" onClick={switchBusiness}>{inside}{arrow}</button>
+    <Panel rows>{switchBusiness ? <button type="button" className="row min-h-15" onClick={switchBusiness}>{inside}{arrow}</button>
       : me.role === 'Owner' ? <Link to="/settings/business" className="row min-h-15">{inside}{arrow}</Link> : <div className="row min-h-15">{inside}</div>}</Panel>
-    <Panel className="py-1.5!">
+    <Panel rows>
       <MenuRow to="/workshops" icon={Factory} title={t('Workshops')} />
       <MenuRow to="/people" icon={Users} title={t('People')} />
       <MenuRow to="/warehouses" icon={Warehouse} title={t('Warehouses')} />

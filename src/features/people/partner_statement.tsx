@@ -22,7 +22,7 @@ export default function PartnerStatement({ person }: { person: Person }) {
   const [details, setDetails] = useState(true);
   const title = t('Partner statement');
   const back = `/people/${person.id}`;
-  if (!query.data) return <Page title={title} subtitle={person.name} back={back}><QueryState query={query} shape="table">{() => null}</QueryState></Page>;
+  if (!query.data) return <Page title={title} subtitle={person.name} back={back}><QueryState query={query} shape="sums">{() => null}</QueryState></Page>;
   const rows = query.data;
   return <PrintPage title={title} subtitle={person.name} back={back} whatsapp={whatsappOf(person)} fileName={`${safeFileName(person.names.en || person.name)}-share`}
     build={(words) => partnerPrint(personIn(person, words !== null), rows, isAll(days) ? null : [days.from, days.to], details, peopleIn(byId, words !== null), words)}>

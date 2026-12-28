@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { ChevronLeft, ChevronRight, FileText, Printer, Search, type LucideIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileText, Search, Share2, type LucideIcon } from 'lucide-react';
 import { isDay, minutes, plural, rs, rsMinus, shiftDay, today } from '../../data/format';
 import { sum, type Entry, type EntryKind, type PayMethod } from '../../data/model';
 import { matchEntries } from '../../data/lists';
@@ -11,7 +11,7 @@ import { Chips, Select } from '../../ui';
 import { DateField, Group } from '../shared/fields';
 import Filters, { ActiveFilters, FilterButton } from '../shared/filters';
 import Page from '../shared/page';
-import { Empty, Panel, QueryState } from '../shared/parts';
+import { Empty, Figures, Panel, QueryState, Summary } from '../shared/parts';
 import { useEntries, useRecords, useWorkspace } from '../workspace/workspace';
 import { EntryRows } from './entry_parts';
 import { flip } from '../../utils/flip';
@@ -72,7 +72,7 @@ export default function DayBook() {
   const search = { text, onText: setText, placeholder: t('Name, truck, amount') };
 
   return <Page title={t('Day book')} search={search} actions={<>
-    {can('Export') && <IconButton icon={Printer} to={`/day-book/print?from=${from}&to=${to}`} label={pdf} />}
+    {can('Export') && <IconButton icon={Share2} to={`/day-book/print?from=${from}&to=${to}`} label={pdf} />}
         <Filters title="Filter day book" show={`${t('Show')} ${shown.length} ${t(plural(shown.length, 'entry', 'entries'))}`} onClear={() => { clear(); go(now); setPicking(false); }} component={({ open: show }) => <FilterButton count={active.length} onClick={show} />}>
           <Group label={t('Date')}><Chips label={t('Date')} options={(['Today', 'Yesterday', '7 days', 'This month', 'Pick dates'] as const).map((r) => [r, t(r)] as const)} value={picking ? 'Pick dates' : range}
             onChange={(r) => { setPicking(r === 'Pick dates'); if (r === 'Today') go(now); if (r === 'Yesterday') go(yesterday); if (r === '7 days') go(week, now); if (r === 'This month') go(month, now); }} /></Group>
@@ -89,10 +89,10 @@ export default function DayBook() {
       <h2 className="h5 text-center" aria-current="date">{t(rangeTitle(from, to))}</h2>
       {arrow('Next day', 1, ChevronRight, to >= now)}
     </div>
-    {money && <CashBanner loading={days.loading} opening={closing - came + went} closing={closing} came={came} went={went} />}
-    {(paidBy.size > 1 || method !== 'All') && <Chips label={t('Paid by')} options={[['All', t('All')] as const, ...methods.map((m) => [m, t(m)] as const)]} value={method} onChange={setMethod} />}
+    {money && <CashCard loading={days.loading} opening={closing - came + went} closing={closing} came={came} went={went} />}
+    {(paidBy.size > 1 || method !== 'All') && <Chips line label={t('Paid by')} options={[['All', t('All')] as const, ...methods.map((m) => [m, t(m)] as const)]} value={method} onChange={setMethod} />}
     <ActiveFilters filters={active} onClear={clear} />
-    <QueryState query={query} shape="rows">{() => shown.length ? <Panel className="py-1.5!"><EntryRows entries={shown} dates={!oneDay} /></Panel> : all.length ? <Empty icon={FileText} title={t('No entry matches')} text={t('Try fewer filters.')}><button type="button" className="btn btn-outline" onClick={clear}>{t('Clear filters')}</button></Empty>
+    <QueryState query={query} shape="rows">{() => shown.length ? <Panel rows><EntryRows entries={shown} dates={!oneDay} /></Panel> : all.length ? <Empty icon={FileText} title={t('No entry matches')} text={t('Try fewer filters.')}><button type="button" className="btn btn-outline" onClick={clear}>{t('Clear filters')}</button></Empty>
       : <Empty icon={FileText} title={t('No entries')} text={t('Nothing was added on this day.')} />}</QueryState>
   </>}</Page>;
 }
@@ -104,17 +104,15 @@ function Found({ text }: { text: string }) {
   const query = useEntries({ order: 'day', descending: true });
   return <QueryState query={query} shape="rows">{(all) => {
     const found = matchEntries(all.filter(mine), text, people);
-    return found.length ? <Panel className="py-1.5!"><EntryRows key={text} entries={found} dates /></Panel> : <Empty icon={Search} title={t('Nothing found')} text={t('Try a name, a truck number or an amount.')} />;
+    return found.length ? <Panel rows><EntryRows key={text} entries={found} dates /></Panel> : <Empty icon={Search} title={t('Nothing found')} text={t('Try a name, a truck number or an amount.')} />;
   }}</QueryState>;
 }
 
 /** The cash before and after, and what moved it. */
-function CashBanner({ opening, closing, came, went, loading }: { opening: number; closing: number; came: number; went: number; loading: boolean }) {
+function CashCard({ opening, closing, came, went, loading }: { opening: number; closing: number; came: number; went: number; loading: boolean }) {
   const { t } = useLanguage();
-  const show = (value: string) => <span className={`amount block text-start font-extrabold ${loading ? 'opacity-60' : ''}`}>{loading ? '…' : value}</span>;
-  return <section className="banner grid grid-cols-2 gap-x-3 gap-y-3.5">
-    <p className="text-sm">{t('Opening cash')}<b className="text-2xl">{show(rsMinus(opening))}</b></p>
-    <p className="text-end text-sm">{t('Closing cash')}<b className="text-2xl *:text-end!">{show(rsMinus(closing))}</b></p>
-    {([['Money in', came], ['Money out', went]] as const).map(([label, amount]) => <p key={label} className="rounded-control border border-on-accent/35 px-3.5 py-2 text-note">{t(label)}<b className="text-lg">{show(rs(amount))}</b></p>)}
-  </section>;
+  const wait = <span className="skeleton inline-block h-[0.8em] w-20 max-w-full align-middle" />;
+  return <Summary label={t('Closing cash')} value={loading ? wait : rsMinus(closing)}>
+    <Figures list={([['Opening cash', rsMinus(opening)], ['Money in', rs(came), 'text-credit'], ['Money out', rs(went), 'text-debit']] as const).map(([label, value, tone]) => [t(label), loading ? wait : value, tone])} />
+  </Summary>;
 }

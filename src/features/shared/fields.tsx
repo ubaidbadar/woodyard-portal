@@ -23,9 +23,9 @@ export function DateField({ label, value, onText, error, future = false, variant
     shortcuts={future ? undefined : ['Today', 'Yesterday', '2 days ago'].map((words, back) => ({ label: t(words), date: subDays(now, back) }))} />;
 }
 
-/** Title over a group of chips or switches. `action` is a small icon button at the end of its line. */
-export function Group({ label, action, error, required, children, ...props }: HTMLAttributes<HTMLDivElement> & { label: string; action?: ReactNode; error?: string; required?: boolean }) {
-  const title = <p className="text-note font-semibold text-body">{label}<Star shown={required} /></p>;
+/** Title over a group of chips or switches. `action` is a small icon button at the end of its line. `over`: it stands over a whole card, like the other headings of a page. */
+export function Group({ label, action, error, required, over = false, children, ...props }: HTMLAttributes<HTMLDivElement> & { label: string; action?: ReactNode; error?: string; required?: boolean; over?: boolean }) {
+  const title = <p className={over ? 'px-0.5 text-row font-bold text-ink' : 'text-note font-semibold text-body'}>{label}<Star shown={required} /></p>;
   return <div className="space-y-1.5" {...props}>
     {action ? <div className="label-line -my-1.5 flex items-center justify-between gap-3">{title}{action}</div> : title}
     {children}
@@ -50,12 +50,13 @@ export function useUnits() {
   return [['Kg', t('Kg')], ['Munn', t('Munn')], ['Mixed', t('Munn + Kg')]] as const;
 }
 
+/** A form cannot be saved without its weight, so it always has the star. */
 export function WeightField({ label, value, onChange, error }: { label: string; value: Weight; onChange: (weight: Weight) => void; error?: string }) {
   const { t } = useLanguage();
   const box = (field: 'munn' | 'kg', name: string) => <NumberField label={value.unit === 'Mixed' ? name : undefined} aria-label={`${label}, ${name}`} placeholder="0" value={value[field]} onText={(text) => onChange({ ...value, [field]: text })} />;
-  return <Group label={label} error={error}>
+  return <Group label={label} required error={error}>
     <SegmentedControl aria-label={t('Weight')} options={useUnits()} value={value.unit} onChange={(unit) => onChange({ ...value, unit })} />
-    <div className="grid auto-cols-fr grid-flow-col gap-3 pt-1">
+    <div className="grid auto-cols-fr grid-flow-col gap-2.5 pt-1">
       {value.unit !== 'Kg' && box('munn', t('Munn'))}
       {value.unit !== 'Munn' && box('kg', t('Kg'))}
     </div>
@@ -100,21 +101,19 @@ export function PhotosField({ label, ids, onChange }: { label: string; ids: stri
         <button type="button" aria-label={t('Remove photo')} title={t('Remove photo')} className="absolute -end-2 -top-2 cursor-pointer rounded-full bg-surface p-1.5 text-sm text-debit shadow-card" onClick={() => onChange(ids.filter((other) => other !== id))}><Trash2 aria-hidden="true" /></button>
       </li>)}
     </ul>}
-    {error && <Notice tone="bad">{error}</Notice>}
+    {error && <Notice tone="bad" title={error} />}
   </Group>;
 }
 
-/** The one picture of a form, as in the app: round and in the middle, with a small plus or pencil on it and the words under it. A tap chooses another.
- * On a card it is small, at the start of the line, with `beside` ("Workshop photo") and the words next to it. */
-export function FaceField({ base, id, onChange, logo = false, beside }: { beside?: string; base: string; id: string | null; onChange: (id: string | null) => void; /** The words say "logo". */ logo?: boolean }) {
+/** The one picture of a form, as in the app: round, at the start of its card, with a small plus or pencil on it, and `beside` ("Workshop photo") and the words next to it. A tap chooses another. */
+export function FaceField({ base, id, onChange, logo = false, beside }: { beside: string; base: string; id: string | null; onChange: (id: string | null) => void; /** The words say "logo". */ logo?: boolean }) {
   const { t } = useLanguage();
   const [error, setError] = useState('');
   const words = t(logo ? (id ? 'Change logo' : 'Add logo') : id ? 'Change photo' : 'Add photo');
   const Badge = id ? Pencil : Plus;
-  const size = beside ? 'size-14' : 'size-24';
   return <div className="space-y-2">
-    <div className={beside ? 'flex items-center justify-between gap-3' : 'flex flex-col items-center gap-1'}>
-      <label className={`flex cursor-pointer items-center rounded-card has-focus-visible:outline-2 ${beside ? 'min-w-0 flex-1 gap-3.5' : 'flex-col gap-2'}`}>
+    <div className="flex items-center justify-between gap-3">
+      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3.5 rounded-card has-focus-visible:outline-2">
         <input type="file" accept="image/*" className="sr-only" aria-label={words} onChange={async (event) => {
           const file = event.target.files?.[0];
           event.target.value = '';
@@ -122,16 +121,13 @@ export function FaceField({ base, id, onChange, logo = false, beside }: { beside
           try { onChange(await choosePhoto(file, true)); setError(''); } catch (problem) { setError(firebaseMessage(problem)); }
         }} />
         <span className="relative" aria-hidden="true">
-          {id ? <Photo base={base} id={id} alt="" className={`${size} rounded-full`} /> : <span className={`icon-tile ${size} rounded-full ${beside ? 'text-xl' : 'text-[1.75rem]'}`}><Camera /></span>}
-          <span className={`absolute end-0 bottom-0 flex items-center justify-center rounded-full border-3 bg-action text-on-accent ${beside ? 'size-6.5 border-surface text-[0.6875rem]' : 'size-8.5 border-canvas text-sm'}`}><Badge strokeWidth={2.4} /></span>
+          {id ? <Photo base={base} id={id} alt="" className="size-14 rounded-full" /> : <span className="icon-tile size-14 text-xl"><Camera /></span>}
+          <span className="absolute end-0 bottom-0 flex size-6.5 items-center justify-center rounded-full border-3 border-surface bg-action text-[0.6875rem] text-on-accent"><Badge strokeWidth={2.4} /></span>
         </span>
-        <span aria-hidden="true">
-          {beside && <span className="block font-semibold text-ink">{beside}</span>}
-          <span className={`font-semibold text-accent ${beside ? 'text-note' : 'text-sm'}`}>{words}</span>
-        </span>
+        <span aria-hidden="true"><span className="block font-semibold text-ink">{beside}</span><span className="text-note font-semibold text-accent">{words}</span></span>
       </label>
       {id && <button type="button" className="btn btn-text bad min-h-9 text-sm" onClick={() => onChange(null)}>{t(logo ? 'Remove logo' : 'Remove photo')}</button>}
     </div>
-    {error && <Notice tone="bad">{error}</Notice>}
+    {error && <Notice tone="bad" title={error} />}
   </div>;
 }

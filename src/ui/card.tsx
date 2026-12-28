@@ -3,7 +3,7 @@ import type { ReactNode, HTMLAttributes } from 'react';
 const paddings = {
   none: 'p-0',
   sm: 'p-3',
-  md: 'p-4',
+  md: 'px-4 py-3.5',
   lg: 'p-5 sm:p-8',
   xl: 'p-5 sm:p-10',
 };

@@ -2,9 +2,9 @@ import { rs } from '../../data/format';
 import { advanceLeft, pickupBill, ratePerMunn, type Person } from '../../data/model';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
-import { Chips, Modal } from '../../ui';
+import { Modal, SegmentedControl } from '../../ui';
 import type { OverlayTrigger } from '../../hoc/withOverlay';
-import { Group, NumberField, PhoneField, TextField, type WeightUnit } from '../shared/fields';
+import { Group, MoneyField, PhoneField, TextField, type WeightUnit } from '../shared/fields';
 import { HIDDEN, useWorkspace } from '../workspace/workspace';
 import { rowProblems, toPickup, type Pay, type Purchase } from './stock_rows';
 import RateForm from './rate_form';
@@ -51,9 +51,9 @@ function PurchaseRateForm({ name, row, workshop, unit, percent, partner, owed = 
   return <RateForm name={name} usual={usual} value={draft.rate} onText={(rate) => set({ rate })} error={errorOf('rate')} onInput={clear} onDone={done}>
     {/* Owing someone who is not a workshop means saving them, which needs "Edit people". */}
     {(!draft.cash || can('EditPeople')) && <Group label={t('Payment')}>
-      <Chips label={t('Payment')} options={draft.cash ? [cash, part, account] : [account, part, cash]} value={draft.pay} onChange={(pay: Pay) => set({ pay })} />
+      <SegmentedControl aria-label={t('Payment')} options={draft.cash ? [cash, part, account] : [account, part, cash]} value={draft.pay} onChange={(pay: Pay) => set({ pay })} />
     </Group>}
-    {draft.pay === 'Part' && <NumberField label={t('Paid now')} value={draft.part} onText={(text) => set({ part: text })} error={errorOf('part')} />}
+    {draft.pay === 'Part' && <MoneyField label={t('Paid now')} value={draft.part} onText={(text) => set({ part: text })} error={errorOf('part')} />}
     {draft.cash && <TextField label={t(draft.pay === 'Cash' ? 'Seller name (optional)' : 'Seller name')} value={draft.seller} onText={(seller) => set({ seller })} error={errorOf('seller')} />}
     {draft.cash && draft.pay !== 'Cash' && <PhoneField label={t('Phone (optional)')} value={draft.phone} onText={(phone) => set({ phone })} />}
     {partner && <WhoseProfit value={draft.chosen || partner} partner={partner} percent={percent} onChange={(chosen) => set({ chosen })} />}

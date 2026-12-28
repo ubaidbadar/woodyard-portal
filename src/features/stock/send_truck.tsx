@@ -44,7 +44,7 @@ export default function SendTruck() {
   const { id } = useParams();
   const trucks = useSoon(useTrucks());
   const old = useDocument(id ? `${base}/trucks/${id}` : null, toTruck).data;
-  if (!trucks || (id && !old)) return <Page title={t(id ? 'Edit truck' : 'Send truck')}><Loading /></Page>;
+  if (!trucks || (id && !old)) return <Page title={t(id ? 'Edit truck' : 'Send truck')}><Loading shape="form" /></Page>;
   return <TruckForm trucks={trucks.filter((x) => !x.soldTo)} old={old ?? undefined} />;
 }
 
@@ -113,7 +113,7 @@ function TruckForm({ trucks, old }: { trucks: Truck[]; old?: Truck }) {
   const gone = loaded.removed;
   const whoGets = profit && priced && money.sides;
 
-  return <FormLayout title={t(old ? 'Edit truck' : 'Send truck')} form={form} boxes={['buyer', 'pay', 'day']} onSubmit={submit} off={kg <= 0}
+  return <FormLayout title={t(old ? 'Edit truck' : 'Send truck')} form={form} onSubmit={submit} off={kg <= 0}
     action={kg <= 0 ? t('Type a weight to send') : unclear ? t('Add rate') : t(old ? 'Save' : 'Send truck')}
     actions={<DateField variant="text" label={t('Date')} value={box.day} onText={(day) => set({ day })} error={errorOf('day')} />}
     bar={kg <= 0 ? undefined : !profit ? { label: weight, value: rates ? rs(money.sale) : HIDDEN }
@@ -124,9 +124,9 @@ function TruckForm({ trucks, old }: { trucks: Truck[]; old?: Truck }) {
     <PickedUpFrom list={loaded} onUnit={(next) => { loaded.changeUnit(next); if (many) sold.changeUnit(next); }} pickups={each} shares={shares}
       places={places} warehouseId={box.warehouseId} onWarehouse={(warehouseId) => set({ warehouseId })} nameOf={nameOf} onAdded={clear} />
     <SoldTo list={sold} many={many} unit={many ? unit : 'Kg'} buyers={buyers} drops={drops} usual={usual} error={errorOf('buyer')} payErrors={errorOf('pay') ? wrongPay : undefined} onPicked={clear} />
-    <Card className="space-y-3">
+    <Card className="space-y-3.5">
       {rates && money.sides && <InsidePrice kg={sum(pickups, (p) => p.kg)} rate={truck.insideRate} onDone={(inside) => set({ inside })} />}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-2.5">
         <MoneyField label={t('Labour, rickshaw')} value={box.labour} onText={(text) => set({ labour: text })} />
         <MoneyField label={t('Truck rent')} value={box.rent} onText={(rent) => set({ rent })} />
       </div>

@@ -16,7 +16,7 @@ function ActionSheetPanel({ title, items, ...tools }: SheetProps & OverlayProps)
 }
 const ActionSheet = withOverlay(ActionSheetPanel) as (props: SheetProps & { component: OverlayTrigger }) => ReactNode;
 
-/** The many actions behind "New entry", in a sheet as in the app. */
+/** The many actions behind "Add new", in a sheet as in the app. */
 export default function ActionMenu({ title, items, button }: { title: string; items: DropdownMenuItem[]; button: (props: { onClick?: () => void }) => React.ReactElement }) {
   return <ActionSheet title={title} items={items} component={({ open }) => button({ onClick: open })} />;
 }

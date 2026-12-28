@@ -11,7 +11,6 @@ import { Empty, Panel } from '../shared/parts';
 import { useEntries, useWorkspace } from '../workspace/workspace';
 import { EntryRows } from './entry_parts';
 import { SlipPhoto, useSlips } from './slips';
-import SearchField from '../shared/search_field';
 
 const KEY = 'woodyard-searches';
 function readRecent(): string[] { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]') as string[]; } catch { return []; } }
@@ -32,12 +31,11 @@ export default function SearchPage() {
   const entries = matchEntries((recent.data ?? []).filter(mine), words, people);
   const photos = words ? (slips ?? []).filter((s) => s.title.toLowerCase().includes(words)) : [];
   const recentWords = [...new Set(recentList)].slice(0, 6);
-  return <Page title={t('Search')} subtitle={words ? `${t('Results for')} "${text.trim()}"` : undefined} back>
-    <SearchField placeholder={t('Name, truck, amount')} value={text} onText={(q) => setParams(q ? { q } : {}, { replace: true })} autoFocus />
+  return <Page title={t('Search')} back search={{ always: true, text, onText: (q) => setParams(q ? { q } : {}, { replace: true }), placeholder: t('Name, truck, amount') }}>
     {!words && recentWords.length > 0 && <Group label={t('Recent')}><div className="flex flex-wrap gap-2">{recentWords.map((name) => <button key={name} type="button" className="chip" onClick={() => setParams({ q: name }, { replace: true })}>{name}</button>)}</div></Group>}
-    {words && recent.loading && !found.length ? <Loading /> : <div className="grid items-start gap-4 *:min-w-0">
-      {found.length > 0 && <Panel title={t('People')}>{found.slice(0, 12).map((p) => <PersonRow key={p.id} person={p} onClick={remember} />)}</Panel>}
-      {entries.length > 0 && <Panel title={t('Entries')}><EntryRows key={words} entries={entries} dates /></Panel>}
+    {words && recent.loading && !found.length ? <Loading /> : <div className="grid items-start gap-3.5 *:min-w-0">
+      {found.length > 0 && <Panel rows title={t('People')}>{found.slice(0, 12).map((p) => <PersonRow key={p.id} person={p} onClick={remember} />)}</Panel>}
+      {entries.length > 0 && <Panel rows title={t('Entries')}><EntryRows key={words} entries={entries} dates /></Panel>}
       {photos.length > 0 && <Panel title={t('Photos')}><div className="grid grid-cols-4 gap-2">{photos.slice(0, 16).map((s) => <SlipPhoto key={s.id + s.kind} slip={s} />)}</div></Panel>}
     </div>}
     {!found.length && !entries.length && !photos.length && !(words && recent.loading) && <Empty icon={SearchIcon} title={t(words ? 'Nothing found' : 'Search')} text={t('Try a name, a truck number or an amount.')} />}

@@ -23,7 +23,7 @@ interface RowsCardProps {
 /** Who a stock in came from or a truck goes to: "+" beside the title, the unit as tabs, and a row for each. */
 export default function RowsCard({ title, add, picker, unit, onUnit, empty, children }: RowsCardProps) {
   const { t } = useLanguage();
-  return <Group label={title} action={picker(({ open }) => <IconButton icon={Plus} look="end" label={add} onClick={open} />)}>
+  return <Group over label={title} action={picker(({ open }) => <IconButton icon={Plus} look="end" label={add} onClick={open} />)}>
     <TabsCard label={t('Weight')} options={useUnits()} value={unit} onChange={onUnit}>
       {empty ? picker(({ open }) => <button type="button" className="row" onClick={open}><RowText title={empty[0]} detail={empty[1]} /></button>) : children}
     </TabsCard>

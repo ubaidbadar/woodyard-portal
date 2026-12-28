@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { useLanguage } from '../../i18n/language';
-import { BottomBar } from '../shared/form_layout';
+import { BottomBar } from '../shared/basics';
 import LogOutButton from '../shared/log_out_button';
 
 const STEPS = 3;
@@ -31,7 +31,7 @@ export default function SetupFrame({ step, top, title, hint, back, skip, button,
     </header>
     <div className="grid grid-flow-col auto-cols-fr gap-1.5 pt-3 pb-2" aria-hidden="true">{Array.from({ length: STEPS }, (_, i) => <span key={i} className={`h-1.25 rounded-pill ${i < step ? 'bg-action' : 'bg-border'}`} />)}</div>
     <div className="flex items-end justify-between gap-3"><h1 className="min-w-0 text-[1.0625rem] leading-tight font-bold tracking-tight rtl:leading-relaxed">{title}</h1><p className="shrink-0 text-note text-muted">{t(`Step ${step} of ${STEPS}`)}</p></div>
-    <div className="space-y-4 pt-4">{hint && <p className="text-sm text-muted">{hint}</p>}{children}</div>
+    <div className="space-y-3.5 pt-4">{hint && <p className="text-sm text-muted">{hint}</p>}{children}</div>
     <BottomBar>{button}</BottomBar>
   </main>;
 }

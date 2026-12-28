@@ -22,7 +22,7 @@ export default function Warehouses() {
     {!warehouses.length ? <Empty icon={WarehouseIcon} title={t('No warehouses yet')} text={t('City, name, who is in charge')}>
       {can('ManageStaff') && <Link to="/warehouses/new" className="btn btn-primary mt-2">{add}</Link>}
     </Empty> : <>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-2.5">
         <Metric label={t('All warehouses')} value={`${munn(total)} ${t('munn')}`} note={`${warehouses.length} ${t(plural(warehouses.length, 'warehouse'))}`} />
         <Metric label={t('Stock value')} value={moneyFor(workspace, 'SeeMoneyTotals', worth, rs)} note={t('all warehouses')} />
       </div>
@@ -35,13 +35,13 @@ function WarehouseCard({ warehouse: w, share }: { warehouse: Warehouse; share: n
   const { t } = useLanguage();
   const { open } = usePane();
   const to = `/warehouses/${w.id}`;
-  return <Link to={to} replace={open.startsWith('/warehouses/')} aria-current={open === to || undefined} className="block space-y-3 rounded-card border-2 border-transparent bg-surface p-3.5 shadow-card transition-colors hover:bg-tint aria-[current=true]:border-action">
+  return <Link to={to} replace={open.startsWith('/warehouses/')} aria-current={open === to || undefined} className="block space-y-3 rounded-card border-2 border-transparent bg-surface px-4 py-3.5 shadow-card transition-colors hover:bg-tint aria-[current=true]:border-action">
     <span className="flex items-center gap-3">
       <WarehouseFace warehouse={w} />
       <RowText title={w.name || w.city} detail={[w.city, `${t('In charge')}: ${w.inCharge || t('Owner')}`].filter(Boolean).join(' · ')} />
       <ChevronRight aria-hidden="true" className="flip text-muted" />
     </span>
-    <span className="flex items-baseline justify-between gap-3"><span className="text-ink"><span className="amount text-2xl font-extrabold">{munn(w.stockKg)}</span> <span className="text-sm text-muted">{t('munn')}</span></span>
+    <span className="flex items-baseline justify-between gap-3"><span className="text-ink"><span className="amount text-[1.75rem] leading-snug font-extrabold">{munn(w.stockKg)}</span> <span className="text-sm text-muted">{t('munn')}</span></span>
       <span className="sub">{Math.round(share * 100)}% {t('of all stock')}</span></span>
     <Bar part={share} />
   </Link>;

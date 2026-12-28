@@ -22,8 +22,8 @@ export function showLogin(email: string) {
 }
 
 /** What is wrong with a phone number, or false. */
-export const phoneMistake = (text: string) => !parseLogin(text)?.phone && (text.trim() ? 'Check the number. It looks like 0300 1234567.' : 'Type your phone number.');
-const emailMistake = (text: string) => { const id = parseLogin(text); return (!id || id.phone) && (text.trim() ? 'Check the email. It looks like name@gmail.com.' : 'Type your email.'); };
+export const phoneMistake = (text: string) => !parseLogin(text)?.phone && (text.trim() ? 'Check the number. It looks like 0300 1234567.' : 'Type your phone number');
+const emailMistake = (text: string) => { const id = parseLogin(text); return (!id || id.phone) && (text.trim() ? 'Check the email. It looks like name@gmail.com.' : 'Type your email'); };
 
 export interface SignUp { name: string; phone: string; email: string; password: string }
 /** What is still wrong with a new account, for each box. */
@@ -31,5 +31,5 @@ export const signUpMistakes = ({ name, phone, email, password }: SignUp) => ({
   name: !name.trim() && 'Type a name',
   phone: phoneMistake(phone),
   email: emailMistake(email),
-  password: password.length < 6 && 'At least 6 letters or numbers.',
+  password: password.length < 6 && 'At least 6 letters or numbers',
 });

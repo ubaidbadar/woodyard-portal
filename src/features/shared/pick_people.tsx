@@ -89,7 +89,7 @@ function PickPeoplePanel({ title, people, adding: together, detail, everyone, ad
         {!found.length && !extra && !(before && !text) && <p className="py-6 text-center text-sm text-muted">{t('Nothing found')}</p>}
         {extra && line(extra)}
       </div>
-      {words && can('EditPeople') && <button type="button" className="btn btn-outline w-full" onClick={() => setAdding(true)}><Plus aria-hidden="true" />{t(words.title)}</button>}
+      {words && can('EditPeople') && <button type="button" className="btn btn-outline btn-large" onClick={() => setAdding(true)}><Plus aria-hidden="true" />{t(words.title)}</button>}
     </div>
   </Modal>;
 }
@@ -105,8 +105,8 @@ export function addText(t: (text: string) => string, urdu: boolean, count: numbe
 }
 
 /** A box that shows the chosen person and opens the list. */
-export function PersonField({ label, error, placeholder, ...props }: PickPeopleProps & { label: string; error?: string; placeholder: string }) {
+export function PersonField({ label, error, required, placeholder, ...props }: PickPeopleProps & { label: string; error?: string; required?: boolean; placeholder: string }) {
   const person = props.people.find((p) => p.id === props.chosen[0]);
-  return <PickPeople {...props} component={({ open }) => <ChooseBox label={label} error={error} placeholder={placeholder} onClick={open}
+  return <PickPeople {...props} component={({ open }) => <ChooseBox label={label} required={required} error={error} placeholder={placeholder} onClick={open}
     text={person ? [person.name, props.detail(person)].filter(Boolean).join(' · ') : ''} />} />;
 }

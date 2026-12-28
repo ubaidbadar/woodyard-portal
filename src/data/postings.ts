@@ -99,7 +99,7 @@ export function resolveSellers<Draft extends { pickups: Pickup[] }>(d: Draft, pe
   const pickups = d.pickups.map((p) => {
     if (!isDirect(p) || p.paidCash) return p;
     const name = p.seller!.trim();
-    if (!name) throw new UserError("Type the seller's name to pay later.");
+    if (!name) throw new UserError("Type the seller's name to pay later");
     const phone = digits(p.sellerPhone ?? '');
     const all = [...people, ...added];
     const names = { en: name, ur: '' };
@@ -139,8 +139,8 @@ const shareLine = (what: string, s: Share) => line(s.partnerId, `${what} · ${mu
 
 /** Without a warehouse the sawdust went straight on truck `onto`, and is shared there. `old` is the one it takes the place of. */
 export function stockIn(d: StockInDraft, people: Map<string, Person>, warehouse: Warehouse | null, kgPerMunn: number, onto?: Truck, old?: Entry): Posting {
-  if (!d.pickups.length) throw new UserError('Add at least one pick-up.', 'pickups');
-  if (d.pickups.some((p) => !p.paidCash && !p.workshopId)) throw new UserError("Type the seller's name to pay later.");
+  if (!d.pickups.length) throw new UserError('Add at least one pick-up', 'pickups');
+  if (d.pickups.some((p) => !p.paidCash && !p.workshopId)) throw new UserError("Type the seller's name to pay later");
   if (d.pickups.some((p) => p.paidPart !== undefined && (p.paidPart <= 0 || p.paidPart >= pickupBill(p)))) throw new UserError('The part paid now must be less than the bill.');
   notFuture(d.day);
   const kg = sum(d.pickups, (p) => p.kg);
@@ -227,7 +227,7 @@ export function checkOpen(t: Truck) {
 export function reached(t: Truck, weights: DropWeight[]): Truck {
   checkOpen(t);
   checkOut(t);
-  if (weights.length !== t.drops.length || weights.some((w) => w.kg <= 0)) throw new UserError('Type the weight.', 'kg');
+  if (weights.length !== t.drops.length || weights.some((w) => w.kg <= 0)) throw new UserError('Type the weight', 'kg');
   const drops = t.drops.map((d, i) => ({ ...d, receivedKg: weights[i]!.kg, byFactory: weights[i]!.byFactory }));
   for (const d of drops) sane(fullBill(d), 'kg');
   return { ...t, step: 'Delivered', drops };
@@ -246,7 +246,7 @@ export function completed(t: Truck, nets: number[], paid: number[], day = today(
   if (allBack(t)) throw new UserError('All of it came back.');
   if (!t.drops.length || t.drops.some((d) => d.rate <= 0)) throw new UserError('Type the rate');
   t.drops.forEach((d, i) => {
-    if (nets[i]! <= 0) throw new UserError('Type the amount.', netField(i));
+    if (nets[i]! <= 0) throw new UserError('Type the amount', netField(i));
     if (nets[i]! > fullBill(d)) throw new UserError('It cannot be more than the bill.', netField(i));
     if (nets[i]! < paid[i]!) throw new UserError(`${rs(paid[i]!)} is already received.`, netField(i));
   });
@@ -273,7 +273,7 @@ export function returned(t: Truck, backs: number[], rent: number, into: string, 
   checkOpen(t);
   checkOut(t);
   if (t.cancelled || t.soldTo) throw new UserError('This truck was cancelled.');
-  if (backs.length !== t.drops.length || backs.every((kg) => kg <= 0)) throw new UserError('Type the weight.', 'kg');
+  if (backs.length !== t.drops.length || backs.every((kg) => kg <= 0)) throw new UserError('Type the weight', 'kg');
   t.drops.forEach((d, i) => { if (backs[i]! > Math.max(d.kg, d.receivedKg ?? 0) + 0.001) throw new UserError('It is more than you sent.', 'kg'); });
   sane(rent, 'rent');
   return { ...t, step: 'Delivered', drops: t.drops.map((d, i) => ({ ...d, backKg: backs[i]! })), returned: { day, rent, warehouseId: into } };
@@ -327,9 +327,9 @@ export const purchaseOf = (t: Truck): StockInDraft => ({
 /** The sale and what it took to send it. What was bought at the workshops for it is a stock in of its own (see `purchaseOf`). */
 export function truck(t: Truck, people: Map<string, Person>, warehouse: Warehouse | null, taken: Taken = noneTaken): Posting {
   notFuture(t.day);
-  if (warehouse && stockKg(t) > warehouse.stockKg + 0.001) throw new UserError(`Only ${munn(warehouse.stockKg)} munn in ${warehouse.name}.`, 'kg');
+  if (warehouse && stockKg(t) > warehouse.stockKg + 0.001) throw new UserError(`Only ${munn(warehouse.stockKg)} munn in ${warehouse.name}`, 'kg');
   const money = truckMoney(t);
-  if (money.sides && t.insideRate <= 0) throw new UserError('Type the price to your own business.', 'insideRate');
+  if (money.sides && t.insideRate <= 0) throw new UserError('Type the price to your own business', 'insideRate');
   if (t.pickups.some((p) => p.rate <= 0)) throw new UserError('Type the rate');
   const delivered = t.step === 'Delivered';
   const number = t.soldTo || !t.number ? '' : `${t.number} · `;
@@ -369,7 +369,7 @@ export interface SaleDraft { warehouseId: string; day: string; kg: number; rate:
 
 /** The sale in this business: like a truck that arrived at once, with no truck. */
 export function sale(id: string, d: SaleDraft, warehouse: Warehouse, taken: Taken, time: string): Truck {
-  if (d.kg <= 0) throw new UserError('Type the weight.', 'kg');
+  if (d.kg <= 0) throw new UserError('Type the weight', 'kg');
   if (d.rate <= 0) throw new UserError('Type the rate');
   const drops = [{ buyerId: ownBusinessPerson(d.toBusinessId), kg: d.kg, rate: d.rate, receivedKg: null, paid: 0, less: 0 }];
   return {
@@ -406,7 +406,7 @@ export function without(d: PaymentDraft, p: Person): Person {
 }
 
 export function payment(d: PaymentDraft, p: Person): Posting {
-  if (d.amount <= 0) throw new UserError('Type the amount.', 'amount');
+  if (d.amount <= 0) throw new UserError('Type the amount', 'amount');
   sane(d.amount, 'amount');
   notFuture(d.day);
   const advance = d.isAdvance && !d.moneyIn;
@@ -437,9 +437,9 @@ export function initialAdvance(p: Person, amount: number): Posting | null {
 }
 
 export function wages(p: Person, fromAdvance: number, cash: number): Posting {
-  if (fromAdvance > advanceLeft(p)) throw new UserError(`Only ${rs(advanceLeft(p))} advance is left.`, 'fromAdvance');
+  if (fromAdvance > advanceLeft(p)) throw new UserError(`Only ${rs(advanceLeft(p))} advance is left`, 'fromAdvance');
   const total = fromAdvance + cash;
-  if (total <= 0 || fromAdvance < 0 || cash < 0) throw new UserError('Type the amount.', 'cash');
+  if (total <= 0 || fromAdvance < 0 || cash < 0) throw new UserError('Type the amount', 'cash');
   sane(total, 'cash');
   // The advance already lowered his balance when it was given, so only the cash moves it now.
   return posting({
@@ -454,10 +454,10 @@ export interface ExpenseDraft {
 }
 
 export function expense(d: ExpenseDraft, typeName: string, paidTo: Person | undefined): Posting {
-  if (d.amount <= 0) throw new UserError('Type the amount.', 'amount');
+  if (d.amount <= 0) throw new UserError('Type the amount', 'amount');
   sane(d.amount, 'amount');
   notFuture(d.day);
-  if (!d.paidNow && !paidTo) throw new UserError('Choose who you will pay later.', 'paidToId');
+  if (!d.paidNow && !paidTo) throw new UserError('Choose who you will pay', 'paidToId');
   const owed = !d.paidNow && paidTo ? weOweMore(paidTo, d.amount) : null;
   return posting({
     kind: 'Expense', title: [typeName, paidTo?.name.split(' ')[0]].filter(Boolean).join(' · '), detail: d.paidNow ? 'cash' : 'pay later',
@@ -469,9 +469,9 @@ export function expense(d: ExpenseDraft, typeName: string, paidTo: Person | unde
 }
 
 export function move(from: Warehouse, to: Warehouse, kg: number, truckNumber: string, cost: number, photos: string[], taken: Taken = noneTaken): Posting {
-  if (from.id === to.id) throw new UserError('Choose two different warehouses.', 'toId');
-  if (kg <= 0) throw new UserError('Type the weight.', 'weight');
-  if (kg > from.stockKg) throw new UserError(`Only ${munn(from.stockKg)} munn in ${from.name}.`, 'weight');
+  if (from.id === to.id) throw new UserError('Choose two different warehouses', 'toId');
+  if (kg <= 0) throw new UserError('Type the weight', 'weight');
+  if (kg > from.stockKg) throw new UserError(`Only ${munn(from.stockKg)} munn in ${from.name}`, 'weight');
   // Stock whose cost is not known counts as the stock it joins.
   const worth = taken.parts.length ? sum(taken.parts, (p) => p.cost) : (kg / KG_PER_MUNN) * (from.avgCostPerMunn || to.avgCostPerMunn);
   return posting({

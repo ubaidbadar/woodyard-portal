@@ -33,12 +33,12 @@ export default function NewPassword() {
   </AuthFrame>;
   return <AuthFrame title={t('New password')} back="/login">
     <form noValidate onInput={clear} className="auth-form" onSubmit={(event) => { event.preventDefault(); void save(async () => {
-      if (form.password.length < 6) throw new UserError('At least 6 letters or numbers.', 'password');
+      if (form.password.length < 6) throw new UserError('At least 6 letters or numbers', 'password');
       if (form.password !== form.again) throw new UserError('The two passwords are not the same.', 'again');
       await saveNewPassword(code, form.password);
     }, () => setDone(true)); }}>
       <Notice icon={Check} title={t('Link is correct.')}>{t('Now choose a new password.')}</Notice>
-      <PasswordInput label={t('New password')} icon={Lock} autoComplete="new-password" hint={t('At least 6 letters or numbers.')} value={form.password} onChange={(event) => set({ password: event.target.value })} error={errorOf('password')} />
+      <PasswordInput label={t('New password')} icon={Lock} autoComplete="new-password" hint={t('At least 6 letters or numbers')} value={form.password} onChange={(event) => set({ password: event.target.value })} error={errorOf('password')} />
       <PasswordInput label={t('Type it again')} icon={Lock} autoComplete="new-password" value={form.again} onChange={(event) => set({ again: event.target.value })} error={errorOf('again')} />
       <SaveError form={saving} boxes={['password', 'again']} />
       <SaveButton form={saving} className="btn btn-primary btn-large">{t('Save password')}</SaveButton>

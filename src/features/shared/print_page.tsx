@@ -38,7 +38,7 @@ export default function PrintPage({ title, subtitle, back, fileName, whatsapp, b
         <PrintNow second={Boolean(whatsapp)} form={saving} off={!made} onClick={() => made && void save(() => printReport(made.report, made.business, look, fileName))} />
       </Panel>
       <section aria-label={t('Preview')} className="overflow-x-auto pb-6">
-        {failed && !made ? <Notice tone="bad">{t('Could not load. Check the internet and try again.')}</Notice> : !made ? <Loading shape="table" />
+        {failed && !made ? <Notice tone="bad">{t('Could not load. Check the internet and try again.')}</Notice> : !made ? <Loading shape="sums" />
           : <div className={`mx-auto overflow-hidden rounded-[0.75rem] paper-sheet shadow-lg ${look === 'Phone page' ? 'w-[360px] max-w-full' : 'w-[34rem] max-w-full p-8 p-4'}`}><Paper {...made} look={look} /></div>}
       </section>
     </div>

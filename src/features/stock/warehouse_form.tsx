@@ -25,7 +25,7 @@ export default function WarehouseForm() {
   const [opening, setOpening] = useState('');
   const form = useSave({ name: !w.name.trim() && 'Type a name', city: !w.cityId && 'Choose the city' });
   const { errorOf, save } = form;
-  return <FormLayout title={t(existing ? 'Edit warehouse' : 'Add warehouse')} form={form} boxes={['name', 'city']} action={t('Save')} note={t(existing ? 'You can edit later' : 'Add as many as you need')}
+  return <FormLayout title={t(existing ? 'Edit warehouse' : 'Add warehouse')} form={form} action={t('Save')}
     onSubmit={() => save(async () => {
       const saved = await repo.saveWarehouse({ ...w, rent: rupees(rent) }, typed(opening) * KG_PER_MUNN);
       toast.success(`${w.name.trim()} · ${t('Saved')}`);

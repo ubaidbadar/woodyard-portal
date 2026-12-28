@@ -19,7 +19,7 @@ export default function Login() {
   const [id, setId] = useState('');
   const [password, setPassword] = useState('');
   const [stay, setStay] = useState(true);
-  const saving = useSave({ id: !parseLogin(id) && 'Enter a valid phone number or email.', password: !password && 'Type your password.' });
+  const saving = useSave({ id: !parseLogin(id) && 'Type a phone number like 0300 1234567, or an email', password: !password && 'Type your password' });
   const { busy, errorOf, save, clear } = saving;
   return <AuthFrame title={t('Welcome back')} hint={t('Owners and staff log in here.')}>
     <form noValidate onInput={clear} className="auth-form" onSubmit={(event) => { event.preventDefault(); void save(() => login(id, password, stay)); }}>

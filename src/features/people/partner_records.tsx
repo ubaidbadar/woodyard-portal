@@ -21,7 +21,7 @@ export const readyFor = (p: Person) => Math.max(0, readyNow(p));
 export function PartnerCards({ p }: { p: Person }) {
   const { t } = useLanguage();
   const ready = readyNow(p);
-  return <div className="grid grid-cols-2 gap-3">
+  return <div className="grid grid-cols-2 gap-2.5">
     <Metric label={t(ready < 0 ? 'Paid extra' : 'Ready to pay')} value={rs(ready)} tone={ready > 0 ? 'bad' : undefined} note={t(ready < 0 ? 'cut from his next share' : 'you can pay it now')} />
     <Metric label={t('Waiting for buyer')} value={rs(p.waiting)} note={t('not paid yet')} />
   </div>;

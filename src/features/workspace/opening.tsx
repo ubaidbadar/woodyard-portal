@@ -21,7 +21,7 @@ function HomeShape() {
 function ListShape() {
   return <div className="pane-page">
     <div className="flex min-h-15 items-center pb-1"><Bone className="h-5.5 w-32" /></div>
-    <div className="space-y-3.5"><Bone className="h-41 rounded-panel" /><div className="rounded-card bg-surface px-4 py-1.5 shadow-card"><Line /><Line /><Line /><Line /></div></div>
+    <div className="space-y-3.5"><div className="space-y-3 rounded-card bg-surface px-4 py-3.5 shadow-card"><Bone className="h-3 w-1/3" /><Bone className="h-7 w-1/2" /><Bone className="h-3 w-2/5" /></div><div className="rounded-card bg-surface px-4 py-1.5 shadow-card"><Line /><Line /><Line /><Line /></div></div>
   </div>;
 }
 

@@ -21,7 +21,7 @@ interface PageProps {
   /** Where the back arrow goes when there is no page before this one. */
   back?: string | true;
   /** A search icon on the top line; it opens the box there. */
-  search?: { text: string; onText: (text: string) => void; placeholder: string };
+  search?: { text: string; onText: (text: string) => void; placeholder: string; /** The page is only for searching: the box is always open. */ always?: boolean };
   /** Stands before the icons: the days a list is about. */
   before?: ReactNode;
   /** Icon buttons, or a form's date and warehouse, at the end of the top line. */
@@ -44,15 +44,16 @@ export default function Page({ title, heading = title, subtitle, lead, back = tr
   // The tabs have nowhere to go back to, nor does a page beside the list it came from.
   const arrow = !tabs.some((tab) => tab.to === pathname) && !(pane.kind === 'main' && pane.still);
   const more = menu.filter((item) => !!item);
-  const [searching, setSearching] = useState(Boolean(search?.text));
+  const [searching, setSearching] = useState(Boolean(search?.text || search?.always));
   const backButton = (label: string, onClick: () => void) => <button type="button" className="btn btn-icon head-back" aria-label={t(label)} onClick={onClick}><ChevronLeft aria-hidden="true" className="flip" /></button>;
   const name = <h1 className={`col-3 min-w-0 leading-tight rtl:leading-relaxed ${lead ? 'text-lg' : 'text-figure'}`}>{heading}</h1>;
   // What stands beside the words is in the middle of both lines; the arrow is in the middle of the title.
   const beside = subtitle ? 'row-[1/3]' : 'row-1';
   return <>
     {search && searching ? <header className="flex min-h-15 items-center pb-1">
-      {backButton('Close search', () => { search.onText(''); setSearching(false); })}
-      <div className="min-w-0 flex-1"><SearchField {...search} value={search.text} autoFocus /></div>
+      {search.always && <h1 className="sr-only">{title}</h1>}
+      {search.always ? backButton('Back', goBack) : backButton('Close search', () => { search.onText(''); setSearching(false); })}
+      <div className="min-w-0 flex-1"><SearchField placeholder={search.placeholder} value={search.text} onText={search.onText} autoFocus /></div>
     </header> : <header className="head">
       {arrow && backButton('Back', side ? () => void navigate(pane.up) : goBack)}
       {lead && <div className={`col-2 me-3 ${beside}`}>{lead}</div>}

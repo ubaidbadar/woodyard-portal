@@ -19,8 +19,9 @@ export function PhoneField({ label, ...props }: TextProps) {
   return <TextField type="tel" placeholder="0300 1234567" label={label ?? t('Phone')} {...props} />;
 }
 
-export function Bar({ part }: { part: number }) {
-  return <span className="bar" aria-hidden="true" style={{ '--part': `${Math.round(Math.min(1, Math.max(0, part)) * 100)}%` } as CSSProperties} />;
+/** How much of the whole there is; `owed`: the rest of it is still to be paid. */
+export function Bar({ part, owed }: { part: number; owed?: boolean }) {
+  return <span className={owed ? 'bar bar-owed' : 'bar'} aria-hidden="true" style={{ '--part': `${Math.round(Math.min(1, Math.max(0, part)) * 100)}%` } as CSSProperties} />;
 }
 
 const noticeTones = {
@@ -40,13 +41,16 @@ export function Notice({ title, icon, children, tone = 'info' }: { title?: strin
 
 /** What went wrong with a save, above its button. A mistake that shows under one of the `boxes` is not said twice. */
 export function SaveError({ form, boxes = [] }: { form: Save; boxes?: string[] }) {
-  return form.error && !boxes.some(form.errorOf) ? <Notice tone="bad">{form.error}</Notice> : null;
+  return form.error && !boxes.some(form.errorOf) ? <Notice tone="bad" title={form.error} /> : null;
 }
 
 /** The button of a useSave: it waits while saving. `off` is any other reason not to press it. */
 export function SaveButton({ form, off = false, ...props }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'form' | 'disabled'> & { form: Save; off?: boolean }) {
   return <button {...props} disabled={form.busy || off} aria-busy={form.busy} />;
 }
+
+/** The rounded bar at the bottom of a form or of a person's page. */
+export const BottomBar = ({ children }: { children: ReactNode }) => <div data-bar className="foot space-y-3 rounded-t-panel bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-sheet">{children}</div>;
 
 /** A name with a smaller line under it: people, settings and records in every list. */
 export function RowText({ title, detail, children }: { title: ReactNode; detail?: ReactNode; children?: ReactNode }) {

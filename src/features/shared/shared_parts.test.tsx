@@ -6,7 +6,7 @@ import { flip } from '../../utils/flip';
 import { PhoneField, SaveButton, SaveError } from './basics';
 import ChooseBox from './choose_box';
 
-const form = (part: Partial<Save>): Save => ({ busy: false, error: undefined, errorOf: () => undefined, save: vi.fn(), clear: vi.fn(), mistakes: 0, ...part });
+const form = (part: Partial<Save>): Save => ({ busy: false, error: undefined, errorOf: () => undefined, save: vi.fn(), clear: vi.fn(), wrongNow: undefined, ...part });
 
 describe('parts every form shares', () => {
   it('a mistake shows above the button, unless its own box shows it', () => {

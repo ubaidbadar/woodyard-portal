@@ -25,6 +25,6 @@ export default function RateForm({ name, usual, value, onText, error, autoFocus,
     <MoneyField label={t('Rate per munn')} value={value} onText={onText} error={error} autoFocus={autoFocus}
       hint={usual ? `${t('Usual rate')} ${rs(usual)}. ${t('A new rate is kept for next time.')}` : undefined} />
     {children}
-    <button type="button" className="btn btn-primary w-full" onClick={onDone}>{t('Done')}</button>
+    <button type="button" className="btn btn-primary btn-large" onClick={onDone}>{t('Done')}</button>
   </div>;
 }

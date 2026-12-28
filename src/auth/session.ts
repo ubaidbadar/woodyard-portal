@@ -71,8 +71,8 @@ async function openProfile(user: User, create: boolean) {
 
 export async function login(identifier: string, password: string, stay = true) {
   const parsed = parseLogin(identifier);
-  if (!parsed) throw new UserError('Enter a valid phone number or email.', 'id');
-  if (!password) throw new UserError('Type your password.', 'password');
+  if (!parsed) throw new UserError('Type a phone number like 0300 1234567, or an email', 'id');
+  if (!password) throw new UserError('Type your password', 'password');
   const auth = requireAuth();
   await asOneStep(async () => {
     // Not staying logged in: the session ends with this browser window.
@@ -112,7 +112,7 @@ export const loginGoogleToken = (idToken: string) => withGoogle(() => signInWith
 
 export async function resetPassword(email: string) {
   const parsed = parseLogin(email);
-  if (!parsed || parsed.phone) throw new UserError('Enter your account email.', 'email');
+  if (!parsed || parsed.phone) throw new UserError('Type your email', 'email');
   await sendPasswordResetEmail(requireAuth(), parsed.email, { url: window.location.origin + '/login' });
 }
 /** The link in the reset email. */

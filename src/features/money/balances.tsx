@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router';
-import { Check, Printer, Warehouse } from 'lucide-react';
+import { Check, Share2, Warehouse } from 'lucide-react';
 import { rs, rsMinus, today } from '../../data/format';
 import { advanceLeft, owedByMe, sum, typeLabel, type Person } from '../../data/model';
 import { balancesPrint } from '../../data/print';
@@ -7,7 +7,7 @@ import { peopleIn } from '../../data/words';
 import { useLanguage } from '../../i18n/language';
 import { Modal } from '../../ui';
 import Page from '../shared/page';
-import { Bar, Empty, PersonLine, RowText } from '../shared/parts';
+import { Bar, Empty, PersonLine, RowText, Summary } from '../shared/parts';
 import { PrintButton } from '../shared/share_parts';
 import TabsCard from '../shared/tabs_card';
 import { useWorkspace } from '../workspace/workspace';
@@ -30,7 +30,7 @@ export default function Balances() {
   const asked = params.get('tab');
   const tab = tabs.find(([key]) => key === asked)?.[0] ?? tabs[0]![0];
   const print = t('Print or save PDF');
-  return <Page title={t('Balances')} actions={can('Export') && <Modal title={print} component={({ open }) => <IconButton icon={Printer} label={print} onClick={open} />}>
+  return <Page title={t('Balances')} actions={can('Export') && <Modal title={print} component={({ open }) => <IconButton icon={Share2} label={print} onClick={open} />}>
     <PrintButton start="Phone page" fileName={`Balances-${today()}`} build={(words) => {
       const named = peopleIn(byId, words !== null);
       const inWords = (list: Person[]) => list.map((p) => named.get(p.id) ?? p);
@@ -55,7 +55,7 @@ function Total({ tab, buyers, advances, toGive }: { tab: Tab; buyers: Person[]; 
     advance: ['Advance still given out', sum(advances, advanceLeft), `${t('Workshops')} ${of('Workshop')} · ${t('Labour')} ${of('Labourer')}`] as const,
     give: ['Total you have to give', sum(toGive, owedByMe), t('Wages, truck rent and unpaid bills')] as const,
   }[tab];
-  return <section className="banner p-4!"><p className="text-sm">{t(label)}</p><p className="amount text-start text-[1.75rem] font-extrabold tracking-tight">{rs(amount)}</p><p className="text-note"><bdi>{line}</bdi></p></section>;
+  return <Summary label={t(label)} value={rs(amount)} note={line} />;
 }
 
 const Heading = ({ title, note }: { title: string; note: string }) => { const { t } = useLanguage(); return <h2 className="section pt-3"><span>{t(title)}</span><span className="sub">{t(note)}</span></h2>; };
@@ -87,8 +87,8 @@ function ProgressRow({ p, label, amount, tone, part, figures }: { p: Person; lab
   const { t } = useLanguage();
   return <Link to={pathOf(p)} className="block space-y-2.5 border-b border-line py-3.5 last:border-b-0">
     <span className="flex items-center gap-3"><PersonLine person={p} detail={p.city} />
-      <span className="text-end"><span className="sub">{t(label)}</span><span className={`amount text-[1.0625rem] ${tone}`}>{rs(amount)}</span></span></span>
-    <Bar part={part} />
+      <span className="text-end"><span className="sub">{t(label)}</span><span className={`amount text-sm ${tone}`}>{rs(amount)}</span></span></span>
+    <Bar part={part} owed={label === 'To take'} />
     <span className="grid auto-cols-fr grid-flow-col gap-2">{figures.map(([name, value], i) => <span key={name} className="min-w-0"><span className="sub text-xs">{t(name)}</span><span className={`amount block text-start text-sm ${i === figures.length - 1 ? tone : 'text-ink'}`}>{rsMinus(value)}</span></span>)}</span>
   </Link>;
 }
@@ -97,7 +97,7 @@ function ToGive({ people }: { people: Person[] }) {
   const { t } = useLanguage();
   const { warehouses, can } = useWorkspace();
   const rents = warehouses.filter((w) => w.rent > 0);
-  const owed = (amount: number) => <span className="amount bad text-row">{rs(amount)}</span>;
+  const owed = (amount: number) => <span className="amount bad text-sm">{rs(amount)}</span>;
   if (!people.length && !rents.length) return <Empty icon={Check} title={t('You owe nobody')} text={t('Wages, rent and unpaid bills show here.')} />;
   return <>
     <Heading title="Who to pay" note="Tap to pay" />

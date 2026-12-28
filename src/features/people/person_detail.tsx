@@ -6,9 +6,9 @@ import { advanceLeft, place, typeLabel, wagesDue, type Permission, type Person }
 import { useLanguage } from '../../i18n/language';
 import { Card } from '../../ui';
 import { AddReminder } from '../records/reminders';
-import { BottomBar } from '../shared/form_layout';
+import { BottomBar } from '../shared/basics';
 import Page from '../shared/page';
-import { Bar, Empty, Face } from '../shared/parts';
+import { Bar, Empty, Face, Figures, Summary } from '../shared/parts';
 import { useWorkspace } from '../workspace/workspace';
 import { PartnerCards, PartnerRecords, readyFor } from './partner_records';
 import Records from './person_records';
@@ -46,25 +46,24 @@ export default function PersonPage({ workshops }: { workshops: boolean }) {
 function AdvanceCard({ p }: { p: Person }) {
   const { t } = useLanguage();
   const left = advanceLeft(p);
-  const tone = left >= 0 ? 'text-accent' : 'bad';
-  const figures = [['Advance given', p.advanceGiven, 'text-ink'], ['Used in bills', p.advanceUsed, 'text-ink'], ['Left', left, tone]] as const;
-  return <Card className="space-y-3">
-    <p className="flex flex-wrap items-baseline justify-between gap-x-3"><span className="text-sm text-body">{t(left >= 0 ? 'Advance left with' : 'You owe')} <bdi>{p.name}</bdi></span><span className={`amount text-[1.625rem] ${tone}`}>{rs(left)}</span></p>
+  const tone = left >= 0 ? 'text-accent' : 'text-debit';
+  const figures = [[t('Advance given'), rs(p.advanceGiven)], [t('Used in bills'), rs(p.advanceUsed)], [t('Left'), rs(left), tone]] as const;
+  return <Summary label={<>{t(left >= 0 ? 'Advance left with' : 'You owe')} <bdi>{p.name}</bdi></>} value={rs(left)} tone={tone}>
     <Bar part={p.advanceGiven > 0 ? left / p.advanceGiven : 0} />
-    <dl className="grid grid-cols-3 gap-2">{figures.map(([label, amount, look]) => <div key={label} className="min-w-0"><dt className="sub">{t(label)}</dt><dd className={`amount text-start text-sm ${look}`}>{rs(amount)}</dd></div>)}</dl>
+    <Figures list={figures} />
     {left >= 0 && <p className="text-note text-muted">{t('When the bills are more than the advance, it shows "You owe".')}</p>}
-  </Card>;
+  </Summary>;
 }
 
 function LabourCards({ p }: { p: Person }) {
   const { t } = useLanguage();
-  const card = (label: string, amount: number, tone: string, words: string, done: number, all: number) => <Card padding="none" className="min-w-0 space-y-2 p-3.5">
+  const card = (label: string, amount: number, tone: string, words: string, done: number, all: number) => <Card className="min-w-0 space-y-2">
     <p className="text-note font-semibold text-body">{t(label)}</p>
-    <p className={`amount text-start text-2xl font-extrabold ${tone}`}>{rs(amount)}</p>
+    <p className={`amount text-start text-xl font-extrabold ${tone}`}>{rs(amount)}</p>
     <Bar part={all ? done / all : 0} />
     <p className="text-note text-muted">{t(words)} <span className="amount font-normal">{rs(done)}</span> {t('of')} <span className="amount font-normal">{rs(all)}</span></p>
   </Card>;
-  return <div className="grid grid-cols-2 gap-3">
+  return <div className="grid grid-cols-2 gap-2.5">
     {card('Wages to pay him', Math.max(0, wagesDue(p)), 'bad', 'Paid', p.wagesSettled, p.wagesEarned)}
     {card('Advance left', Math.max(0, advanceLeft(p)), 'text-accent', 'Cut', p.advanceUsed, p.advanceGiven)}
   </div>;
@@ -74,8 +73,7 @@ function LabourCards({ p }: { p: Person }) {
 function Owes({ p }: { p: Person }) {
   const { t } = useLanguage();
   const theyOwe = p.type === 'Buyer' ? p.balance >= 0 : p.balance < 0;
-  return <section className="banner"><p className="text-sm">{t(p.balance === 0 ? 'Settled' : theyOwe ? 'They owe you' : 'You owe them')}</p>
-    <p className="amount text-start text-[2rem] font-extrabold tracking-tight">{rs(p.balance)}</p></section>;
+  return <Summary label={t(p.balance === 0 ? 'Settled' : theyOwe ? 'They owe you' : 'You owe them')} value={rs(p.balance)} tone={p.balance === 0 ? undefined : theyOwe ? 'text-credit' : 'text-debit'} />;
 }
 
 interface Step { to: string; label: string; needs: Permission }

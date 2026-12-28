@@ -27,9 +27,9 @@ function ChangePanel({ kind, ...tools }: OverlayProps & { kind: Kind }) {
   const { save, clear } = saving;
   const secret = user ? hasPassword(user) : false;
   const work = {
-    password: async () => { if (first.length < 6) throw new UserError('At least 6 letters or numbers.'); if (first !== second) throw new UserError('The two passwords are not the same.'); await changePassword(first); toast.success(t('Saved')); },
+    password: async () => { if (first.length < 6) throw new UserError('At least 6 letters or numbers'); if (first !== second) throw new UserError('The two passwords are not the same.'); await changePassword(first); toast.success(t('Saved')); },
     email: async () => { await addEmail(first, me.login); toast.success(t('Sent. Open the link in your email, then log in again.')); },
-    delete: async () => { if (secret && !first) throw new UserError('Type your password.'); await deleteAccount(first); },
+    delete: async () => { if (secret && !first) throw new UserError('Type your password'); await deleteAccount(first); },
   }[kind];
   const title = { password: 'Change password', email: 'Add email', delete: 'Delete account' }[kind];
   return <Modal {...tools} title={t(title)}><form noValidate onInput={clear} className="space-y-3.5" onSubmit={(event) => { event.preventDefault(); void save(work, tools.close); }}>
@@ -37,7 +37,7 @@ function ChangePanel({ kind, ...tools }: OverlayProps & { kind: Kind }) {
     {kind === 'password' && <><PasswordInput label={t('New password')} autoComplete="new-password" value={first} onChange={(event) => setFirst(event.target.value)} required /><PasswordInput label={t('Type it again')} autoComplete="new-password" value={second} onChange={(event) => setSecond(event.target.value)} required /></>}
     {kind === 'delete' && <><p className="text-sm">{t('You will not be able to log in again. Your business records stay for your staff.')}</p>{secret && <PasswordInput label={t('Your password')} autoComplete="current-password" value={first} onChange={(event) => setFirst(event.target.value)} required />}</>}
     <SaveError form={saving} />
-    <SaveButton form={saving} className={`btn w-full ${kind === 'delete' ? 'btn-danger' : 'btn-primary'}`}>{t(kind === 'email' ? 'Send link' : kind === 'delete' ? 'Delete my account' : 'Save password')}</SaveButton>
+    <SaveButton form={saving} className={`btn btn-large ${kind === 'delete' ? 'btn-danger' : 'btn-primary'}`}>{t(kind === 'email' ? 'Send link' : kind === 'delete' ? 'Delete my account' : 'Save password')}</SaveButton>
   </form></Modal>;
 }
 const Change = withOverlay(ChangePanel) as (props: { kind: Kind; component: OverlayTrigger }) => React.ReactNode;
@@ -52,15 +52,15 @@ export default function Account() {
   const line = (label: string, value: string, action?: React.ReactNode) => <div className="row"><RowText title={t(label)} detail={<span className="wrap-anywhere">{value}</span>} />{action}</div>;
   return <SettingsFrame title={t('Account')}>
     <Panel><div className="flex items-center gap-4"><Face name={me.name} className="size-14 text-lg" /><div><p className="text-lg font-extrabold text-ink">{me.name}</p><p className="text-sm text-muted">{t(me.role)} · {business.name}</p></div></div></Panel>
-    <Panel>
+    <Panel rows>
       {line('Sign in with', t(me.login))}
       {line('Email', email || t('Not added · add one to reset your password'), !email && <Change kind="email" component={({ open }) => <button className="btn btn-outline" onClick={open}>{t('Add')}</button>} />)}
       {hasPassword(user) && line('Password', '••••••', <Change kind="password" component={({ open }) => <button className="btn btn-outline" onClick={open}>{t('Change')}</button>} />)}
       {line('Google', t(hasGoogle(user) ? 'Connected' : 'Not connected'), !hasGoogle(user) && <SaveButton form={google} className="btn btn-outline" onClick={() => google.save(connectGoogle, () => toast.success(t('Connected')))}>{t('Connect')}</SaveButton>)}
       <SaveError form={google} />
     </Panel>
-    {switchBusiness && <Panel><button className="btn btn-outline" onClick={switchBusiness}><ArrowLeftRight aria-hidden="true" />{t('Switch business')}</button></Panel>}
-    <div className="pt-4"><LogOutButton /></div>
-    <div><Change kind="delete" component={({ open }) => <button className="btn btn-outline bad" onClick={open}>{t('Delete my account')}</button>} /><p className="mt-1 text-sm text-muted">{t('We ask for your password first. Your business records are not removed.')}</p></div>
+    {switchBusiness && <button className="btn btn-outline btn-large" onClick={switchBusiness}><ArrowLeftRight aria-hidden="true" />{t('Switch business')}</button>}
+    <div className="text-center"><LogOutButton /></div>
+    <div className="text-center"><Change kind="delete" component={({ open }) => <button className="btn btn-text bad min-h-11 text-sm" onClick={open}>{t('Delete my account')}</button>} /><p className="sub">{t('We ask for your password first. Your business records are not removed.')}</p></div>
   </SettingsFrame>;
 }

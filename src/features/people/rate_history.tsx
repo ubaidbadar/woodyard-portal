@@ -14,7 +14,7 @@ export default function RateHistory({ p }: { p: Person }) {
   const { can } = useWorkspace();
   const rates = useRecords(can('SeeRates') ? `${p.type === 'Workshop' ? 'workshops' : 'people'}/${p.id}/rates` : null, toRateChange, { order: 'createdAt', descending: true, count: 100 }).data ?? [];
   if (!rates.length) return null;
-  return <Panel title={t('Rate history')} action={rates.length > SHOWN && <Modal title={t('Rate history')} component={({ open }) => <button type="button" className="btn btn-text" onClick={open}>{t('See all')}</button>}><Rows rates={rates} p={p} /></Modal>}>
+  return <Panel rows title={t('Rate history')} action={rates.length > SHOWN && <Modal title={t('Rate history')} component={({ open }) => <button type="button" className="btn btn-text" onClick={open}>{t('See all')}</button>}><Rows rates={rates} p={p} /></Modal>}>
     <Rows rates={rates.slice(0, SHOWN)} p={p} />
   </Panel>;
 }

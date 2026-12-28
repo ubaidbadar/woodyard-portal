@@ -13,7 +13,7 @@ export default function BuyerWeight({ label, drop, name, now, box, onBox }: { la
   return <>
     {name && <h3 className="font-bold text-ink"><bdi>{name}</bdi></h3>}
     <Group label={label}>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-2.5">
         <NumberField aria-label={`${label}, ${t('Munn')}`} placeholder={t('Munn')} value={box.munn} onText={(munn) => onBox({ munn, kg: box.kg })} />
         <NumberField aria-label={`${label}, ${t('Kg')}`} placeholder={t('Kg')} value={box.kg} onText={(kg) => onBox({ munn: box.munn, kg })} />
       </div>

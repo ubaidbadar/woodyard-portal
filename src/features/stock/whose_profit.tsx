@@ -1,8 +1,14 @@
 import { ONLY_MINE } from '../../data/truck_money';
 import { useLanguage } from '../../i18n/language';
-import { Chips } from '../../ui';
+import { Chips, SegmentedControl } from '../../ui';
 import { Group } from '../shared/fields';
 import { isCollector, usePeople } from '../workspace/workspace';
+
+/** Two are tabs; more partners than one need the room of chips. */
+export function WhoseTabs(props: { label: string; options: readonly (readonly [string, string])[]; value: string; onChange: (chosen: string) => void }) {
+  const { label, ...rest } = props;
+  return props.options.length > 2 ? <Chips {...props} /> : <SegmentedControl aria-label={label} {...rest} />;
+}
 
 interface WhoseProfitProps {
   /** The partner who shares it, or ONLY_MINE. */
@@ -18,5 +24,5 @@ export default function WhoseProfit({ value, partner, percent, onChange }: Whose
   const { t } = useLanguage();
   const label = t('Profit of this purchase');
   const partners = usePeople(isCollector).map((p) => [p.id, `${p.id === partner && percent ? percent : p.sharePercent}% ${t('with')} ${p.name}`] as const);
-  return <Group label={label}><Chips label={label} options={[...partners, [ONLY_MINE, t('Only mine')]]} value={value} onChange={onChange} /></Group>;
+  return <Group label={label}><WhoseTabs label={label} options={[...partners, [ONLY_MINE, t('Only mine')]]} value={value} onChange={onChange} /></Group>;
 }

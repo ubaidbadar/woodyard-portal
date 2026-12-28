@@ -15,7 +15,7 @@ import { Modal } from '../../ui';
 import CancelEntry from '../records/cancel_entry';
 import ShareEntry from '../records/share_entry';
 import Page from '../shared/page';
-import { EndFigure, Empty, Face, Line, Notice, Panel, QueryState, RowText } from '../shared/parts';
+import { EndFigure, Empty, Face, Line, Notice, Panel, QueryState, RowText, Summary } from '../shared/parts';
 import Photo from '../shared/photo';
 import { PrintButton, Ticks } from '../shared/share_parts';
 import { HIDDEN, moneyFor, useWorkspace } from '../workspace/workspace';
@@ -37,7 +37,7 @@ export default function StockInPage() {
     {can('Export') && <ShareStock entry={entry} />}
   </>} menu={[cancel && { label: t('Cancel this entry'), icon: FileText, danger: true, onClick: cancel }]}>
     {cancelled && <Notice tone="bad" title={t('This entry was cancelled.')}>{t('Stock and balances went back as before.')}</Notice>}
-    <QueryState query={query} shape="details">{(found) => found ? <Detail entry={found} /> : <Empty icon={ArrowDownToLine} title={t('Nothing found')} />}</QueryState>
+    <QueryState query={query} shape="stock">{(found) => found ? <Detail entry={found} /> : <Empty icon={ArrowDownToLine} title={t('Nothing found')} />}</QueryState>
   </Page>;
   return entry && !cancelled && can('EditOld') ? <CancelEntry entry={entry} component={({ open }) => page(open)} /> : page();
 }
@@ -50,21 +50,15 @@ function Detail({ entry: e }: { entry: Entry }) {
   const total = (amount: number) => moneyFor(workspace, 'SeeMoneyTotals', amount);
   const count = (n: number, word: string) => `${n} ${t(plural(n, word))}`;
   return <>
-    <section className="banner">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm"><bdi>{everyWarehouse.find((w) => w.id === e.warehouseId)?.name}</bdi></p>
-        <span className="amount rounded-pill bg-on-accent/20 px-3 py-1.5 text-note">{t(dayMonth(e.day))}</span>
-      </div>
-      <p className="amount text-start text-3xl font-extrabold tracking-tight">{munn(cost.kg)} <span className="text-base">{t('munn')}</span></p>
-      <p className="mt-0.5 text-sm">{t('Total cost')} <b className="amount">{total(cost.total)}</b>{can('SeeMoneyTotals') && <> · <span className="amount">{rs(cost.perMunn)}</span> {t('per munn')}</>}</p>
-    </section>
+    <Summary label={<bdi>{everyWarehouse.find((w) => w.id === e.warehouseId)?.name}</bdi>} end={<span className="amount">{t(dayMonth(e.day))}</span>} value={munn(cost.kg)} unit={t('munn')}
+      note={can('SeeMoneyTotals') && <>{t('Total cost')} <span className="amount font-normal">{rs(cost.total)}</span> · <span className="amount font-normal">{rs(cost.perMunn)}</span> {t('per munn')}</>} />
 
     <h2 className="section"><span>{t('Collected from')}</span><span className="sub">{count(e.pickups.length, 'pick-up')}</span></h2>
-    <Panel className="py-1.5!">{e.pickups.map((p, i) => <From key={i} pickup={p} />)}</Panel>
+    <Panel rows>{e.pickups.map((p, i) => <From key={i} pickup={p} />)}</Panel>
 
     {e.labourerIds.length > 0 && <>
       <h2 className="section"><span>{t('Labourers')}</span><span className="sub">{t('Weight is shared equally')}</span></h2>
-      <Panel className="py-1.5!">{e.labourerIds.map((id) => <Link key={id} to={`/people/${id}`} className="row">
+      <Panel rows>{e.labourerIds.map((id) => <Link key={id} to={`/people/${id}`} className="row">
         <Face name={byId.get(id)?.name ?? '?'} photo={byId.get(id)?.photo} type="Labourer" />
         <RowText title={byId.get(id)?.name ?? t('Labourer')} detail={`${munn(cost.kgEach)} ${t('munn')}`} />
         <span className="amount text-sm text-ink">{!can('SeeAdvance') ? HIDDEN : e.wages[id] ? rs(e.wages[id]) : t('No wage')}</span>

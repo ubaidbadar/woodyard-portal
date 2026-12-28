@@ -28,9 +28,9 @@ function InChargePanel({ value, onChange, ...tools }: OverlayProps & InChargePro
   const pick = (name: string | null) => { onChange(name); tools.close(); };
   const row = (name: string | null, title: string, detail = '') => <button key={title} type="button" className="row" aria-pressed={value === name} onClick={() => pick(name)}><RowText title={title} detail={detail} /><Mark on={value === name} /></button>;
   if (adding) return <Modal {...tools} title={t('New labourer')}><QuickPerson type="Labourer" action="Add labourer" onAdded={pick} /></Modal>;
-  return <Modal {...tools} title={t('In charge')}><div className="space-y-3">
+  return <Modal {...tools} title={t('In charge')}><div className="space-y-3.5">
     <div>{row(null, t('You (owner)'))}{[...people].map(([name, detail]) => row(name, name, detail))}</div>
-    {can('EditPeople') && <button type="button" className="btn btn-outline w-full" onClick={() => setAdding(true)}><Plus aria-hidden="true" />{t('New labourer')}</button>}
+    {can('EditPeople') && <button type="button" className="btn btn-outline btn-large" onClick={() => setAdding(true)}><Plus aria-hidden="true" />{t('New labourer')}</button>}
   </div></Modal>;
 }
 const PickInCharge = withOverlay(InChargePanel);
