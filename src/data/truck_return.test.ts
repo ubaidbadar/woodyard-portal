@@ -152,3 +152,33 @@ describe('the number of a truck', () => {
     expect([nextNumber(both, 'a', 4), missingNumbers(numbered(both)).size]).toEqual([6, 0]);
   });
 });
+
+describe('a truck that is saved again', () => {
+  /** 100 munn go at Rs 520 of the 300 there; then 100 munn come at Rs 600. */
+  const later = async () => {
+    const sent = await send({ ...rest(700), kg: 4000, drops: [{ buyerId: 'sharif', kg: 4000, rate: 700, receivedKg: null, paid: 0, less: 0 }] });
+    await repo().saveStockIn({ warehouseId: 'w1', day: today(), labourerIds: [], pickups: [{ workshopId: 'ali', kg: 4000, rate: 600, photos: [] }], costs: [], slipPhotos: [], note: '' });
+    return sent.id;
+  };
+
+  it('leaves the cost of what stayed as it was', async () => {
+    const id = await later();
+    const before = value();
+    await repo().saveFactoryWeight(id, [{ kg: 3900, byFactory: true }]);
+    expect(value()).toBeCloseTo(before, 0);
+    await repo().completeTruck(id, [68000], 'Cash');
+    await repo().reopenTruck(id);
+    expect(value()).toBeCloseTo(before, 0);
+    const now = truck(id);
+    await repo().sendTruck({ ...rest(710), id, kg: 4000, drops: [{ ...now.drops[0]!, receivedKg: null, rate: 710 }] });
+    expect(value()).toBeCloseTo(before, 0);
+  });
+
+  it('also when what it was filled from was cancelled since', async () => {
+    const { id } = await send(rest(700));
+    seedFake(`${B}/warehouses/w1`, { ...readFake(`${B}/warehouses/w1`), stockKg: -4000 });
+    await repo().saveFactoryWeight(id, [{ kg: 11900, byFactory: true }]);
+    expect(truck(id).drops[0]!.receivedKg).toBe(11900);
+    expect(yard().stockKg).toBe(-4000);
+  });
+});

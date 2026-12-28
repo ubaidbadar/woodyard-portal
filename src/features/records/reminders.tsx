@@ -12,7 +12,7 @@ import { Checkbox, Chips, Modal, toast } from '../../ui';
 import ModalPanel from '../../ui/modal';
 import { DateField, MoneyField, PhotosField, TextField } from '../shared/fields';
 import Page from '../shared/page';
-import { Empty, Panel, QueryState, RowText, SaveButton, SaveError } from '../shared/parts';
+import { Empty, Panel, QueryState, RowText, SaveEnd } from '../shared/parts';
 import Photo from '../shared/photo';
 import { PersonField } from '../shared/pick_people';
 import { useRecords, useWorkspace } from '../workspace/workspace';
@@ -32,11 +32,10 @@ function AddReminderPanel({ personId = '', ...tools }: OverlayProps & { personId
   return <ModalPanel {...tools} title={t('Add reminder')}>
     <div className="space-y-3.5" onInput={clear} onClick={(event) => { if (!(event.target as HTMLElement).closest('.btn-primary')) clear(); }}>
       <PersonField label={t('Who')} title={t('Who')} placeholder={t('Choose a person')} people={people} chosen={who ? [who] : []} onChange={([id]) => setWho(id ?? '')} detail={(p) => t(typeLabel[p.type])} error={errorOf('personId')} required />
-      <div className="grid grid-cols-2 gap-2.5"><MoneyField label={t('Amount')} value={amount} onText={setAmount} /><DateField label={t('Date')} future value={day} onText={setDay} /></div>
+      <div className="pair"><MoneyField label={t('Amount')} value={amount} onText={setAmount} /><DateField label={t('Date')} future value={day} onText={setDay} /></div>
       <TextField label={t('Note (optional)')} placeholder={t('Promised on phone')} value={note} onText={setNote} />
       <PhotosField label={t('Photo (optional)')} ids={photos} onChange={setPhotos} />
-      <SaveError form={saving} boxes={['personId']} />
-      <SaveButton form={saving} className="btn btn-primary btn-large" onClick={() => save(async () => { if (!day) throw new UserError('Choose the date'); await repo.addReminder(who, rupees(amount), day, note, photos); toast.success(t('Reminder added')); }, tools.close)}>{t('Add reminder')}</SaveButton>
+      <SaveEnd form={saving} boxes={['personId']} onClick={() => save(async () => { if (!day) throw new UserError('Choose the date'); await repo.addReminder(who, rupees(amount), day, note, photos); toast.success(t('Reminder added')); }, tools.close)}>{t('Add reminder')}</SaveEnd>
     </div>
   </ModalPanel>;
 }

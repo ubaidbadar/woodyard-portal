@@ -111,14 +111,14 @@ export default function Setup() {
   return <SetupFrame step={index + 2} title={t(step.title)} hint={t(step.hint)} back={index > 0 ? goBack : undefined}
     top={<><BusinessMark className="size-9" /><strong className="min-w-0 truncate text-xl">{business.name}</strong></>}
     skip={!step.needed && items.length === 0 && <button type="button" className="btn btn-text min-h-11 px-2 text-accent" disabled={busy} onClick={() => save(next)}>{t('Skip')}</button>}
-    button={<SaveButton form={saving} type="button" className="btn btn-primary btn-large" off={!written && !items.length} onClick={finish}>{t(index === steps.length - 1 ? 'Finish' : 'Next')}</SaveButton>}>
+    button={<SaveButton form={saving} off={!written && !items.length} onClick={finish}>{t(index === steps.length - 1 ? 'Finish' : 'Next')}</SaveButton>}>
     <form noValidate onInput={clear} onSubmit={(event) => { event.preventDefault(); void save(add); }}>
       <Card><div ref={fields} className="space-y-3.5">
         {/* The button may be taller than the words without pushing the card apart. */}
         <div className="flex h-6 items-center justify-between gap-3"><h2 className="text-row font-bold">{t(step.one)}</h2><IconButton icon={Plus} look="end" type="submit" label={t(step.add)} disabled={busy} /></div>
         {step.key === 'warehouses' ? <>
           <TextField label={t('Warehouse name')} placeholder={t('Main warehouse')} value={form.names.en} onText={(en) => set({ names: { en, ur: '' } })} error={errorOf('name')} required autoFocus />
-          <div className="grid grid-cols-2 items-start gap-2.5">
+          <div className="pair items-start">
             <NumberField label={t('Stock now')} rightElement={<span className="text-muted">{t('munn')}</span>} className="pe-16!" value={form.stock} onText={(stock) => set({ stock })} />
             <CityField value={form.cityId} onChange={(cityId) => set({ cityId })} error={errorOf('city')} />
           </div>

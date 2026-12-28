@@ -12,9 +12,9 @@ export default function ReopenOrder({ truck, close }: { truck: Truck; close: () 
   return <div className="space-y-3.5">
     <p className="text-sm">{t('You can change it again. The money you received stays, and what you let go is owed again.')}</p>
     <SaveError form={form} />
-    <div className="sheet-end grid grid-cols-2 gap-2.5">
+    <div className="sheet-end pair">
       <button type="button" className="btn btn-outline min-h-13" disabled={form.busy} onClick={close}>{t('Keep it closed')}</button>
-      <SaveButton form={form} type="button" className="btn btn-primary min-h-13" onClick={() => void form.save(() => repo.reopenTruck(truck.id), close)}>{t('Reopen')}</SaveButton>
+      <SaveButton form={form} className="btn btn-primary min-h-13" onClick={() => void form.save(() => repo.reopenTruck(truck.id), close)}>{t('Reopen')}</SaveButton>
     </div>
   </div>;
 }

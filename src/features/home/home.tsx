@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { format, parseISO } from 'date-fns';
-import { ArrowDownToLine, ArrowLeftRight, Banknote, Bell, ChevronDown, FileText, Plus, ReceiptText, Search, Truck, type LucideIcon } from 'lucide-react';
+import { Bell, ChevronDown, FileText, Plus, Search, type LucideIcon } from 'lucide-react';
 import { int, minutes, munn, rsMinus, today } from '../../data/format';
 import { owners, type Owners } from '../../data/lots';
-import { advanceLeft, owedByMe, sum, type Entry, type Permission } from '../../data/model';
+import { advanceLeft, owedByMe, sum, type Entry } from '../../data/model';
 import { seenFrom } from '../../data/read';
 import useOnline from '../../hooks/useOnline';
 import { useLanguage } from '../../i18n/language';
@@ -20,14 +20,9 @@ import useWaitingEntries from '../workspace/waiting_entries';
 import { isCollector, moneyFor, useEntries, useLots, useWorkspace } from '../workspace/workspace';
 import IconButton from '../shared/icon_button';
 import BannerOwners from './banner_owners';
+import { useEntryLinks } from '../workspace/entry_links';
 
-const actions: { to: string; label: string; icon: LucideIcon; needs: Permission }[] = [
-  { to: '/stock-in', label: 'Stock in', icon: ArrowDownToLine, needs: 'AddStockIn' },
-  { to: '/send-truck', label: 'Send truck', icon: Truck, needs: 'SendTrucks' },
-  { to: '/money-in', label: 'Payment', icon: Banknote, needs: 'AddMoney' },
-  { to: '/expense', label: 'Expense', icon: ReceiptText, needs: 'AddExpenses' },
-  { to: '/move-stock', label: 'Move', icon: ArrowLeftRight, needs: 'MoveStock' },
-];
+const onHome = ['/stock-in', '/send-truck', '/money-in', '/expense', '/move-stock'];
 
 /** Green card: a title, all the stock in munn and kg, then what belongs under it. */
 function StockCard({ title, kg, children }: { title: string; kg: number; children: ReactNode }) {
@@ -105,7 +100,7 @@ export default function Home() {
   const whose = each && each.shared.kg > 0.001 ? each : undefined;
 
   const money = can('SeeMoneyTotals') || can('SeeAdvance') || can('SeeBuyerBalances');
-  const quick = actions.filter((action) => can(action.needs) && (action.to !== '/move-stock' || workspace.everyWarehouse.length > 1)).slice(0, 4);
+  const quick = useEntryLinks().filter((link) => onHome.includes(link.to)).slice(0, 4);
   const list = entries.data?.filter(mine).sort((a, b) => minutes(b.time) - minutes(a.time));
   const icon = (to: string, label: string, Icon: LucideIcon) => <IconButton icon={Icon} to={to} label={t(label)} />;
   return <Page title={t('Home')} heading={<BusinessMenu />} lead={<BusinessMark />} subtitle={<span className="inline-flex flex-wrap items-center gap-x-1.5">{t(format(parseISO(day), 'EEEE, d MMM'))}<SyncState quiet /></span>}
@@ -113,7 +108,7 @@ export default function Home() {
     {!online && <Notice tone="wait" title={waiting ? `${t('No internet.')} ${waiting} ${t('waiting')}.` : t('No internet.')}>{t('Everything is saved here. It is sent by itself when the internet is back.')} {waiting > 0 && <Link to="/waiting" className="font-bold text-accent">{t('See waiting entries')}</Link>}</Notice>}
     {justSetUp && <Notice title={t('You are ready.')}>{t('Start with your first stock in.')}</Notice>}
     {warehouses.length !== 1 ? <AllStock whose={whose} /> : <OneStock entries={entries.data} whose={whose} />}
-    {money && <div className="grid grid-cols-2 gap-2.5">
+    {money && <div className="pair">
       <Metric label={t('Cash in hand')} value={moneyFor(workspace, 'SeeMoneyTotals', business.cash, rsMinus)} tone={business.cash < 0 ? 'bad' : undefined} to={can('SeeMoneyTotals') ? '/day-book' : undefined} />
       <Metric label={t('Advance given')} value={moneyFor(workspace, 'SeeAdvance', sum(everyone, (p) => Math.max(0, advanceLeft(p))))} tone="text-accent" to={can('SeeAdvance') ? '/balances?tab=advance' : undefined} />
       <Metric label={t('To take (buyers)')} value={moneyFor(workspace, 'SeeBuyerBalances', sum(people, (p) => (p.type === 'Buyer' ? Math.max(0, p.balance) : 0)))} tone="good" to={can('SeeBuyerBalances') ? '/balances?tab=take' : undefined} />
@@ -121,7 +116,7 @@ export default function Home() {
     </div>}
     {quick.length > 0 && <nav aria-label={t('New entry')} className="grid grid-cols-4 gap-2">
       {quick.map((action) => <Link key={action.to} to={action.to} className="flex aspect-square flex-col items-center justify-center gap-2 rounded-card bg-surface p-1 text-center text-note leading-tight font-semibold text-ink shadow-card transition-colors hover:bg-tint">
-        <action.icon aria-hidden="true" className="size-[1.375rem] text-accent" />{t(action.label)}
+        <action.icon aria-hidden="true" className="size-[1.375rem] text-accent" />{t(action.short ?? action.label)}
       </Link>)}
     </nav>}
     {me.role !== 'Owner' && !money && <Notice title={t('Some things are hidden for your role.')}>{t('The owner decides who can see money, balances and other warehouses.')}</Notice>}

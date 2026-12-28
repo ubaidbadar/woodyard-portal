@@ -44,10 +44,14 @@ export function SaveError({ form, boxes = [] }: { form: Save; boxes?: string[] }
   return form.error && !boxes.some(form.errorOf) ? <Notice tone="bad" title={form.error} /> : null;
 }
 
-/** The button of a useSave: it waits while saving. `off` is any other reason not to press it. */
-export function SaveButton({ form, off = false, ...props }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'form' | 'disabled'> & { form: Save; off?: boolean }) {
-  return <button {...props} disabled={form.busy || off} aria-busy={form.busy} />;
+type SaveButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'form' | 'disabled'> & { form: Save; off?: boolean };
+/** The button of a useSave: it waits while saving. `off` is any other reason not to press it. Without `onClick` it sends its form. */
+export function SaveButton({ form, off = false, className = 'btn btn-primary btn-large', ...props }: SaveButtonProps) {
+  return <button type={props.onClick ? 'button' : 'submit'} {...props} className={className} disabled={form.busy || off} aria-busy={form.busy} />;
 }
+
+/** The end of every small form: what went wrong, then its button. */
+export const SaveEnd = ({ boxes, ...button }: SaveButtonProps & { boxes?: string[] }) => <><SaveError form={button.form} boxes={boxes} /><SaveButton {...button} /></>;
 
 /** The rounded bar at the bottom of a form or of a person's page. */
 export const BottomBar = ({ children }: { children: ReactNode }) => <div data-bar className="foot space-y-3 rounded-t-panel bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-sheet">{children}</div>;

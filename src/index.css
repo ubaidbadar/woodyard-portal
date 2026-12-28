@@ -362,6 +362,8 @@
   /* What stays at the bottom of a pane, as wide as its page. */
   .foot { @apply fixed inset-x-0 bottom-0 z-20 mx-auto max-w-160; }
   /* A title between cards, with a note or a link at its end. */
+  /* Two boxes, buttons or small cards beside each other. */
+  .pair { @apply grid grid-cols-2 gap-2.5; }
   .section { @apply flex items-baseline justify-between gap-3 px-0.5 pt-1 text-row leading-snug font-bold text-ink; }
   /* A sheet from the bottom; a wide window shows it in the middle. The grab handle is decoration only. */
   .sheet { @apply flex w-full max-w-lg flex-col overflow-hidden rounded-t-panel bg-surface shadow-sheet before:mx-auto before:mt-3 before:mb-1 before:h-1.5 before:w-12 before:shrink-0 before:rounded-full before:bg-border wide:rounded-panel wide:before:hidden wide:shadow-lg; }

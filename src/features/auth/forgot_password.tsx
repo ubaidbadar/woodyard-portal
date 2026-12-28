@@ -3,7 +3,7 @@ import { Mail } from 'lucide-react';
 import { resetPassword } from '../../auth';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
-import { Notice, SaveButton, SaveError, TextField } from '../shared/basics';
+import { Notice, SaveEnd, TextField } from '../shared/basics';
 import AuthFrame from './auth_frame';
 import GoogleButton from './google_button';
 
@@ -18,8 +18,7 @@ export default function ForgotPassword() {
       <TextField label={t('Email')} icon={Mail} type="email" autoComplete="email" placeholder="name@gmail.com" value={email} onText={(text) => { setEmail(text); setSent(false); }} error={errorOf('email')} />
       {sent ? <Notice title={t('Check your email')}>{t('If an account exists, check your email for a reset link.')}</Notice>
         : <Notice title={t('Signed up with a phone number?')}>{t('Staff: ask your owner. They can make a new password for you in Staff. Owners: sign in with Google, or add an email in Account while you are logged in.')}</Notice>}
-      <SaveError form={saving} boxes={['email']} />
-      <SaveButton form={saving} className="btn btn-primary btn-large">{t(sent ? 'Send again' : 'Send reset link')}</SaveButton>
+      <SaveEnd form={saving} boxes={['email']}>{t(sent ? 'Send again' : 'Send reset link')}</SaveEnd>
       <GoogleButton disabled={busy} />
     </form>
   </AuthFrame>;

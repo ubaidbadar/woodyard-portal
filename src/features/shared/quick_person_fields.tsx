@@ -42,11 +42,11 @@ export default function QuickPersonFields({ type, form, onForm, errorOf }: Props
   return <>
     {type === 'Workshop' ? <NameFields label="Workshop name" value={form.names} onChange={(names) => onForm({ names })} error={errorOf('name')} autoFocus trailing={contacts(toNames)} />
       : <TextField label={t('Name')} value={form.names.en} onText={(en) => onForm({ names: { en, ur: '' } })} error={errorOf('name')} required autoFocus rightElement={contacts((en) => ({ en, ur: '' }))} />}
-    <div className="grid grid-cols-2 items-start gap-2.5">
+    <div className="pair items-start">
       <PhoneField {...text('phone')} error={errorOf('phone')} />
       <CityField value={form.cityId} onChange={(cityId) => onForm({ cityId })} error={errorOf('city')} />
     </div>
-    <div className="grid grid-cols-2 gap-2.5 *:only:col-span-2">
+    <div className="pair *:only:col-span-2">
       {can('SeeRates') && <MoneyField label={t(rateLabel[type] ?? 'Usual rate per munn')} placeholder={t('Optional')} {...text('rate')} />}
       {type === 'Workshop' && can('AddMoney') && <MoneyField label={t('Advance given now')} placeholder={t('Optional')} {...text('advance')} />}
     </div>

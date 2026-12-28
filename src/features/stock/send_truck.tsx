@@ -126,7 +126,7 @@ function TruckForm({ trucks, old }: { trucks: Truck[]; old?: Truck }) {
     <SoldTo list={sold} many={many} unit={many ? unit : 'Kg'} buyers={buyers} drops={drops} usual={usual} error={errorOf('buyer')} payErrors={errorOf('pay') ? wrongPay : undefined} onPicked={clear} />
     <Card className="space-y-3.5">
       {rates && money.sides && <InsidePrice kg={sum(pickups, (p) => p.kg)} rate={truck.insideRate} onDone={(inside) => set({ inside })} />}
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="pair">
         <MoneyField label={t('Labour, rickshaw')} value={box.labour} onText={(text) => set({ labour: text })} />
         <MoneyField label={t('Truck rent')} value={box.rent} onText={(rent) => set({ rent })} />
       </div>

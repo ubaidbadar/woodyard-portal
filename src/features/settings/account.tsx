@@ -11,7 +11,7 @@ import { PasswordInput, toast } from '../../ui';
 import Modal from '../../ui/modal';
 import { TextField } from '../shared/fields';
 import LogOutButton from '../shared/log_out_button';
-import { Face, Panel, RowText, SaveButton, SaveError } from '../shared/parts';
+import { Face, Panel, RowText, SaveButton, SaveEnd, SaveError } from '../shared/parts';
 import { useWorkspace } from '../workspace/workspace';
 import SettingsFrame from './settings_frame';
 
@@ -36,8 +36,7 @@ function ChangePanel({ kind, ...tools }: OverlayProps & { kind: Kind }) {
     {kind === 'email' && <><p className="text-sm">{t('If you forget your password, we send the reset link here. You still log in with your phone.')}</p><TextField label={t('Email')} type="email" placeholder="name@gmail.com" value={first} onText={setFirst} required /></>}
     {kind === 'password' && <><PasswordInput label={t('New password')} autoComplete="new-password" value={first} onChange={(event) => setFirst(event.target.value)} required /><PasswordInput label={t('Type it again')} autoComplete="new-password" value={second} onChange={(event) => setSecond(event.target.value)} required /></>}
     {kind === 'delete' && <><p className="text-sm">{t('You will not be able to log in again. Your business records stay for your staff.')}</p>{secret && <PasswordInput label={t('Your password')} autoComplete="current-password" value={first} onChange={(event) => setFirst(event.target.value)} required />}</>}
-    <SaveError form={saving} />
-    <SaveButton form={saving} className={`btn btn-large ${kind === 'delete' ? 'btn-danger' : 'btn-primary'}`}>{t(kind === 'email' ? 'Send link' : kind === 'delete' ? 'Delete my account' : 'Save password')}</SaveButton>
+    <SaveEnd form={saving} className={`btn btn-large ${kind === 'delete' ? 'btn-danger' : 'btn-primary'}`}>{t(kind === 'email' ? 'Send link' : kind === 'delete' ? 'Delete my account' : 'Save password')}</SaveEnd>
   </form></Modal>;
 }
 const Change = withOverlay(ChangePanel) as (props: { kind: Kind; component: OverlayTrigger }) => React.ReactNode;

@@ -58,7 +58,7 @@ function PickCityPanel({ cities, chosen, onChoose, onAdd, ...tools }: OverlayPro
       <SaveError form={saving} />
       {isNew ? none ? <>
         <p className="text-sm text-muted">{t('Not in the list yet.')}</p>
-        <SaveButton form={saving} type="button" className="btn btn-primary btn-large" onClick={() => add(completeCity(typed))}>{label}</SaveButton>
+        <SaveButton form={saving} onClick={() => add(completeCity(typed))}>{label}</SaveButton>
       </> : <p className="text-note text-muted">{t('Not your city?')}{' '}
         {/* What was typed may be half of a name in the list, so adding it stays small until nothing matches. */}
         <button type="button" className="min-h-10 cursor-pointer font-semibold text-accent" disabled={busy} onClick={() => add(completeCity(typed))}>{label}</button>

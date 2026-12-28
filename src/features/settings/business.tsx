@@ -1,7 +1,8 @@
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { toast } from '../../ui';
-import { FaceField, FormCard, PhoneField, TextField } from '../shared/fields';
+import { LogoAndName, OfficeAddress } from '../shared/business_fields';
+import { FormCard, PhoneField } from '../shared/fields';
 import FormLayout from '../shared/form_layout';
 import { useWorkspace } from '../workspace/workspace';
 import useFields from '../../hooks/useFields';
@@ -15,13 +16,10 @@ export default function BusinessSettings() {
   const { errorOf, save } = saving;
   return <FormLayout title={t('Business details')} back="/settings" form={saving} action={t('Save')}
     onSubmit={() => void save(() => repo.saveBusiness({ ...form, name: form.name.trim() }), () => toast.success(t('Saved')))}>
-    <FormCard>
-      <FaceField base={base} id={form.logoPhotoId} onChange={(logoPhotoId) => set({ logoPhotoId })} logo beside={t('Logo')} />
-      <TextField label={t('Business name')} value={form.name} onText={(name) => set({ name })} error={errorOf('name')} required />
-    </FormCard>
+    <LogoAndName base={base} logo={form.logoPhotoId} onLogo={(logoPhotoId) => set({ logoPhotoId })} value={form.name} onText={(name) => set({ name })} error={errorOf('name')} />
     <FormCard>
       <PhoneField value={form.phone} onText={(phone) => set({ phone })} />
-      <TextField label={t('Office address')} placeholder={t('Street, area, city')} value={form.officeAddress} onText={(officeAddress) => set({ officeAddress })} />
+      <OfficeAddress value={form.officeAddress} onText={(officeAddress) => set({ officeAddress })} />
     </FormCard>
   </FormLayout>;
 }

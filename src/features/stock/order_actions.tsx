@@ -25,7 +25,7 @@ export default function OrderActions({ truck, paid, form }: { truck: Truck; paid
     : truck.soldTo || allBack(truck) ? false
       : truck.step !== 'Delivered' ? (mayEdit ? step('Reached factory', 'Reached factory', 'btn-primary', (close) => <FactoryWeight truck={truck} close={close} />)
         // Who may not change a saved truck only says that it arrived.
-        : <SaveButton form={form} type="button" className="btn btn-primary min-h-13 min-w-0 flex-1 px-2!" onClick={() => void form.save(() => repo.markDelivered(truck.id), () => toast.success(t('Marked delivered')))}>{t('Mark delivered')}</SaveButton>)
+        : <SaveButton form={form} className="btn btn-primary min-h-13 min-w-0 flex-1 px-2!" onClick={() => void form.save(() => repo.markDelivered(truck.id), () => toast.success(t('Marked delivered')))}>{t('Mark delivered')}</SaveButton>)
         : mayEdit && pays && can('SeeRates') && paid && step('Complete order', 'Complete order', 'btn-primary', (close) => <CompleteOrder truck={truck} paid={paid} close={close} />);
   if (!pays && !next) return null;
   return <BottomBar><div className="flex gap-3">

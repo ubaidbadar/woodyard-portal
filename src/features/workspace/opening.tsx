@@ -11,7 +11,7 @@ function HomeShape() {
     <div className="flex min-h-15 items-center gap-3 pb-1"><Bone className="size-10 rounded-full" /><div className="flex-1 space-y-2"><Bone className="h-4.5 w-36" /><Bone className="h-3 w-28" /></div><Bone className="size-6 rounded-full" /><Bone className="ms-4 me-1 size-6 rounded-full" /></div>
     <div className="space-y-3.5">
       <Bone className="h-46 rounded-panel" />
-      <div className="grid grid-cols-2 gap-2.5">{[1, 2, 3, 4].map((n) => <div key={n} className="space-y-2.5 rounded-card bg-surface px-4 py-4 shadow-card"><Bone className="h-3 w-20" /><Bone className="h-5 w-24" /></div>)}</div>
+      <div className="pair">{[1, 2, 3, 4].map((n) => <div key={n} className="space-y-2.5 rounded-card bg-surface px-4 py-4 shadow-card"><Bone className="h-3 w-20" /><Bone className="h-5 w-24" /></div>)}</div>
       <div className="grid grid-cols-4 gap-2">{[1, 2, 3, 4].map((n) => <div key={n} className="grid aspect-square place-content-center justify-items-center gap-2.5 rounded-card bg-surface shadow-card"><Bone className="size-6 rounded-small" /><Bone className="h-3 w-12" /></div>)}</div>
       <Bone className="h-4 w-16" />
       <div className="rounded-card bg-surface px-4 py-1.5 shadow-card"><Line /><Line /><Line /></div>

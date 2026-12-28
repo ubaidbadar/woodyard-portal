@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { plainPress } from '../utils/plain_press';
 import { jump, position, stepsToHome } from '../utils/trail';
 
 /**
@@ -10,8 +11,7 @@ export default function useMenuLink() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   return (to: string) => (event: MouseEvent) => {
-    if (pathname === '/' || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
+    if (pathname === '/' || !plainPress(event)) return;
     const home = stepsToHome();
     const back = to === '/' ? home : home - 1;
     if (back <= 0) { void navigate(to, { replace: true }); return; }

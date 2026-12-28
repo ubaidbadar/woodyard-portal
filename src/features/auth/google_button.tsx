@@ -21,7 +21,7 @@ export default function GoogleButton({ label = 'Continue with Google', disabled 
   const off = disabled || busy;
   return <>
     <div className="relative">
-      <SaveButton form={saving} type="button" className="btn btn-outline btn-large" off={disabled} onClick={() => save(loginGoogle)}>
+      <SaveButton form={saving} className="btn btn-outline btn-large" off={disabled} onClick={() => save(loginGoogle)}>
         <img src="/google.svg" alt="" className="size-5" />{t(label)}
       </SaveButton>
       <div ref={place} aria-hidden="true" className={`absolute inset-0 origin-top scale-y-130 overflow-hidden opacity-0 ${ready && !off ? 'cursor-pointer' : 'pointer-events-none'}`} />
