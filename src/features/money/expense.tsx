@@ -46,7 +46,7 @@ export default function Expense() {
     <Panel className="space-y-3.5">
       <Group label={t('Type')} required error={errorOf('typeId')}>{typeQuery.loading ? <Loading shape="chips" /> : <Chips label={t('Type')} options={types.filter((item) => item.shown).map((item) => [item.id, nameOf(item)] as const)} value={box.typeId} onChange={(typeId) => set({ typeId })} />}</Group>
       <MoneyField label={t('Amount')} value={box.amount} onText={(text) => set({ amount: text })} error={errorOf('amount')} required />
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="pair">
         <Select label={t('Warehouse')} value={box.warehouseId} options={[none, ...warehouses.map((w) => ({ value: w.id, label: w.name }))]} onChange={(event) => set({ warehouseId: event.target.value })} />
         <Select label={t('Truck')} value={box.truckId} options={[none, ...trucks.filter((x) => !x.soldTo).map((x) => ({ value: x.id, label: truckLabel(x) }))]} onChange={(event) => set({ truckId: event.target.value })} />
       </div>

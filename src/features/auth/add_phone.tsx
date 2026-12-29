@@ -7,7 +7,7 @@ import { initials } from '../../data/format';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { Avatar } from '../../ui';
-import { PhoneField, RowText, SaveButton, SaveError } from '../shared/basics';
+import { PhoneField, RowText, SaveEnd } from '../shared/basics';
 import LogOutButton from '../shared/log_out_button';
 import AuthFrame from './auth_frame';
 
@@ -21,8 +21,7 @@ export default function AddPhone({ user }: { user: User }) {
     <form noValidate onInput={clear} className="auth-form" onSubmit={(event) => { event.preventDefault(); void save(() => addPhone(phone)); }}>
       {hasGoogle(user) && <GoogleAccount user={user} />}
       <PhoneField label={t('Phone number')} icon={Phone} inputMode="tel" autoComplete="tel" value={phone} onText={setPhone} error={errorOf('phone')} />
-      <SaveError form={saving} boxes={['phone']} />
-      <SaveButton form={saving} className="btn btn-primary btn-large">{t('Continue')}</SaveButton>
+      <SaveEnd form={saving} boxes={['phone']}>{t('Continue')}</SaveEnd>
     </form>
   </AuthFrame>;
 }

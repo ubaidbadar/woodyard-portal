@@ -9,9 +9,9 @@ import { Card } from '../../ui';
 import { useWorkspace } from '../workspace/workspace';
 import Loading, { type Shape } from './loading';
 import Photo from './photo';
-import { Bar, Notice, RowText, SaveButton, SaveError } from './basics';
+import { Bar, Notice, RowText, SaveButton, SaveEnd, SaveError } from './basics';
 
-export { Bar, Notice, RowText, SaveButton, SaveError };
+export { Bar, Notice, RowText, SaveButton, SaveEnd, SaveError };
 
 export type Tone = 'good' | 'bad' | 'text-accent' | undefined;
 export const signTone = (value: number): Tone => (value > 0 ? 'good' : value < 0 ? 'bad' : undefined);
@@ -35,8 +35,8 @@ export function Summary({ label, value, unit, note, end, tone = 'text-ink', chil
 }
 
 /** Smaller numbers under the main one of a card, beside each other. */
-export function Figures({ list }: { list: readonly (readonly [label: string, value: ReactNode, tone?: string])[] }) {
-  return <dl className="grid auto-cols-fr grid-flow-col gap-2 border-t border-line pt-3">{list.map(([label, value, tone = 'text-ink']) => <div key={label} className="min-w-0"><dt className="sub">{label}</dt><dd className={`amount text-start text-sm ${tone}`}>{value}</dd></div>)}</dl>;
+export function Figures({ list, line = 'border-t pt-3' }: { list: readonly (readonly [label: string, value: ReactNode, tone?: string])[]; line?: string }) {
+  return <dl className={`grid auto-cols-fr grid-flow-col gap-2 border-line ${line}`}>{list.map(([label, value, tone = 'text-ink']) => <div key={label} className="min-w-0"><dt className="sub">{label}</dt><dd className={`amount text-start text-sm ${tone}`}>{value}</dd></div>)}</dl>;
 }
 
 /** Small label over a big number; with `to` it opens the list behind that number. */

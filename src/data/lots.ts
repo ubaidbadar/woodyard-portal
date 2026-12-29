@@ -84,9 +84,9 @@ export function owners(lots: Lot[], warehouses: Warehouse[]): Owners {
 /** What it takes from each lot. */
 export const lotDeltas = (taken: Taken): Record<string, LotDelta> => Object.fromEntries(taken.pieces.filter((lot) => lot.id).map((lot) => [lot.id, { kg: -lot.kg, cost: -lot.cost }]));
 
-/** The warehouse as it was before `old` took its sawdust out. */
+/** The warehouse as it was before `old` took its sawdust out. All of that was there, also when what came in was cancelled since and the stock is below zero. */
 export const withTruck = (w: Warehouse, old: Truck): Warehouse => ({
-  ...w, stockKg: w.stockKg + stockKg(old), avgCostPerMunn: old.parts.length ? blendAverage(w.stockKg, w.avgCostPerMunn, stockKg(old), truckMoney(old).stockSent) : w.avgCostPerMunn,
+  ...w, stockKg: Math.max(w.stockKg + stockKg(old), stockKg(old)), avgCostPerMunn: old.parts.length ? blendAverage(w.stockKg, w.avgCostPerMunn, stockKg(old), truckMoney(old).stockSent) : w.avgCostPerMunn,
 });
 
 type NewLot = Omit<Lot, 'id' | 'order'>;

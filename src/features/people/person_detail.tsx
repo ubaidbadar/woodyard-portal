@@ -63,7 +63,7 @@ function LabourCards({ p }: { p: Person }) {
     <Bar part={all ? done / all : 0} />
     <p className="text-note text-muted">{t(words)} <span className="amount font-normal">{rs(done)}</span> {t('of')} <span className="amount font-normal">{rs(all)}</span></p>
   </Card>;
-  return <div className="grid grid-cols-2 gap-2.5">
+  return <div className="pair">
     {card('Wages to pay him', Math.max(0, wagesDue(p)), 'bad', 'Paid', p.wagesSettled, p.wagesEarned)}
     {card('Advance left', Math.max(0, advanceLeft(p)), 'text-accent', 'Cut', p.advanceUsed, p.advanceGiven)}
   </div>;

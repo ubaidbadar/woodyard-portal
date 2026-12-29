@@ -18,7 +18,7 @@ function Totals({ people }: { people: Person[] }) {
   const { t } = useLanguage();
   const total = (label: string, list: Person[], tone: Tone) =>
     <Metric label={t(label)} value={rs(list.reduce((sum, p) => sum + Math.abs(p.balance), 0))} tone={list.length ? tone : undefined} note={`${list.length} ${t(plural(list.length, 'workshop'))}`} />;
-  return <div className="grid grid-cols-2 gap-2.5">
+  return <div className="pair">
     {total('Advance left', people.filter((p) => p.balance > 0), 'text-accent')}
     {total('You owe', people.filter((p) => p.balance < 0), 'bad')}
   </div>;

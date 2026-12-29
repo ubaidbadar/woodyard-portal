@@ -10,7 +10,7 @@ import { Checkbox, PasswordInput } from '../../ui';
 import AuthFrame from './auth_frame';
 import GoogleButton, { Or } from './google_button';
 import LoginField, { type LoginBy } from './login_field';
-import { SaveButton, SaveError } from '../shared/basics';
+import { SaveEnd } from '../shared/basics';
 
 export default function Login() {
   const { t } = useLanguage();
@@ -29,8 +29,7 @@ export default function Login() {
         <Checkbox label={t('Stay logged in')} checked={stay} onChange={(event) => setStay(event.target.checked)} />
         <Link to="/forgot-password" className="inline-flex min-h-11 items-center text-sm font-bold text-accent">{t('Forgot password?')}</Link>
       </div>
-      <SaveError form={saving} boxes={['id', 'password']} />
-      <SaveButton form={saving} className="btn btn-primary btn-large">{t('Log in')}</SaveButton>
+      <SaveEnd form={saving} boxes={['id', 'password']}>{t('Log in')}</SaveEnd>
       <Or />
       <GoogleButton disabled={busy} />
       <p className="text-center text-sm text-muted">{t('New to WoodYard?')} <Link to="/create-account" {...swap('/create-account')} className="inline-flex min-h-11 items-center font-bold text-accent">{t('Create account')}</Link></p>

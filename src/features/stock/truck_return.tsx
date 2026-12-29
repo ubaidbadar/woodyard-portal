@@ -6,7 +6,7 @@ import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { toast } from '../../ui';
 import { MoneyField } from '../shared/fields';
-import { Line, SaveButton, SaveError } from '../shared/parts';
+import { Line, SaveEnd } from '../shared/parts';
 import PickMenu from '../shared/pick_menu';
 import { useWorkspace } from '../workspace/workspace';
 import BuyerWeight, { boxOf, kgOf, type WeightBox } from './buyer_weight';
@@ -41,8 +41,7 @@ export default function TruckReturn({ truck, close }: { truck: Truck; close: () 
         {can('SeeProfit') && <ProfitResult value={whole} />}
       </>}
     </div>
-    <SaveError form={form} />
-    <SaveButton form={form} type="button" className="btn btn-primary btn-large" onClick={() => void save()}>{t('Save')}</SaveButton>
+    <SaveEnd form={form} onClick={() => void save()}>{t('Save')}</SaveEnd>
   </div>;
 }
 

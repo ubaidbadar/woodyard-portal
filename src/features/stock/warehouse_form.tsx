@@ -37,14 +37,14 @@ export default function WarehouseForm() {
       <TextField label={t('Warehouse name')} placeholder={t('Main warehouse')} value={w.name} onText={(name) => set({ name })} error={errorOf('name')} required autoFocus={!existing} />
     </FormCard>
     <FormCard>
-      <div className="grid grid-cols-2 items-start gap-2.5">
+      <div className="pair items-start">
         <CityField value={w.cityId} onChange={(cityId) => set({ cityId })} error={errorOf('city')} />
         <InChargeField value={w.inCharge} onChange={(inCharge) => set({ inCharge })} />
       </div>
       <TextField label={t('Address')} placeholder={t('Area, road, landmark')} value={w.address} onText={(address) => set({ address })} />
     </FormCard>
     <FormCard>
-      <div className="grid grid-cols-2 items-start gap-2.5 *:only:col-span-2">
+      <div className="pair items-start *:only:col-span-2">
         <MoneyField label={t('Monthly rent')} value={rent} onText={setRent} />
         {!existing && <NumberField label={t('Opening stock')} rightElement={<span className="text-muted">{t('munn')}</span>} className="pe-16!" value={opening} onText={setOpening} />}
       </div>

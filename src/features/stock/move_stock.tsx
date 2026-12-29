@@ -43,7 +43,7 @@ export default function MoveStock() {
       <WeightField label={t('Weight to move')} value={weight} onChange={setWeight} error={errorOf('weight')} />
     </Panel>
     <Panel className="space-y-3.5">
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="pair">
         <TextField label={t('Truck (optional)')} placeholder="LEA-221" value={truck} onText={setTruck} />
         <MoneyField label={t('Transport cost')} value={cost} onText={setCost} />
       </div>

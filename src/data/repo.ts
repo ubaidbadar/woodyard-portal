@@ -151,7 +151,7 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
     const known = new Map([...byId, ...added.map((p) => [p.id, p] as const)]);
     if (saved.pickups.length) addPosting(batch, rules.stockIn(rules.purchaseOf(saved), known, null, kgPerMunn, saved), refs);
     const posting = rules.truck(saved, known, from, taken);
-    const entryId = addPosting(batch, { ...posting, photos, payload: { ...posting.payload, photos: saved.photos } });
+    const entryId = addPosting(batch, { ...posting, exact: posting.exact || old?.warehouseId === saved.warehouseId, photos, payload: { ...posting.payload, photos: saved.photos } });
     keepRates(batch, rules.newRates(saved, byId, old), saved.day, entryId);
     if (saved.pickups.length && hasPartner(saved)) keepInsideRate(batch, saved.insideRate);
     const buyerId = firstBuyer(saved);
@@ -213,8 +213,8 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
     const from = isStraight(old) ? null : withTruck(warehouse(old.warehouseId), old);
     const posting = rules.truck(next, byId, from);
     for (const sale of sales) takeBack(batch, sale.ref, sale.data(), 'Truck changed', true);
-    // The photos were sent with the first one.
-    addPosting(batch, { ...posting, lots: Object.assign({}, ...sales.map((sale) => sale.data().effects?.lots ?? {})), photos: [], payload: { ...posting.payload, photos: next.photos } });
+    // The photos were sent with the first one. At what it cost when it left, or each time this is done the average of what stayed would move a little.
+    addPosting(batch, { ...posting, exact: true, lots: Object.assign({}, ...sales.map((sale) => sale.data().effects?.lots ?? {})), photos: [], payload: { ...posting.payload, photos: next.photos } });
     batch.update(at(`trucks/${old.id}`), truckFields(next));
   }
   /** The truck is out again: what came back goes out of the stock, and the buyer has his whole bill. */

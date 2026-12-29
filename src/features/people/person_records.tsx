@@ -5,7 +5,7 @@ import { dayMonth, munn, rs, rsMinus, signedRs, today } from '../../data/format'
 import { sum, type LedgerLine, type Person } from '../../data/model';
 import { toLedger } from '../../data/read';
 import { useLanguage } from '../../i18n/language';
-import { Empty, QueryState, RowText } from '../shared/parts';
+import { Empty, Figures, QueryState, RowText } from '../shared/parts';
 import Photo from '../shared/photo';
 import TabsCard from '../shared/tabs_card';
 import { HIDDEN, useEntries, useRecords, useWorkspace } from '../workspace/workspace';
@@ -74,8 +74,7 @@ function Bought({ p }: { p: Person }) {
   const mine = query.data?.filter((e) => e.kind === 'StockIn' && e.status !== 'Cancelled').flatMap((e) => e.pickups.filter((x) => x.workshopId === p.id).map((x) => ({ day: e.day, kg: x.kg })));
   const month = today().slice(0, 7);
   const weight = (list?: { kg: number }[]) => (list ? `${munn(sum(list, (x) => x.kg))} ${t('munn')}` : '…');
-  const figures = [['Bought', weight(mine)], ['This month', weight(mine?.filter((x) => x.day.startsWith(month)))], ['Usual rate', can('SeeRates') ? p.rate?.replace(' per munn', '') ?? t('Not set') : HIDDEN]] as const;
-  return <dl className="grid grid-cols-3 gap-2 border-b border-line py-3">{figures.map(([label, value]) => <div key={label} className="min-w-0"><dt className="sub">{t(label)}</dt><dd className="amount text-start text-sm text-ink">{value}</dd></div>)}</dl>;
+  return <Figures line="border-b py-3" list={[[t('Bought'), weight(mine)], [t('This month'), weight(mine?.filter((x) => x.day.startsWith(month)))], [t('Usual rate'), can('SeeRates') ? p.rate?.replace(' per munn', '') ?? t('Not set') : HIDDEN]]} />;
 }
 
 /** What is on the form, to read. */

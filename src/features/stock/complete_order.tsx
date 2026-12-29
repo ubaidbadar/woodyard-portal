@@ -8,7 +8,7 @@ import { useLanguage } from '../../i18n/language';
 import { Chips, toast } from '../../ui';
 import { Group, MoneyField } from '../shared/fields';
 import { Result } from '../shared/form_layout';
-import { Line, SaveButton, SaveError } from '../shared/parts';
+import { Line, SaveEnd } from '../shared/parts';
 import { useWorkspace } from '../workspace/workspace';
 
 /** "Complete order": the net amount that is accepted for the bill. What is still missing of it is taken now, and the rest is let go. */
@@ -34,7 +34,6 @@ export default function CompleteOrder({ truck, paid, close }: { truck: Truck; pa
     <Result label={t('Receiving now')} value={rs(now)} tone="text-accent" />
     {now > 0 && <Group label={t('Paid by')}><Chips label={t('Paid by')} options={payMethods.map((one) => [one, t(one)] as const)} value={method} onChange={setMethod} /></Group>}
     <p className="text-note text-muted">{t('After this, the weight, rate, bill and payments of this order are locked.')}</p>
-    <SaveError form={form} boxes={truck.drops.map((_, i) => netField(i))} />
-    <SaveButton form={form} type="button" className="btn btn-primary btn-large" onClick={() => void save()}>{t('Complete order')}</SaveButton>
+    <SaveEnd form={form} boxes={truck.drops.map((_, i) => netField(i))} onClick={() => void save()}>{t('Complete order')}</SaveEnd>
   </div>;
 }

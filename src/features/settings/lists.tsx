@@ -13,7 +13,7 @@ import Modal from '../../ui/modal';
 import { MoneyField, NumberField, TextField } from '../shared/fields';
 import FormLayout from '../shared/form_layout';
 import NameFields from '../shared/name_fields';
-import { Empty, PersonLine, Panel, QueryState, RowText, SaveButton, SaveError } from '../shared/parts';
+import { Empty, Panel, PersonLine, QueryState, RowText, SaveButton, SaveEnd, SaveError } from '../shared/parts';
 import { useRecords, useWorkspace } from '../workspace/workspace';
 import SettingsFrame from './settings_frame';
 import { saveNow } from '../shared/save_now';
@@ -29,8 +29,7 @@ function UnitPanel({ unit, all, ...tools }: OverlayProps & { unit?: MeasureUnit;
   return <Modal {...tools} title={t(unit ? 'Edit unit' : 'Add unit')}><div onInput={clear} className="space-y-3.5">
     <TextField label={t('Name')} placeholder={t('Sack')} value={name} onText={setName} error={errorOf('name')} disabled={unit?.main} required />
     <NumberField label={t('How many kg in one')} placeholder="20" value={kg} onText={setKg} error={errorOf('kg')} required />
-    <SaveError form={saving} boxes={['name', 'kg']} />
-    <SaveButton form={saving} className="btn btn-primary btn-large" onClick={() => save(() => repo.saveUnit(unit?.id ?? null, name, typed(kg), all), tools.close)}>{t('Save')}</SaveButton>
+    <SaveEnd form={saving} boxes={['name', 'kg']} onClick={() => save(() => repo.saveUnit(unit?.id ?? null, name, typed(kg), all), tools.close)}>{t('Save')}</SaveEnd>
   </div></Modal>;
 }
 const UnitModal = withOverlay(UnitPanel) as (props: { unit?: MeasureUnit; all: MeasureUnit[]; component: OverlayTrigger }) => React.ReactNode;
@@ -56,8 +55,7 @@ function ExpenseTypePanel({ all, ...tools }: OverlayProps & { all: ExpenseType[]
   return <Modal {...tools} title={t('New expense type')}><div onInput={clear} className="space-y-3.5">
     <TextField label={t('Name')} placeholder={t('Diesel')} value={name} onText={setName} error={errorOf('name')} required autoFocus />
     <TextField label={t('Name in Urdu (optional)')} placeholder="ڈیزل" dir="rtl" value={urdu} onText={setUrdu} />
-    <SaveError form={saving} />
-    <SaveButton form={saving} className="btn btn-primary btn-large" onClick={() => save(() => repo.addExpenseType(name, urdu, all), tools.close)}>{t('Add type')}</SaveButton>
+    <SaveEnd form={saving} onClick={() => save(() => repo.addExpenseType(name, urdu, all), tools.close)}>{t('Add type')}</SaveEnd>
   </div></Modal>;
 }
 const ExpenseTypeModal = withOverlay(ExpenseTypePanel) as (props: { all: ExpenseType[]; component: OverlayTrigger }) => React.ReactNode;
@@ -84,7 +82,7 @@ function CityPanel({ city, ...tools }: OverlayProps & { city?: City }) {
     <NameFields label="City name" value={names} onChange={setNames} error={errorOf('name')} onLeave={() => { if (!city) setNames(completeCity(names)); }} autoFocus />
     <SaveError form={saving} boxes={['name']} />
     {city && <p className="text-sm text-muted">{t('The new name shows on every person, workshop and warehouse there.')}</p>}
-    <SaveButton form={saving} className="btn btn-primary btn-large" onClick={() => save(async () => (city ? repo.renameCity(city.id, names, cities) : repo.addCity(names, cities)), tools.close)}>{t(city ? 'Save' : 'Add city')}</SaveButton>
+    <SaveButton form={saving} onClick={() => save(async () => (city ? repo.renameCity(city.id, names, cities) : repo.addCity(names, cities)), tools.close)}>{t(city ? 'Save' : 'Add city')}</SaveButton>
     {city && <button className="btn btn-ghost btn-large" disabled={busy} onClick={() => save(() => repo.setCityHidden(city.id, !city.hidden), tools.close)}>{t(city.hidden ? 'Show in lists' : 'Hide from lists')}</button>}
   </div></Modal>;
 }

@@ -45,7 +45,7 @@ export function PaperChoices({ look, setLook, language, setLanguage }: ReturnTyp
 export function PrintNow({ form, off, second, onClick }: { form: Save; off?: boolean; /** Another button is the main one. */ second?: boolean; onClick: () => void }) {
   const { t } = useLanguage();
   return <div className="space-y-2">
-    <SaveButton form={form} type="button" className={`btn btn-large ${second ? 'btn-outline' : 'btn-primary'}`} off={off} onClick={onClick}><FileText aria-hidden="true" />{t('Print or save PDF')}</SaveButton>
+    <SaveButton form={form} className={`btn btn-large ${second ? 'btn-outline' : 'btn-primary'}`} off={off} onClick={onClick}><FileText aria-hidden="true" />{t('Print or save PDF')}</SaveButton>
     <p className="text-center text-note text-muted">{t('For a PDF, choose "Save as PDF" in the print window.')}</p>
   </div>;
 }
@@ -61,7 +61,7 @@ export function PrintButton({ build, fileName, start = 'Statement', send = false
   const make = async () => [await build(await printWords(choices.language)), await printBusiness(business, base)] as const;
   return <div className="space-y-4">
     <PaperChoices {...choices} />
-    {send && <SaveButton form={sending} type="button" className="btn btn-primary btn-large" onClick={() => void sending.save(async () => { const [report, owner] = await make(); await sendPdf(await reportFile(report, owner, fileName), null, t); })}><Share2 aria-hidden="true" />{t(sending.busy ? 'Preparing PDF…' : 'Share PDF')}</SaveButton>}
+    {send && <SaveButton form={sending} onClick={() => void sending.save(async () => { const [report, owner] = await make(); await sendPdf(await reportFile(report, owner, fileName), null, t); })}><Share2 aria-hidden="true" />{t(sending.busy ? 'Preparing PDF…' : 'Share PDF')}</SaveButton>}
     <SaveError form={sending} />
     <PrintNow second={send} form={saving} onClick={() => void save(async () => { const [report, owner] = await make(); await printReport(report, owner, choices.look, fileName); })} />
   </div>;

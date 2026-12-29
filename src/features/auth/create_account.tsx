@@ -6,7 +6,7 @@ import { signUpMistakes, type SignUp } from '../../auth/login_id';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { PasswordInput } from '../../ui';
-import { PhoneField, SaveButton, SaveError, TextField } from '../shared/basics';
+import { PhoneField, SaveEnd, TextField } from '../shared/basics';
 import AuthFrame from './auth_frame';
 import GoogleButton, { Or } from './google_button';
 
@@ -33,8 +33,7 @@ export default function CreateAccount() {
       <PhoneField label={t('Phone number')} icon={Phone} inputMode="tel" autoComplete="tel" value={phone} onText={setPhone} error={errorOf('phone')} />
       <TextField label={t('Email')} icon={Mail} type="email" autoComplete="email" placeholder="name@gmail.com" value={email} onText={setEmail} error={errorOf('email')} />
       <PasswordInput label={t('Password')} icon={Lock} autoComplete="new-password" hint={t('At least 6 letters or numbers')} value={password} onChange={(event) => setPassword(event.target.value)} error={errorOf('password')} />
-      <SaveError form={saving} boxes={boxes} />
-      <SaveButton form={saving} className="btn btn-primary btn-large">{t('Create account')}</SaveButton>
+      <SaveEnd form={saving} boxes={boxes}>{t('Create account')}</SaveEnd>
       <p className="text-center text-note text-muted">{t('Log in later with your phone or your email.')}</p>
       <Link to="/login" {...swap('/login')} className="flex min-h-11 items-center justify-center text-row font-bold text-accent">{t('I already have an account')}</Link>
     </form>

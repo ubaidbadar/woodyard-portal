@@ -22,7 +22,7 @@ export default function Warehouses() {
     {!warehouses.length ? <Empty icon={WarehouseIcon} title={t('No warehouses yet')} text={t('City, name, who is in charge')}>
       {can('ManageStaff') && <Link to="/warehouses/new" className="btn btn-primary mt-2">{add}</Link>}
     </Empty> : <>
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="pair">
         <Metric label={t('All warehouses')} value={`${munn(total)} ${t('munn')}`} note={`${warehouses.length} ${t(plural(warehouses.length, 'warehouse'))}`} />
         <Metric label={t('Stock value')} value={moneyFor(workspace, 'SeeMoneyTotals', worth, rs)} note={t('all warehouses')} />
       </div>

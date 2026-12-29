@@ -75,7 +75,7 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
         : <TextField label={t('Name')} value={p.names.en} onText={(en) => set({ names: { en, ur: '' } })} error={errorOf('name')} required autoFocus={!existing} />}
     </FormCard>
     <FormCard>
-      <div className="grid grid-cols-2 items-start gap-2.5">
+      <div className="pair items-start">
         <PhoneField value={p.phone} onText={(phone) => set({ phone })} error={errorOf('phone')} />
         <CityField value={p.cityId} onChange={(cityId) => set({ cityId })} error={errorOf('city')} />
       </div>
@@ -106,7 +106,7 @@ export default function PersonForm({ workshop = false }: { workshop?: boolean })
       {isWorkshop && address}
       <TextField inputMode="numeric" autoComplete="off" label={t('CNIC')} placeholder="35202-XXXXXXX-X" value={p.cnic} onText={(cnic) => set({ cnic })} />
       <PhotosField label={t('CNIC photo')} ids={p.cnicPhoto ? [p.cnicPhoto] : []} onChange={(ids) => set({ cnicPhoto: ids.at(-1) ?? null })} />
-      {isWorkshop ? secondPhone : <>{address}<div className="grid grid-cols-2 items-start gap-2.5 *:only:col-span-2">{!buyerRate && rateBox}{secondPhone}</div></>}
+      {isWorkshop ? secondPhone : <>{address}<div className="pair items-start *:only:col-span-2">{!buyerRate && rateBox}{secondPhone}</div></>}
       {!existing && <Group label={t('Balance before using the app')}>
         <SegmentedControl aria-label={t('Balance before using the app')} options={openings.map((o) => [o, t(o)] as const)} value={opening} onChange={setOpening} />
         {opening !== 'None' && <div className="pt-1"><MoneyField label={t('How much')} value={openingAmount} onText={setOpeningAmount} error={errorOf('opening')} /></div>}

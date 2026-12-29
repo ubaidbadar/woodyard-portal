@@ -8,7 +8,7 @@ import { download, workbook } from '../../data/xlsx';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import { Card } from '../../ui';
-import { Panel, SaveButton, SaveError } from '../shared/parts';
+import { Panel, SaveEnd } from '../shared/parts';
 import SyncState from '../workspace/sync_state';
 import { useEntryWords, useWorkspace } from '../workspace/workspace';
 import SettingsFrame from './settings_frame';
@@ -38,8 +38,7 @@ export function Backup() {
       <dl className="grid grid-cols-3 gap-2.5">{[['Entries', int(business.entryCount)], ['Photos', int(business.photoCount)], ['Stock (munn)', munn(warehouses.reduce((n, w) => n + w.stockKg, 0))]].map(([label, value]) => <div key={label}><dt className="text-note text-muted">{t(label!)}</dt><dd className="amount text-start text-row text-ink">{value}</dd></div>)}</dl></Card>
     <Panel title={t('Your data')} action={<SyncState />}>
       <p className="mb-3.5 text-sm">{t('One Excel file with all entries, people and stock.')}</p>
-      <SaveError form={saving} />
-      <SaveButton form={saving} className="btn btn-primary btn-large" onClick={make}><Download aria-hidden="true" />{t('Download Excel')}</SaveButton>
+      <SaveEnd form={saving} onClick={make}><Download aria-hidden="true" />{t('Download Excel')}</SaveEnd>
     </Panel>
   </SettingsFrame>;
 }

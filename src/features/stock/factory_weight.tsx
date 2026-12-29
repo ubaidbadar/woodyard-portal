@@ -8,7 +8,7 @@ import { useLanguage } from '../../i18n/language';
 import { SegmentedControl, toast } from '../../ui';
 import { Group } from '../shared/fields';
 import { Result } from '../shared/form_layout';
-import { Line, SaveButton, SaveError } from '../shared/parts';
+import { Line, SaveEnd } from '../shared/parts';
 import { useWorkspace } from '../workspace/workspace';
 import BuyerWeight, { boxOf, kgOf, type WeightBox } from './buyer_weight';
 
@@ -26,8 +26,7 @@ export default function FactoryWeight({ truck, close }: { truck: Truck; close: (
   const save = () => form.save(() => repo.saveFactoryWeight(truck.id, truck.drops.map((d, i) => weightOf(boxes[i]!, d))), () => { toast.success(t('Saved')); close(); });
   return <div className="space-y-3.5">
     {truck.drops.map((d, i) => <DropBoxes key={i} drop={d} box={boxes[i]!} name={truck.drops.length > 1 ? byId.get(d.buyerId)?.name : undefined} onBox={(box) => setBoxes(boxes.map((old, at) => (at === i ? box : old)))} />)}
-    <SaveError form={form} />
-    <SaveButton form={form} type="button" className="btn btn-primary btn-large" onClick={() => void save()}>{t('Save')}</SaveButton>
+    <SaveEnd form={form} onClick={() => void save()}>{t('Save')}</SaveEnd>
   </div>;
 }
 
