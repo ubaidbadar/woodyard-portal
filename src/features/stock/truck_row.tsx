@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { Check } from 'lucide-react';
 import { dayMonth, munnAndKg, rs, weightChange } from '../../data/format';
 import { sum, type Truck } from '../../data/model';
-import { allBack, backKg, dropBill, factoryKg, isFinished, isWeighed, truckTo } from '../../data/truck_money';
+import { allBack, backKg, dropBill, factoryKg, isFinished, isOff, isWeighed, truckTo } from '../../data/truck_money';
 import { useLanguage } from '../../i18n/language';
 import { EndFigure, RowText } from '../shared/parts';
 import { usePane } from '../workspace/panes';
@@ -25,6 +25,6 @@ export default function TruckRow({ truck, paid, month }: { truck: Truck; paid: n
     {done ? <span className="icon-tile bg-action text-on-accent"><Check aria-hidden="true" /></span>
       : <time dateTime={truck.day} className={`icon-tile flex-col leading-none font-bold ${month ? 'text-sm' : 'text-base'}`}>{day}{month && <span className="text-[0.625rem]">{name}</span>}</time>}
     <RowText title={<bdi>{truckTo(truck, byId)}</bdi>} detail={<bdi>{[done && t(dayMonth(truck.day)), !back && munnAndKg(factoryKg(truck), t), !done && state].filter(Boolean).join(' · ')}</bdi>} />
-    <EndFigure value={can('SeeRates') ? rs(sale) : HIDDEN} note={truck.cancelled ? t('Cancelled') : back ? <span className="text-warning-800">{t('Returned')}</span> : done ? <span className="text-accent">{t('Completed')}</span> : seen && (left > 0 ? <span className="bad">{t('Left')} <span className="amount">{rs(left)}</span></span> : <span className="text-accent">{t('Paid')}</span>)} />
+    <EndFigure value={can('SeeRates') ? rs(sale) : HIDDEN} note={truck.cancelled ? t('Cancelled') : back ? <span className="text-warning-800">{t(isOff(truck) ? 'Buyer cancelled' : 'Returned')}</span> : done ? <span className="text-accent">{t('Completed')}</span> : seen && (left > 0 ? <span className="bad">{t('Left')} <span className="amount">{rs(left)}</span></span> : <span className="text-accent">{t('Paid')}</span>)} />
   </Link>;
 }

@@ -1,27 +1,25 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { MessageCircle } from 'lucide-react';
 import type { PrintReport, PrintWords } from '../../data/print';
 import useSave from '../../hooks/useSave';
 import { useLanguage } from '../../i18n/language';
 import Loading from './loading';
 import Page from './page';
-import { Notice, Panel, SaveButton, SaveError } from './parts';
-import { Paper, printReport, reportFile, type PrintBusiness } from './print_report';
-import { sendPdf } from './send_file';
-import { PaperChoices, printBusiness, printWords, PrintNow, usePaperChoices } from './share_parts';
+import { Notice, Panel } from './parts';
+import { Paper, printReport, type PrintBusiness } from './print_report';
+import useSendPaper, { printBusiness, SendButton } from './send_paper';
+import { PaperChoices, printWords, PrintNow, usePaperChoices } from './share_parts';
 import { useWorkspace } from '../workspace/workspace';
 
 /** A report as it will come out of the printer, beside its choices. Every change shows at once. */
-export default function PrintPage({ title, subtitle, back, fileName, whatsapp, build, children }: { title: string; subtitle: string; back: string; fileName: string; /** The number of the person it is about: sending it to their chat comes first. */ whatsapp?: string | null; build: (words: PrintWords) => PrintReport | Promise<PrintReport>; children: ReactNode }) {
+export default function PrintPage({ title, subtitle, back, fileName, whatsapp, build, children }: { title: string; subtitle: string; back: string; fileName: string; /** The number of the person it is about. */ whatsapp?: string | null; build: (words: PrintWords) => PrintReport | Promise<PrintReport>; children: ReactNode }) {
   const { t } = useLanguage();
   const { business, base } = useWorkspace();
-  const choices = usePaperChoices('Phone page');
+  const choices = usePaperChoices();
   const { look, language } = choices;
   const [made, setMade] = useState<{ report: PrintReport; business: PrintBusiness }>();
   const [failed, setFailed] = useState(false);
-  const saving = useSave();
-  const sending = useSave();
-  const { save } = saving;
+  const printing = useSave();
+  const { form, send } = useSendPaper();
   useEffect(() => {
     let active = true;
     void Promise.all([printWords(language).then(build), printBusiness(business, base)])
@@ -33,9 +31,8 @@ export default function PrintPage({ title, subtitle, back, fileName, whatsapp, b
       <Panel className="space-y-4">
         {children}
         <div className="pb-1"><PaperChoices {...choices} /></div>
-        {whatsapp && <SaveButton form={sending} off={!made} onClick={() => made && void sending.save(async () => { await sendPdf(await reportFile(made.report, made.business, fileName), whatsapp, t); })}><MessageCircle aria-hidden="true" />{t(sending.busy ? 'Preparing PDF…' : 'Send on WhatsApp')}</SaveButton>}
-        <SaveError form={sending} />
-        <PrintNow second={Boolean(whatsapp)} form={saving} off={!made} onClick={() => made && void save(() => printReport(made.report, made.business, look, fileName))} />
+        <SendButton form={form} whatsapp={whatsapp} off={!made} onClick={() => made && void send(() => made.report, { ...choices, fileName, whatsapp })} />
+        <PrintNow form={printing} off={!made} onClick={() => made && void printing.save(() => printReport(made.report, made.business, look, fileName))} />
       </Panel>
       <section aria-label={t('Preview')} className="overflow-x-auto pb-6">
         {failed && !made ? <Notice tone="bad">{t('Could not load. Check the internet and try again.')}</Notice> : !made ? <Loading shape="sums" />

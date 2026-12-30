@@ -29,13 +29,13 @@ export default function Balances() {
   const tabs = [...(seeBuyers ? [['take', t('To take')] as const] : []), ...(seeAdvance ? [['advance', t('Advance')] as const, ['give', t('To give')] as const] : [])];
   const asked = params.get('tab');
   const tab = tabs.find(([key]) => key === asked)?.[0] ?? tabs[0]![0];
-  const print = t('Print or save PDF');
-  return <Page title={t('Balances')} actions={can('Export') && <Modal title={print} component={({ open }) => <IconButton icon={Share2} label={print} onClick={open} />}>
-    <PrintButton start="Phone page" fileName={`Balances-${today()}`} build={(words) => {
+  const share = t('Share balances');
+  return <Page title={t('Balances')} actions={can('Export') && <Modal title={share} component={({ open }) => <IconButton icon={Share2} label={share} onClick={open} />}>
+    <div><PrintButton fileName={`Balances-${today()}`} build={(words) => {
       const named = peopleIn(byId, words !== null);
       const inWords = (list: Person[]) => list.map((p) => named.get(p.id) ?? p);
       return balancesPrint({ toTake: seeBuyers ? inWords(buyers) : null, toGive: seeAdvance ? inWords(toGive) : null, advances: seeAdvance ? inWords(advances) : null }, words);
-    }} /></Modal>}>
+    }} /></div></Modal>}>
     <Total tab={tab} buyers={buyers} advances={advances} toGive={toGive} />
     <TabsCard<Tab> label={t('Balances')} options={tabs} value={tab} onChange={(next) => setParams({ tab: next }, { replace: true })}>
       {tab === 'take' ? <ToTake buyers={buyers} /> : tab === 'advance' ? <Advances people={advances} /> : <ToGive people={toGive} />}

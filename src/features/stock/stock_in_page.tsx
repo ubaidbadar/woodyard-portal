@@ -1,45 +1,43 @@
-import { useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router';
-import { ArrowDownToLine, FileText, Pencil, Share2 } from 'lucide-react';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { ArrowDownToLine, Pencil, Share2, X } from 'lucide-react';
 import { dayMonth, munn, plural, rs } from '../../data/format';
 import { cashPaid, isDirect, onAccount, pickupBill, sourceName, sum, type Entry, type Pickup } from '../../data/model';
 import { toEntry } from '../../data/read';
 import { mayChange } from '../../data/postings';
-import { stockInPrint } from '../../data/print';
-import { stockCost, type StockInShare } from '../../data/stock_cost';
+import { stockCost } from '../../data/stock_cost';
 import { entryShares } from '../../data/truck_money';
-import { peopleIn } from '../../data/words';
 import useDocument from '../../hooks/useDocument';
 import { useLanguage } from '../../i18n/language';
 import { Modal } from '../../ui';
 import CancelEntry from '../records/cancel_entry';
-import ShareEntry from '../records/share_entry';
 import Page from '../shared/page';
 import { EndFigure, Empty, Face, Line, Notice, Panel, QueryState, RowText, Summary } from '../shared/parts';
 import Photo from '../shared/photo';
-import { PrintButton, Ticks } from '../shared/share_parts';
 import { HIDDEN, moneyFor, useWorkspace } from '../workspace/workspace';
-import IconButton from '../shared/icon_button';
+import ShareStockIn from './share_stock';
 import StockShares from './stock_shares';
 
 /** One stock in, with all of it: who it was collected from, the labourers, everything paid for it, and the photos. */
 export default function StockInPage() {
   const { t } = useLanguage();
   const { id } = useParams();
+  const navigate = useNavigate();
   const { base, can } = useWorkspace();
   const query = useDocument(`${base}/entries/${id}`, toEntry);
   const entry = query.data;
   const cancelled = entry?.status === 'Cancelled';
   // It went straight on a truck, which shows all of it.
   if (entry?.refId && !cancelled) return <Navigate to={`/trucks/${entry.refId}`} replace />;
-  const page = (cancel?: () => void) => <Page title={t('Stock in')} back="/stock-ins" actions={entry && !cancelled && <>
-    {mayChange(entry) && can('AddStockIn') && can('EditOld') && <IconButton icon={Pencil} to={`/stock-ins/${entry.id}/edit`} label={t('Edit stock in')} />}
-    {can('Export') && <ShareStock entry={entry} />}
-  </>} menu={[cancel && { label: t('Cancel this entry'), icon: FileText, danger: true, onClick: cancel }]}>
+  const page = (cancel?: () => void, share?: () => void) => <Page title={t('Stock in')} back="/stock-ins" menu={entry && !cancelled ? [
+    mayChange(entry) && can('AddStockIn') && can('EditOld') && { label: t('Edit'), icon: Pencil, onClick: () => void navigate(`/stock-ins/${entry.id}/edit`) },
+    share && { label: t('Share'), icon: Share2, onClick: share }, cancel && { label: t('Cancel this entry'), icon: X, danger: true, onClick: cancel },
+  ] : []}>
     {cancelled && <Notice tone="bad" title={t('This entry was cancelled.')}>{t('Stock and balances went back as before.')}</Notice>}
     <QueryState query={query} shape="stock">{(found) => found ? <Detail entry={found} /> : <Empty icon={ArrowDownToLine} title={t('Nothing found')} />}</QueryState>
   </Page>;
-  return entry && !cancelled && can('EditOld') ? <CancelEntry entry={entry} component={({ open }) => page(open)} /> : page();
+  if (!entry || cancelled) return page();
+  const withShare = (cancel?: () => void) => (can('Export') ? <Modal title={t('Share stock in')} component={({ open }) => page(cancel, open)}><ShareStockIn entry={entry} /></Modal> : page(cancel));
+  return can('EditOld') ? <CancelEntry entry={entry} component={({ open }) => withShare(open)} /> : withShare();
 }
 
 function Detail({ entry: e }: { entry: Entry }) {
@@ -76,31 +74,7 @@ function Detail({ entry: e }: { entry: Entry }) {
 
     {e.note && <Panel title={t('Note')}><p className="text-sm">{e.note}</p></Panel>}
     {e.photos.length > 0 && <Panel title={t('Slip photos')}><div className="grid grid-cols-4 gap-2">{e.photos.map((id) => <Photo key={id} base={base} id={id} alt={t('Slip photos')} className="aspect-square w-full rounded-control" />)}</div></Panel>}
-    {e.status !== 'Cancelled' && <div className="flex justify-end px-2 text-sm"><ShareEntry entry={e} /></div>}
   </>;
-}
-
-/** The whole stock in as a PDF, and what to leave out of it. */
-function ShareStock({ entry: e }: { entry: Entry }) {
-  const { t } = useLanguage();
-  const { can, byId, everyWarehouse } = useWorkspace();
-  const mayRates = can('SeeRates') && can('SeeMoneyTotals');
-  const mayWages = can('SeeAdvance');
-  const [o, setO] = useState<StockInShare>({ rates: mayRates, labourers: mayWages, expenses: mayRates });
-  const ticks = [
-    ...(mayRates ? [{ key: 'rates', label: 'Rates and bills', hint: 'What each workshop charged', on: o.rates }] : []),
-    ...(mayWages ? [{ key: 'labourers', label: 'Labourers and wages', hint: "Each one's munn and wage", on: o.labourers }] : []),
-    ...(mayRates ? [{ key: 'expenses', label: 'Other expenses', hint: 'Rickshaw, loading, food', on: o.expenses }] : []),
-  ];
-  const label = t('Share stock in');
-  const place = everyWarehouse.find((w) => w.id === e.warehouseId);
-  return <Modal title={label} component={({ open }) => <IconButton icon={Share2} label={label} onClick={open} />}>
-    <div className="space-y-5">
-      <Ticks always={['Munn collected']} ticks={ticks} onToggle={(key) => setO({ ...o, [key]: !o[key as keyof StockInShare] })} />
-      {ticks.length === 3 && !ticks.every((tick) => tick.on) && <p className="text-sm text-muted">{t('The total cost shows only when everything is ticked.')}</p>}
-      <PrintButton send start="Phone page" fileName={`Stock-in-${e.day}`} build={(words) => stockInPrint(e, place?.name || place?.city || '', peopleIn(byId, words !== null), o, words)} />
-    </div>
-  </Modal>;
 }
 
 /** What one workshop or seller gave, at what rate, and how it was paid. */
