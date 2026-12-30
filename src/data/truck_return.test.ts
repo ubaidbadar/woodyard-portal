@@ -4,7 +4,7 @@ import { today } from './format';
 import { fromStock, type TruckDraft } from './postings';
 import { seenFrom, toEntry, toLot, toPerson, toTruck, toWarehouse } from './read';
 import { createRepo } from './repo';
-import { allBack, truckBill, truckMoney, truckTo } from './truck_money';
+import { allBack, isOff, truckBill, truckMoney, truckTo } from './truck_money';
 import { missingNumbers, nextNumber, numbered } from './truck_numbers';
 import type { Person, Truck } from './model';
 
@@ -122,6 +122,21 @@ describe('a truck that came back', () => {
     expect([lot.kg, lot.cost, lot.percent]).toEqual([2005, 27569, 40]);
     await send({ ...rest(700), rent: 0 });
     expect(Math.abs(who('usman').balance - Math.floor(((Math.round((2005 / 40) * 700) - 27569) * 40) / 100))).toBeLessThanOrEqual(1);
+  });
+
+  it('is all mine when the buyer cancelled, and stands with the cancelled ones', async () => {
+    const sent = await send(draft(20000));
+    const [ali, stock] = [who('ali').balance, yard().stockKg];
+    await repo().returnTruck(sent.id, [all], 0, 'w1', true);
+    const t = truck(sent.id);
+    expect([isOff(t), t.cancelled, t.returned!.byBuyer, truckBill(t)]).toEqual([true, false, true, 0]);
+    // What was bought for it stays bought, and his money is his advance.
+    expect([yard().stockKg, who('ali').balance, who('sharif').balance]).toEqual([stock + all, ali, 5000 - 20000]);
+    // A wrong entry is another thing: then the workshops do not have it either.
+    const wrong = await send();
+    const before = who('ali').balance;
+    await repo().cancelEntry(live(wrong.id).find((e) => e.kind === 'Truck')!, 'Wrong');
+    expect([isOff(truck(wrong.id)), who('ali').balance]).toEqual([true, before + 27569]);
   });
 
   it('leaves money he paid later with him', async () => {

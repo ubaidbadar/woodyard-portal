@@ -91,7 +91,7 @@ export interface TruckDrop { buyerId: string; kg: number; rate: number; received
 /** A finished order. Nothing of it can be changed until the owner opens it again. */
 export interface Completed { day: string; /** The entries of the money that was taken when it was completed. */ payments: string[]; /** What was already let go of each drop before, to go back to. */ lessBefore: number[] }
 /** The truck came back, with all of it or some (`backKg` of its drops), and that went into this warehouse as your own stock. `rent` is what bringing it back cost. */
-export interface Returned { day: string; rent: number; warehouseId: string }
+export interface Returned { day: string; rent: number; warehouseId: string; /** The buyer cancelled the order. */ byBuyer: boolean }
 export interface Truck {
   id: string; /** The number plate, when it was typed. The same truck goes many times: a trip is told by its `serial`. */ number: string; warehouseId: string; ownerId: string | null; driver: string; kg: number; drops: TruckDrop[]; loadingLabour: number;
   rent: number; rentBy: RentBy; otherCosts: Cost[]; avgCostPerMunn: number; step: 'Loaded' | 'OnRoad' | 'Delivered'; day: string; time: string; photos: string[];

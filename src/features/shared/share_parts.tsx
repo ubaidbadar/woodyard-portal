@@ -1,16 +1,14 @@
 import { useState } from 'react';
-import { RowText, SaveButton, SaveError } from './basics';
-import { FileText, Share2 } from 'lucide-react';
-import type { Business } from '../../data/model';
-import { photoUrl } from '../../data/photos';
+import { RowText, SaveButton } from './basics';
+import { Printer } from 'lucide-react';
 import type { PrintReport, PrintWords } from '../../data/print';
 import useSave, { type Save } from '../../hooks/useSave';
 import { loadUrdu, useLanguage } from '../../i18n/language';
 import { Checkbox, Chips } from '../../ui';
 import { useWorkspace } from '../workspace/workspace';
 import { Group } from './fields';
-import { sendPdf } from './send_file';
-import { printReport, reportFile, type PrintBusiness, type PrintLook } from './print_report';
+import { printReport, type PrintLook, type SendAs } from './print_report';
+import useSendPaper, { printBusiness, SendButton } from './send_paper';
 
 export interface Tick { key: string; label: string; hint: string; on: boolean }
 export function Ticks({ always, ticks, onToggle }: { always: [label: string]; ticks: Tick[]; onToggle: (key: string) => void }) {
@@ -24,45 +22,42 @@ export function Ticks({ always, ticks, onToggle }: { always: [label: string]; ti
 
 type Language = 'en' | 'ur';
 export const printWords = async (language: Language): Promise<PrintWords> => (language === 'ur' ? { ...await loadUrdu(), ...(await import('../../i18n/urdu_print.json')).default } : null);
-export const printBusiness = async (b: Business, base: string): Promise<PrintBusiness> => ({ name: b.name, phone: b.phone, address: b.officeAddress, logo: b.logoPhotoId ? await photoUrl(base, b.logoPhotoId) : null });
 
-export function usePaperChoices(start: PrintLook) {
+/** Starts as a picture, which every phone can open (a long list as a PDF: it would be many pictures), in the page's language; but the person it is sent to may read the other one. */
+export function usePaperChoices(start: PrintLook = 'Phone page', as: SendAs = 'Picture') {
   const { urdu } = useLanguage();
+  const [sendAs, setSendAs] = useState<SendAs>(as);
   const [look, setLook] = useState<PrintLook>(start);
   const [language, setLanguage] = useState<Language>(urdu ? 'ur' : 'en');
-  return { look, setLook, language, setLanguage };
+  return { sendAs, setSendAs, look, setLook, language, setLanguage };
 }
 
-export function PaperChoices({ look, setLook, language, setLanguage }: ReturnType<typeof usePaperChoices>) {
+/** A receipt has `one` look. */
+export function PaperChoices({ sendAs, setSendAs, look, setLook, language, setLanguage, one = false }: ReturnType<typeof usePaperChoices> & { one?: boolean }) {
   const { t } = useLanguage();
   return <div className="flex flex-wrap gap-4">
-    <Group label={t('Look')}><Chips label={t('Look')} options={[['Statement', t('Statement')], ['Phone page', t('Phone page')]] as const} value={look} onChange={setLook} /></Group>
+    <Group label={t('Send as')}><Chips label={t('Send as')} options={[['Picture', t('Picture')], ['PDF', t('PDF')]] as const} value={sendAs} onChange={setSendAs} /></Group>
+    {!one && <Group label={t('Look')}><Chips label={t('Look')} options={[['Statement', t('Statement')], ['Phone page', t('Phone page')]] as const} value={look} onChange={setLook} /></Group>}
     <Group label={t('Language')}><Chips label={t('Language')} options={[['en', 'English'], ['ur', 'اردو']] as const} value={language} onChange={setLanguage} /></Group>
   </div>;
 }
 
 /** Opens the browser's print window, where "Save as PDF" is one of the printers. */
-export function PrintNow({ form, off, second, onClick }: { form: Save; off?: boolean; /** Another button is the main one. */ second?: boolean; onClick: () => void }) {
+export function PrintNow({ form, off, onClick }: { form: Save; off?: boolean; onClick: () => void }) {
   const { t } = useLanguage();
-  return <div className="space-y-2">
-    <SaveButton form={form} className={`btn btn-large ${second ? 'btn-outline' : 'btn-primary'}`} off={off} onClick={onClick}><FileText aria-hidden="true" />{t('Print or save PDF')}</SaveButton>
-    <p className="text-center text-note text-muted">{t('For a PDF, choose "Save as PDF" in the print window.')}</p>
-  </div>;
+  return <SaveButton form={form} className="btn btn-large btn-outline" off={off} onClick={onClick}><Printer aria-hidden="true" />{t('Print')}</SaveButton>;
 }
 
-/** Look, language and the buttons, for a report inside a pop-up. With `send` the file itself comes first: the share menu of a phone, a download on a computer. */
-export function PrintButton({ build, fileName, start = 'Statement', send = false }: { send?: boolean; build: (words: PrintWords) => PrintReport | Promise<PrintReport>; fileName: string; start?: PrintLook }) {
+/** The choices and the buttons, for a report inside a pop-up. */
+export function PrintButton({ build, fileName, as }: { build: (words: PrintWords) => PrintReport | Promise<PrintReport>; fileName: string; as?: SendAs }) {
   const { business, base } = useWorkspace();
-  const choices = usePaperChoices(start);
-  const saving = useSave();
-  const sending = useSave();
-  const { save } = saving;
-  const { t } = useLanguage();
-  const make = async () => [await build(await printWords(choices.language)), await printBusiness(business, base)] as const;
+  const choices = usePaperChoices('Phone page', as);
+  const printing = useSave();
+  const { form, send } = useSendPaper();
+  const make = async () => build(await printWords(choices.language));
   return <div className="space-y-4">
     <PaperChoices {...choices} />
-    {send && <SaveButton form={sending} onClick={() => void sending.save(async () => { const [report, owner] = await make(); await sendPdf(await reportFile(report, owner, fileName), null, t); })}><Share2 aria-hidden="true" />{t(sending.busy ? 'Preparing PDF…' : 'Share PDF')}</SaveButton>}
-    <SaveError form={sending} />
-    <PrintNow second={send} form={saving} onClick={() => void save(async () => { const [report, owner] = await make(); await printReport(report, owner, choices.look, fileName); })} />
+    <SendButton form={form} onClick={() => void send(make, { ...choices, fileName })} />
+    <PrintNow form={printing} onClick={() => void printing.save(async () => printReport(await make(), await printBusiness(business, base), choices.look, fileName))} />
   </div>;
 }

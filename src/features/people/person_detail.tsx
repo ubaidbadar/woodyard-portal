@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { Bell, FileText, MessageCircle, Pencil, Phone, Users } from 'lucide-react';
+import { Bell, MessageCircle, Pencil, Phone, Share2, Users } from 'lucide-react';
 import { rs, waNumber } from '../../data/format';
 import { advanceLeft, place, typeLabel, wagesDue, type Permission, type Person } from '../../data/model';
 import { useLanguage } from '../../i18n/language';
@@ -33,7 +33,7 @@ export default function PersonPage({ workshops }: { workshops: boolean }) {
     can('EditPeople') && { label: t('Edit'), icon: Pencil, onClick: () => void navigate(`${base}/${p.id}/edit`) },
     number !== '' && { label: t('Call'), icon: Phone, onClick: () => { window.location.href = `tel:${p.phone}`; } },
     number !== '' && p.whatsapp && { label: t('WhatsApp'), icon: MessageCircle, onClick: () => { window.open(`https://wa.me/${waNumber(p.phone)}`, '_blank', 'noopener'); } },
-    can('Export') && seen && { label: t('Share ledger PDF'), icon: FileText, onClick: () => void navigate(`${base}/${p.id}/statement`) },
+    can('Export') && seen && { label: t(p.type === 'Partner' ? 'Share' : 'Share ledger'), icon: Share2, onClick: () => void navigate(`${base}/${p.id}/statement`) },
     { label: t('Remind'), icon: Bell, onClick: remind },
   ]}>
     {seen && (isWorkshop(p) ? <AdvanceCard p={p} /> : p.type === 'Labourer' ? <LabourCards p={p} /> : p.type === 'Partner' ? <PartnerCards p={p} /> : <Owes p={p} />)}
@@ -85,7 +85,7 @@ function Next({ p }: { p: Person }) {
   const [first, main]: [Step, Step] = isWorkshop(p) ? [{ to: `/stock-in?workshop=${p.id}`, label: 'Stock in', needs: 'AddStockIn' }, advance]
     : p.type === 'Labourer' ? [advance, { to: `/wages/${p.id}`, label: 'Pay wages', needs: 'AddMoney' }]
       : p.type === 'Buyer' ? [{ to: `/send-truck?buyer=${p.id}`, label: 'Truck', needs: 'SendTrucks' }, { to: `/money-in?person=${p.id}`, label: 'Take payment', needs: 'AddMoney' }]
-        : p.type === 'Partner' ? [{ to: `/people/${p.id}/statement`, label: 'Share PDF', needs: 'Export' }, { to: `/money-out?person=${p.id}&amount=${readyFor(p)}`, label: readyFor(p) > 0 ? `${t('Pay')} ${rs(readyFor(p))}` : 'Pay', needs: 'AddMoney' }]
+        : p.type === 'Partner' ? [{ to: `/people/${p.id}/statement`, label: 'Share', needs: 'Export' }, { to: `/money-out?person=${p.id}&amount=${readyFor(p)}`, label: readyFor(p) > 0 ? `${t('Pay')} ${rs(readyFor(p))}` : 'Pay', needs: 'AddMoney' }]
         : [{ to: '/expense', label: 'Expense', needs: 'AddExpenses' }, { to: `/money-out?person=${p.id}`, label: 'Pay', needs: 'AddMoney' }];
   const link = ({ to, label, needs }: Step, look: string, words: ReactNode = t(label)) => can(needs) && <Link to={to} className={`btn min-h-13 ${look}`}>{words}</Link>;
   if (!can(first.needs) && !can(main.needs)) return null;

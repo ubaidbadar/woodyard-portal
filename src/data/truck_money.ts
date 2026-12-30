@@ -46,6 +46,8 @@ type CameBack = Pick<Truck, 'kg' | 'drops'> & Partial<Pick<Truck, 'returned'>>;
 export const backKg = (t: Pick<Truck, 'drops'>) => sum(t.drops, (d) => d.backKg ?? 0);
 /** All of it came back: there is nothing left to bill. */
 export const allBack = (t: CameBack) => Boolean(t.returned) && t.drops.every((d) => billKg(d) < 0.005);
+/** The order is off: the buyer cancelled it, or the entry was wrong. */
+export const isOff = (t: Pick<Truck, 'cancelled' | 'returned'>) => t.cancelled || Boolean(t.returned?.byBuyer);
 /** How much of the load came back, from 0 to 1. */
 export const backPart = (t: CameBack) => (!t.returned || t.kg <= 0 ? 0 : allBack(t) && t.drops.every((d) => d.receivedKg === null) ? 1 : Math.min(1, Math.max(0, backKg(t) / t.kg)));
 /** A sale to another business of yours has nothing to complete: it is finished once it is paid. Neither has a truck that came back with all of it. */

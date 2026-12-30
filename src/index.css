@@ -506,64 +506,95 @@
 }
 
 /* ---- Paper: always light, whatever the theme of the page ---- */
-.print-measure { display: block; position: fixed; left: -9999px; top: 0; width: 360px; }
+.print-measure { display: block; position: fixed; left: -9999px; top: 0; width: max-content; }
+/* A formal page as a file is one A5 sheet, with its footer at the bottom. */
+.print-file > .paper:not(.paper-phone) {
+  box-sizing: border-box; display: flex; flex-direction: column; width: 559px; min-height: 794px; padding: 28px 34px;
+  > * { flex: none; }
+  > footer { margin-top: auto; }
+}
 .paper-sheet { background: #fff; }
 .paper-sheet > .paper-phone { width: auto; }
 .paper {
-  --green: #689f38; --green-dark: #3e6e22; --band: #e3f0d6; --soft: #f3f9ec; --red: #b42318; --red-soft: #fee4e2; --rule: #e4e7ec;
+  --green: #689f38; --green-dark: #3e6e22; --green-line: #cfe3b8; --band: #e3f0d6; --soft: #f3f9ec; --red: #b42318; --red-soft: #fee4e2; --rule: #e4e7ec; --muted: #5b6270;
   color: #101828; background: #fff; font: 11px/1.45 "Plus Jakarta Sans Variable", sans-serif; print-color-adjust: exact; -webkit-print-color-adjust: exact;
   &[lang="ur"] { font-family: "Plus Jakarta Sans Variable", "Noto Nastaliq Urdu", sans-serif; line-height: 2; }
-  td:first-child:not(:only-child) { min-width: 3.6em; }
-  small { display: block; color: #5b6270; font-size: 0.86em; font-weight: 400; }
-  bdi, [dir="ltr"] { font-family: "Plus Jakarta Sans Variable", sans-serif; }
-  header { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
-  header > div { flex: 1; }
-  header strong { font-size: 1.35em; font-weight: 800; }
+  small { display: block; color: var(--muted); font-size: 0.86em; font-weight: 400; }
+  header { display: flex; align-items: center; gap: 11px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+  header > div { flex: 1; min-width: 0; }
+  header strong { display: block; font-size: 1.35em; font-weight: 700; line-height: 1.3; }
   header p { text-align: end; }
-  header p b { color: var(--green-dark); font-size: 0.9em; }
-  img { width: 36px; height: 36px; border-radius: 10px; object-fit: cover; }
-  h1 { margin-top: 10px; font: inherit; font-size: 1.8em; font-weight: 800; color: inherit; letter-spacing: 0; }
-  h2 { margin: 12px 0 5px; break-after: avoid; font: inherit; font-size: 1.15em; font-weight: 700; color: inherit; }
-  .details { color: #5b6270; }
-  .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 6px; margin: 10px 0; }
+  header p b { color: var(--green-dark); font-size: 0.86em; }
+  &[lang="en"] header p b { letter-spacing: 0.06em; }
+  /* After the first page the top says whose paper it is. */
+  &:not([data-next]) .next, &[data-next] .contact { display: none; }
+  img { flex: none; width: 36px; height: 36px; border-radius: 10px; object-fit: cover; }
+  &[data-next] img { width: 28px; height: 28px; border-radius: 8px; }
+  h1 { margin-top: 10px; font: inherit; font-size: 1.8em; font-weight: 700; line-height: 1.3; color: inherit; letter-spacing: 0; }
+  h2 { padding: 12px 0 5px; break-after: avoid; font: inherit; font-size: 1.15em; font-weight: 700; color: inherit; }
+  &[lang="ur"] :is(h1, h2, header strong) { line-height: 2; }
+  .details { color: var(--muted); }
+  .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 6px; margin-top: 10px; }
   .figures:has(> :nth-child(6)) { grid-template-columns: repeat(3, 1fr); }
   .figures div { border-radius: 9px; padding: 6px 9px; background: #f8fafc; }
   .figures b { display: block; font-size: 1.15em; white-space: nowrap; }
-  &[lang="ur"] .figures b { text-align: right; }
-  [data-tone="good"] b, td[data-tone="good"] { color: var(--green-dark); }
-  [data-tone="bad"] b, td[data-tone="bad"] { color: var(--red); }
-  .figures [data-tone="good"] { background: var(--soft); }
-  .figures [data-tone="bad"] { background: var(--red-soft); }
-  table { width: 100%; border-collapse: separate; border-spacing: 0; }
+  [data-tone="good"] b, :is(td, b)[data-tone="good"] { color: var(--green-dark); }
+  [data-tone="bad"] b, :is(td, b)[data-tone="bad"] { color: var(--red); }
+  table { width: 100%; margin-top: 10px; border-collapse: separate; border-spacing: 0; }
+  h2 + table { margin-top: 0; }
   :is(th, td) { padding: 5px 7px; text-align: start; vertical-align: top; border-bottom: 1px solid var(--rule); }
+  td:first-child:not(:only-child) { min-width: 3.6em; }
   .n { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  th { background: var(--green-dark); color: #fff; font-weight: 700; border: 0; }
+  th { background: var(--soft); color: var(--muted); font-size: 0.86em; font-weight: 700; border: 0; }
   thead { display: table-header-group; }
   tr { break-inside: avoid; }
   th:first-child { border-start-start-radius: 9px; }
   th:last-child { border-start-end-radius: 9px; }
-  tbody tr:nth-child(even) td { background: #f8fafc; }
-  .totals td { background: var(--band) !important; font-weight: 800; border: 0; }
+  .totals td { background: var(--band); font-weight: 700; border: 0; }
   .totals td:first-child { border-end-start-radius: 9px; }
   .totals td:last-child { border-end-end-radius: 9px; }
-  footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; padding-top: 7px; border-top: 1px solid var(--rule); color: #5b6270; font-size: 0.86em; }
+  footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 7px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.86em; }
+  .count { flex: none; }
+  .count:empty { display: none; }
 }
-/* The long phone page: bigger words, big coloured figures, and each row stacked instead of a wide table. */
+/* The phone page: the shape of the app's own pages. The big figure is in a green card, then cards with a row for each thing. */
 .paper-phone {
-  box-sizing: border-box; width: 360px; padding: 18px; font-size: 13.5px;
-  header p { display: none; }
-  .figures, .figures:has(> :nth-child(6)) { grid-template-columns: 1fr 1fr; gap: 9px; }
-  .figures div { border-radius: 14px; padding: 10px 13px; }
-  .figures > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-  .figures [data-big] { padding: 13px; }
-  .figures [data-big][data-tone="good"] { background: var(--green); }
-  .figures [data-big][data-tone="bad"] { background: var(--red); }
-  .figures [data-big][data-tone] :is(b, small) { color: #fff; }
-  .figures [data-big] b { font-size: 1.4em; }
-  :is(th, td) { padding: 8px 6px; }
-  th { font-size: 0.82em; vertical-align: bottom; }
-  /* Long headings take two lines, so five columns still fit on the page. */
-  th.n { white-space: normal; }
-  td { font-size: 0.88em; }
-  footer { flex-direction: column; gap: 2px; }
+  box-sizing: border-box; width: 360px; padding: 22px 20px 14px; font-size: 13px;
+  small { font-size: 1em; }
+  header { padding-bottom: 14px; }
+  header strong { font-size: 16px; }
+  header p { flex: none; max-width: 136px; font-size: 12px; }
+  header p b { font-size: 11px; }
+  header small { font-size: 12px; line-height: 1.4; }
+  &[lang="ur"] header small { line-height: 1.9; }
+  img { width: 42px; height: 42px; border-radius: 12px; }
+  &[data-next] header strong { font-size: 13px; }
+  h1 { margin-top: 14px; font-size: 23px; }
+  h2 { padding: 18px 0 8px; font-size: 15px; }
+  .details { font-size: 13px; }
+  .paper-sum { margin-top: 14px; border: 1px solid var(--green-line); border-radius: 16px; padding: 14px; background: var(--soft); }
+  .paper-sum > b { display: block; font-size: 28px; line-height: 1.25; }
+  .paper-sum > i { display: block; height: 8px; margin: 8px 0 6px; border-radius: 4px; background: var(--red-soft); }
+  .paper-sum > i > i { display: block; min-width: 8px; height: 100%; border-radius: 4px; background: var(--green); }
+  .paper-sum p { display: flex; align-items: baseline; gap: 10px; padding-top: 6px; font-size: 14px; }
+  .paper-sum > p:first-child { padding-top: 0; }
+  .paper-sum p span { flex: 1; min-width: 0; }
+  .paper-sum p[data-dot]::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 4px; background: var(--green); translate: 0 -1px; }
+  .paper-sum p b { white-space: nowrap; }
+  .paper-card > div { overflow: hidden; border: 1px solid var(--rule); border-radius: 16px; }
+  .paper-card:not(:has(h2)) { padding-top: 14px; }
+  .paper-card > div > div { display: flex; align-items: center; gap: 12px; padding: 10px 14px; line-height: 1.4; }
+  &[lang="ur"] .paper-card > div > div { padding-block: 10px 7px; line-height: 2; }
+  .paper-card > div > div + div:not(.total) { border-top: 1px solid var(--rule); }
+  .paper-card p { min-width: 0; font-size: 12.5px; overflow-wrap: anywhere; }
+  .paper-card p > b { display: block; font-size: 14.5px; }
+  .paper-card p:first-of-type { flex: 1; }
+  .paper-card p:last-child { flex: none; max-width: 55%; text-align: end; white-space: nowrap; }
+  .paper-card time { flex: none; width: 34px; margin-inline-end: -2px; text-align: center; font-size: 11.5px; line-height: 1.3; color: var(--muted); }
+  &[lang="ur"] .paper-card time { line-height: 1.9; }
+  .paper-card time b { display: block; font-size: 17px; color: #101828; }
+  .paper-card > div > .total { background: var(--band); }
+  &[lang="ur"] .paper-card > div > .total { padding-block: 12px 8px; }
+  .paper-card .total p:last-child { max-width: none; }
+  footer { font-size: 11px; }
 }

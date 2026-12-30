@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from 'react-router';
-import { Check, FileText, Info, Pencil, Truck as TruckIcon } from 'lucide-react';
+import { Check, Info, Pencil, Truck as TruckIcon, X } from 'lucide-react';
 import { dayMonth, munnAndKg, rs, weightChange } from '../../data/format';
 import { sum, type Truck } from '../../data/model';
 import { allBack, backKg, billKg, dropBill, dropPaid, factoryKg, isStraight, isWeighed, truckBill, truckLetGo, truckMoney, truckTo } from '../../data/truck_money';
@@ -43,10 +43,10 @@ export default function TruckPage() {
   // Changing a truck takes back its old entry, which not everyone may do.
   const edit = truck && !truck.soldTo && !cancelled && !locked && !truck.returned && can('SendTrucks') && can('EditOld');
   const page = (cancel?: () => void, giveBack?: () => void) => <Page title={truck ? truckTo(truck, byId) : t('Truck')} subtitle={truck && t(dayMonth(truck.day))} back="/trucks"
-    menu={[edit && { label: t('Edit'), icon: Pencil, onClick: () => void navigate(`/trucks/${truck.id}/edit`) }, edit && giveBack && { label: t('Truck returned'), icon: TruckIcon, onClick: giveBack }, cancel && { label: t('Cancel this entry'), icon: FileText, danger: true, onClick: cancel }]}>
+    menu={[edit && { label: t('Edit'), icon: Pencil, onClick: () => void navigate(`/trucks/${truck.id}/edit`) }, edit && giveBack && { label: t('Truck returned'), icon: TruckIcon, onClick: giveBack }, cancel && { label: t('Cancel this entry'), icon: X, danger: true, onClick: cancel }]}>
     {cancelled && <Notice tone="bad" title={t('This truck was cancelled.')}>{t('Stock and balances went back as before.')}</Notice>}
     {truck?.completed && <Notice icon={Check} title={t('Order completed')}>{t(dayMonth(truck.completed.day))} · {t('Locked until the owner reopens it')}</Notice>}
-    {truck?.returned && <Notice icon={Info} tone="wait" title={t('Truck returned')}>{t(dayMonth(truck.returned.day))} · {munnAndKg(backKg(truck), t)} {t('went into My stock')}</Notice>}
+    {truck?.returned && <Notice icon={Info} tone="wait" title={t(truck.returned.byBuyer ? 'Buyer cancelled' : 'Truck returned')}>{t(dayMonth(truck.returned.day))} · {munnAndKg(backKg(truck), t)} {t('went into My stock')}</Notice>}
     <QueryState query={query} shape="truck">{(found) => found ? <Detail truck={found} cancelled={cancelled} mayEdit={Boolean(edit)} /> : <Empty icon={TruckIcon} title={t('This truck was removed.')} />}</QueryState>
   </Page>;
   const withReturn = (cancel?: () => void) => (edit ? <Modal title={t('Truck returned')} component={({ open }) => page(cancel, open)}>{(close) => <TruckReturn truck={truck} close={close} />}</Modal> : page(cancel));

@@ -269,6 +269,63 @@ describe('the portal, page by page', () => {
     expect(await main().findByRole('link', { name: /10 munn came back.*Returned/ })).toBeInTheDocument();
   });
 
+  it('puts all of a truck in my stock when the buyer cancels', async () => {
+    const type = userEvent.setup();
+    open('/send-truck');
+    await screen.findByLabelText('My stock, Kg');
+    const had = stock();
+    await type.type(screen.getByLabelText('My stock, Kg'), '400');
+    await type.click(screen.getAllByRole('button', { name: 'Send truck' })[0]!);
+    await type.click(await screen.findByRole('button', { name: 'Open truck' }));
+    expect(stock()).toBe(had - 400);
+    await type.click(await screen.findByRole('button', { name: 'More' }));
+    await type.click(screen.getByRole('menuitem', { name: 'Cancel this entry' }));
+    const sheet = within(await screen.findByRole('dialog'));
+    expect(await sheet.findByRole('button', { name: 'Buyer cancelled' })).toHaveAttribute('aria-pressed', 'true');
+    // Another reason is a wrong entry: a note, and no way back to pay for.
+    await type.click(sheet.getByRole('button', { name: 'Entered twice' }));
+    expect(sheet.queryByLabelText('Return rent')).toBeNull();
+    expect(sheet.getByLabelText('Note (optional)')).toBeInTheDocument();
+    await type.click(sheet.getByRole('button', { name: 'Buyer cancelled' }));
+    expect(sheet.getByLabelText('Return rent')).toBeInTheDocument();
+    await type.click(sheet.getByRole('button', { name: 'Cancel entry' }));
+    expect(await main().findByText('Buyer cancelled')).toBeInTheDocument();
+    expect(stock()).toBe(had);
+    cleanup();
+    open('/trucks');
+    await screen.findByRole('main');
+    await type.click(await main().findByRole('button', { name: 'Cancelled' }));
+    expect(await main().findByRole('link', { name: /10 munn came back.*Buyer cancelled/ })).toBeInTheDocument();
+  });
+
+  it('has the actions of a stock in behind the three dots', async () => {
+    const type = userEvent.setup();
+    const path = pathsFake('businesses/demo/entries/').find((found) => { const e = readFake(found)!; return e.kind === 'StockIn' && !e.refId && e.status !== 'Cancelled'; })!;
+    open(`/stock-ins/${path.split('/').at(-1)}`);
+    await type.click(await screen.findByRole('button', { name: 'More' }));
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Edit', 'Share', 'Cancel this entry']);
+    await type.click(screen.getByRole('menuitem', { name: 'Share' }));
+    const sheet = within(await screen.findByRole('dialog'));
+    expect(sheet.getByRole('button', { name: 'Picture' })).toHaveAttribute('aria-pressed', 'true');
+    expect(sheet.getByRole('button', { name: 'Share' })).toBeInTheDocument();
+  });
+
+  it('shares the lists of stock and trucks, with the profit only when it is ticked', async () => {
+    const type = userEvent.setup();
+    for (const [path, name, choices] of [['/stock-ins', 'Share stock', ['Rates and bills', 'Labourers and wages', 'Other expenses']], ['/trucks', 'Share trucks', ['Collected from', 'Bills and payments', 'Cost and profit']]] as const) {
+      open(path);
+      await type.click(await screen.findByRole('button', { name }));
+      const sheet = within(await screen.findByRole('dialog'));
+      expect(sheet.getByRole('button', { name: 'PDF' })).toHaveAttribute('aria-pressed', 'true');
+      expect(choices.map((choice) => (sheet.getByRole('checkbox', { name: new RegExp(choice) }) as HTMLInputElement).checked)).toEqual(choices.map((choice) => choice !== 'Cost and profit'));
+      cleanup();
+    }
+    // Nothing on these days: nothing to share.
+    open('/trucks?from=2020-01-01&to=2020-01-02');
+    expect(await screen.findByText('No trucks on these days')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Share trucks' })).toBeNull();
+  });
+
   it('keeps a cancelled truck in the list, crossed out and not counted', async () => {
     const type = userEvent.setup();
     const [path] = pathsFake('businesses/demo/trucks/');
@@ -626,7 +683,8 @@ describe('mine and partnership', () => {
     const old = live('guj');
     const stock = readFake('businesses/demo/warehouses/guj')!.stockKg as number;
     await start(`/stock-ins/${old.id}`);
-    await type.click(await screen.findByRole('link', { name: 'Edit stock in' }));
+    await type.click(await screen.findByRole('button', { name: 'More' }));
+    await type.click(screen.getByRole('menuitem', { name: 'Edit' }));
     expect(await screen.findByRole('heading', { name: 'Edit stock in' })).toBeInTheDocument();
     expect(screen.getByLabelText('Ali Workshop, Kg')).toHaveValue('2,400');
     await type.click(screen.getByRole('button', { name: 'Bashir' }));

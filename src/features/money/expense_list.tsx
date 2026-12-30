@@ -15,7 +15,7 @@ export default function ExpenseList() {
   const query = useEntries({ where: [['kind', '==', 'Expense']] });
   const all = (query.data ?? []).filter((e) => e.status !== 'Cancelled' && workspace.mine(e)).sort((a, b) => b.day.localeCompare(a.day));
   return <DayList title="Expenses" back="/more" query={query} shape="total" all={all} one="expense" many="expenses" hint="Search expenses" has={(e, words) => fold(`${e.title} ${e.detail}`).includes(words)}
-    add={workspace.can('AddExpenses') && <IconButton icon={Plus} to="/expense" label={t('Add expense')} />}
+    actions={() => workspace.can('AddExpenses') && <IconButton icon={Plus} to="/expense" label={t('Add expense')} />}
     icon={ReceiptText} none={['No expenses yet', 'Every expense you save shows here.']} noneNow="Nothing here">{(shown) => <>
       <Summary label={t('Total expenses')} value={moneyFor(workspace, 'SeeMoneyTotals', sum(shown, (e) => Math.abs(e.amount)))} />
       <Panel rows><EntryRows entries={shown} dates /></Panel>

@@ -349,10 +349,10 @@ export function createRepo({ bid, businessName, me, kgPerMunn, insideRate, peopl
       await commit(batch);
     },
     /** The truck came back with `backs` kg of each drop, which go into this warehouse as your own stock. */
-    async returnTruck(truckId: string, backs: number[], rent: number, warehouseId: string) {
+    async returnTruck(truckId: string, backs: number[], rent: number, warehouseId: string, byBuyer = false) {
       const old = await truckNow(truckId);
       const into = warehouse(warehouseId);
-      const next = rules.returned(old, backs, rent, into.id);
+      const next = rules.returned(old, backs, rent, into.id, byBuyer);
       const batch = writeBatch(db);
       await saveAgain(batch, old, next);
       addPosting(batch, rules.cameBack(next, byId, into));

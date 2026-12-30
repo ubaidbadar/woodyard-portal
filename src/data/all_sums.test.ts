@@ -210,6 +210,8 @@ function check() {
     for (const row of paper.rows) { running += read(row[2]!.text) - read(row[3]!.text); expect(read(row[4]!.text)).toBe(running); }
     if (paper.rows.length) { expect(running).toBe(p.balance); expect(paper.totals!.slice(2).map(read)).toEqual([column(paper, 2), column(paper, 3), p.balance]); }
     expect(read(paper.figures.at(-1)!.value)).toBe(Math.abs(p.balance));
+    // The phone page says the same as the table.
+    expect([read(paper.summary!.value), read(paper.cards[0]!.total![1]), sum(paper.cards[0]!.rows, (row) => read(row.amount))]).toEqual([Math.abs(p.balance), Math.abs(p.balance), p.balance]);
     if (p.type === 'Workshop') expect([p.advanceGiven, p.advanceUsed, advanceLeft(p)]).toEqual([column(paper, 2), column(paper, 3), p.balance]);
     if (p.type === 'Labourer') { expect(wagesDue(p) - advanceLeft(p)).toBe(p.balance); expect(Math.min(wagesDue(p), advanceLeft(p), p.wagesSettled, p.advanceUsed)).toBeGreaterThanOrEqual(0); }
     if (p.type === 'Partner') {
@@ -237,6 +239,7 @@ function check() {
     const mine = notes.filter((n) => n.day >= start);
     expect(figure(report, 'Net money')).toBe(sum(mine, (n) => n.cash + n.bank));
     expect(report.totals!.slice(2).map(read)).toEqual([column(report, 2), column(report, 3)]);
+    expect(sum(report.cards[0]!.rows, (row) => read(row.amount))).toBe(figure(report, 'Net money'));
     expect([figure(report, 'Money in'), -figure(report, 'Money out')]).toEqual([column(report, 2), column(report, 3)]);
   }
 
@@ -285,7 +288,7 @@ function check() {
   const ins = live.filter((e) => e.kind === 'StockIn');
   for (const e of ins) {
     const paper = stockInPrint(e, 'Lahore', byId, { rates: true, labourers: true, expenses: true }, null);
-    expect(figure(paper, 'Total cost')).toBe(column(paper, 3) + sum(paper.extras![0]!.rows.slice(0, -1), ([, value]) => (value === 'No wage' ? 0 : read(value))));
+    expect(read(paper.extras![0]!.total![1])).toBe(column(paper, 3) + sum(paper.extras![0]!.rows, ([, value]) => (value === 'No wage' ? 0 : read(value))));
   }
 
   // Balances on paper: each column is the sum of its rows.

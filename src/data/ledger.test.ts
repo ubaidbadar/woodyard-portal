@@ -20,9 +20,13 @@ describe('one stock in', () => {
   it('its PDF holds what was ticked, and a total only when nothing is left out', () => {
     const full = stockInPrint(e, 'Lahore', people, { rates: true, labourers: true, expenses: true }, null);
     expect(full.rows.map((row) => row.map((cell) => cell.text))).toEqual([['Haji Nisar', '100', 'Rs 350', 'Rs 35,000'], ['Akram', '50', 'Rs 340', 'Rs 17,000']]);
-    expect(full.extras?.[0]?.rows).toEqual([['Labourer · 75 munn', 'Rs 1,500'], ['Labourer · 75 munn', 'No wage'], ['Loader rickshaw', 'Rs 1,500'], ['Total cost · Rs 367 per munn', 'Rs 55,000']]);
+    expect(full.extras?.[0]?.rows).toEqual([['Labourer\n75 munn', 'Rs 1,500'], ['Labourer\n75 munn', 'No wage'], ['Loader rickshaw', 'Rs 1,500']]);
+    expect([full.title, full.details, full.extras?.[0]?.total]).toEqual(['150 munn', 'Lahore · Total cost Rs 55,000 · Rs 367 per munn', ['Total cost', 'Rs 55,000']]);
+    // The phone page has the same, with how each was paid.
+    expect(full.cards[0]).toMatchObject({ total: ['150 munn', 'Rs 52,000'], rows: [{ title: 'Haji Nisar', detail: '100 munn × Rs 350', amount: 'Rs 35,000', note: 'On account' }, { title: 'Akram', note: 'Paid in cash' }] });
+    expect(full.cards[1]!.rows[1]).toMatchObject({ title: 'Labourer', detail: '75 munn', amount: 'No wage' });
     const part = stockInPrint(e, 'Lahore', people, { rates: false, labourers: true, expenses: false }, null);
-    expect(part.figures.map((f) => f.label)).toEqual(['Munn collected']);
+    expect(part.cards[0]).toMatchObject({ total: ['Totals', '150 munn'], rows: [{ title: 'Haji Nisar', amount: '100 munn' }, { title: 'Akram', amount: '50 munn' }] });
     expect(JSON.stringify(part)).not.toContain('Total cost');
     const titleOf = (labourerIds: string[]) => stockInPrint({ ...e, labourerIds }, 'Lahore', people, { rates: true, labourers: true, expenses: true }, null).extras?.[0]?.title;
     expect([titleOf(['imran']), titleOf([])]).toEqual(['Labourers and expenses', 'Expenses']);

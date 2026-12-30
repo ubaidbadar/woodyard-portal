@@ -268,15 +268,15 @@ export function checkOut(t: Truck) {
   if (t.returned) throw new UserError('This truck came back. Cancel its return in the Day book first.');
 }
 
-/** `t` came back with `backs` kg of each buyer's part, into warehouse `into`. He pays only for what he kept. */
-export function returned(t: Truck, backs: number[], rent: number, into: string, day = today()): Truck {
+/** `t` came back with `backs` kg of each buyer's part, into warehouse `into`; `byBuyer`: he cancelled the order. He pays only for what he kept. */
+export function returned(t: Truck, backs: number[], rent: number, into: string, byBuyer = false, day = today()): Truck {
   checkOpen(t);
   checkOut(t);
   if (t.cancelled || t.soldTo) throw new UserError('This truck was cancelled.');
   if (backs.length !== t.drops.length || backs.every((kg) => kg <= 0)) throw new UserError('Type the weight', 'kg');
   t.drops.forEach((d, i) => { if (backs[i]! > Math.max(d.kg, d.receivedKg ?? 0) + 0.001) throw new UserError('It is more than you sent.', 'kg'); });
   sane(rent, 'rent');
-  return { ...t, step: 'Delivered', drops: t.drops.map((d, i) => ({ ...d, backKg: backs[i]! })), returned: { day, rent, warehouseId: into } };
+  return { ...t, step: 'Delivered', drops: t.drops.map((d, i) => ({ ...d, backKg: backs[i]! })), returned: { day, rent, warehouseId: into, byBuyer } };
 }
 
 /** What came back of `t` goes into the warehouse: at what it had cost, and shared with the partners it was bought with. The workshops are not in it: their bills stay. */
